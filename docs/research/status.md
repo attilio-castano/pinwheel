@@ -105,6 +105,11 @@ five-layer result, with +31.572 ps global hold and +1.554538 ns setup.
 All eight fresh diagnostics had zero capacitance, slew or fanout violations.
 [Timing intake and margins](streaming-8x4-hold-cap-timing-intake-20261114.md)
 
+The limiting path from `ui_in[3]` ends at the first sampler for protocol input 0.
+A one-edge-late UART start sample preserved the byte and delayed BUSY by one
+edge in a paired frozen-netlist replay. The I²C stretch deadline can turn the
+same one-edge uncertainty into a timeout. [Routed path and protocol analysis](streaming-8x4-raw-input-capture-20261203.md)
+
 The verified I²C waveform covered all 124,219 signal pins. Its static rail
 loss ranges from 1.004 mV with distributed ideal contacts to 42.117 mV with
 four contacts per rail, 1 Ω per source and 105 °C sheet resistance. All
