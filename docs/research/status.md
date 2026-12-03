@@ -120,6 +120,9 @@ reliability still need independent evidence.
 The [timing work plan](streaming-8x4-timing-plan.md) starts with a frozen-netlist
 test that distinguishes adjacent SPI/JTAG sample edges, then covers the protocol
 operating limits, host upload timing and internal hold path.
+The [timing envelope](streaming-8x4-timing-envelope-20261203.md) records the
+resolved sample edge, public-pin boundary trials, and the separate effects of
+host arrival and clock uncertainty. The frozen layout remains the reference.
 
 The verified I²C waveform covered all 124,219 signal pins. Its static rail
 loss ranges from 1.004 mV with distributed ideal contacts to 42.117 mV with
