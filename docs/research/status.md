@@ -1,6 +1,6 @@
 # Research status
 
-Updated 2026-11-16. This page owns the **active decision and next evidence
+Updated 2026-12-03. This page owns the **active decision and next evidence
 gates**. Read [results](results.md) for conclusions, [journal](journal.md) for
 receipts and linked studies for measurements and reproduction.
 
@@ -14,7 +14,7 @@ has the detailed requests and supporting evidence.
 
 | Open gate | Who must act | Evidence that closes it |
 | --- | --- | --- |
-| TTIHP27a acceptance | Tiny Tapeout and Pinwheel | A run-specific acceptance record ties the submitted revision and exact custom GDS to a contiguous 8×4 placement. The hosted `tt_submission` has the same GDS digest and a passing precheck. |
+| TTIHP27a submission and 8×4 allocation pending | Pinwheel and Tiny Tapeout | Pinwheel packaged the frozen GDS locally and passed all ten pinned Tiny Tapeout prechecks. Verify that the hosted `tt_submission` contains the same GDS (SHA-256 above) and passes precheck. Record Tiny Tapeout’s acceptance of that revision and GDS for a contiguous 8×4 slot on TTIHP27a. [Local package and precheck results](streaming-8x4-jane-street-release-20261114.md#executed-checks) |
 | Qualified timing | IHP or an accepted extraction provider, Tiny Tapeout, and Pinwheel | Accepted five-layer extraction rules or corner SPEFs for the exact filled GDS, with RC-to-Liberty corner pairings. The actual mux clock and I/O budget includes earliest arrivals and slew at `ui_in[3]` and `ui_in[5]`. Setup, hold and electrical checks pass using those inputs. [Timing intake](streaming-8x4-hold-cap-timing-intake-20261114.md) |
 | Qualified power | Tiny Tapeout, IHP, and Pinwheel | Tiny Tapeout confirms TopVia1 attachment to the frozen Metal4 rails and supplies the assigned parent contacts, voltage range, and shared supply and return impedance. Static and transient rail loss and wire, via and contact currents pass against the accepted electrical and reliability limits under the declared workloads and operating range. [Parent power evidence](streaming-8x4-hold-cap-parent-attachment-20261115.md) |
 
