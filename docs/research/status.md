@@ -110,6 +110,13 @@ A one-edge-late UART start sample preserved the byte and delayed BUSY by one
 edge in a paired frozen-netlist replay. The I²C stretch deadline can turn the
 same one-edge uncertainty into a timeout. [Routed path and protocol analysis](streaming-8x4-raw-input-capture-20261203.md)
 
+At the draft 20 ns clock, the frozen four-clock SPI/JTAG images have an
+illustrative 34.405 ns external return-path budget for a bit to be ready one
+sample early on a five-clock interval. Worst setup slack between the two sampler
+flops was 18.548 ns across the nine draft cases. Board timing and synchronizer
+reliability still need independent evidence.
+[Protocol budgets and interstage timing](streaming-8x4-raw-input-capture-20261203.md#spi-and-jtag-return-data-budget)
+
 The verified I²C waveform covered all 124,219 signal pins. Its static rail
 loss ranges from 1.004 mV with distributed ideal contacts to 42.117 mV with
 four contacts per rail, 1 Ω per source and 105 °C sheet resistance. All

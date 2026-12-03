@@ -29,3 +29,40 @@ To reproduce, use the [edge record format](../../scripts/streaming_wire_cases.py
 Keep the two-stage layout as the baseline. For a peer whose signal has a guaranteed phase relationship to the core clock, derive the earliest and latest arrivals and slew at the macro pin and rerun extracted timing. For a free-running peer, analyze the crossing into stage one and the resolution time available through the routed stage-one-to-stage-two path. That analysis needs characterized flop data, clock and input transition rates, and a reliability target. Check the protocol's tolerance for the resulting observation uncertainty separately.
 
 A new input delay cell could improve a synchronous hold margin. It cannot impose a phase relationship on an asynchronous peer. The draft port report alone justifies neither a layout edit nor a timing exception. Qualified extraction and the actual integration conditions remain open. [Fabrication decision](status.md#fabrication-blockers)
+
+## SPI and JTAG return-data budget
+
+Let E be the core edge that generates the SPI leading edge or the JTAG data rising edge. The engine uses the raw value from E−2. To allow the incoming transition to be observed one clock late, require the intended bit to be valid for both E−3 and E−2. For each bit count L core periods from its launch reference to E. Use the previous SPI trailing edge or JTAG falling edge that makes this bit available. For the first SPI bit use CS assertion and the peer's select-to-data-valid limit. For the first JTAG bit include entry to Shift-DR and TDO output enable. Credit stalls can lengthen L. A guarantee must cover its minimum.
+
+For a core period T, the latest return to the macro pin plus its effective input setup allowance must fit within **(L−3)T** of the launch reference. The earliest change away from that bit must occur after **(L−2)T plus the input hold allowance**. These are separate max and min checks, including clock uncertainty once at each checked boundary. For nominal E−2 sampling alone the setup window is one T longer. The simulated peer's callback adds one discrete tick in its harness. Use actual propagation times for hardware.
+
+In the four-clock half-period images the ordinary repeating interval is five clocks, including the reservation edge. At the draft 20 ns period, L=5 gives **40 ns** from launch to E−3. The archived port timing gives an effective outgoing clock bound of 4.868 ns (20 − 15.132313 ns on `uio_out[1]`) and a setup allowance of 0.727 ns (20 − 19.272751 ns on `ui_in[3]`). Combining the worst bounds leaves **34.405 ns** from the outgoing macro pin through mux/pad, board, peer clock-to-output, and back through board/pad/mux to the input macro pin. The bit must remain valid there through **60.161 ns** from the same launch reference (E−2 plus the draft 0.161145 ns hold allowance). These illustrative setup and hold budgets assume the retained driver, load, clocks and extraction. Recompute them for the assigned integration, both transition polarities and first-bit enables. A slower programmed protocol clock buys setup time while preserving the two-stage input latency. [Port margin calculation](streaming-8x4-hold-cap-timing-intake-20261114.md#draft-host-timing-margin) · [Engine edge schedule](../protocols/streaming-continuation.md#queues-and-timing)
+
+Independent readback of the frozen release's `behavior-02/legacy/{spi,jtag}/wire.bin` and `rx-expected.bin` gave the following mismatch counts. Each column indexes bit zero of the recorded pre-edge raw inputs relative to the data edge E. Navigation clocks are excluded from JTAG. This comparison resamples the recorded peer waveforms with the circuit and its outputs fixed.
+
+| Frozen case | Data edges | Minimum L | E−4 | E−3 | E−2 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| SPI mode 0 | 32,768 | 5 | 16,383 | 0 | 0 |
+| JTAG DR scan | 4,097 | 5 | 2,048 | 0 | 0 |
+
+To reproduce, decode the archived wire files with the [public edge format](../../scripts/streaming_wire_cases.py). Select rising SCK with CS asserted for SPI. For the JTAG fixture skip its nine initial rising TCK edges and take the next 4,097. At each offset compare to the expected RX file, MSB first for SPI and LSB first for JTAG. The first SPI bit was already driven before select, so its 1,008-clock select interval does not test a slow first-bit enable. The JTAG first data edge followed its launch by 919 clocks. Neither long interval should be budgeted for a different image or peer. [Peer behavior](../../scripts/streaming_peers.py)
+
+## UART and I²C operating conditions
+
+For UART, let B be the transmitter bit period and let δ be the time from the start transition to the first digital LOW recognized at the raw input, using the same time reference for later bit boundaries. In a constant-baud frame the start check, eight data checks and stop check sample at **δ + (2+4j)QT** for j=0 through 9. Each sample must fall inside its corresponding interval from jB to (j+1)B. Budget the worst start phase, early/late boundary jitter and the receiver's setup/hold guard at those interval edges. For example, Q=4, zero jitter and guards, and an assumed δ between 0 and 2T give the conservative interior **15.4T < B < (152/9)T**. The nominal bit period is 16T. This arithmetic applies the [Lean frame premises](../../Pinwheel/Program/StreamingUARTFirstTerminal.lean) under an explicit delay assumption. Establishing how reliably δ stays within the assumed range is a physical crossing question.
+
+For the standard 31-poll I²C image, the last qualifying raw HIGH is offset 28 from the wait's first sample. Allowing one extra observation clock requires SCL high at the receiver in time for offset **27** and held through the subsequent sample. This gives **6.75 µs at 4 MHz** or **540 ns at 50 MHz** before subtracting electrical guard. Count from the wait's first sample and include the bus pull-up rise to threshold and the return path. These are SCL stretch budgets. Bus frequency, SDA setup and START/STOP timing have separate constraints. [I²C deadline theorem](../../Pinwheel/Program/StreamingI2CClock.lean) · [I²C waveform contract](../../Pinwheel/Program/StreamingI2CWaveform.lean)
+
+## Routed sampler-to-sampler timing
+
+A fresh OpenSTA run isolated the rising-clock path from `engine.core._2263_` to `engine.core._2265_/D` through `hold11218` and the AND gate. It used the archived timing executable, verified netlist, SDC, Liberty and SPEF hashes, and reproduced each case's archived design-wide setup and hold slack. At 20 ns, all nine **draft** cases passed on this path. Each entry below gives hold / setup slack in ns.
+
+| RC model | Fast cells | Typical cells | Slow cells |
+| --- | ---: | ---: | ---: |
+| MIN | 0.235 / 19.289 | 0.454 / 19.039 | 0.847 / 18.577 |
+| TYP | 0.240 / 19.283 | 0.462 / 19.029 | 0.862 / 18.560 |
+| MAX | 0.243 / 19.279 | 0.467 / 19.022 | 0.872 / 18.548 |
+
+To reproduce, load each case in `timing-coverage-01/request.json` using the [coverage runner's timing setup](../../scripts/streaming_8x4_hold_cap_timing_coverage.py). Run `report_checks -from [get_pins engine.core._2263_/CLK] -to [get_pins engine.core._2265_/D] -path_delay max -format full_clock_expanded` and repeat with `min` in that case's corner. Worst interstage setup slack was **18.547918 ns**, and worst hold slack was **0.234823 ns**. The +38.855 ps input hold result concerns a different path ending at stage one.
+
+The interstage setup slack measures how much later an ordinary digital transition could arrive in the draft timer. To estimate a synchronizer failure rate, use the cell provider's metastability model and its convention for available settling time, qualified interstage delays and clock skew, core frequency, asynchronous transition rate and the system reliability target. Until then the timing supports retaining the existing sampler as the reference. A peer-specific SPI/JTAG budget miss can first be tested with a longer programmed half-period.
