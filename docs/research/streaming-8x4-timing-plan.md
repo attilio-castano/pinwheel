@@ -19,3 +19,19 @@ The [timing envelope](streaming-8x4-timing-envelope-20261203.md) records the loc
 Commit each verified result on `codex/8x4-fabrication-readiness`. Link the operating envelope and the design decision from [research status](status.md#fabrication-blockers). The local work can finish with a supported setting, a reproduced failure, or a quantitative bound that the board or shuttle must meet. Where no actual peer is identified, publish the bound a peer must satisfy.
 
 Use read-only published sources to look for accepted CMOS5L extraction, corner pairings and TTIHP27a clock and I/O constraints. If suitable inputs exist, use the [existing timing intake](streaming-8x4-hold-cap-timing-intake-20261114.md#intake-and-local-replay) and check the complete matrix. Otherwise finish the independent local work and list exactly which values are missing, who owns them, and which decision each would settle. External outreach, shuttle submission and promotion of a replacement GDS are separate decisions.
+
+## Timing input requests
+
+Timing follow-ups went to Tiny Tapeout and IHP OpenPDK on December 3, 2026, using the existing correspondence. The qualification run uses the frozen layout as its control.
+
+| Owner | Requested evidence | Decision it supports |
+| --- | --- | --- |
+| Tiny Tapeout | TTIHP27a mux/host SDC or equivalent macro-boundary bounds, including clock reference, supported modes, waveform, skew and uncertainty, min/max I/O delays, slew/drive and loads. Earliest arrivals at `ui_in[3]` and `ui_in[5]` are the immediate hold inputs. | Classify the port timing by operating mode and check input hold and the tight internal hold path under the actual integration constraints. |
+| IHP or an accepted extraction provider | An accepted five-layer SG13CMOS5L deck with tool and PDK revisions, fill/coupling settings and RC-to-Liberty corner pairings, or a route to obtain matching per-corner SPEFs. | Run setup, hold, pulse width and electrical checks with accepted parasitics on the exact filled GDS. |
+| IHP | Metastability characterization or a recommended estimation method for `sg13cmos5l_dfrbpq_1`. | Use qualified interstage timing and transition rates to estimate sampler reliability for a declared deployment. |
+
+As evidence arrives, record its source, revision, exact artifact binding and supported operating modes. Apply usable inputs to the matching checks and keep provisional assumptions explicit wherever data is still missing. Once the required inputs are available, replay the full corner matrix and issue a verdict tied to the GDS digest. A confirmed failing path triggers the isolated repair and replay in step 4. Obtain the release owner's approval before sharing layout files, incurring costs or promoting a replacement GDS.
+
+For a partial shuttle response, compare the earliest input arrivals and clock uncertainty against the [draft hold sensitivities](streaming-8x4-timing-envelope-20261203.md#host-upload-and-internal-hold). With all other draft inputs fixed, the limiting internal path reaches zero slack at about 231.572 ps of hold uncertainty. A confirmed value near that boundary prioritizes a qualified replay of the internal reply path. A minimum-arrival change instead prioritizes the matching port path.
+
+On December 3 the pre-STA intake and post-STA annotation preflights each accepted all nine archived draft cases. The intake result matched the archived digest. The post-STA scenario results matched the archive, whose wrapper also recorded a request manifest entry. Both runs used the digest-checked draft requests and produced provisional evidence. The seven parasitics-preflight unit tests passed.
