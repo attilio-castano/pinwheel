@@ -14,9 +14,10 @@ reads. For a cell with LOW duration `L` and HIGH duration `H` (the builders'
 * data out changes on the first idle observation and holds through the
   active level: `L + 1` periods of setup and `H + 1` of hold around the
   leading edge;
-* data in is the raw input from `L − 1` periods after the trailing edge, three
-  periods before the leading edge. The peer's clock-to-output delay must fit
-  in those `L − 1` periods.
+* data in uses the raw input two core clocks before the clock that generates
+  the leading edge. After the shortest idle interval this allows `L` periods
+  from the trailing edge to that sample. The peer budget reserves one period,
+  leaving `L − 1` periods for its output delay.
 
 `Fits` turns this into conditions on a peer's maximum clock rate and output
 delay. Pad and board delays are outside the model. -/
@@ -62,7 +63,7 @@ def activePeriods (half : Nat) : Nat := half
 /-- Least periods at the idle level: the boundary clock plus `half`. -/
 def idlePeriods (half : Nat) : Nat := half + 1
 
-/-- Periods between the trailing edge and the data-in sample. -/
+/-- Periods from the trailing edge available to the peer with one clock reserved. -/
 def inputWindow (half : Nat) : Nat := half - 2
 
 /-- A peer accepts a serial clock up to `maxClockHz` and drives its data out
