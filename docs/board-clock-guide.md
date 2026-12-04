@@ -46,10 +46,12 @@ by `scripts/board_clock_guide.py` and checked by `scripts/check-chip-manifest.py
   slow core clock.
 - **SPI and JTAG** ([contract](../Pinwheel/Program/StreamingSerialClock.lean)):
   the bit clock idles for at least `half_cycles + 1` core periods and is
-  active for `half_cycles` (`cell_window`). Data in is sampled three core
-  periods before each leading edge (`capture_sample`), so the peer must drive
-  its output within `half_cycles − 2` periods of the trailing edge. The peer
-  must also accept the listed bit clock rate.
+  active for `half_cycles` (`cell_window`). Data in uses the raw input from two
+  core clocks before the clock that generates the leading edge
+  (`capture_sample`). The peer budget reserves one extra clock, so the peer
+  must drive its output within `half_cycles − 2` periods of the trailing edge
+  and hold it through the sample. The peer must also accept the listed bit
+  clock rate.
 - **I²C** ([waveforms](../Pinwheel/Program/StreamingI2CWaveform.lean),
   [stretching](../Pinwheel/Program/StreamingI2CClock.lean)): the listed modes
   are those whose SCL LOW, SCL HIGH, SDA setup, SCL period, START hold and

@@ -1,6 +1,6 @@
 # Research status
 
-Updated 2026-11-16. This page owns the **active decision and next evidence
+Updated 2026-12-03. This page owns the **active decision and next evidence
 gates**. Read [results](results.md) for conclusions, [journal](journal.md) for
 receipts and linked studies for measurements and reproduction.
 
@@ -14,7 +14,7 @@ has the detailed requests and supporting evidence.
 
 | Open gate | Who must act | Evidence that closes it |
 | --- | --- | --- |
-| TTIHP27a acceptance | Tiny Tapeout and Pinwheel | A run-specific acceptance record ties the submitted revision and exact custom GDS to a contiguous 8×4 placement. The hosted `tt_submission` has the same GDS digest and a passing precheck. |
+| TTIHP27a submission and 8×4 allocation pending | Pinwheel and Tiny Tapeout | Pinwheel packaged the frozen GDS locally and passed all ten pinned Tiny Tapeout prechecks. Verify that the hosted `tt_submission` contains the same GDS (SHA-256 above) and passes precheck. Record Tiny Tapeout’s acceptance of that revision and GDS for a contiguous 8×4 slot on TTIHP27a. [Local package and precheck results](streaming-8x4-jane-street-release-20261114.md#executed-checks) |
 | Qualified timing | IHP or an accepted extraction provider, Tiny Tapeout, and Pinwheel | Accepted five-layer extraction rules or corner SPEFs for the exact filled GDS, with RC-to-Liberty corner pairings. The actual mux clock and I/O budget includes earliest arrivals and slew at `ui_in[3]` and `ui_in[5]`. Setup, hold and electrical checks pass using those inputs. [Timing intake](streaming-8x4-hold-cap-timing-intake-20261114.md) |
 | Qualified power | Tiny Tapeout, IHP, and Pinwheel | Tiny Tapeout confirms TopVia1 attachment to the frozen Metal4 rails and supplies the assigned parent contacts, voltage range, and shared supply and return impedance. Static and transient rail loss and wire, via and contact currents pass against the accepted electrical and reliability limits under the declared workloads and operating range. [Parent power evidence](streaming-8x4-hold-cap-parent-attachment-20261115.md) |
 
@@ -104,6 +104,25 @@ improved the MIN and TYP cases. The MAX control exactly reproduced the worst
 five-layer result, with +31.572 ps global hold and +1.554538 ns setup.
 All eight fresh diagnostics had zero capacitance, slew or fanout violations.
 [Timing intake and margins](streaming-8x4-hold-cap-timing-intake-20261114.md)
+
+The limiting path from `ui_in[3]` ends at the first sampler for protocol input 0.
+A one-edge-late UART start sample preserved the byte and delayed BUSY by one
+edge in a paired frozen-netlist replay. The I²C stretch deadline can turn the
+same one-edge uncertainty into a timeout. [Routed path and protocol analysis](streaming-8x4-raw-input-capture-20261203.md)
+
+At the draft 20 ns clock, the frozen four-clock SPI/JTAG images have an
+illustrative 34.405 ns external return-path budget for a bit to be ready one
+sample early on a five-clock interval. Worst setup slack between the two sampler
+flops was 18.548 ns across the nine draft cases. Board timing and synchronizer
+reliability still need independent evidence.
+[Protocol budgets and interstage timing](streaming-8x4-raw-input-capture-20261203.md#spi-and-jtag-return-data-budget)
+
+The [timing work plan](streaming-8x4-timing-plan.md) starts with a frozen-netlist
+test that distinguishes adjacent SPI/JTAG sample edges, then covers the protocol
+operating limits, host upload timing and internal hold path.
+The [timing envelope](streaming-8x4-timing-envelope-20261203.md) records the
+resolved sample edge, public-pin boundary trials, and the separate effects of
+host arrival and clock uncertainty. The frozen layout remains the reference.
 
 The verified I²C waveform covered all 124,219 signal pins. Its static rail
 loss ranges from 1.004 mV with distributed ideal contacts to 42.117 mV with

@@ -1,0 +1,37 @@
+# Timing work plan for the frozen 8×4
+
+The local deliverable is a tested operating envelope for the four release programs and the host upload interface. For each candidate setting, record what Pinwheel guarantees in core clocks, the earliest and latest allowed signal arrival at the macro pins, and the external assumptions needed to use it. Use the frozen GDS `d4cd48f0…` as the control and the [4 MHz and 50 MHz board-guide examples](../board-clock-guide.md) as study points. The fabrication timing gate closes when accepted extraction and integration constraints pass on the exact candidate.
+
+The [timing envelope](streaming-8x4-timing-envelope-20261203.md) records the local results and the remaining shuttle and board inputs.
+
+## Execution order
+
+1. **Resolve the SPI/JTAG edge convention on the frozen netlist.** The prior serial clock commentary counted three clocks before the leading pin observation. The release analysis counted two before the core edge that updates the output. Existing peer bits match at both E−3 and E−2. In a known data cell after the first bit, drive opposite values on those two edges, reverse them in a paired run, and read the host's returned bit. Hold all other inputs fixed. Align the raw input index, pre-edge state, clock update, post-edge pad observation and peer callback. Check SPI modes 0 and 2 and JTAG. **Done when** the theorem indices predict the observed bit in each control and perturbation, or the discrepancy is reproduced and localized. Correct any affected budget or guide at its source.
+
+2. **Derive and test operating limits.** Reuse the clock contracts and archived release fixtures. For SPI/JTAG bound first-bit select or output-enable delay, shortest steady-state return time, and earliest change to the next bit. Compare programmed half-periods 3 and 4, then try a longer setting only where it buys needed margin. For UART check the board guide's baud and quarter-period choices against start phase, one extra observation clock, data centers and stop. For I²C check SCL at the last acceptable poll and one poll late, including rise-to-threshold time and SDA stability. Run boundary cases where the result can change. **Done when** each profile has a reproducible pass or counterexample, a maximum external delay or explicit missing input, and a clear distinction between exact-cycle behavior and payload correctness.
+
+3. **Analyze the host and internal hold paths.** Trace the repaired `ui_in[5]` MOSI path against host SCK, CS and the other data lanes in a real upload. Derive the stability interval that lets the frontend capture a coherent nibble. Reconcile the limiting internal register-to-register hold path with the archived +31.572 ps result. Vary clock uncertainty separately from external input delay so each failure has an identifiable cause. For asynchronous inputs, use the [routed interstage report](streaming-8x4-raw-input-capture-20261203.md#routed-sampler-to-sampler-timing) and look for applicable flop characterization, clock and toggle rates, and a reliability target. **Done when** the path identities, pass/fail boundaries and assumptions are recorded. Leave the failure rate unknown wherever characterization or a deployment target is missing.
+
+4. **Choose the smallest supported change.** If a programmed timing or host setting satisfies a profile, replay that setting on the frozen netlist. If a necessary synchronous requirement still fails, compare a targeted physical repair against the frozen control in an isolated candidate. Recheck Boolean correspondence, public-pin traces, whole-design timing and electrical limits on matched corners, and physical checks before recommending it. A change in pipeline latency also needs a protocol refinement argument or a counterexample. Keep the frozen design when an alternative offers no demonstrated benefit for a declared requirement.
+
+## Completion and handoff
+
+Commit each verified result on `codex/8x4-fabrication-readiness`. Link the operating envelope and the design decision from [research status](status.md#fabrication-blockers). The local work can finish with a supported setting, a reproduced failure, or a quantitative bound that the board or shuttle must meet. Where no actual peer is identified, publish the bound a peer must satisfy.
+
+Use read-only published sources to look for accepted CMOS5L extraction, corner pairings and TTIHP27a clock and I/O constraints. If suitable inputs exist, use the [existing timing intake](streaming-8x4-hold-cap-timing-intake-20261114.md#intake-and-local-replay) and check the complete matrix. Otherwise finish the independent local work and list exactly which values are missing, who owns them, and which decision each would settle. External outreach, shuttle submission and promotion of a replacement GDS are separate decisions.
+
+## Timing input requests
+
+Timing follow-ups went to Tiny Tapeout and IHP OpenPDK on December 3, 2026, using the existing correspondence. The qualification run uses the frozen layout as its control.
+
+| Owner | Requested evidence | Decision it supports |
+| --- | --- | --- |
+| Tiny Tapeout | TTIHP27a mux/host SDC or equivalent macro-boundary bounds, including clock reference, supported modes, waveform, skew and uncertainty, min/max I/O delays, slew/drive and loads. Earliest arrivals at `ui_in[3]` and `ui_in[5]` are the immediate hold inputs. | Classify the port timing by operating mode and check input hold and the tight internal hold path under the actual integration constraints. |
+| IHP or an accepted extraction provider | An accepted five-layer SG13CMOS5L deck with tool and PDK revisions, fill/coupling settings and RC-to-Liberty corner pairings, or a route to obtain matching per-corner SPEFs. | Run setup, hold, pulse width and electrical checks with accepted parasitics on the exact filled GDS. |
+| IHP | Metastability characterization or a recommended estimation method for `sg13cmos5l_dfrbpq_1`. | Use qualified interstage timing and transition rates to estimate sampler reliability for a declared deployment. |
+
+As evidence arrives, record its source, revision, exact artifact binding and supported operating modes. Apply usable inputs to the matching checks and keep provisional assumptions explicit wherever data is still missing. Once the required inputs are available, replay the full corner matrix and issue a verdict tied to the GDS digest. A confirmed failing path triggers the isolated repair and replay in step 4. Obtain the release owner's approval before sharing layout files, incurring costs or promoting a replacement GDS.
+
+For a partial shuttle response, compare the earliest input arrivals and clock uncertainty against the [draft hold sensitivities](streaming-8x4-timing-envelope-20261203.md#host-upload-and-internal-hold). With all other draft inputs fixed, the limiting internal path reaches zero slack at about 231.572 ps of hold uncertainty. A confirmed value near that boundary prioritizes a qualified replay of the internal reply path. A minimum-arrival change instead prioritizes the matching port path.
+
+On December 3 the pre-STA intake and post-STA annotation preflights each accepted all nine archived draft cases. The intake result matched the archived digest. The post-STA scenario results matched the archive, whose wrapper also recorded a request manifest entry. Both runs used the digest-checked draft requests and produced provisional evidence. The seven parasitics-preflight unit tests passed.

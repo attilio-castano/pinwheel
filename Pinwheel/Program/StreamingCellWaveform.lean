@@ -266,10 +266,10 @@ theorem cell_window (p : Program) (s : State a) (c : Cell) (boundary : s.phase =
     pins2, pins1, Nat.min_eq_left (Nat.le_succ _), Nat.min_eq_left (Nat.le_succ _)]
   simp only [List.replicate_succ', List.append_assoc, List.cons_append, List.nil_append]
 
-/-- The data-in capture of an unguarded cell happens on the clock that ends
-LOW (`L + 1` clocks into the window) and reads the second sampler, which holds
-the raw input from window clock `L - 1`. The next observation is the cell's
-leading clock edge (`cell_window`), so the sample precedes it by three clocks. -/
+/-- The state just before the leading edge follows the first `L + 1` inputs.
+That edge processes input index `L + 1` and reads the second sampler, which
+holds the raw input from index `L - 1`. In `cell_window`, the resulting HIGH
+pins occupy trace index `L + 2` because the trace includes the initial state. -/
 theorem capture_sample (p : Program) (s : State a) (c : Cell) (boundary : s.phase = .boundary)
     (row : s.current = .stream c none) (reserve : s.canReserve = true) (inputs : List Input)
     (ordinary : ∀ i ∈ inputs, Ordinary i)
