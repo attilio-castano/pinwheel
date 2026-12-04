@@ -46,6 +46,16 @@ The same values reproduced at 20 and 250 ns. Reducing the core clock rate provid
 
 Carry the frozen candidate forward. The longer programmed SPI/JTAG half-period recovered all bits at the tested peer-delay boundary. The I²C stretch budget can likewise be selected in the program. The observed internal hold sensitivity calls for a shuttle clock uncertainty bound. A demonstrated required synchronous failure under qualified constraints would identify the target for a physical repair.
 
-Run the [boundary driver](../../scripts/streaming_8x4_timing_boundaries.py) with the archived `behavior-02/exact.vvp` and the retained Icarus runtime for each of `serial`, `uart`, `i2c`, and `host`. For the relocated OSS CAD Suite, supply a wrapper that passes `-M "$SUITE/lib/ivl" -m system` to `vvp`. For the static replay, start from the [draft timing intake](streaming-8x4-hold-cap-timing-intake-20261114.md#native-host-hold-sensitivity). In the MAX-RC fast-cell case read the min paths from the internal launch flop's CLK to the capture flop's D and from `ui_in[5]`. Perturb the port's minimum input delay or the clock's hold uncertainty independently. Repeat with a 250 ns period.
+Use the [boundary driver](../../scripts/streaming_8x4_timing_boundaries.py) to build a local simulator from the unpacked release overlay and the pinned vendor Verilog described in the [release replay](streaming-8x4-jane-street-behavior-20261115.md#run-from-a-release-checkout). The driver verifies the frozen GDS, gate netlist and vendor files and records the compilation in `model.json`.
+
+```sh
+python3 -B scripts/streaming_8x4_timing_boundaries.py "$VVP" host \
+  --release "$PINWHEEL_RELEASE" --models "$PINWHEEL_MODELS" \
+  --iverilog "$IVERILOG" --out build/timing-boundary-host
+```
+
+Repeat with `serial`, `uart`, and `i2c`, using a fresh output directory for each. The archived replay accepts `"$VVP" "$ARCHIVED_EXACT_VVP" host`; for a relocated archived model, the VVP wrapper can load system tasks with `-M "$SUITE/lib/ivl" -m system`.
+
+For static replay, start from the [draft timing intake](streaming-8x4-hold-cap-timing-intake-20261114.md#native-host-hold-sensitivity). In the MAX-RC fast-cell case read the min paths from the internal launch flop's CLK to the capture flop's D and from `ui_in[5]`. Perturb the port's minimum input delay or the clock's hold uncertainty independently. Repeat with a 250 ns period.
 
 Timing signoff still needs accepted five-layer extraction and Liberty pairings from IHP or an accepted provider, and TTIHP27a's clock and I/O budget from Tiny Tapeout. The public five-layer extraction change is still draft and the public shuttle staging repository supplied no parent timing data during this check. A specific board and peer can be evaluated against the bounds above. [IHP extraction change](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1237) · [TTIHP27a staging](https://github.com/TinyTapeout/tinytapeout-ihp-27a-staging)

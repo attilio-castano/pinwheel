@@ -8,17 +8,20 @@ import argparse
 from dataclasses import replace
 from fractions import Fraction
 from functools import partial
-import hashlib
 import json
 from math import ceil
 from pathlib import Path
 
 from pad_io import PadDrive
+from streaming_8x4_bringup import DEPTH, TOP
+from streaming_8x4_e982_native import require, sha, write
+from streaming_8x4_jane_street_behavior import GDS, NETLIST, PDK_MODELS, artifact, compile_model
 from streaming_compile import jtag_image
 from streaming_peers import StreamingJTAGPeer, StreamingSPIPeer
 from streaming_ready_compile import Instruction, i2c_image, lower, spi_image
 from streaming_ready_peers import StreamingI2cPeer, expected_rx
 from streaming_ready_transport import ReadyHost, pack_read
+from streaming_ready_wrapper import bridge_source
 from streaming_rtl import QuadRTL
 from streaming_transport import Code, Opcode, QuadTransport, StreamTransportError
 from streaming_uart_compile import uart_image
@@ -257,20 +260,51 @@ def i2c_checks(open_rtl, profiles=((4, 4, 31), (5, 3, 255), (18, 18, 255), (256,
     return results
 
 
+def build_frozen_model(release, models, compiler, out):
+    netlist = release / 'release' / (TOP + '.v')
+    vendor = {models / name: digest for name, digest in PDK_MODELS.items()}
+    expected = {netlist: NETLIST, release / 'release' / (TOP + '.gds'): GDS, **vendor}
+    for path, digest in expected.items():
+        require(sha(path) == digest, f'Frozen release or vendor model hash differs for {path}')
+
+    out.mkdir(parents=True, exist_ok=False)
+    bridge = out / 'bridge.sv'
+    bridge.write_text(bridge_source(DEPTH))
+    executable, compile_receipt = compile_model(compiler, out, 'exact', [*vendor, netlist, bridge])
+    for path, digest in expected.items():
+        require(sha(path) == digest, f'Input changed during model compilation: {path}')
+    write(out / 'model.json', dict(inputs={str(path): digest for path, digest in expected.items()},
+                                 compiler=artifact(compiler), bridge=artifact(bridge), compile=compile_receipt))
+    return executable
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('vvp', type=Path, help='VVP executable or wrapper for a relocated CAD installation')
-    parser.add_argument('model', type=Path, help='exact.vvp from the frozen release evidence')
+    parser.add_argument('model', nargs='?', type=Path, help='exact.vvp from the archived release evidence')
     suites = {'serial': serial_checks, 'host': host_checks, 'uart': uart_checks, 'i2c': i2c_checks}
     parser.add_argument('suite', choices=suites)
+    parser.add_argument('--release', type=Path, help='path to the unpacked frozen release overlay')
+    parser.add_argument('--models', type=Path, help='directory containing the pinned vendor Verilog')
+    parser.add_argument('--iverilog', type=Path, help='Icarus compiler for the fresh model')
+    parser.add_argument('--out', type=Path, help='new directory for the compiled model and its receipt')
     args = parser.parse_args()
-    expected = 'c7b1917969a60f9107ff889ad3255fdd45ee05bcfb22348b3848a351e7c2d81a'
-    with args.model.open('rb') as stream:
-        if hashlib.file_digest(stream, 'sha256').hexdigest() != expected:
-            parser.error('expected the archived exact.vvp for the frozen 8×4')
     if not __debug__:
         parser.error('this diagnostic requires assertions')
-    open_rtl = partial(QuadRTL, args.vvp.resolve(strict=True), args.model.resolve(), record_limit=0)
+    build_options = (args.release, args.models, args.iverilog, args.out)
+    if args.model is not None:
+        if any(build_options):
+            parser.error('choose the archived model or supply all four fresh-build options')
+        expected = 'c7b1917969a60f9107ff889ad3255fdd45ee05bcfb22348b3848a351e7c2d81a'
+        if sha(args.model) != expected:
+            parser.error('expected the archived exact.vvp for the frozen 8×4')
+        model = args.model.resolve(strict=True)
+    else:
+        if not all(build_options):
+            parser.error('provide the archived model or --release, --models, --iverilog and --out')
+        model = build_frozen_model(args.release.resolve(strict=True), args.models.resolve(strict=True),
+                                   args.iverilog.resolve(strict=True), args.out.resolve())
+    open_rtl = partial(QuadRTL, args.vvp.resolve(strict=True), model, record_limit=0)
     print(json.dumps(suites[args.suite](open_rtl), indent=2))
 
 
