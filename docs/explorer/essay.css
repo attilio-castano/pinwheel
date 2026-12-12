@@ -9,17 +9,26 @@
 }
 .chapters h3 {font:normal clamp(30px,3vw,38px)/1.13 var(--text); letter-spacing:-.025em; margin:1.7em 0 .62em}
 .contents {border-block:1px solid var(--line); padding:18px 0; width:min(665px,100%); margin:auto}
-.contents ol {display:grid; grid-template-columns:1fr 1fr; padding:0; list-style:none; margin:10px 0 0; counter-reset:entry}
-.contents li {counter-increment:entry}
+.chapters .closing {margin-bottom:80px}
+.closing h3 {margin-top:0}
+.contents ol,.contents ul {list-style:none; padding:0; margin:0}
+.contents ol {margin-top:10px; counter-reset:entry; position:relative}
+.contents ol>li {counter-increment:entry}
+.contents ul {margin-left:24px}
 .contents a {font:14px/1.3 var(--sans); text-decoration:none; gap:9px}
-.contents a:before {content:counter(entry, decimal-leading-zero); font:11px var(--mono); color:var(--red)}
+.contents ol>li>a:before {content:counter(entry, decimal-leading-zero); font:11px var(--mono); color:var(--red)}
 .contents a:is(:hover,[aria-current]) {color:var(--red)}
+@media(max-width:1259px), (max-height:439px) {
+  .contents ol>li {width:50%}
+  .contents ul {position:absolute; inset:0 0 0 51%; margin:0; padding-left:4%; border-left:1px solid var(--line)}
+  .contents ul:before {display:block; content:"Section 04"; font:11px/38px var(--mono); color:var(--red)}
+}
 @media(min-width:1260px) and (min-height:440px) {
   .contents {
     width:160px; margin:0 0 0 calc(50% - 613px); height:0;
     position:sticky; top:40px; border:0; padding:0;
   }
-  .contents ol {display:block; border-top:1px solid var(--line); padding-top:7px}
+  .contents ol {border-top:1px solid var(--line); padding-top:7px}
   .contents a {min-height:32px; color:var(--faint); font-size:13px}
   .contents a:before {color:inherit}
   .contents a[aria-current] {font-weight:600; text-decoration:none}
@@ -30,7 +39,6 @@
   .chapters h2:before {position:static; display:block; margin:0 0 12px}
 }
 @media(max-width:480px) {
-  .contents ol {gap:0 8px}
   .contents a {font-size:12px; gap:5px}
 }
 .uart-reference {display:block; width:100%; height:auto}
@@ -40,6 +48,32 @@
 }
 .equation span {white-space:nowrap}
 .equation var {color:var(--teal)}
+.ladder {margin:1.6em 0}
+.ladder ol {margin:0; padding:0; list-style:none; border-block:1px solid var(--line)}
+.ladder li {display:grid; grid-template-columns:145px 1fr; position:relative; padding:16px 0 16px 24px; line-height:1.35}
+.ladder li:before {content:""; position:absolute; left:5px; top:0; bottom:0; border-left:1px solid #9bb6ae}
+.ladder li:first-child:before {top:29px}
+.ladder li:last-child:before {bottom:auto; height:29px; border-left-style:dashed}
+.ladder li:after {content:""; position:absolute; top:24px; left:1px; width:9px; height:9px; border-radius:50%; background:var(--teal)}
+.ladder li:last-child:after {border:1px solid var(--red); background:var(--paper); box-sizing:border-box}
+.ladder .tag {padding-top:6px}
+.ladder small {display:block; margin-top:5px; color:var(--faint); font:14px/1.5 var(--sans)}
+.ladder strong {color:var(--teal)}
+.ladder li:nth-child(3) strong {color:var(--red)}
+.histories {width:min(665px,100%); border-bottom:1px solid var(--line); padding-bottom:18px}
+.histories table {border-collapse:collapse; width:100%; margin:18px 0; font:16px/1.4 var(--sans)}
+.histories th,.histories td {text-align:center; padding:14px 4px; border-bottom:1px solid var(--line)}
+.histories th:first-child {text-align:left; padding-left:0}
+.histories tbody th {font-weight:400}
+.histories td {font-family:var(--mono)}
+.histories td:last-child {background:#ecf1ed; color:var(--teal); font-weight:600; width:32%}
+.histories td.distinct {color:var(--red); background:#f8e8dc}
+@media(max-width:620px) {
+  .ladder li {grid-template-columns:1fr; gap:6px}
+  .histories table,.histories .controls {font-size:13px}
+  .histories .result {font-size:15px}
+}
+@media(scripting:none) {.histories .between {display:none}}
 .notes {margin-top:4em; border-top:1px solid var(--line); padding-top:2em; font:16px/1.6 var(--sans); color:var(--faint)}
 .notes strong {color:var(--ink)}
 

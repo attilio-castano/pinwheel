@@ -121,17 +121,35 @@ get('uart-reset').addEventListener('click', () => {
   get('duration').querySelectorAll('button')[1].click();
 });
 
-// Show ticks -4…5, retaining two earlier samples for the registers.
+// The chart spans ticks -4…5. Each history starts two ticks earlier
+// so the second register has a value at the left edge of the chart.
+const chartStart = -4;
+const registers = 2;
+const historyStart = chartStart - registers;
+
+// In the alternative history the other party holds the line low from
+// the instant of release. The free line follows the revised STOP run.
+choose('inspect', 0, i => {
+  const tick = 2 + i;
+  const sampledAt = tick - registers;
+  const high = data.sda[sampledAt - historyStart] === '1';
+  get('free-sample').textContent = high ? 'High' : 'Low';
+  get('free-sample').classList.toggle('distinct', high);
+  get('distinguish').textContent = high
+    ? 'At tick 4 the sample from tick 2 arrives. For the first time, the two readings differ.'
+    : 'At tick ' + tick + ' the program sees the low that Pinwheel drove at tick ' + sampledAt + ' in both runs.';
+});
+
 const histories = [
   '111111000000', // UART start at 0
   '000000011111', // SPI reply changes at 1, one tick after the falling clock
   data.sda,
 ];
-ticks('latency-axis', -4, 10);
+ticks('latency-axis', chartStart, 10);
 choose('protocol', 0, i => {
   const pin = histories[i];
   ['at-pin', 'stage-one', 'stage-two'].forEach((id, delay) => {
-    trace(id, pin.slice(2 - delay, 12 - delay));
+    trace(id, pin.slice(registers - delay, pin.length - delay));
   });
   get('decision-label').textContent = ['Start seen', 'Sample reply', 'Check bus'][i];
   get('meaning').textContent = [

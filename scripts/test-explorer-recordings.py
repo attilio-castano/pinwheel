@@ -85,6 +85,11 @@ class ExplorerRecordings(unittest.TestCase):
         observation = (builder.OUTPUT.parent / builder.explorer_site.EXPERIMENTS["OBSERVATION"]).read_text()
         self.assertEqual(page_payload(observation, "page-data")["stop"], clocks["stop"])
         self.assertEqual(content["sda"], clocks["stop"]["revised"]["sda"][-12:])
+        write = clocks["stop"]["revised"]
+        release = write["stop"]
+        self.assertEqual(content["sda"][8:], write["sda"][release:])
+        self.assertEqual(write["sda"][release:release + 3], "111")
+        self.assertEqual(write["seen"][release:release + 3], "001")
         self.assertEqual(page_payload(experiment, "page-data")["reads"], clocks["reads"])
         self.assertIn("registered.length = clocks + 1", experiment)
         architecture = (builder.OUTPUT.parent / builder.explorer_site.EXPERIMENTS["ARCHITECTURE"]).read_text()

@@ -110,6 +110,12 @@ async function checkSite(browser, width) {
     assert.equal(await page.locator('#clock').getAttribute('d'), first);
     await choose(page, 'transfer', 2, /102 core clocks/);
     assert.notEqual(await page.locator('#clock').getAttribute('d'), first);
+    await page.locator('.contents a[href="#stop"]').click();
+    for (const [i, text] of [/low.*tick 0/, /low.*tick 1/, /tick 4.*differ/].entries()) {
+      await choose(page, 'inspect', i, text);
+      assert.deepEqual(await page.locator('#two-wires tbody td').allInnerTexts(),
+        ['High', i === 2 ? 'High' : 'Low', 'Low', 'Low']);
+    }
     for (const [i, text] of [/starts counting/, /previous bit/, /own signal/].entries()) {
       await choose(page, 'protocol', i, text);
     }
@@ -221,8 +227,10 @@ async function checkWithoutScripts(browser) {
     await page.goto(site);
     assert(await page.locator('.wrap > noscript').isVisible());
     assert(await page.locator('.uart-reference').isVisible());
-    assert(await page.locator('#echo h2').isVisible());
-    await page.locator('#echo .experiment-link').click();
+    assert(await page.locator('#echo h3').isVisible());
+    assert(await page.locator('#two-wires table').isVisible());
+    assert(await page.locator('#inspect').isHidden());
+    await page.locator('#choices .experiment-link').first().click();
     await page.waitForURL('**/experiments/observation/index.html');
     assert(await page.locator('#rule').isHidden());
     await page.locator('.follow p a').click();
