@@ -289,6 +289,14 @@ async function checkSite(browser, width) {
     await page.waitForURL('**/experiments/architecture/index.html');
     await page.locator('header nav').getByText('Evidence').click();
     await page.waitForURL(evidence);
+    assert.deepEqual(await page.locator('#read .counts span').allTextContents(),
+      Array.from({length: 12}, (_, i) => String(i + 1)));
+    await page.locator('.evidence-nav a[href="#layout"]').click();
+    assert.deepEqual(await page.locator('#layout tbody td').allTextContents(), ['+38.855 ps', '−1.145 ps']);
+    for (const summary of await page.locator('main details summary').all()) await summary.click();
+    assert(await page.locator('#specification').isVisible());
+    assert.equal(await page.locator('#reproduce details[open]').count(), 3);
+    await checkLayout(page);
     await page.locator('header nav').getByText('Essay').click();
     await page.waitForURL(site);
     assert.deepEqual(errors, []);
@@ -327,6 +335,12 @@ async function checkWithoutScripts(browser) {
     assert(await page.locator('.words table').isVisible());
     await page.locator('.follow p a').click();
     await page.waitForURL(evidence + '#composition');
+    await page.locator('#composition summary').click();
+    assert(await page.locator('#composition details p').isVisible());
+    await page.locator('.evidence-nav a[href="#read"]').click();
+    assert(await page.locator('#read .counts').isVisible());
+    await page.locator('#reproduce summary').first().click();
+    assert(await page.locator('#reproduce pre').first().isVisible());
     await page.locator('header nav').getByText('Experiments').click();
     await page.waitForURL(index);
     await page.locator('header nav').getByText('Essay').click();

@@ -20,48 +20,48 @@
       <a class="see" href="__HOME__#deadline">Move the clock edge →</a>
     </div>
     <div class="argument">
-      <p>In a <a href="__REPO__/docs/protocols/streaming-ready.md#L146-L156">simulated I²C read</a>, the clock line rose twelve times. The host received eleven bits. <em>Did Pinwheel lose one?</em></p>
+      <p>Each pulse of the I²C clock normally carries one bit. In this <a href="__REPO__/docs/protocols/streaming-ready.md#L146-L156">simulated read</a>, <em>did Pinwheel lose the last one?</em></p>
       <figure class="captures">
         <div class="counts" aria-hidden="true">
-          <div>Clock rise<br>Host sample</div>
+          <div>Bus clock rise<br>Host sample</div>
           <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span>
           <span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span>
         </div>
-        <figcaption>One column per rise. The generated hardware description (RTL) and the gate netlist agreed at the public pins.</figcaption>
+        <figcaption>Each dot marks a received bit. The generated hardware description (RTL) and the gate netlist gave identical traces at the pins.</figcaption>
       </figure>
-      <p>The other device held the clock low to ask for time. Pinwheel gave it 31 checks, numbered 0 through 30. Two input registers delay what Pinwheel sees. At the final check it sees the wire as it was at tick 28.</p>
-      <p>Lean proves <a href="__REPO__/Pinwheel/Hardware/StreamingReady/I2CReadSession.lean#L201-L229">both outcomes</a> in the digital model. A rise at tick 28 lets Pinwheel capture the bit. The twelfth rise came at tick 29. Pinwheel timed out without ever capturing that bit.</p>
-      <p>In a <a href="__REPO__/docs/protocols/streaming-ready.md#L495-L503">separate simulation</a>, delaying the forty-third rise left the host with forty-two bits. The <a href="__REPO__/Pinwheel/Hardware/StreamingReady/I2CReadTimeout.lean#L79-L120">fault theorem</a> covers <em>any</em> data slot. If the clock stays low through every eligible sample, the host that drains and acknowledges the result gets exactly the earlier bits, in order.</p>
+      <p>The other device can hold the bus clock low to ask for time. Pinwheel checks for a rise on up to 31 ticks of <em>its own clock</em>. Two input registers delay the signal. On the last check, tick 30, Pinwheel sees the bus as it was at tick 28.</p>
+      <p>Lean proves <a href="__REPO__/Pinwheel/Hardware/StreamingReady/I2CReadSession.lean#L201-L229">both sides of the deadline</a> in the digital model. A rise at tick 28 counts. The twelfth rise came at tick 29, so Pinwheel timed out. There was no twelfth sample to lose.</p>
+      <p>In <a href="__REPO__/docs/protocols/streaming-ready.md#L495-L503">another simulation</a>, 43 rises yielded 42 bits. The <a href="__REPO__/Pinwheel/Hardware/StreamingReady/I2CReadTimeout.lean#L79-L120">fault theorem</a> covers <em>any</em> data slot where the clock stays low through every eligible sample. Once the host drains and acknowledges the result, it has exactly the preceding bits, in order.</p>
       <h3>Can the assumptions all hold at once?</h3>
-      <p>The <a href="__REPO__/docs/protocols/streaming-ready.md#complete-reads-under-service-and-exact-fault-prefixes">completion theorem</a> guarantees all 64 bytes provided the device supplies valid bits on time and the host sends the required data, makes room and collects the result.</p>
-      <p>That theorem would still be true if the requirements contradicted each other. A <a href="__REPO__/PinwheelWitness/I2CRead.lean#L97-L116">second proof</a> constructs a host and a device that meet them together. From any initial state of the digital package, they complete the prescribed startup and read all 64 bytes.</p>
+      <p>The <a href="__REPO__/docs/protocols/streaming-ready.md#complete-reads-under-service-and-exact-fault-prefixes">completion theorem</a> guarantees 64 bytes if the device supplies valid bits on time and the host sends the required data, makes room and collects the result.</p>
+      <p>That theorem would still be true if the requirements contradicted each other. A <a href="__REPO__/PinwheelWitness/I2CRead.lean#L97-L116">second proof</a> constructs a host and device that meet them all. They complete startup and the read from any initial state of the digital package.</p>
     </div>
   </section>
 
   <section id="implementation">
     <div>
-      <span class="tag">Implementation · 8×4 streaming design</span>
+      <span class="tag">Implementation · Streaming design</span>
       <h2>How far does the proof reach?</h2>
       <a class="see" href="__HOME__#composition">See the four programs →</a>
     </div>
     <dl>
-      <dt>Does the deadline survive translation?</dt>
-      <dd>Lean checks <a href="__REPO__/test/StreamingReadyTypedI2CProof.lean#L31-L65">both outcomes at the pins</a> of circuits reconstructed from the generated RTL. This covers <a href="__REPO__/docs/protocols/streaming-ready.md#typed-protocol-matrix">two queue depths</a>. The translation tools themselves <a href="__REPO__/docs/architecture.md#proof-and-validation-boundaries">remain outside the proof</a>.</dd>
-      <dt>Did the layout changes alter the logic?</dt>
-      <dd>The final layout added a delay cell and changed five buffers. A <a href="__REPO__/docs/research/streaming-8x4-hold-cap-digital-precheck-20261107.md#correspondence-and-fresh-replay">Boolean comparison</a> matched all 6,039 state bits and 24 outputs against the previous design. This check treats wires and gates as instantaneous.</dd>
-      <dt>Would a simulation catch a wiring mistake?</dt>
-      <dd>The RTL and the frozen gate netlist matched at the pins for <a href="__REPO__/docs/research/streaming-8x4-jane-street-behavior-20261115.md#four-programs-on-one-instance">four programs over 22,323 clocks</a>. In a <a href="__REPO__/docs/research/streaming-8x4-jane-street-behavior-20261115.md#regression-and-fault-detection">deliberately miswired copy</a>, both input registers sampled the same wire. The test caught UART reception finishing one clock early.</dd>
+      <dt>Lean proof · Generated circuits</dt>
+      <dd>Lean checks <a href="__REPO__/test/StreamingReadyTypedI2CProof.lean#L31-L65">both deadline outcomes</a> at the pins of <a href="__REPO__/docs/protocols/streaming-ready.md#typed-protocol-matrix">two circuits reconstructed from RTL</a>. The translation tools themselves <a href="__REPO__/docs/architecture.md#proof-and-validation-boundaries">remain outside the proof</a>.</dd>
+      <dt>Boolean comparison · Two layouts</dt>
+      <dd>Adding a delay cell and changing five buffers <a href="__REPO__/docs/research/streaming-8x4-hold-cap-digital-precheck-20261107.md#correspondence-and-fresh-replay">preserved the logic</a> for all 6,039 state bits and 24 outputs. This check treats wires and gates as instantaneous.</dd>
+      <dt>Simulation · RTL and gates</dt>
+      <dd>The frozen gate netlist matched the RTL at the pins for <a href="__REPO__/docs/research/streaming-8x4-jane-street-behavior-20261115.md#four-programs-on-one-instance">four programs over 22,323 clocks</a>. In a <a href="__REPO__/docs/research/streaming-8x4-jane-street-behavior-20261115.md#regression-and-fault-detection">deliberately miswired copy</a> both input registers sampled the same wire. The test caught UART reception finishing one clock early.</dd>
     </dl>
   </section>
 
   <section id="observation">
     <div>
-      <span class="tag">01 · Observation</span>
+      <span class="tag">01 · Observation · Reactive engine</span>
       <h2>Was the false alarm inevitable?</h2>
       <a class="see" href="__OBSERVATION__">Change the registers →</a>
     </div>
     <div class="revision" id="write">
-      <p>In the <a href="__REPO__/docs/input-latency.md#closed-loop-evidence">simulated write</a>, the reactive engine saw its own earlier low. Given that sample, the original I²C controller faults <a href="__REPO__/Pinwheel/I2C/Latency.lean#L24-L48">for every possible reply</a>.</p>
+      <p>At the end of a <a href="__REPO__/docs/input-latency.md#closed-loop-evidence">simulated I²C write</a>, Pinwheel used a delayed sample to decide if the bus was free <em>now</em>. It saw its own earlier low. Given that sample, the original controller faults <a href="__REPO__/Pinwheel/I2C/Latency.lean#L24-L48">for every possible reply</a>.</p>
       <table>
         <caption class="sr-only">The I²C controller, program and proofs before and after the STOP revision</caption>
         <thead><tr><th scope="col">At STOP</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
@@ -81,7 +81,7 @@
         </tbody>
       </table>
       <p>The file containing <code>result_correct</code> is identical in both revisions. Each program follows <em>its own</em> controller at every tick for every input history.</p>
-      <p>The revised write succeeded. Its <a href="__REPO__/Pinwheel/I2C/Latency.lean#L147-L155">completion proof</a> needs both lines to stay high long enough within the wait budget. <a href="__OBSERVATION__#policy">Alternating samples</a> can keep it waiting forever.</p>
+      <p>The revised write succeeded. The <a href="__REPO__/Pinwheel/I2C/Latency.lean#L147-L155">completion proof</a> allows an initial delay within budget, then requires both lines to stay high. <a href="__OBSERVATION__#policy">Alternating samples</a> can keep the controller waiting forever.</p>
       <a class="see" href="__HOME__#two-wires">Compare the two histories →</a>
       <details>
         <summary>What do the UART and SPI proofs assume?</summary>
@@ -92,13 +92,13 @@
 
   <section id="equivalence">
     <div>
-      <span class="tag">02 · Equivalence</span>
+      <span class="tag">02 · Equivalence · Reactive engine</span>
       <h2>Who can tell the circuits apart?</h2>
       <a class="see" href="__EQUIVALENCE__">Let the device answer →</a>
     </div>
     <div>
-      <p>All <a href="__RECORDING__/docs/protocols/i2c-register-read.md#fetch-retiming-at-the-first-ack">three simulated reads</a> returned <code>0x96</code>. Only replacement B met the timing limits.</p>
-      <p>For <a href="__RECORDING__/Pinwheel/Hardware/Reactive/I2CReadTarget.lean#L139-L160">a bounded family of devices</a>, Lean proves B preserves the original circuit’s captures and ordered wire changes. It takes one extra tick with the program installed. A <a href="__EQUIVALENCE__#peer">hypothetical device</a> that changes its reply on the ninth low tick can tell the difference. It falls outside that family.</p>
+      <p>All <a href="__RECORDING__/docs/protocols/i2c-register-read.md#fetch-retiming-at-the-first-ack">three simulated reads</a> returned <code>0x96</code>. Of the two replacements, only B met the experiment’s timing limits.</p>
+      <p>Starting with the program installed, Lean proves that B takes one extra tick and preserves the original captures and ordered wire changes <a href="__RECORDING__/Pinwheel/Hardware/Reactive/I2CReadTarget.lean#L139-L160">for a specific family of devices</a>. A <a href="__EQUIVALENCE__#peer">device that changes its reply on the ninth low tick</a> can tell the difference. This hypothetical device falls outside the family.</p>
       <details>
         <summary>When can we drop the device assumption?</summary>
         <p>The <a href="__REPO__/test/StreamingReadyTxShiftProof.lean#L49-L71">two streaming queue designs</a> agree at every public pin after initialization for every finite input history. Even a device that counts ticks sees the same thing.</p>
@@ -108,7 +108,7 @@
 
   <section id="architecture">
     <div>
-      <span class="tag">03 · Architecture</span>
+      <span class="tag">03 · Architecture · Memory study</span>
       <h2>Can the compiler always find room?</h2>
       <a class="see" href="__ARCHITECTURE__">Try the memory designs →</a>
     </div>
@@ -124,7 +124,7 @@
 
   <section id="composition">
     <div>
-      <span class="tag">04 · Composition</span>
+      <span class="tag">04 · Composition · Streaming design</span>
       <h2>Where does the next proof begin?</h2>
       <a class="see" href="__COMPOSITION__">Follow the handoff →</a>
     </div>
