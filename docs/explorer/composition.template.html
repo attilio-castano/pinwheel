@@ -3,7 +3,7 @@
       <p class="tag">Experiment 04 &nbsp; / &nbsp; Composition</p>
       <h1>What can the chip <em>forget?</em></h1>
     </div>
-    <p>Pinwheel has finished a 64-byte I²C read. The host still has nine samples to collect. The next program will leave 192 bits of old code in memory. Which bits can safely stay behind?</p>
+    <p>Pinwheel has finished a 64-byte I²C read. The host computer wants to load an SPI program. Nine samples are still waiting in the queue. Try to release the engine.</p>
   </div>
 
   <figure class="experiment" id="release">
@@ -28,18 +28,18 @@
       </div>
       <p class="result" id="drain-result" role="status"></p>
     </div>
-    <figcaption><b>Fig. 1</b> Try the <a href="__REPO__/Pinwheel/Program/StreamingReadyExecution.lean#L157-L164">release rule</a> for transfer 1. The read has finished, the program number matches and the transmit path is empty. Each block holds nine samples, one byte and its acknowledgment bit.</figcaption>
+    <figcaption><b>Fig. 1</b> Two inputs to the <a href="__REPO__/Pinwheel/Program/StreamingReadyExecution.lean#L157-L164">release rule</a>. The program number matches and the transmit path is empty. Each block holds one byte and its acknowledgment bit.</figcaption>
   </figure>
 
   <section class="body">
     <h2>Finished for whom?</h2>
-    <p>The read has ended on the wire. The host still has to account for 585 samples, nine for the address and nine for each of the 64 bytes. Releasing the engine with nine samples left in the queue would discard the last byte.</p>
-    <p>Collect them all and try releasing transfer 0. Pinwheel still refuses. The host has to name the transfer that owns the result. An <a href="__REPO__/Pinwheel/Hardware/StreamingReady/SessionProof.lean#L74-L115">accepted release</a> leaves the engine free and its queues empty.</p>
+    <p>The read is over on the wire. The host needs 585 samples, nine for the address and nine for each of the 64 bytes. An early release would discard the last byte.</p>
+    <p>Collect all 585 and try releasing transfer 0. An empty queue can’t tell the chip <em>which transfer</em> the host meant to release.</p>
   </section>
 
   <section class="body">
     <h2>Three instructions left behind</h2>
-    <p>Now follow a successful handoff in Pinwheel’s streaming design. The host loads a four-instruction SPI program over a seven-instruction I²C program. Compare <em>Release</em> and <em>Reload</em>. Watch the last three rows.</p>
+    <p>After an <a href="__REPO__/Pinwheel/Hardware/StreamingReady/SessionProof.lean#L95-L124">accepted release</a>, the host loads four SPI instructions over seven I²C instructions. Compare <em>Release</em> and <em>Reload</em>.</p>
   </section>
   <figure class="figure" id="handoff">
     <div class="instrument">
@@ -70,10 +70,10 @@
     <figcaption><b>Fig. 2</b> Five moments in a <a href="__REPO__/scripts/ready_tx_fifo_replay.py#L116-L186">digital replay</a> without a reset between programs. The lit marks show ones in the <a href="__REPO__/scripts/streaming_ready_compile.py#L242-L281">compiled instructions</a>, with bit 0 on the right.</figcaption>
   </figure>
   <div class="body">
-    <p>Three rows of 64 bits survive intact. The new program ends in row 3. It never needs to read rows 4 through 6. Erasing those 192 bits would change nothing about this exchange.</p>
+    <p>Rows 4 through 6 still hold 192 bits of I²C code. The SPI program ends at row 3. Erasing those bits would change nothing about this exchange.</p>
     <details class="proof">
       <summary>Inspect the seven memory words</summary>
-      <p>These are the 64-bit words generated for the <a href="__REPO__/docs/protocols/streaming-ready.md#warm-i²c-to-spi-switch">protocol switch</a>. Each hexadecimal digit represents four bits. The last three words remain in storage beyond the new length.</p>
+      <p>Each hexadecimal digit represents four bits of the <a href="__REPO__/docs/protocols/streaming-ready.md#warm-i²c-to-spi-switch">compiled programs</a>.</p>
       <div class="words">
         <table>
           <caption class="sr-only">Instruction memory before and after the four-word upload</caption>
@@ -85,19 +85,19 @@
   </div>
 
   <section class="body">
-    <h2>What has to survive?</h2>
-    <p>The chip needs two numbers. Installing a program advances its <em>generation</em>. Accepting a start advances the <em>transfer</em> number. Look just after reload. Generation 2 is installed, but transfer 1 was the last to run.</p>
-    <p>Compare <a href="#handoff">the two starts</a>. Both request 33 bits. Only the one naming generation 2 can begin the exchange. Rejecting the old request leaves even the idle levels on the pins undisturbed.</p>
+    <h2>Why keep two numbers?</h2>
+    <p>Compare <a href="#handoff">the two starts</a>. Both request 33 bits. The <em>generation</em> tells the chip which installation the host means. Only the request for generation 2 starts SPI.</p>
+    <p>Now imagine running SPI again. The generation would stay at 2. The <em>transfer</em> number would advance to 3. That’s how the chip can <a href="__REPO__/Pinwheel/Program/StreamingReadyExecution.lean#L8-L10">reject a late release</a> for the previous run of the very same program.</p>
     <details class="proof">
       <summary>Which claims did Lean check?</summary>
-      <p>The <a href="__REPO__/Pinwheel/Hardware/StreamingReady/ProtocolSwitch.lean#L56-L65">switch proof</a> begins with a successful read and release. Given room in the generation counter, a certified upload and the required SPI inputs and service, it establishes the exchange on that same machine. A <a href="__REPO__/test/StreamingReadyProtocolSwitchProof.lean#L54-L78">separate proof</a> covers rejection of a stale start.</p>
-      <p>The <a href="__REPO__/test/StreamingReadyProtocolSwitchProof.lean#L10-L53">switch theorem for both queue layouts</a> uses the same history. In the <a href="__REPO__/docs/protocols/streaming-ready.md#warm-i²c-to-spi-switch">simulation</a>, the <a href="__EQUIVALENCE__#queue">two implementations</a> agreed at every public pin for 13,987 edges, including the rejected start.</p>
+      <p>The <a href="__REPO__/test/StreamingReadyProtocolSwitchProof.lean#L10-L53">switch theorem</a> starts from a successful read and release. It requires room in the generation counter, a certified upload and the specified SPI inputs and host service. A <a href="__REPO__/test/StreamingReadyProtocolSwitchProof.lean#L54-L78">separate proof</a> shows that rejecting a stale start on a free engine preserves the counters and idle pins.</p>
+      <p>In the <a href="__REPO__/docs/protocols/streaming-ready.md#warm-i²c-to-spi-switch">simulation</a>, the <a href="__EQUIVALENCE__#queue">two queue designs</a> agreed at every public pin for 13,987 edges, including the rejected start.</p>
     </details>
   </section>
 
   <section class="body closing">
     <h2>What a reset would hide</h2>
-    <p>Reset the chip between programs and the SPI proof can start with an empty queue. Leave it running and someone has to establish that fact. Here the host collects all 585 samples, the release proof gives the loader a free engine, and the upload proof gives SPI its installed program.</p>
+    <p>A reset could give the loader a free engine and empty queues. Here the release proof establishes both. The upload then establishes exactly what the <a href="__REPO__/Pinwheel/Hardware/StreamingReady/ProtocolSwitch.lean#L56-L65">existing SPI proof</a> needs, even with 192 bits of old code still in memory.</p>
     <p class="end">Read the assumptions of the next proof. They tell you what the previous operation owes it.</p>
     <div class="follow">
       <p><a href="__EVIDENCE__#composition">Technical evidence · Inspect the handoff →</a></p>

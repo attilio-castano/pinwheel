@@ -3,7 +3,7 @@
       <p class="tag">Experiment 03 &nbsp; / &nbsp; Architecture</p>
       <h1>Will 32 steps fit <em>in 32 rows?</em></h1>
     </div>
-    <p>A program repeats a single instruction 32 times, then halts. Each repetition holds a pin high for 256 ticks. The old machine ran for 8,192 ticks. Can the new one fit the final hold?</p>
+    <p>Hold a pin high for 256 ticks. Repeat for a total of 32 holds, then halt. The old machine ran all 8,192 ticks. Try the same program on the prototype.</p>
   </div>
 
   <figure class="experiment" id="capacity">
@@ -36,10 +36,10 @@
   </figure>
 
   <section class="body">
-    <h2>Why does a repeated instruction take up space?</h2>
-    <p>The old machine could reuse one copy of the hold instruction. In the new layout each instruction names the row containing both possible next instructions. One memory read brings back both choices before an input bit selects one.</p>
-    <p>Even when both choices are identical, the position matters. Hold 31 leads to hold 32. Hold 32 leads to Halt. Follow the chain backward and every hold needs a different address for what comes next.</p>
-    <p>That accounts for 32 rows. The <a href="__REPO__/docs/storage/compact-execution-study.md#resource-accounting-and-rejection">first compiler</a> also put the starting instruction in a row of its own. With 31 holds the layout fits exactly. With 32 it needs a 33rd row.</p>
+    <h2>What follows a hold?</h2>
+    <p>The old machine stored just two instructions, Hold and Halt. A separate table said where to use each.</p>
+    <p>The prototype puts an address in each instruction. It points to a row holding <em>both</em> possible next instructions, ready to fetch before an input bit chooses between them.</p>
+    <p>Even this program, with no branches, pays for that choice. Holds 31 and 32 look identical at the pin. One points to another hold. The other points to Halt. Work backward and every hold needs a different address. The <a href="__REPO__/docs/storage/compact-execution-study.md#resource-accounting-and-rejection">first compiler</a> needs 33 rows.</p>
   </section>
 
   <details class="proof recording">
@@ -62,20 +62,19 @@
         <div class="schedule-note">The bit arrives at the boundary between clocks 1 and 2.</div>
         <p class="result" id="fetch-result" role="status"></p>
       </div>
-      <figcaption><b>Illustration</b> Both A and B lower the pin, but they differ on another pin. Waiting for the selection before reading memory doubles the pulse. <a href="__REPO__/docs/storage/compact-execution-study.md#full-capacity-follow-up">Memory study</a></figcaption>
+      <figcaption><b>Illustration</b> A and B both lower this pin. They differ on a second pin. In a <a href="__REPO__/test/test_compact_execution.py#L277-L285">deliberately broken model</a>, requesting the previous row went undetected during four-tick UART holds. Two consecutive branches exposed it.</figcaption>
     </figure>
   </details>
 
   <section class="body">
-    <h2>The proof still holds</h2>
-    <p>The <a href="__REPO__/test/CompactSchedule.lean#L28-L57">schedule proof</a> assumes that each instruction points to a row containing the right pair. Given that layout and the right starting state, the next instruction is ready on time for any sequence of choices.</p>
-    <p>It falls to the compiler to produce that layout. Try <a href="#capacity">moving the first instruction</a> out of the array. The remaining 31 holds and Halt fit in the 32 rows.</p>
-    <p>The <a href="__REPO__/docs/storage/compact-execution-study.md#full-capacity-follow-up">revised design</a> put the first instruction in a register and expanded the memory to 256 rows per program. It eliminated a table of pointers and used four times as many memory bits as the original working design.</p>
+    <h2>A promise the compiler has to keep</h2>
+    <p>The <a href="__REPO__/test/CompactSchedule.lean#L28-L57">schedule proof</a> starts <em>after</em> the compiler has found room. Given the right pairs in memory and the right initial state, the next instruction is ready on time for every sequence of choices.</p>
+    <p>Which instruction can never be the next one in this program? <a href="#capacity">Put the first hold in a register</a> and the remaining 31 holds and Halt fit exactly.</p>
   </section>
 
   <section class="body">
-    <h2>Would you expect a larger circuit?</h2>
-    <p>The memory grew. The pointer table disappeared. What would you predict for the total area of the components?</p>
+    <h2>Four times the memory</h2>
+    <p>The <a href="__REPO__/docs/storage/compact-execution-study.md#full-capacity-follow-up">revised design</a> used that register and expanded the array to 256 rows per program. Compared with the old machine it used four times as many memory bits and dropped the pointer table. Would the circuit grow?</p>
   </section>
   <figure class="figure comparison" id="area">
     <table>
@@ -83,16 +82,16 @@
       <thead><tr><th scope="col">Resource</th><th scope="col">Original</th><th scope="col">Revised</th></tr></thead>
       <tbody>__AREA_ROWS__</tbody>
     </table>
-    <figcaption><b>Table 1</b> The original working design and the revised one at the <a href="__REPO__/docs/physical-targets.md#matched-placement-and-repair">same placement stage</a>. The die allocation stayed fixed. Both still had clock fanout violations. These designs predate the <a href="__HOME__#one-clock">layout in the essay</a>.</figcaption>
+    <figcaption><b>Table 1</b> Both designs had the same die allocation and still had clock fanout violations <a href="__REPO__/docs/physical-targets.md#matched-placement-and-repair">at this stage</a>. Both predate the <a href="__HOME__#one-clock">streaming layout</a>.</figcaption>
   </figure>
   <div class="body">
-    <p>Fewer registers and buffers more than paid for the larger memory. Total placed component area fell by <strong>__SAVING__%</strong>. The time to spare on the slowest path fell from about six nanoseconds to three tenths.</p>
-    <p>Where did the revised circuit come closest to missing its deadline? On the path from memory to the <a href="__REPO__/docs/physical-targets.md#matched-placement-and-repair">pin that reports a rejected command</a>.</p>
+    <p>Fewer registers and buffers more than paid for the larger memory. Placed component area fell by <strong>__SAVING__%</strong>.</p>
+    <p>The setup margin shrank from about six nanoseconds to three tenths. The slowest path now ran from memory to the <a href="__REPO__/docs/physical-targets.md#matched-placement-and-repair">pin that reports a rejected command</a>.</p>
   </div>
 
   <section class="body closing">
     <h2>One tick, two obligations</h2>
-    <p>The compiler has to put the right instructions side by side. The circuit has to deliver them before the next edge. The <a href="__REPO__/test/PairedSchedule.lean#L34-L64">proof counts ticks</a>. The designer still has to establish how short a tick can be.</p>
+    <p>The compiler must put the right pair in each row. The circuit must deliver it in the time the <a href="__REPO__/test/PairedSchedule.lean#L34-L64">proof calls one tick</a>.</p>
     <p class="end">The proof also assumes the first instruction is ready. Who makes that true when another program just finished?</p>
     <div class="follow">
       <p><a href="__COMPOSITION__">Next experiment · What can the chip forget? →</a></p>
