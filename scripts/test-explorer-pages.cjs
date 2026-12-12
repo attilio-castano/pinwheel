@@ -181,6 +181,14 @@ async function checkSite(browser, width) {
     for (const [i, text] of [/spare/, /Just in time/, /Timeout.*11 bits/].entries()) {
       await choose(page, 'arrival', i, text);
     }
+    await page.locator('#co-design .experiment-link').click();
+    await page.waitForURL(evidence + '#read');
+    await page.locator('#read .see').click();
+    await page.waitForURL(site + '#deadline');
+    await page.locator('#equivalence a[href$="#queue"]').click();
+    await page.waitForURL(lab + '#queue');
+    await page.locator('.back').click();
+    await page.waitForURL(site + '#paired-successors');
     await page.locator('#equivalence .experiment-link').click();
     await page.waitForURL(lab);
     await checkLayout(page);

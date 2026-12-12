@@ -1,8 +1,9 @@
 # Pinwheel website
 
-The [essay](https://attilio-castano.github.io/pinwheel/) develops the argument
-for formal co-design. Each of the [four experiments](https://attilio-castano.github.io/pinwheel/experiments/)
-lets you change a decision in the design. [Technical evidence](https://attilio-castano.github.io/pinwheel/evidence/)
+The [essay](https://attilio-castano.github.io/pinwheel/) asks what a machine
+can know by the time it has to act. The [four experiments](https://attilio-castano.github.io/pinwheel/experiments/)
+let you change the design and see who can tell the difference.
+[Technical evidence](https://attilio-castano.github.io/pinwheel/evidence/)
 links each result to its assumptions, sources and limits.
 
 Run `python3 -B scripts/build-explorer.py` from the repository root with Python
@@ -151,7 +152,9 @@ node scripts/render-pinwheel-layout.cjs /path/to/trial.def
 - **Two queues (`#queue`).** The [illustration](extra-clock.js) follows three
   words through two slots as a pointer moves or the words shift. The
   [public-pin theorem](../../test/StreamingReadyTxShiftProof.lean#L49-L71)
-  applies after initialization to every finite public input history.
+  applies after initialization to every finite public input history. The
+  [deadline proofs](../../test/StreamingReadyTxShiftProof.lean#L263-L303)
+  reuse the original I²C results for the replacement queue.
 
 ## Architecture
 
@@ -327,7 +330,7 @@ python3 -B scripts/build-explorer.py
 For a browser check, make Playwright and its Chromium browser available to
 Node, then run `node scripts/test-explorer-pages.cjs`. Set
 `CHROMIUM_EXECUTABLE_PATH` to use a separate local Chromium installation.
-The test loads the built files offline at six widths from 320 to 1360 pixels,
+The test loads the built files offline at seven widths from 320 to 1360 pixels,
 checks the markers against the traces and exercises the controls and links.
 It also follows the essay, four experiments, evidence and index with scripts disabled.
 
