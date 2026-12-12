@@ -25,7 +25,7 @@
         <li><a href="#overview-demo">A machine for time</a></li>
         <li><a href="#specification">What a proof says</a></li>
         <li><a href="#stop">An impossible decision</a></li>
-        <li><a href="#choices">Designing for time</a>
+        <li><a href="#choices">Information and time</a>
           <ul>
             <li><a href="#echo">Observation</a></li>
             <li><a href="#equivalence">Equivalence</a></li>
@@ -166,13 +166,13 @@
 
   <section id="choices">
     <div class="body">
-      <h2>What can the designer change?</h2>
-      <p>Two registers led us to change a rule about time. Can a rule about time force a change to the circuit? First we need to understand when the program has room to wait.</p>
+      <h2>Information and time</h2>
+      <p>In the write we could postpone the decision until the evidence arrived. How much freedom does a designer have to move a decision in time?</p>
     </div>
     <div id="echo">
       <div class="body">
-        <h3>What can the program know?</h3>
-        <p>Keep the two registers and change the protocol. In each case a sample taken at tick 0 reaches the program at tick 2. Which event does the program measure time from?</p>
+        <h3>Where the clock starts</h3>
+        <p>A UART receiver starts counting when it sees the start bit. Delay the start and the data equally and their spacing survives. With the registers initially high, the <a href="__REPO__/Pinwheel/UART/LinkPipeline.lean#L32-L62">original timing argument</a> still works.</p>
       </div>
       <figure class="figure" id="latency">
         <div class="instrument">
@@ -201,55 +201,46 @@
         <figcaption><b>Fig. 3</b> Follow the low sample from the pin at clock 0 to the program at clock 2. UART and SPI illustrate the <a href="__REPO__/docs/input-latency.md">timing models</a>. I²C shows the data line at the end of a write.</figcaption>
       </figure>
       <div class="body">
-        <p><strong>UART.</strong> The receiver starts counting when it sees the start bit. The start and the data arrive equally late. Their spacing survives, so the <a href="__REPO__/Pinwheel/UART/LinkPipeline.lean#L32-L62">same timing argument</a> applies when the registers start at idle high and the original clock bounds hold.</p>
-        <p><strong>SPI.</strong> Pinwheel sends out a clock and samples the reply half a clock period later. A device that takes one tick to reply needs <a href="__REPO__/Pinwheel/SPI/Latency.lean#L73-L97">three ticks in that half period</a>, one for the device and two for the registers. The example gives it two.</p>
-        <p><strong>I²C.</strong> The program asks whether a wire it just released is now free. The answer has to come from a sample taken <em>after</em> the release takes effect.</p>
-        <p>The UART receiver measures from an event that arrives with the data. In SPI and I²C, Pinwheel measures from an action of its own. That difference turns the same two ticks into a harmless shift, a speed limit or a false alarm.</p>
+        <p>In <a id="session" href="__OBSERVATION__#session">SPI</a>, Pinwheel sends out a clock. Only the reply passes through the registers. If the device takes one tick to reply, Pinwheel must allow <a href="__REPO__/Pinwheel/SPI/Latency.lean#L73-L97">at least three ticks</a> before sampling. That sets a speed limit.</p>
+        <p>In the I²C write, Pinwheel timed the check from its own release of the wire. It needed to wait long enough to see the consequences of its own action.</p>
         <a class="experiment-link" href="__OBSERVATION__"><span class="tag">Observation</span>How old is a bit? <span aria-hidden="true">→</span></a>
       </div>
     </div>
 
     <div class="body" id="equivalence">
       <h3>When are two machines the same?</h3>
-      <p>Now take the other end of the wire. If Pinwheel waits an extra tick, can the other device tell? If it can tell, does it matter?</p>
-      <p>In a <a href="__REPO__/docs/protocols/i2c-register-read.md#fetch-retiming-at-the-first-ack">separate I²C study</a>, two replacements for a circuit each needed an extra clock to fetch an instruction. Both returned the right byte. Both changed the timing on the wires.</p>
-      <p>One paused <em>before</em> sampling the reply and missed the deadline. It got the right answer because the device happened to hold its reply long enough.</p>
-      <p>The other paused <em>after</em> sampling. The pause was visible. Could it change the device’s next reply? In the <a href="__REPO__/Pinwheel/Hardware/Reactive/I2CReadTarget.lean#L139-L160">comparison proof</a>, each circuit talks to its own copy of the same device. For the family studied, one more tick at the same low level leaves the device in the same state. The conversation can continue one tick later, still within the timing limits.</p>
-      <p>Comparing bytes alone would admit both replacements. Comparing every tick would reject both. Asking what the device relies on lets us accept just one.</p>
-      <p>A stricter comparison has its uses. Pinwheel’s streaming design holds outgoing data in a queue. One version moves a pointer to the next word. Another moves the word itself. The two circuits <a href="__REPO__/test/StreamingReadyTxShiftProof.lean#L49-L71">agree at every public pin on every tick</a>. A protocol proof about those signals carries over to the new queue without examining any particular device again.</p>
+      <p>Now look from the other end of the wire. In an <a href="__REPO__/docs/protocols/i2c-register-read.md#fetch-retiming-at-the-first-ack">I²C read</a>, two proposed replacements for a circuit each took an extra tick to fetch an instruction. Both returned the right byte. Both changed the timing on the wires.</p>
+      <p>One paused <em>before</em> sampling the acknowledgment. The deadline was tick 5. It sampled at tick 6 and got lucky. The device was still holding the line low.</p>
+      <p>The other sampled at tick 5 and paused <em>afterward</em>. Could the pause change the device’s next reply? In the <a href="__REPO__/Pinwheel/Hardware/Reactive/I2CReadTarget.lean#L139-L160">family of devices studied</a>, one more tick at that low level leaves the device in exactly the same state. The conversation continues one tick later, within the timing limits.</p>
+      <p>Comparing bytes alone would admit both replacements. Comparing every tick would reject both. Asking what the other device relies on lets us accept just one.</p>
       <a class="experiment-link" href="__EQUIVALENCE__"><span class="tag">Equivalence</span>When can you afford an extra clock? <span aria-hidden="true">→</span></a>
     </div>
 
     <div class="body" id="paired-successors">
       <h3>How a pulse shaped a memory</h3>
-      <p>Take the shortest pulse a Pinwheel instruction can produce. The pin stays high for one tick. At the end of that tick, an input bit selects the next instruction. Either choice must bring the pin low immediately.</p>
-      <p>Reading memory takes one tick. Wait for the input before starting the read and the pulse lasts twice as long as promised.</p>
-      <p>At the end of the I²C write we could move the decision later. Here the deadline is fixed. What work can we move <em>earlier</em>?</p>
-      <p>The machine knows both possible instructions in advance. Store them side by side in one memory row and fetch the row during the pulse. The bit arrives too late to choose what to fetch, but just in time to choose what to use.</p>
-      <p>The first <a href="__REPO__/test/CompactSchedule.lean">schedule proof</a> assumed a valid arrangement of instructions. Could the compiler always produce one? Try 32 repetitions of one action followed by a halt. The compiler used a row for what comes after each action and <a href="__REPO__/docs/storage/compact-execution-study.md#resource-accounting-and-rejection">one more for the starting instruction</a>. There were only 32 rows.</p>
-      <p>The revised design put the starting instruction in a register and gave each program position a row in a larger memory. The pairs stayed together.</p>
-      <p>A requirement you could check with an oscilloscope had determined which pieces of information belonged next to each other in memory.</p>
+      <p>Sometimes there is nowhere to put the extra tick. Suppose a pin must stay high for exactly one tick. As the pulse ends, an input bit selects the next instruction. Both choices bring the pin low. They differ in what they do on a second pin.</p>
+      <p>Reading memory takes one tick. Wait for the bit before starting the read and the machine holds the pulse twice as long as promised.</p>
+      <p>The machine already knows the <em>pair</em> of possible instructions. Store them side by side in one row and read it during the pulse. The bit arrives too late to choose what to fetch, but just in time to choose what to use.</p>
+      <p>A deadline you could check with an oscilloscope suggested which instructions to put next to each other in memory.</p>
       <a class="experiment-link" href="__ARCHITECTURE__"><span class="tag">Architecture</span>Can memory keep up with a wire? <span aria-hidden="true">→</span></a>
     </div>
 
     <div id="composition">
       <div class="body">
         <h3>Where does the next proof begin?</h3>
-        <p>The memory proof starts with the first instruction ready. Who makes that true when the chip has just finished running another program?</p>
-        <p>Consider the later streaming design in figure 1. It has 64 instruction slots and two queues for exchanging data with a host computer. After one reset it can run the four programs below. What would we miss if we started each proof with a freshly reset chip?</p>
+        <p>The <a href="__REPO__/test/PairedSchedule.lean#L34-L64">memory proof</a> starts with the right instruction ready. Who makes that true on a chip that runs several programs without a reset?</p>
       </div>
       <figure class="figure sequence">
         <div class="between"><span class="tag">One reset · four programs</span><span class="tag">22,323 clock edges</span></div>
         <div class="durations" aria-hidden="true">__RUN_STRIP__</div>
         <ol>__RUN_STEPS__</ol>
-        <figcaption><b>Fig. 4</b> A <a href="__REPO__/docs/research/streaming-8x4-jane-street-behavior-20261115.md#four-programs-on-one-instance">digital replay of the later streaming design</a>. Each segment includes host activity. The generated circuit and its gate implementation agreed at the public pins on every edge. The simulated devices attached to the pins changed between programs.</figcaption>
+        <figcaption><b>Fig. 4</b> In this <a href="__REPO__/docs/research/streaming-8x4-jane-street-behavior-20261115.md#four-programs-on-one-instance">digital replay of the streaming design</a>, the generated circuit and its gate implementation agreed at the public pins on every edge. Each segment includes host activity. The simulated devices changed between programs.</figcaption>
       </figure>
       <div class="body">
-        <p>A separate study isolates the switch from I²C to SPI. The read program occupies seven rows of memory. Its replacement uses four. Do we have to erase the last three rows?</p>
-        <p>We can leave them alone. The new program ends before reaching those rows. The host does have to collect the old result. The <a href="__REPO__/Pinwheel/Hardware/StreamingReady/SessionProof.lean#L74-L115">release proof</a> accounts for every captured bit and establishes that the queues are empty.</p>
-        <p>Now imagine a start command issued for the I²C program that arrives after SPI is installed. If the command just says “start,” it looks exactly like a new request. Waiting another tick will tell us nothing about its origin.</p>
-        <p>Pinwheel numbers each installation. The start command carries the number it was meant for. The chip can <a href="__REPO__/test/StreamingReadyProtocolSwitchProof.lean#L54-L78">refuse the old command</a> because it remembers which program is current.</p>
-        <p>In the <a href="__REPO__/test/StreamingReadyProtocolSwitchProof.lean#L10-L53">two-program proof</a>, the state left by the read and release must meet the assumptions of the upload. The state left by the upload must meet those of the SPI exchange. Writing down what the next program needs tells us what the previous one must leave behind.</p>
+        <p>In a separate experiment, a host computer replaces an I²C program with an SPI program. A delayed “start” command meant for I²C arrives just after the switch.</p>
+        <p>Compare it with a fresh “start” for SPI. The chip receives the same command in the same state. At the end of the write, two more ticks separated the histories. Here no amount of waiting can tell the chip which program the host meant.</p>
+        <p>Pinwheel numbers each installation. The host includes that number in every start command. The chip can now <a href="__REPO__/test/StreamingReadyProtocolSwitchProof.lean#L54-L78">refuse the old request</a>.</p>
+        <p>The <a href="__REPO__/test/StreamingReadyProtocolSwitchProof.lean#L10-L53">proof of the switch</a> starts each step in the state the previous one actually left behind. The host must <a href="__REPO__/Pinwheel/Hardware/StreamingReady/SessionProof.lean#L74-L115">collect the last result</a>. The chip must remember the installation number. Resetting between proofs would hide both obligations.</p>
         <a class="experiment-link" href="__COMPOSITION__"><span class="tag">Composition</span>Can the next program start here? <span aria-hidden="true">→</span></a>
       </div>
     </div>
