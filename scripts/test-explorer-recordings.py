@@ -45,7 +45,7 @@ class ExplorerRecordings(unittest.TestCase):
         builder.EXPLORER.mkdir()
         builder.CACHE.mkdir()
         for name in ("content.json", "explorer.template.html", "page.template.html", "site.css", "site.js",
-                     "essay.template.html", "essay.js", "extra-clock.css", "extra-clock.js",
+                     "essay.template.html", "essay.js", "essay.css", "uart.svg", "extra-clock.css", "extra-clock.js",
                      "extra-clock.template.html", "routing.webp", "samplers.webp", "recordings.json",
                      *builder.RECORDING_FILES):
             shutil.copyfile(self.explorer / name, builder.EXPLORER / name)

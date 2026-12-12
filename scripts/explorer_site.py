@@ -155,19 +155,19 @@ def render(directory, session, cases, clocks, blob):
         current = ' aria-current="page"'
         values.update(
             TITLE=escape(title), DESCRIPTION=escape(description),
-            BRAND="Attilio Castano" if essay else "Pinwheel",
             HOME=prefix + "index.html", EXPERIMENT=prefix + EXPERIMENT,
             ESSAY_CURRENT=current if essay else "", EXPERIMENT_CURRENT="" if essay else current,
             REPO=GITHUB + "main", RECORDING=GITHUB + revision,
-            STYLE=css if essay else css + (directory / "extra-clock.css").read_text(),
+            STYLE=css + (directory / f"{name}.css").read_text(),
             SCRIPT=common + script,
             DATA=json.dumps(payload, separators=(",", ":"), allow_nan=False).replace("<", "\\u003c"),
         )
         return re.sub(r"__([A-Z_]+)__", lambda match: values[match[1]], html)
 
-    def image(name):
-        raw = (directory / f"{name}.webp").read_bytes()
-        return "data:image/webp;base64," + base64.b64encode(raw).decode()
+    def image(name, kind="webp"):
+        raw = (directory / f"{name}.{kind}").read_bytes()
+        mime = "svg+xml" if kind == "svg" else kind
+        return f"data:image/{mime};base64," + base64.b64encode(raw).decode()
 
     area, saving = placement()
     proof = blob(revision, PROOF).decode().splitlines()[153:156]
@@ -175,10 +175,10 @@ def render(directory, session, cases, clocks, blob):
             "filterMap Observation.capture", "wireChanges registered", "registered.length = clocks + 1"))):
         raise ValueError("Revisit the read_completes excerpt.")
     pages = {
-        "index.html": page("essay", "Pinwheel — Learning chip design through proof · Attilio Castano",
-            "A mathematician learns to design a programmable chip. Follow a message from the program to the wires and find out why a correct transfer reported a fault.",
+        "index.html": page("essay", "Pinwheel — Designing a chip and its specification together",
+            "How two registers changed three protocols, and how a promise about one pulse shaped the memory of a programmable chip. An interactive essay on formal co-design.",
             dict(transfers=spi_transfers(session), cases=cases, stop=clocks["stop"]),
-            ROUTING=image("routing"), SAMPLERS=image("samplers")),
+            ROUTING=image("routing"), SAMPLERS=image("samplers"), UART=image("uart", "svg"), SAVING=saving),
         EXPERIMENT: page("extra-clock", "When can you afford an extra clock? · Pinwheel",
             "Move a one-clock delay through three simulations of an I²C read, compare their timing and see how a promise about a pulse changed a memory design.",
             dict(reads=clocks["reads"], window=clocks["window"]),

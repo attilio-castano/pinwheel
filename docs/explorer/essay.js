@@ -65,3 +65,17 @@ choose('rule', 0, i => {
     ? 'Bus fault. At STOP the data line is high, but the controller still sees low. It ends the run immediately.'
     : 'Success. The high reaches the controller two clocks later. After two high readings in a row the write completes.';
 });
+
+const chapters = Array.from(document.querySelectorAll('.contents a'), link => ({
+  link, section: get(link.hash.slice(1))
+}));
+function markChapter() {
+  const current = chapters.findLast(({section}) => section.getBoundingClientRect().top <= innerHeight * .32);
+  for (const chapter of chapters) {
+    if (chapter === current) chapter.link.setAttribute('aria-current', 'location');
+    else chapter.link.removeAttribute('aria-current');
+  }
+}
+markChapter();
+window.addEventListener('scroll', markChapter, {passive:true});
+window.addEventListener('resize', markChapter);
