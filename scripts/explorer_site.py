@@ -3,6 +3,7 @@
 import base64
 from html import escape
 from html.parser import HTMLParser
+from itertools import zip_longest
 import json
 from pathlib import Path
 import posixpath
@@ -43,15 +44,26 @@ def spi_transfers(session):
 
 
 def timing_rows(clocks):
+    def pins(run):
+        return zip(run["scl"], run["sda"], strict=True)
+
     rows = []
     limits = clocks["window"]
-    for name, label in (("baseline", "None"), ("late", "Before"), ("low", "After")):
+    original = clocks["reads"]["baseline"]
+    for name, label in (("baseline", "Original"), ("late", "A"), ("low", "B")):
         run = clocks["reads"][name]
         offset = run["sample"] - run["rise"]
         low = run["nextRise"] - run["sample"]
-        fits = (limits["earliestSample"] <= offset <= limits["latestSample"] and low <= limits["lowLimit"])
+        fits = (run["payload"] == original["payload"] and
+                limits["earliestSample"] <= offset <= limits["latestSample"] and low <= limits["lowLimit"])
+        comparison = zip_longest(pins(original), pins(run))
+        difference = next((t for t, (a, b) in enumerate(comparison) if a != b), "—")
+        bits = "".join(f'<span>{bit}</span>' for bit in f'{run["payload"]:08b}')
         rows.append(f'<tr data-run="{name}" class="{"fit" if fits else "miss"}"><th scope="row">{label}</th>'
-                    f'<td>0x{run["payload"]:02X}</td><td>{len(run["scl"])}</td><td>{offset}</td><td>{low}</td>'
+                    f'<td class="bits" aria-hidden="true">{bits}</td>'
+                    f'<td>0x{run["payload"]:02X}</td>'
+                    f'<td class="limits">{offset}</td><td class="limits">{low}</td>'
+                    f'<td class="exact">{len(run["scl"])}</td><td class="exact">{difference}</td>'
                     f'<td>{"Pass" if fits else "Fail"}</td></tr>')
     return "\n".join(rows)
 

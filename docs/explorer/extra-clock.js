@@ -40,23 +40,23 @@ choose('delay', 0, i => {
   get('reason').textContent = description[i];
 });
 
-choose('criterion', 2, i => {
+choose('criterion', 0, i => {
   const original = data.reads.baseline;
   const accepts = [
     run => run.payload === original.payload,
-    run => run.scl === original.scl && run.sda === original.sda,
-    fitsWindow,
+    run => run.payload === original.payload && fitsWindow(run),
+    run => run.payload === original.payload && run.scl === original.scl && run.sda === original.sda,
   ][i];
-  get('comparison').dataset.test = ['byte', 'clocks', 'timing'][i];
+  get('comparison').dataset.test = ['byte', 'timing', 'clocks'][i];
   for (const row of get('comparison').querySelectorAll('tbody tr')) {
     const pass = accepts(data.reads[row.dataset.run]);
     row.className = pass ? 'fit' : 'miss';
     row.lastElementChild.textContent = pass ? 'Pass' : 'Fail';
   }
   get('test-result').textContent = [
-    'All three pass. Comparing the byte alone misses the late sample.',
-    'Both changes fail. Neither delayed recording matches the original clock and data lines on every tick.',
-    'Only the delay before the sample fails. The other delay uses the last available clock in the low interval.',
+    'All three pass. The computer gets the same byte every time. Change the test to Timing. Did each circuit listen at the right moment?',
+    'Only A misses a deadline. The sample must fall on tick 4 or 5. The next low interval can last up to nine ticks. What if you insist on matching every tick?',
+    'Both replacements fail. Each run takes an extra tick. The last number gives the first tick where either wire differs from the original, counting from zero.',
   ][i];
 });
 

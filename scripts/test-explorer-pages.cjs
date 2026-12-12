@@ -147,17 +147,21 @@ async function checkSite(browser, width) {
     await page.locator('#equivalence .experiment-link').click();
     await page.waitForURL(lab);
     await checkLayout(page);
+    for (const [i, text] of [/All three/, /Only A/, /Both replacements/].entries()) {
+      await choose(page, 'criterion', i, text);
+      const verdicts = await page.locator('#comparison tbody td:last-child').allInnerTexts();
+      assert.deepEqual(verdicts, [['Pass','Pass','Pass'], ['Pass','Fail','Pass'], ['Pass','Fail','Fail']][i]);
+      assert.equal(await page.locator('#comparison .limits:visible').count(), i === 1 ? 8 : 0);
+      assert.equal(await page.locator('#comparison .exact:visible').count(), i === 2 ? 8 : 0);
+    }
+    assert.deepEqual(await page.locator('#comparison td.exact').allInnerTexts(),
+      ['503','—','504','121','504','129']);
     for (const [i, text] of [/Within/, /too late/, /Within/].entries()) {
       await choose(page, 'delay', i, text);
       assert.equal(await page.locator('#byte').innerText(), '0x96');
       assert.equal(await page.locator('#sample-label').innerText(), 'Sample at ' + [5,6,5][i]);
       assert.equal(await page.locator('#hold-band').isVisible(), i !== 0);
       await checkSample(page, ['baseline', 'late', 'low'][i]);
-    }
-    for (const [i, text] of [/All three/, /Both changes/, /Only the delay/].entries()) {
-      await choose(page, 'criterion', i, text);
-      const verdicts = await page.locator('#comparison tbody td:last-child').allInnerTexts();
-      assert.deepEqual(verdicts, [['Pass','Pass','Pass'], ['Pass','Fail','Fail'], ['Pass','Fail','Pass']][i]);
     }
     await choose(page, 'queue-step', 1, /Both sent A/);
     await choose(page, 'queue-step', 2, /both queues will send B, then C/);
@@ -236,6 +240,9 @@ async function checkWithoutScripts(browser) {
     await page.locator('.follow p a').click();
     await page.waitForURL(lab);
     assert(await page.locator('#delay').isHidden());
+    assert(await page.locator('#comparison table').isVisible());
+    assert(await page.locator('#comparison .limits').first().isVisible());
+    assert(await page.locator('#comparison .exact').first().isHidden());
     const verdicts = await page.locator('#comparison tbody td:last-child').allInnerTexts();
     assert.deepEqual(verdicts, ['Pass', 'Fail', 'Pass']);
     await page.locator('.follow p a').click();

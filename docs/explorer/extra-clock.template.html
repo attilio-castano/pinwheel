@@ -3,8 +3,45 @@
       <p class="tag">Experiment 02 &nbsp; / &nbsp; Equivalence</p>
       <h1>When can you afford <em>an extra clock?</em></h1>
     </div>
-    <p>Pinwheel needs one more tick to fetch an instruction. Try adding it just before the circuit samples a reply, then just after. Watch the sample time and the byte.</p>
+    <p>Three versions of Pinwheel read one byte from the same device. A and B each need an extra tick. Which would you accept in place of the original?</p>
   </div>
+
+  <figure class="experiment comparison" id="comparison" data-test="timing">
+    <div class="instrument">
+      <div class="between test-choice">
+        <span class="tag">Choose a test</span>
+        <div class="controls" id="criterion" role="group" aria-label="How to compare the three recordings">
+          <button type="button" aria-pressed="true">Byte only</button>
+          <button type="button" aria-pressed="false">Timing</button>
+          <button type="button" aria-pressed="false">Every tick</button>
+        </div>
+      </div>
+      <table>
+        <caption class="sr-only">Three reads compared against the selected test</caption>
+        <thead>
+          <tr>
+            <th scope="col">Circuit</th>
+            <th class="bits" aria-hidden="true" scope="col">Byte in binary</th>
+            <th scope="col">Byte</th>
+            <th class="limits" scope="col">Sample</th><th class="limits" scope="col">Low</th>
+            <th class="exact" scope="col">Ticks</th><th class="exact" scope="col">First diff.</th>
+            <th scope="col">Result</th>
+          </tr>
+        </thead>
+        <tbody>__TIMING_ROWS__</tbody>
+      </table>
+      <p class="result" id="test-result" role="status"></p>
+      <noscript>Timing test. The sample must fall on tick 4 or 5 after the clock line rises. The following low interval can last up to nine ticks.</noscript>
+    </div>
+    <figcaption><b>Table 1</b> Three <a href="__RECORDING__/docs/protocols/i2c-register-read.md#fetch-retiming-at-the-first-ack">recorded hardware simulations</a> of one I²C read. The test changes. The recordings stay the same.</figcaption>
+  </figure>
+
+  <section class="body">
+    <h2>Three answers to the same question</h2>
+    <p>If you care only about the byte, you have two candidates. The computer that requested it gets 0x96 in all three cases. Require the clock and data lines to match on every tick and you have none. Each candidate takes 504 ticks to do what the original did in 503.</p>
+    <p>What does the device on those two wires require? Pinwheel sends it an address. The device acknowledges by pulling the data line low. Pinwheel samples this reply, called an ACK, to decide whether to proceed.</p>
+    <p>For this experiment the sample must fall four or five ticks after the clock line rises. The following low interval can last at most nine ticks. Try to place the extra clock without breaking either rule.</p>
+  </section>
 
   <figure class="experiment" id="ack">
     <div class="instrument">
@@ -12,8 +49,8 @@
         <span class="tag">I²C · Place the extra clock</span>
         <div class="controls" id="delay" role="group" aria-label="Insert a one-clock delay">
           <button type="button" aria-pressed="true">Original</button>
-          <button type="button" aria-pressed="false">Before sample</button>
-          <button type="button" aria-pressed="false">After sample</button>
+          <button type="button" aria-pressed="false">A · Before</button>
+          <button type="button" aria-pressed="false">B · After</button>
         </div>
       </div>
       <div class="whole" aria-hidden="true">
@@ -45,41 +82,16 @@
         <div><strong id="verdict"></strong><p id="reason"></p></div>
       </div>
     </div>
-    <figcaption><b>Fig. 1</b> Three <a href="__REPO__/docs/protocols/i2c-register-read.md#fetch-retiming-at-the-first-ack">recorded hardware simulations</a> of the same program. The lower plot magnifies the highlighted interval. Clock 0 marks the rising edge at the first acknowledgment.</figcaption>
+    <figcaption><b>Fig. 1</b> A spends the extra tick before sampling. B spends it after. The top plot shows the full read. The lower plot magnifies the first acknowledgment and starts counting from the rising edge of the clock line.</figcaption>
   </figure>
 
   <section class="body">
-    <h2>All three got the byte right</h2>
-    <p>Pinwheel is a programmable chip design. To read a byte from another device over I²C, it first sends an address. The device pulls the data line low to acknowledge that address. Pinwheel samples this acknowledgment, or ACK, to decide what to do next.</p>
-    <p>The original circuit can use the next instruction immediately. Storing it in a register first costs one tick of Pinwheel’s internal clock. The experiment puts that delay on either side of the sample.</p>
-    <p>The experiment sets two limits. Pinwheel must sample the reply four or five ticks after the clock line rises. The next low interval can last at most nine ticks. Other devices can have different timing requirements.</p>
-    <p>Which of the three circuits would pass a test of correctness? Try changing what the test compares.</p>
-  </section>
-
-  <figure class="figure comparison" id="comparison">
-    <div class="between test-choice">
-      <span class="tag">Choose a test</span>
-      <div class="controls" id="criterion" role="group" aria-label="How to compare the three recordings">
-        <button type="button" aria-pressed="false">Byte only</button>
-        <button type="button" aria-pressed="false">Every clock</button>
-        <button type="button" aria-pressed="true">ACK timing</button>
-      </div>
-    </div>
-    <table>
-      <caption class="sr-only">Three readings compared against the selected test</caption>
-      <thead><tr><th scope="col">Delay</th><th scope="col">Byte</th><th scope="col">Clocks</th><th scope="col">Sample</th><th scope="col">Low</th><th scope="col">Result</th></tr></thead>
-      <tbody>__TIMING_ROWS__</tbody>
-    </table>
-    <p class="result" id="test-result" role="status"></p>
-    <figcaption><b>Table 1</b> Each delay adds one core clock to the read. “Sample” counts clocks from the first ACK rise. “Low” measures the low interval that follows.</figcaption>
-  </figure>
-
-  <section class="body">
-    <p>The late sample got lucky. The data line was still low at clock 6, so the byte alone gives no hint that the circuit missed a deadline. Requiring identical signals on every clock goes too far in the other direction. It rejects even the pause that fits.</p>
+    <p>A took the extra tick to fetch an instruction before sampling the reply. It sampled at tick 6 and got lucky. The data line was still low. B sampled at tick 5 and spent the extra tick afterwards, stretching the low interval from eight ticks to nine.</p>
+    <p>The timing test lets B through. That leaves a harder question. If the extra tick is visible on the wires, could it change what the other device does next?</p>
     <h2>Two circuits, two conversations</h2>
-    <p>Can the other device tolerate the longer pause? Replaying its original replies at their original times would assume part of the answer. The device might react to the extra clock.</p>
+    <p>Imagine recording the original device’s replies and playing them back to circuit B. That test would decide in advance how the device responds to the pause.</p>
     <p>In the <a href="__REPO__/Pinwheel/Hardware/Reactive/I2CReadConnected.lean">proof</a>, each circuit communicates with its own copy of the same digital device. Each copy watches its own wires and decides how to respond. The crucial step is local. At the point where Pinwheel inserts the extra clock after the sample, seeing the same low level twice leaves the device in exactly the state it would reach after seeing it once.</p>
-    <p>From there the two conversations can proceed in step, one clock apart. The wires change in the same order. Pinwheel captures the same bits. Both reads reach the same outcome within the timing limits.</p>
+    <p>From there the two conversations can proceed in step, one clock apart. The wires change in the same order. Pinwheel captures the same bits. Both reads reach the same outcome within the timing limits. For this family of devices, B can replace the original.</p>
     <details class="proof">
       <summary>Read the comparison in Lean</summary>
       <p>These three lines come from the <a href="__RECORDING__/Pinwheel/Hardware/Reactive/I2CReadTarget.lean#L139-L160">theorem statement</a>. <code>baseline</code> is the original trace. <code>registered</code> is the one with the delay after the sample. The symbol ∧ means “and.”</p>
@@ -123,7 +135,7 @@
   <section class="body closing">
     <h2>Choose what to preserve</h2>
     <p>In the read experiment, a device could count the extra tick. The proof had to explain why that difference was harmless for the devices under study. In the queue experiment even a device counting every tick would see the same signals.</p>
-    <p class="end">The question to ask of an optimization is which observations it promises to preserve.</p>
+    <p class="end">What if there is no room for an extra tick anywhere in the conversation?</p>
     <details class="proof reproduce" id="reproduce">
       <summary>Inspect the evidence and reproduce the runs</summary>
       <p>For the first figure, follow the <a href="__RECORDING__/docs/protocols/i2c-register-read.md#fetch-retiming-at-the-first-ack">read experiment</a> and its <a href="__RECORDING__/scripts/reactive_fetch_replay.py#L159-L228">independent wire checks</a>. With the <a href="__REPO__/docs/development.md">pinned Lean and hardware tools</a> installed, run this from the repository root with a fresh tag.</p>

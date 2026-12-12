@@ -24,15 +24,26 @@
 #byte {color:var(--gold); font:30px/1 var(--mono)}
 #verdict {color:var(--mint); font-weight:600; font-size:17px}
 #ack-result p {text-wrap:pretty}
-#comparison {margin-block:0}
-.test-choice {padding-bottom:18px}
-#test-result {margin-top:18px}
-#comparison[data-test=byte] tr > :nth-child(2),
-#comparison[data-test=clocks] tr > :nth-child(3),
-#comparison[data-test=timing] tr > :is(:nth-child(4),:nth-child(5)) {font-weight:600; color:var(--ink); background:#47645e0e}
-#comparison tr>*:first-child {padding-left:12px}
-#comparison tr>*:last-child {padding-right:12px}
+#comparison:not([data-test=byte]) .bits,
+#comparison:not([data-test=timing]) .limits,
+#comparison:not([data-test=clocks]) .exact {display:none}
+.test-choice {padding-bottom:22px}
+#comparison thead {border:0}
+#comparison thead th {font:500 13px/1.4 var(--sans); color:var(--muted)}
+#comparison :is(th,td) {border-color:#37505a}
+#comparison :is(th,td):first-child {padding-left:14px; width:22%}
+#comparison :is(th,td):last-child {padding-right:14px; width:22%}
+#comparison td {font:18px/1.5 var(--mono)}
+#comparison td:nth-child(3) {color:var(--gold)}
+#comparison .bits {text-align:center}
+#comparison .bits span {display:inline-block; width:1.8em; margin:0 1px; background:#203943; color:var(--gold)}
+#comparison .bits span:nth-child(4) {margin-right:.6em}
+#comparison td:last-child {color:var(--mint); font:600 16px/1.5 var(--sans)}
+#comparison .miss {background:#ff906f12}
+#comparison .miss td:last-child {color:var(--hot)}
+#comparison .result {border-top:0; min-height:4.3em}
 @media(max-width:650px){
+  #comparison .bits {display:none}
   #ack .controls {width:100%; display:grid; grid-template-columns:auto 1fr 1fr}
   #ack .controls button {padding-inline:5px}
   .whole {margin-block:20px; padding-bottom:14px}
@@ -45,17 +56,20 @@
   #verdict {font-size:15px}
   .result-byte {padding-right:14px}
   #byte {font-size:24px}
-  #comparison tr>*:first-child {padding-left:4px}
-  #comparison tr>*:last-child {padding-right:4px}
+  #comparison :is(th,td):first-child {padding-left:4px}
+  #comparison :is(th,td):last-child {padding-right:4px; width:auto}
+  #comparison td,#comparison td:last-child {font-size:14px}
+  #comparison thead th {font-size:12px}
+  #comparison .result {min-height:6em}
 }
 @media(max-width:380px) {
   .key {font-size:10px}
   #ack .controls {font-size:12px; gap:4px}
-  #comparison th,#comparison td {padding-inline:2px}
+  #comparison th,#comparison td {padding-inline:2px; font-size:12px}
   #comparison .controls {font-size:12px; gap:4px}
   #comparison .controls button {padding-inline:7px}
 }
-@media(scripting:none){.test-choice {display:none}}
+@media(scripting:none){#comparison .instrument {display:block}}
 .queue-pair {display:grid; grid-template-columns:1fr 1fr; gap:6%; margin:30px auto 24px}
 .queue-layout {text-align:center; font:15px var(--sans)}
 .queue-layout div {display:grid; grid-template-columns:1fr 1fr; gap:5px; margin-top:38px}
