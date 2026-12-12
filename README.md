@@ -1,29 +1,30 @@
 # Pinwheel
 
-**A programmable chip design in Lean for speaking different protocols on the same pins.**
+**An experiment in formal co-design, from mathematical specifications to a routed chip layout.**
 
-A Pinwheel program says which pins to drive, how long to hold them and when to
-listen. Load a different program and the same circuit can receive UART, exchange
-data over SPI, read an I²C device or run a JTAG scan.
+Pinwheel is a programmable chip design. Change the program and the same pins
+can receive a UART message, exchange data over SPI, read an I²C device or run
+a JTAG scan.
 
-In one I²C experiment Pinwheel sent every bit correctly, received both
-acknowledgments and reported a fault. The [compiled program and its reference
-controller](Pinwheel/Compile/I2CProofs.lean#L83-L88) agreed, just as the proof
-said they would. Both mistook a sample from two ticks ago for evidence about
-the present.
+Pinwheel uses Lean, a programming language and proof assistant, to specify
+protocols, compile programs and describe the circuit that runs them.
+What can a proof tell you about how to design a chip?
 
-Pinwheel explores **formal co-design**. The [protocol rules, compiler and
-digital circuit](docs/architecture.md#three-connected-layers) can all be
-described in Lean. Two input registers led to a [new rule for completing a
-write](https://attilio-castano.github.io/pinwheel/evidence/#write). In the
-other direction, a one-tick pulse dictated [which instructions belonged
-together in memory](docs/storage/compact-execution-study.md#full-capacity-follow-up).
+In one I²C simulation, Pinwheel sent every bit correctly. The other device
+acknowledged both the address and the data. Pinwheel reported a fault.
+Lean had checked a proof that the compiled program and a reference model of
+the write would report the same result for every sequence of input samples.
 
-**[Read the illustrated essay](https://attilio-castano.github.io/pinwheel/)** ·
-[Four experiments](https://attilio-castano.github.io/pinwheel/experiments/) ·
-[Technical evidence](https://attilio-castano.github.io/pinwheel/evidence/)
+**The proof was right.** The fix left both the generated hardware description
+and the file containing that theorem byte-for-byte unchanged. What changed?
+
+**[Read the interactive essay · Designing a chip and its specification together →](https://attilio-castano.github.io/pinwheel/)**
 
 [![Signal and clock routes in the Pinwheel 8×4 streaming design](docs/explorer/routing.webp)](https://attilio-castano.github.io/pinwheel/#one-clock)
+
+*Pinwheel’s 8×4 streaming design. The signal and clock wires span a
+1.72 × 0.71 mm layout. The design passed [ten local Tiny Tapeout prechecks](docs/research/streaming-8x4-jane-street-release-20261114.md#executed-checks).
+[Fabrication, timing and power qualification](docs/research/status.md#fabrication-blockers) remain open.*
 
 ## From a program to a wire
 
@@ -73,9 +74,6 @@ translates the circuit description in Lean into SystemVerilog through CIRCT.
   the completion theorem states what the host and device must do. A
   [separate proof](PinwheelWitness/I2CRead.lean#L97-L116) shows one scenario
   satisfying those conditions from any initial digital package state.
-- **Layout.** The routed design passed all ten local Tiny Tapeout prechecks.
-  [Fabrication, timing and power](docs/research/status.md#fabrication-blockers)
-  remain open. Pinwheel has yet to be tested in silicon.
 
 ## Try it locally
 
