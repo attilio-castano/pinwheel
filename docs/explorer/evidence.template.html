@@ -12,7 +12,7 @@
     <a href="#layout">Layout</a>
     <a href="#reproduce">Reproduce</a>
   </nav>
-  <p class="guide">Pinwheel evolved through several designs. A proof applies to the model and assumptions named in its statement. Simulations compare particular runs. Layout studies ask whether the circuit can meet physical constraints.</p>
+  <p class="guide">Pinwheel evolved through <a href="__REPO__/docs/architecture.md#three-connected-layers">several designs</a>. The UART proof uses the original engine. The I²C write uses a machine that can branch on a reply. The routed layout belongs to the later streaming design. Each result below identifies what was proved, simulated or measured.</p>
 
   <section id="specification">
     <div>
@@ -37,7 +37,7 @@
       <a class="see" href="__HOME__#two-wires">Compare the two histories →</a>
     </div>
     <div class="revision">
-      <p>Follow one decision through two revisions of the expanded write. Each link opens the corresponding source lines at that revision.</p>
+      <p>The expanded write occupies 79 of this engine’s <a href="__REPO__/Pinwheel/Compile/I2C.lean#L36-L49">128 instruction slots</a>. Read down each column to trace the rule for finishing a write from the controller into the program and its proofs.</p>
       <table>
         <caption class="sr-only">The I²C controller, program and proofs before and after the STOP revision</caption>
         <thead><tr><th scope="col">At STOP</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
@@ -57,12 +57,14 @@
         </tbody>
       </table>
       <dl>
-        <dt>What stayed the same</dt>
-        <dd>The file containing <code>result_correct</code> is identical in both revisions. The theorem compares the outcome of the compiled program with the controller’s outcome for every sampled input history and elapsed clock. Both descriptions can agree on a fault.</dd>
-        <dt>What the wire adds</dt>
-        <dd>A <a href="__REPO__/Pinwheel/I2C/Latency.lean#L24-L48">separate proof</a> shows why the old rule must fault on a sample from Pinwheel’s own STOP preparation, whatever the other device does. The <a href="__REPO__/docs/input-latency.md#closed-loop-evidence">write trials</a> connect the controller and compiled program to a responding device.</dd>
-        <dt>What the designer chose</dt>
-        <dd>The <a href="__OBSERVATION__#policy">two possible repairs</a> disagree about brief interruptions. The <a href="__REPO__/docs/input-latency.md#the-revision">adopted rule</a> waits for consecutive high samples. Persistent low times out. Intermittent interference can postpone completion indefinitely.</dd>
+        <dt>What happened in simulation?</dt>
+        <dd>In the <a href="__REPO__/docs/input-latency.md#closed-loop-evidence">write trials</a> the old controller sent the correct bits, received both acknowledgments and reported a fault behind two input registers. With the revised rule the controller and compiled program completed the same write successfully.</dd>
+        <dt>What could the compiler explain?</dt>
+        <dd>The file containing <code>result_correct</code> is identical in both revisions. Within each revision the program and controller agree for every input history at every clock. The theorem uses the proof for each step, including the one that changed. It makes no comparison between revisions.</dd>
+        <dt>Was the fault inevitable?</dt>
+        <dd>Yes, given a sample from Pinwheel’s own preparation for STOP. <a href="__REPO__/Pinwheel/I2C/Latency.lean#L24-L48"><code>guarded_stop_echo_faults</code></a> covers every possible response of the other device. The same low reading makes the revised controller wait or time out.</dd>
+        <dt>When does the revised check finish?</dt>
+        <dd>The <a href="__OBSERVATION__#policy">chosen rule</a> can wait indefinitely on alternating samples. A <a href="__REPO__/Pinwheel/I2C/Latency.lean#L147-L155">completion theorem</a> covers a fresh check where the blocked samples leave time to wait and both lines then stay high for the required interval.</dd>
       </dl>
     </div>
   </section>
