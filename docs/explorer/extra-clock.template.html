@@ -1,9 +1,9 @@
   <div class="experiment-title">
     <div>
-      <p class="tag">Pinwheel &nbsp; / &nbsp; Interactive experiment</p>
+      <p class="tag">Experiment 01 &nbsp; / &nbsp; I²C timing</p>
       <h1>When can you afford <em>an extra clock?</em></h1>
     </div>
-    <p>I wanted an extra clock to fetch an instruction. I could put the delay just before the circuit sampled a reply or just after. Which version would you trust?</p>
+    <p>Pinwheel needs one more tick to fetch an instruction. Try adding it just before the circuit samples a reply, then just after. Watch the sample time and the byte.</p>
   </div>
 
   <figure class="experiment" id="ack">
@@ -45,15 +45,15 @@
         <div><strong id="verdict"></strong><p id="reason"></p></div>
       </div>
     </div>
-    <figcaption><b>Fig. 1</b> Three <a href="__REPO__/docs/protocols/i2c-register-read.md#fetch-retiming-at-the-first-ack">recorded hardware simulations</a> of the same program. The highlighted part of the full read is enlarged below it. Count core clocks from the first acknowledgment’s rising clock edge, marked 0.</figcaption>
+    <figcaption><b>Fig. 1</b> Three <a href="__REPO__/docs/protocols/i2c-register-read.md#fetch-retiming-at-the-first-ack">recorded hardware simulations</a> of the same program. The lower plot magnifies the highlighted interval. Clock 0 marks the rising edge at the first acknowledgment.</figcaption>
   </figure>
 
   <section class="body">
     <h2>All three got the byte right</h2>
-    <p>Pinwheel is a programmable chip design. In this experiment its program asks another device for a byte. First, Pinwheel sends an address. The device pulls the data line low to say “I’m here.” That’s the acknowledgment, or ACK.</p>
-    <p>Pinwheel needs to read that answer before it knows what to do next. I wanted to store the next instruction in a register. That takes one more tick of Pinwheel’s internal clock.</p>
-    <p>I set two timing rules for this experiment. Sample the answer four or five clocks after the clock line rises. Then keep the clock line low for at most nine clocks. Those limits are specific to this test.</p>
-    <p>Now put yourself in the position of the person writing the test. What would you compare?</p>
+    <p>Pinwheel is a programmable chip design. To read a byte from another device over I²C, it first sends an address. The device pulls the data line low to acknowledge that address. Pinwheel samples this acknowledgment, or ACK, to decide what to do next.</p>
+    <p>The original circuit can use the next instruction immediately. Storing it in a register first costs one tick of Pinwheel’s internal clock. The experiment puts that delay on either side of the sample.</p>
+    <p>The experiment sets two limits. Pinwheel must sample the reply four or five ticks after the clock line rises. The next low interval can last at most nine ticks. Other devices can have different timing requirements.</p>
+    <p>Which of the three circuits would pass a test of correctness? Try changing what the test compares.</p>
   </section>
 
   <figure class="figure comparison" id="comparison">
@@ -75,14 +75,13 @@
   </figure>
 
   <section class="body">
-    <p>The data line happened to stay low long enough for the late sample to read the correct answer. A test that checked only the byte would have accepted all three. A test that required identical signals on every clock would have rejected both changes.</p>
-    <p>I needed a way to say <em>which differences mattered</em>.</p>
+    <p>The late sample got lucky. The data line was still low at clock 6, so the byte alone gives no hint that the circuit missed a deadline. Requiring identical signals on every clock goes too far in the other direction. It rejects even the pause that fits.</p>
     <h2>Two circuits, two conversations</h2>
-    <p>There’s a trap in comparing the circuits. If I replay the original device’s responses at the original times, I’m assuming that the delay makes no difference to the device. That’s part of what I need to prove.</p>
-    <p>Instead, I connected each circuit to its own copy of the same simulated device. Each copy watches its own wires and decides how to respond. For the extra clock after the sample, I could show that seeing the low level twice left the device in the same state as seeing it once.</p>
-    <p>That gave me a precise comparison. The wires change in the same order. Pinwheel captures the same bits. Both conversations end with the same outcome, within the timing limits. One takes exactly one clock longer.</p>
+    <p>Can the other device tolerate the longer pause? Replaying its original replies at their original times would assume part of the answer. The device might react to the extra clock.</p>
+    <p>In the <a href="__REPO__/Pinwheel/Hardware/Reactive/I2CReadConnected.lean">proof</a>, each circuit communicates with its own copy of the same digital device. Each copy watches its own wires and decides how to respond. The crucial step is local. At the point where Pinwheel inserts the extra clock after the sample, seeing the same low level twice leaves the device in exactly the state it would reach after seeing it once.</p>
+    <p>From there the two conversations can proceed in step, one clock apart. The wires change in the same order. Pinwheel captures the same bits. Both reads reach the same outcome within the timing limits.</p>
     <details class="proof">
-      <summary>See how I wrote that in Lean</summary>
+      <summary>Read the comparison in Lean</summary>
       <p>These three lines come from the <a href="__RECORDING__/Pinwheel/Hardware/Reactive/I2CReadTarget.lean#L139-L160">theorem statement</a>. <code>baseline</code> is the original trace. <code>registered</code> is the one with the delay after the sample. The symbol ∧ means “and.”</p>
       <pre><code>__THEOREM__</code></pre>
       <p>The first line compares the captures. The second compares the changes on the wires, ignoring repeated levels. The third counts <em>all</em> the clocks, including the repeated one.</p>
@@ -92,9 +91,9 @@
 
   <section id="paired-successors">
     <div class="body">
-      <h2>A clock I couldn’t afford</h2>
-      <p>Now change the promise. In an earlier version of Pinwheel, every instruction had to begin exactly on time. Suppose a pin has to stay high for one clock. At the very end of that clock an input bit tells me which instruction comes next, A or B. Either one must bring the pin down immediately.</p>
-      <p>Reading memory takes a clock. If I wait for the bit before I ask memory for the instruction, what happens to the pulse?</p>
+      <h2>What if there is no time to wait?</h2>
+      <p>In an earlier Pinwheel design, every instruction had to begin exactly on time. Suppose a pin must stay high for one clock. At the end of that clock an input bit selects the next instruction, A or B. Either one must bring the pin low immediately.</p>
+      <p>Reading memory takes a clock. Try waiting for the bit before starting the read. What happens to the pulse?</p>
     </div>
     <figure class="figure" id="branch">
       <div class="plate">
@@ -117,11 +116,12 @@
       <figcaption><b>Fig. 2</b> An illustrative branch with a one-clock memory read. The waiting version holds its last output until the instruction arrives. <a href="__REPO__/docs/storage/compact-execution-study.md#full-capacity-follow-up">Memory study</a></figcaption>
     </figure>
     <div class="body">
-      <p>I could ask for both instructions in advance. Store A and B side by side in a single row, read that row during the pulse, then use the arriving bit to select a half. The bit arrives too late to decide what to <em>fetch</em>, but just in time to decide what to <em>use</em>.</p>
+      <p>Store A and B side by side in one row and read the row during the pulse. The bit arrives too late to decide what to <em>fetch</em>, but just in time to decide what to <em>use</em>.</p>
       <h2>The program that didn’t fit</h2>
-      <p>I had a <a href="__REPO__/test/CompactSchedule.lean">proof of the schedule</a> for programs laid out correctly in memory. Then I tried a very simple program. Repeat the same 256-clock action 32 times and stop.</p>
-      <p>The old design ran it for 8,192 clocks. My first compiler for the new one rejected it. Even though the program used only two distinct instructions, the layout needed 33 rows including the one to get started. I had 32.</p>
-      <p>I kept the idea of fetching both instructions. I moved the starting instruction out of the table and gave each program position a row in a larger memory. I could remove a bank of small registers and fetch both possibilities in one read.</p>
+      <p>The <a href="__REPO__/test/CompactSchedule.lean">schedule proof</a> assumes the program has a valid layout in memory. Can every program that ran on the original machine be laid out this way?</p>
+      <p>Consider the same 256-clock action repeated 32 times, followed by a halt. The old machine ran for 8,192 clocks. All 32 positions could point to the same entry in its table of instructions.</p>
+      <p>The first compiler that paired instructions <a href="__REPO__/docs/storage/compact-execution-study.md#resource-accounting-and-rejection">rejected this program</a>. Each position needed a row for what came next. One more row held the starting instruction. That made 33 rows in a memory with room for 32.</p>
+      <p>The revised design kept the starting instruction separately. A larger memory gave each program position a row of its own. That made it possible to remove the table of pointers. The next question was how much space the new arrangement would take on a chip.</p>
     </div>
     <figure class="figure comparison" id="area">
       <table>
@@ -132,15 +132,15 @@
       <figcaption><b>Table 2</b> <a href="__REPO__/docs/physical-targets.md#matched-placement-and-repair">Matched measurements</a> after clock construction and timing repair, including the memories. The die allocation stayed fixed. Both designs still had clock fanout violations.</figcaption>
     </figure>
     <div class="body">
-      <p>The new design had four times as much SRAM. Yet the combined area of all the placed components fell by <strong>__SAVING__%</strong>. There were far fewer registers and buffers. The tradeoff was time again. The slowest path had barely three tenths of a nanosecond to spare.</p>
+      <p>The new design had four times as much SRAM. Yet the combined area of all the placed components fell by <strong>__SAVING__%</strong>. The savings in registers and buffers more than paid for the larger memory. The cost showed up in timing. The slowest path had barely three tenths of a nanosecond to spare.</p>
       <p>This was an earlier design study. The <a href="__HOME__#one-clock">layout in the essay</a> belongs to a later streaming design.</p>
     </div>
   </section>
 
   <section class="body closing">
-    <h2>What I kept</h2>
-    <p>In the memory study I’d promised the programmer a pulse of a particular length. That promise reached all the way into the arrangement of bits in memory. In the read experiment the device gave me some latitude. A proof told me exactly where I could use it.</p>
-    <p class="end">Before I ask whether two circuits do the same thing, I want to know who’s watching, and what they can tell apart.</p>
+    <h2>Where the extra clock went</h2>
+    <p>In the I²C read, the other device could observe one more low tick without changing its response. In the branch, the promised pulse left no such room. Fetching both instructions let the machine use the clock it was already spending on the pulse.</p>
+    <p class="end">In one case the proof identified a safe place to wait. In the other, the deadline determined what had to be ready in advance.</p>
     <details class="proof reproduce" id="reproduce">
       <summary>Inspect the evidence and reproduce the runs</summary>
       <p>For the first figure, follow the <a href="__RECORDING__/docs/protocols/i2c-register-read.md#fetch-retiming-at-the-first-ack">read experiment</a> and its <a href="__RECORDING__/scripts/reactive_fetch_replay.py#L159-L228">independent wire checks</a>. With the <a href="__REPO__/docs/development.md">pinned Lean and hardware tools</a> installed, run this from the repository root with a fresh tag.</p>
