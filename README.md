@@ -2,10 +2,10 @@
 
 **Can a programmable chip make the same timing guarantees as a circuit built for one job?**
 
-Pinwheel is a chip design where “hold this pin high for four clocks” is
-an instruction. Change the program and the same pins can speak UART, SPI,
-I²C or JTAG. The protocol rules, compiler and circuit are all written in
-Lean, a programming language and proof assistant.
+In Pinwheel, “hold this pin high for four clocks” is one instruction.
+Change the program and the same pins can speak UART, SPI, I²C or JTAG.
+The protocol rules, compiler and chip design are all written in Lean,
+a programming language and proof assistant.
 
 In one I²C simulation, Pinwheel sent every bit correctly and received both
 acknowledgments. It reported a fault. Lean had proved that the compiled
@@ -86,9 +86,10 @@ instructions share a memory row.
 
 ## Inside the repository
 
-The I²C write ran on the [128-slot reactive engine](Pinwheel/Compile/I2C.lean#L36-L49).
-[Compare the two revisions](https://attilio-castano.github.io/pinwheel/evidence/#write)
-or follow the [completion rule](Pinwheel/I2C/Controller.lean#L89-L93) to
+The I²C write targets the [128-slot reactive engine](Pinwheel/Compile/I2C.lean#L36-L49).
+Read [why the old check had to fail](Pinwheel/I2C/Latency.lean#L24-L48),
+then [compare the two revisions](https://attilio-castano.github.io/pinwheel/evidence/#write).
+Follow the [new rule](Pinwheel/I2C/Controller.lean#L89-L93) to
 [instruction 77](Pinwheel/Compile/I2C.lean#L45) and the
 [unchanged theorem](Pinwheel/Compile/I2CProofs.lean#L83-L88).
 

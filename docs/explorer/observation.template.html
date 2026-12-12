@@ -129,12 +129,12 @@
     <p>The revised rule counts consecutive observations with both lines high. A low reading restarts that count and spends one tick of a limited waiting budget. Here the first high reaches the program at tick 4 and the second at tick 5. Persistent blocking ends in a timeout.</p>
   </div>
 
-  <section class="body">
+  <section class="body" id="policy">
     <h2>Which lows should count?</h2>
     <p>The echo explains why Pinwheel has to wait for the first high. It says nothing about what to do if the wire goes low <em>again</em>.</p>
     <p>Compare two possible repairs. Both require two highs in a row. The first waits for a high, then treats a low on the next tick as a fault. The second restarts the count. Can a rule with a timeout still wait forever?</p>
   </section>
-  <figure class="figure" id="policy">
+  <figure class="figure">
     <div class="plate">
       <div class="between">
         <span class="tag">Observations after release</span>
