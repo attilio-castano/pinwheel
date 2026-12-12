@@ -115,7 +115,12 @@ node scripts/render-pinwheel-layout.cjs /path/to/trial.def
 - **Two repairs (`#policy`).** The illustration moves a low sample from
   before to after the first high. It compares the behavior of the two
   [proposed rules](../input-latency.md#the-revision) on short sequences
-  with a two-tick quiet interval. Only the revised rule and the original
+  with a two-tick quiet interval. Select **Alternating** to see five samples
+  of a sequence that can keep the revised check waiting. Each low
+  [restarts the count](../../Pinwheel/I2C/Controller.lean#L53-L57) and each
+  high [restores the waiting budget](../../Pinwheel/I2C/Controller.lean#L89-L93).
+  The [completion theorem](../../Pinwheel/I2C/Latency.lean#L147-L155)
+  requires a quiet interval. Only the revised rule and the original
   controller in figure 3 have recorded runs.
 
 ## Equivalence

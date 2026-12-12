@@ -143,10 +143,13 @@ async function checkSite(browser, width) {
     await choose(page, 'rule', 1, /Success/);
     const stopSignals = await page.locator('#stop-data, #stop-seen').evaluateAll(paths => paths.map(el => el.getAttribute('d')));
     assert.deepEqual(stopSignals, essaySignals);
-    for (const [i, message] of [/Both rules report success/, /first sample is low/, /fault.*success/].entries()) {
+    for (const [i, message] of [/Both rules report success/, /first sample is low/, /fault.*success/, /fault.*still waiting/].entries()) {
       await choose(page, 'disturbance', i, message);
-      assert.equal(await page.locator('#once').innerText(), i === 2 ? 'Fault' : 'Success');
-      assert.equal(await page.locator('#samples .low').count(), i ? 1 : 0);
+      assert.equal(await page.locator('#once').innerText(), i >= 2 ? 'Fault' : 'Success');
+      assert.equal(await page.locator('#restart').innerText(), i === 3 ? 'Still waiting' : 'Success');
+      const levels = await page.locator('#samples span').allInnerTexts();
+      assert.equal(levels.join(' '), ['High High High High High', 'Low High High High High',
+        'High Low High High High', 'High Low High Low High'][i]);
     }
     await page.locator('.back').click();
     await page.waitForURL(site + '#equivalence');

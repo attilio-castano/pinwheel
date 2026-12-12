@@ -64,21 +64,26 @@ function showBudget() {
 choose('response', 1, i => { deviceTicks = i; showBudget(); });
 choose('period', 0, i => { halfPeriod = i + 2; showBudget(); });
 
-// Illustrative inputs to the two policies. A long high suffix ensures
-// both checks have enough samples and the single low cannot time out.
+// Both policies need two highs. These five-sample examples all reach
+// a first high and none can exhaust the 16-tick waiting budget.
 choose('disturbance', 0, i => {
-  const samples = ['11111', '01111', '10111'][i];
+  const samples = ['11111', '01111', '10111', '10101'][i];
   get('samples').replaceChildren(...Array.from(samples, value => {
     const sample = document.createElement('span');
     sample.textContent = value === '1' ? 'High' : 'Low';
     sample.classList.toggle('low', value === '0');
     return sample;
   }));
-  get('once').textContent = i === 2 ? 'Fault' : 'Success';
-  get('once').classList.toggle('low', i === 2);
+  const fault = samples[samples.indexOf('1') + 1] === '0';
+  const settled = samples.includes('11');
+  get('once').textContent = fault ? 'Fault' : 'Success';
+  get('once').classList.toggle('low', fault);
+  get('restart').textContent = settled ? 'Success' : 'Still waiting';
+  get('restart').classList.toggle('waiting', !settled);
   get('policy-result').textContent = [
     'Every sample is high. Both rules report success. Try moving one low sample through the sequence.',
     'The first sample is low. Both rules wait until the line is high and report success.',
     'High, then low. The first rule reports a fault. The second starts counting again and reports success once the line settles.',
+    'High, low, high, low, high. The first rule reports a fault. The second is still waiting. Keep alternating and it will never finish or time out.',
   ][i];
 });

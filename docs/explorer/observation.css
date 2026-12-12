@@ -47,6 +47,7 @@
 .outcomes {display:flex; gap:10px 5%; flex-wrap:wrap; margin:0 0 20px; font:16px/1.5 var(--sans)}
 .outcomes strong {margin-left:8px; color:var(--teal)}
 .outcomes .low {color:var(--red)}
+.outcomes .waiting {color:var(--ink)}
 @media(max-width:900px) {
   .signals {gap:3%}
   .window {grid-template-columns:38px 1fr; font-size:11px}
@@ -66,6 +67,9 @@
   #latency .between {flex-wrap:nowrap}
   .race {font-size:12px; margin-inline:7%}
   #latency .controls,.setting .controls {flex-wrap:nowrap}
+}
+@media(max-width:500px) {
+  #disturbance {display:grid; width:100%; grid-template-columns:1fr 1fr}
 }
 @media(max-width:410px) {
   #disturbance {font-size:12px; gap:4px}

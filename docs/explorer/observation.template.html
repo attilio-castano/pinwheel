@@ -132,7 +132,7 @@
   <section class="body">
     <h2>Which lows should count?</h2>
     <p>The echo explains why Pinwheel has to wait for the first high. It says nothing about what to do if the wire goes low <em>again</em>.</p>
-    <p>Consider two possible repairs. One waits for the first high, then treats a low during the check as a fault. The other restarts the count after any low. Can you find a sequence where they disagree?</p>
+    <p>Both repairs require two highs in a row. One waits for the first high, then treats a low on the next tick as a fault. The other restarts the count. Move a low sample across the first high. Now try alternating. Can a rule with a timeout still wait forever?</p>
   </section>
   <figure class="figure" id="policy">
     <div class="plate">
@@ -142,20 +142,22 @@
           <button type="button" aria-pressed="true">All high</button>
           <button type="button" aria-pressed="false">First low</button>
           <button type="button" aria-pressed="false">Second low</button>
+          <button type="button" aria-pressed="false">Alternating</button>
         </div>
       </div>
       <div id="samples" aria-hidden="true"></div>
       <div class="outcomes" aria-hidden="true">
         <div>Wait once <strong id="once"></strong></div>
-        <div>Restart the count <strong>Success</strong></div>
+        <div>Restart the count <strong id="restart"></strong></div>
       </div>
       <p class="result" id="policy-result" role="status"></p>
     </div>
-    <figcaption><b>Fig. 4</b> A thought experiment comparing <a href="__REPO__/docs/input-latency.md#the-revision">two completion rules</a>. Each box is a data sample. The clock line stays high, the quiet interval lasts two ticks and there is time to wait.</figcaption>
+    <figcaption><b>Fig. 4</b> A thought experiment comparing <a href="__REPO__/docs/input-latency.md#the-revision">two completion rules</a>. Each box is one observation of the data line. The clock line stays high. The waiting budget allows up to 15 consecutive low samples before the 16th causes a timeout.</figcaption>
   </figure>
   <div class="body">
     <p>Even with a direct connection, a brief low after the first high separates the rules. Pinwheel chose to tolerate that interruption. Restarting the count let the program reuse the instruction it already had for checking a quiet bus before a write. Waiting once and then guarding the line would have needed an extra instruction.</p>
-    <p>This choice has a cost. If the line keeps alternating, each high can <a href="__REPO__/Pinwheel/I2C/Controller.lean#L89-L93">refresh the wait budget</a> without ever completing the two-tick interval. The proof that the program <a href="__REPO__/docs/protocols/compiled-i2c.md#formal-correspondence">follows the rule</a> also covers such a history. To prove that the write <em>finishes</em>, we need an assumption about the signals on the bus.</p>
+    <p>Follow the last two samples in the alternating sequence. The low <a href="__REPO__/Pinwheel/I2C/Controller.lean#L53-L57">resets the count</a> and spends one tick of the waiting budget. The high starts the count again and <a href="__REPO__/Pinwheel/I2C/Controller.lean#L89-L93">restores the budget</a>. The two counters are back where they were two ticks ago. Repeat that pair as long as you like.</p>
+    <p>The proof that the program <a href="__REPO__/docs/protocols/compiled-i2c.md#formal-correspondence">follows the rule</a> covers every one of those ticks. A <a href="__REPO__/Pinwheel/I2C/Latency.lean#L147-L155">proof that the check finishes</a> has to say which signals the program can count on seeing.</p>
     <details class="proof">
       <summary>What changed in the program and the proof?</summary>
       <p>The explicit write program changed its instruction at address 77. The counted write and the register read made the same change. The <a href="__REPO__/docs/input-latency.md#the-revision">revised controller and program proofs</a> still cover every sampled input history. The hardware description stayed byte-for-byte identical.</p>
