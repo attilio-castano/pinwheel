@@ -1,10 +1,11 @@
 # Pinwheel
 
-**An experiment in formal co-design, from protocol rules to a routed chip layout.**
+**Can a programmable chip make the same timing guarantees as a circuit built for one job?**
 
-Pinwheel is a programmable chip design. Change the program and the same
-pins speak UART, SPI, I²C or JTAG. The specifications, compiler and circuit
-are all written in Lean, a programming language and proof assistant.
+Pinwheel is a chip design where “hold this pin high for four clocks” is
+an instruction. Change the program and the same pins can speak UART, SPI,
+I²C or JTAG. The protocol rules, compiler and circuit are all written in
+Lean, a programming language and proof assistant.
 
 In one I²C simulation, Pinwheel sent every bit correctly and received both
 acknowledgments. It reported a fault. Lean had proved that the compiled
@@ -17,7 +18,8 @@ and the file containing the theorem byte-for-byte unchanged. What changed?
 
 [![Signal and clock routes in the Pinwheel 8×4 streaming design](docs/explorer/routing.webp)](https://attilio-castano.github.io/pinwheel/#one-clock)
 
-*Pinwheel’s 1.72 × 0.71 mm layout passed [ten local Tiny Tapeout prechecks](docs/research/streaming-8x4-jane-street-release-20261114.md#executed-checks).
+*The 1.72 × 0.71 mm layout of Pinwheel’s later streaming design passed
+[ten local Tiny Tapeout prechecks](docs/research/streaming-8x4-jane-street-release-20261114.md#executed-checks).
 [Fabrication, timing and power qualification](docs/research/status.md#fabrication-blockers) remain open.*
 
 ## From a program to a wire
@@ -68,14 +70,15 @@ all durations from 1 to 256 clocks and every input history.
 ## What the experiments revealed
 
 At clock 12 the wire is low. Behind [two input registers](Pinwheel/Hardware/InputLatency.lean#L23-L30),
-the receiver still sees the high from clock 10. Which instant matters?
+the receiver still sees the high from clock 10.
+[What if the program has to decide whether a wire is free right now?](https://attilio-castano.github.io/pinwheel/#stop)
 
 | Experiment | Finding |
 | --- | --- |
 | [Observation](https://attilio-castano.github.io/pinwheel/experiments/observation/) | Two ticks of delay preserve UART bit spacing, limit SPI speed and break the original I²C completion rule. |
 | [Equivalence](https://attilio-castano.github.io/pinwheel/experiments/extra-clock/) | Two replacement circuits read the right byte, `0x96`. Only one meets the timing limits. Neither matches the original tick for tick. |
-| [Architecture](https://attilio-castano.github.io/pinwheel/experiments/architecture/) | To keep a pulse one clock wide, Pinwheel fetches both possible next instructions in one memory read. |
-| [Composition](https://attilio-castano.github.io/pinwheel/experiments/composition/) | After switching to SPI, Pinwheel can keep three old I²C instructions. It must reject a late I²C start command. |
+| [Architecture](https://attilio-castano.github.io/pinwheel/experiments/architecture/) | To end a pulse on time, the machine fetches both possible next instructions before it knows which one to use. |
+| [Composition](https://attilio-castano.github.io/pinwheel/experiments/composition/) | Three old I²C instructions can stay in memory after a switch to SPI. A program number lets the chip reject a late I²C start command. |
 
 **Formal co-design works in both directions.** Two registers changed the
 rule for completing a write. The width of a pulse determined which
@@ -83,9 +86,10 @@ instructions share a memory row.
 
 ## Inside the repository
 
-[Compare the two I²C revisions](https://attilio-castano.github.io/pinwheel/evidence/#write),
-then follow the [completion rule](Pinwheel/I2C/Controller.lean#L89-L93)
-to [instruction 77](Pinwheel/Compile/I2C.lean#L45) and the
+The I²C write ran on the [128-slot reactive engine](Pinwheel/Compile/I2C.lean#L36-L49).
+[Compare the two revisions](https://attilio-castano.github.io/pinwheel/evidence/#write)
+or follow the [completion rule](Pinwheel/I2C/Controller.lean#L89-L93) to
+[instruction 77](Pinwheel/Compile/I2C.lean#L45) and the
 [unchanged theorem](Pinwheel/Compile/I2CProofs.lean#L83-L88).
 
 The later [8×4 streaming design](docs/jane-street-8x4-entry.md) shown above

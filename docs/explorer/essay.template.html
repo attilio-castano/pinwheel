@@ -7,16 +7,17 @@
       <img src="__ROUTING__" width="3200" height="1319" alt="The dense network of signal and clock wires across the routed Pinwheel design">
     </button>
     <figcaption class="between hero-caption">
-      <span><b>Fig. 1</b> Signal and clock wires in the routed Pinwheel design. The full layout measures 1.72 × 0.71 mm.</span>
+      <span><b>Fig. 1</b> Signal and clock wires in Pinwheel’s 8×4 streaming design. The layout measures 1.72 × 0.71 mm.</span>
       <button id="magnify" class="zoom-label" type="button" aria-pressed="false">＋ Magnify layout</button>
     </figcaption>
   </figure>
   <section class="body lead">
-    <p>Pinwheel is a programmable chip design. Change the program and the same pins can speak a different protocol.</p>
-    <p>Two registers in the layout above put the program two ticks behind the wire. At clock 12 it sees what was there at clock 10. What difference can two ticks make?</p>
-    <p>In one simulation, Pinwheel sent every bit correctly. The other device acknowledged the message. Pinwheel reported a fault. There was a proof that the program followed its specification, and the proof was right.</p>
-    <p>Which would you change — the circuit, the program or the specification?</p>
-    <p>Pinwheel explores that question through <em>formal co-design</em>. The rules for a conversation, the programs that carry it out and the circuits that run them can all be described in Lean, a programming language and proof assistant. We can follow a requirement from a specification into the circuit. We can also start with the circuit and discover that the specification needs to change.</p>
+    <p>“Hold this pin high for four clocks” sounds like a simple instruction. What if the chip spends a fifth clock looking up the next one?</p>
+    <p>The device at the other end of the wire keeps counting. The two devices have agreed on when to send each bit and when to look for it. Timing is part of their protocol.</p>
+    <p>Pinwheel is a programmable chip design. Change the program and the same pins can speak a different protocol. The challenge is to meet deadlines as precisely as a circuit built for one job.</p>
+    <p>Listening poses a second problem. Two registers in the layout above put the program two ticks behind the wire. In one simulation, Pinwheel sent every bit correctly. The other device acknowledged the message. Pinwheel reported a fault.</p>
+    <p>There was a proof that the program followed its specification, and the proof was right. Which would you change — the circuit, the program or the specification?</p>
+    <p>Pinwheel uses Lean, a programming language and proof assistant, to describe all three. That makes it possible to ask how a change to any one of them affects the other two. Across several versions of the chip, this experiment in <em>formal co-design</em> kept returning to one question. <em>What can the machine know by the time it has to act?</em></p>
   </section>
 
   <div class="chapters">
@@ -83,8 +84,8 @@
     </figure>
     <div class="body">
       <p>The devices agree in advance on how long a bit lasts. They each have a clock. The receiver watches for the start, then counts its own ticks to decide when to read each bit.</p>
-      <p>That suggests a way to program a chip. Give each <a href="__REPO__/docs/engine/shared-engine.md#selected-first-instruction-model">instruction</a> a set of pin levels and a duration. “Hold this pin high for four clocks” is one instruction. Follow it with another just like it and the receiver gets its two ones.</p>
-      <p>There’s a promise hidden in that description. When one instruction ends, the next begins on that very tick. Spend an extra tick looking up the next instruction and the eight-clock pulse lasts nine.</p>
+      <p>That gives us a way to program the chip. Give each <a href="__REPO__/docs/engine/shared-engine.md#selected-first-instruction-model">instruction</a> a set of pin levels and a duration. Two consecutive instructions holding the pin high for four clocks each produce the eight-clock pulse in figure 2.</p>
+      <p>Spend an extra tick between instructions and the pulse lasts nine clocks. To promise eight, the machine must have the next instruction ready the instant the first one ends.</p>
       <p>With several pins the same idea can express SPI, a protocol in which one device sends a clock signal alongside its data. Try changing the data below, then change the program. Watch the spacing of the clock pulses.</p>
     </div>
     <figure class="figure" id="session">
@@ -108,7 +109,7 @@
       <figcaption><b>Fig. 3</b> Three transfers on the same buffered SPI circuit model. The scale is fixed at 260 internal clocks. Blank space marks time after completion. <a href="__REPO__/docs/explorer/README.md">How the traces were recorded</a></figcaption>
     </figure>
     <div class="body">
-      <p>The program tells the pins when to drive a wire, when to let go and when to listen. Instructions can also wait for a signal and choose what to do next based on a reply. This lets the same machine carry out several protocols, each with its own rules for communicating.</p>
+      <p>In the first two transfers, changing the data leaves the clock pulses in place. In the third, a new program changes the spacing of the pulses on the same circuit. Programs can also tell the machine when to release a wire, wait for a signal or choose the next instruction based on a reply.</p>
     </div>
   </section>
 
@@ -121,7 +122,7 @@
       <span>output(<var>P</var>, <var>t</var>)</span> = <span>frame(<var>b</var>)[⌊<var>t</var> / <var>d</var>⌋]</span>
     </div>
     <p>The brackets ⌊ ⌋ mean round down. The right side is a <a href="__REPO__/Pinwheel/UART/Spec.lean#L18-L25">specification</a>. It says nothing about instructions, counters or memory. That independence makes the comparison useful.</p>
-    <p>On the left, a compiler turns the byte and duration into ten timed instructions. A model of the machine runs them. Lean can execute both sides of this equation. It can also check a proof that they agree.</p>
+    <p>On the left, a compiler turns the byte and duration into ten timed instructions. A model of Pinwheel’s original engine runs them. Lean can execute both sides of this equation. It can also check a proof that they agree.</p>
     <p>One step in the proof is easy to see. A <a href="__REPO__/Pinwheel/UART/Tx.lean#L35-L44">reference transmitter</a> counts up through each symbol, 0, 1, 2, 3. The machine counts down through the corresponding instruction, 3, 2, 1, 0. At clock 10 their counters read 2 and 1. At clock 11 they read 3 and 0. At clock 12 both move to the next symbol.</p>
     <p>The <a href="__REPO__/Pinwheel/Compile/UART.lean#L20-L49">relationship between the counters</a> is what survives each step. For a symbol lasting <var>d</var> ticks, they add up to <var>d</var> − 1. The <a href="__REPO__/Pinwheel/Compile/UART.lean#L63-L77">full proof</a> covers all 256 bytes, durations from 1 to 256 clocks and every clock of the original machine model, including the return to idle high.</p>
     <h3>Follow the same bit into the receiver</h3>
