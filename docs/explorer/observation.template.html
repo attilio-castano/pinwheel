@@ -1,0 +1,144 @@
+  <div class="experiment-title">
+    <div>
+      <p class="tag">Experiment 01 &nbsp; / &nbsp; Observation</p>
+      <h1>How old is <em>a bit?</em></h1>
+    </div>
+    <p>A register delays a signal by one tick. Put zero, one or two registers between a pin and a program. Which of these three conversations still works?</p>
+  </div>
+  <figure class="experiment" id="latency">
+    <div class="instrument">
+      <div class="between">
+        <span class="tag">Input registers</span>
+        <div class="controls" id="depth" role="group" aria-label="Number of input registers">
+          <button type="button" aria-pressed="false">0</button>
+          <button type="button" aria-pressed="false">1</button>
+          <button type="button" aria-pressed="true">2</button>
+        </div>
+      </div>
+      <div class="signals" aria-hidden="true">
+        <div id="uart">
+          <div class="decision">UART <span></span></div>
+          <div class="window">
+            <span>Pin</span><svg class="signal gold"><path id="uart-pin"/></svg>
+            <span>Seen</span><svg class="signal bright"><path id="uart-seen"/></svg>
+            <span>Tick</span><div class="axis" id="uart-axis"></div>
+            <i></i>
+          </div>
+        </div>
+        <div id="spi">
+          <div class="decision">SPI <span></span></div>
+          <div class="window">
+            <span>Pin</span><svg class="signal gold"><path id="spi-pin"/></svg>
+            <span>Seen</span><svg class="signal bright"><path id="spi-seen"/></svg>
+            <span>Tick</span><div class="axis" id="spi-axis"></div>
+            <i></i>
+          </div>
+        </div>
+        <div id="i2c">
+          <div class="decision">I²C <span></span></div>
+          <div class="window">
+            <span>Pin</span><svg class="signal gold"><path id="i2c-pin"/></svg>
+            <span>Seen</span><svg class="signal bright"><path id="i2c-seen"/></svg>
+            <span>Tick</span><div class="axis" id="i2c-axis"></div>
+            <i></i>
+          </div>
+        </div>
+      </div>
+      <p class="result" id="depth-result" role="status"></p>
+    </div>
+    <figcaption><b>Fig. 1</b> Each dot marks the program’s decision. The gold line is the pin. The second line shows its <a href="__REPO__/Pinwheel/Latency.lean#L10-L24">delayed value</a>. These examples isolate one decision per protocol. Only the input path changes.</figcaption>
+  </figure>
+
+  <section class="body">
+    <h2>Where does time begin?</h2>
+    <p>Pinwheel is a programmable chip design. An incoming signal passes through two registers before a program can read it. Each register remembers one sample until the next tick. That gives the circuit <a href="__REPO__/docs/pin-sampler-study.md#physical-comparison">time to process the signal</a> and gives the program a view of the recent past.</p>
+    <p>Consider UART, where a falling edge announces the beginning of a message. The receiver sees the start at tick 0, 1 or 2 depending on the delay. It starts counting <em>from that observation</em>. All the data bits arrive equally late. The distance from the start to each bit stays the same.</p>
+    <p>That is why a receiver can use the <a href="__REPO__/Pinwheel/UART/LinkPipeline.lean#L32-L61">same timing proof</a> behind the registers. The original clock bounds must hold, and each register must contain the idle high level when reception begins. A varying delay would be a different problem.</p>
+  </section>
+
+  <section class="body">
+    <h2>When the clock goes the other way</h2>
+    <p>In SPI, Pinwheel sends the clock to another device. The other device uses that signal to decide when to send its reply. The input registers delay the reply on the way back. The outgoing clock keeps its original schedule.</p>
+    <p>In figure 1 the device changes its reply from low to high at tick 1. Pinwheel samples at tick 2. With two registers the new bit reaches the program at tick 3. What would you change to get the right bit?</p>
+  </section>
+
+  <figure class="figure" id="budget">
+    <div class="plate">
+      <div class="setting">
+        <div class="between">
+          <span class="tag">Device delay in ticks</span>
+          <div id="response" class="controls" role="group" aria-label="Device delay in ticks">
+            <button type="button" aria-pressed="false">0</button>
+            <button type="button" aria-pressed="true">1</button>
+            <button type="button" aria-pressed="false">2</button>
+          </div>
+        </div>
+        <div class="between">
+          <span class="tag">Ticks per half period</span>
+          <div id="period" class="controls" role="group" aria-label="SPI half period in ticks">
+            <button type="button" aria-pressed="true">2</button>
+            <button type="button" aria-pressed="false">3</button>
+            <button type="button" aria-pressed="false">4</button>
+          </div>
+        </div>
+      </div>
+      <div class="race" aria-hidden="true">
+        <div class="track">
+          <span id="device">Device</span><span>Reg 1</span><span>Reg 2</span>
+        </div>
+        <div class="mark-sample"><span>Sample</span></div>
+        <div class="tick-scale"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span></div>
+      </div>
+      <p class="result" role="status" id="budget-result"></p>
+    </div>
+    <figcaption><b>Fig. 2</b> Keep both registers. For this <a href="__REPO__/Pinwheel/SPI/Latency.lean#L87-L97">mode-0 schedule</a>, the reply arrives in time when the device delay plus two ticks fits in half a clock period. One tick here is one internal Pinwheel clock.</figcaption>
+  </figure>
+  <div class="body">
+    <p>Slowing the SPI clock buys time without touching the input path. A device that takes one tick to reply needs a half period of at least three ticks for this guarantee. The <a href="__REPO__/docs/input-latency.md#spi-a-rate-condition">rate condition</a> tells the programmer how to choose a setting for a given device.</p>
+  </div>
+
+  <section class="body">
+    <h2>An echo mistaken for a fault</h2>
+    <p>I²C lets two devices share a data line. To end a write, Pinwheel holds the line low, then releases it while the clock line is high. The rise of the data line signals STOP. In this example the other device has already acknowledged the address and data.</p>
+    <p>Pinwheel’s first rule was to check immediately that both wires were high. If either was low, the program reported a bus fault. Look at tick 2. How could the other device have prevented the fault?</p>
+  </section>
+
+  <figure class="figure" id="stop">
+    <div class="instrument">
+      <div class="between">
+        <span class="tag">End of the write</span>
+        <div class="controls" id="rule" role="group" aria-label="How to check the bus after STOP">
+          <button type="button" aria-pressed="true">Original rule</button>
+          <button type="button" aria-pressed="false">Wait for both lines</button>
+        </div>
+      </div>
+      <div class="scope echo-scope" aria-hidden="true">
+        <div class="gridlines"></div>
+        <div class="plot-note"><span>STOP</span></div>
+        <span class="lane">Clock line</span><svg class="signal"><path id="stop-clock"/></svg>
+        <span class="lane">Data line</span><svg class="signal gold"><path id="stop-data"/></svg>
+        <span class="lane">Data seen<br>inside</span><svg class="signal bright"><path id="stop-seen"/></svg>
+        <span class="lane units">Clocks</span><div class="axis" id="stop-axis"></div>
+      </div>
+      <p class="result" id="stop-result" role="status"></p>
+    </div>
+    <figcaption><b>Fig. 3</b> The same <a href="__REPO__/scripts/ExplorerStop.lean">I²C write</a> as in figure 1, now with two registers. The two Lean controllers agree through STOP at tick 2. Each trace ends when its controller finishes.</figcaption>
+  </figure>
+  <div class="body">
+    <p>It couldn’t. Pinwheel was reading the line as it was two ticks earlier, when Pinwheel itself held it low. <a href="__REPO__/Pinwheel/I2C/Latency.lean#L24-L48">For every possible reply</a>, the old rule gives the same answer.</p>
+    <p>The revised rule counts consecutive observations with both lines high. A low reading restarts that count and spends one tick of a limited waiting budget. Here the first high reaches the program at tick 4 and the second at tick 5. Persistent blocking ends in a timeout.</p>
+    <p>Why count again after <em>any</em> low? A narrower fix could have ignored only the initial echo. That would have needed an extra instruction. Pinwheel already knew how to wait for a quiet bus before starting a write. Reusing that rule after STOP also lets a brief disturbance pass if the bus settles in time.</p>
+    <details class="proof">
+      <summary>What changed in the program and the proof?</summary>
+      <p>The explicit write program changed its instruction at address 77. The counted write and the register read made the same change. The <a href="__REPO__/docs/input-latency.md#the-revision">revised controller and program proofs</a> still cover every sampled input history. The hardware description stayed byte-for-byte identical.</p>
+      <p>Delay also spends time at each rising clock edge. In this model the low phase must cover the input delay, and the wait budget must exceed that delay even if the other device never asks for extra time.</p>
+    </details>
+  </div>
+
+  <section class="body closing">
+    <h2>One delay, three decisions</h2>
+    <p>UART measures from an event that arrives with the data. SPI measures from a clock it sent out itself. I²C asks about a wire the program has just changed. The same two registers preserve a relative interval, impose a speed limit and expose a mistake in a specification.</p>
+    <p class="end">A sample tells you what the wire was doing. The protocol determines whether that was recent enough.</p>
+    <p><a href="__EQUIVALENCE__">Next experiment · When can you afford an extra clock? →</a></p>
+    <a class="back" href="__HOME__#equivalence">← Return to the essay <span>When are two machines the same?</span></a>
+  </section>

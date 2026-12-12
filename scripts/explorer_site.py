@@ -15,6 +15,7 @@ import streaming_ready_compile
 
 ROOT = Path(__file__).resolve().parents[1]
 EXPERIMENTS = {
+    "OBSERVATION": "experiments/observation/index.html",
     "EQUIVALENCE": "experiments/extra-clock/index.html",
     "ARCHITECTURE": "experiments/architecture/index.html",
     "COMPOSITION": "experiments/composition/index.html",
@@ -208,6 +209,7 @@ def render(directory, session, cases, clocks, blob):
 
     area, saving = placement()
     words, word_rows = switch_programs()
+    write = clocks["stop"]["revised"]
     proof = blob(revision, PROOF).decode().splitlines()[153:156]
     if len(proof) != 3 or not all(key in line for line, key in zip(proof, (
             "filterMap Observation.capture", "wireChanges registered", "registered.length = clocks + 1"))):
@@ -215,8 +217,11 @@ def render(directory, session, cases, clocks, blob):
     pages = {
         "index.html": page("essay", "Pinwheel — Designing a chip and its specification together",
             "How two registers changed three protocols, and how a promise about one pulse shaped the memory of a programmable chip. An interactive essay on formal co-design.",
-            dict(transfers=spi_transfers(session), cases=cases, stop=clocks["stop"]),
+            dict(transfers=spi_transfers(session), cases=cases, sda=write["sda"][write["stop"] - 8:]),
             ROUTING=image("routing"), SAMPLERS=image("samplers"), UART=image("uart", "svg"), SAVING=saving),
+        EXPERIMENTS["OBSERVATION"]: page("observation", "How old is a bit? · Pinwheel",
+            "Change the age of a sample and see what happens to UART reception, SPI speed and the end of an I²C write.",
+            dict(stop=clocks["stop"])),
         EXPERIMENTS["EQUIVALENCE"]: page("extra-clock", "When can you afford an extra clock? · Pinwheel",
             "Move a one-clock delay through three simulations of an I²C read, then compare two queues that agree on every public pin.",
             dict(reads=clocks["reads"], window=clocks["window"]),

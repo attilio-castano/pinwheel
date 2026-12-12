@@ -53,21 +53,6 @@ choose('arrival',1,i=>{
     (late?'It has already stopped, keeping the first '+capturedBits+' bits.':'The read completes with all 64 bytes.');
 });
 
-// Both views of the write start four clocks before the highlighted low.
-// Keep STOP at clock 2, including when the original controller ends early.
-const stopStart = data.stop.revised.stop - 6;
-ticks('stop-axis', -4, 10);
-choose('rule', 0, i => {
-  const run = i ? data.stop.revised : data.stop.original;
-  for (const [id, levels] of [['clock', run.scl], ['data', run.sda], ['seen', run.seen]]) {
-    trace('stop-' + id, levels.slice(stopStart), 10);
-  }
-  get('stop').classList.toggle('waited', i === 1);
-  get('stop-result').textContent = run.outcome === 'busFault'
-    ? 'Bus fault. At STOP the data line is high, but the controller still sees low. It ends the run immediately.'
-    : 'Success. The high reaches the controller two clocks later. After two high readings in a row the write completes.';
-});
-
 const chapters = Array.from(document.querySelectorAll('.contents a'), link => ({
   link, section: get(link.hash.slice(1))
 }));
@@ -140,7 +125,7 @@ get('uart-reset').addEventListener('click', () => {
 const histories = [
   '111111000000', // UART start at 0
   '000000011111', // SPI reply changes at 1, one tick after the falling clock
-  data.stop.revised.sda.slice(stopStart - 2),
+  data.sda,
 ];
 ticks('latency-axis', -4, 10);
 choose('protocol', 0, i => {

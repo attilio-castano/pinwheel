@@ -152,42 +152,22 @@
           <p id="explanation"></p>
         </div>
       </div>
-      <figcaption><b>Fig. 4</b> Follow the low sample from the pin at clock 0 to the program at clock 2. UART and SPI illustrate the <a href="__REPO__/docs/input-latency.md">timing models</a>. I²C shows the data line from the write below.</figcaption>
+      <figcaption><b>Fig. 4</b> Follow the low sample from the pin at clock 0 to the program at clock 2. UART and SPI illustrate the <a href="__REPO__/docs/input-latency.md">timing models</a>. I²C shows the data line at the end of a write.</figcaption>
     </figure>
     <div class="body">
       <p><strong>UART.</strong> The receiver starts counting when it sees the start bit. The start and the data arrive equally late. Their spacing survives, so the <a href="__REPO__/Pinwheel/UART/LinkPipeline.lean#L32-L62">same timing argument</a> applies when the registers start at idle high and the original clock bounds hold.</p>
       <p><strong>SPI.</strong> Pinwheel generates the clock itself. The clock goes out on time while the reply comes back two ticks late. With this <a href="__REPO__/Pinwheel/SPI/Latency.lean#L73-L97">sampling schedule</a>, a device that takes one tick to reply needs at least three ticks per half period. The example gives it two.</p>
       <p><strong>I²C.</strong> Pinwheel can read a wire it has just released. For two ticks it can hear an echo of its own command.</p>
-      <h3>A correct write reports a fault</h3>
+      <h3 id="stop">A correct write reports a fault</h3>
       <p>Consider the end of an I²C write. Two devices share a clock line and a data line. The other device has acknowledged both the address and the data. Pinwheel holds the data line low, then releases it while the clock line is high. The rising edge on the data line means <em>STOP</em>.</p>
-      <p>The original program checked that both lines were high immediately after release. Look at the data line and the value seen inside the machine at STOP.</p>
+      <p>The original program checked that both lines were high immediately after release. A low reading meant a bus fault.</p>
     </div>
-    <figure class="figure" id="stop">
-      <div class="instrument">
-        <div class="between">
-          <span class="tag">End of the write</span>
-          <div class="controls" id="rule" role="group" aria-label="How to check the bus after STOP">
-            <button type="button" aria-pressed="true">Original rule</button>
-            <button type="button" aria-pressed="false">Wait for both lines</button>
-          </div>
-        </div>
-        <div class="scope echo-scope" aria-hidden="true">
-          <div class="gridlines"></div>
-          <div class="plot-note"><span>STOP</span></div>
-          <span class="lane">Clock line</span><svg class="signal"><path id="stop-clock"/></svg>
-          <span class="lane">Data line</span><svg class="signal gold"><path id="stop-data"/></svg>
-          <span class="lane">Data seen<br>inside</span><svg class="signal bright"><path id="stop-seen"/></svg>
-          <span class="lane units">Clocks</span><div class="axis" id="stop-axis"></div>
-        </div>
-        <p class="result" id="stop-result" role="status"></p>
-      </div>
-      <figcaption><b>Fig. 5</b> The same <a href="__REPO__/scripts/ExplorerStop.lean">I²C write</a> as in figure 4. Both programs produce STOP at clock 2. Each trace ends when its controller finishes.</figcaption>
-    </figure>
     <div class="body">
       <p>The fault was <a href="__REPO__/Pinwheel/I2C/Latency.lean#L24-L48">inevitable</a>. At clock 2 the program was asking whether the wire was free. The only evidence it had was a sample from clock 0, when Pinwheel itself was holding the wire low. No reply from the other device could have changed that sample.</p>
       <p>How could a proof miss this? The <a href="__REPO__/docs/protocols/compiled-i2c.md#formal-correspondence">compiler proof</a> compares a program with a reference controller. Give them the same sequence of samples, <em>any</em> sequence, and they agree. If both interpret an old sample as evidence about the present, they agree on the wrong answer.</p>
       <p>So the rule for completing a write changed. Both lines must now read high for a full interval. A low reading restarts the count and spends part of a limited waiting budget. A brief disturbance can now pass unnoticed by the caller. A persistent one leads to a timeout.</p>
       <p>Pinwheel already had an instruction for waiting until the bus was free <em>before</em> a message. Reusing it at the end changed the program and its proofs. The <a href="__REPO__/docs/input-latency.md#the-revision">generated hardware description stayed byte-for-byte identical</a>.</p>
+      <p><a href="__OBSERVATION__">Experiment 01 · How old is a bit? →</a></p>
     </div>
   </section>
 
@@ -239,7 +219,7 @@
         <img id="locator" width="3200" height="1319" alt="The highlighted detail is slightly left of center in the upper third of the full layout">
         <span class="callout first">Register 1</span><span class="callout second">Register 2</span>
       </div>
-      <figcaption><b>Fig. 6</b> A 150 × 70 µm window into figure 1. The gold wires carry the signal into and between the two registers. <a href="__REPO__/docs/research/streaming-8x4-raw-input-capture-20261203.md#routed-path">Follow the route</a> <button type="button" id="locate" aria-pressed="false">Show location on chip</button></figcaption>
+      <figcaption><b>Fig. 5</b> A 150 × 70 µm window into figure 1. The gold wires carry the signal into and between the two registers. <a href="__REPO__/docs/research/streaming-8x4-raw-input-capture-20261203.md#routed-path">Follow the route</a> <button type="button" id="locate" aria-pressed="false">Show location on chip</button></figcaption>
     </figure>
     <div class="body">
       <p>To test the connection, a copy of the circuit was deliberately miswired. Both registers took their input from the same signal. In simulation, the serial receiver finished on <a href="__REPO__/docs/research/streaming-8x4-jane-street-behavior-20261115.md#regression-and-fault-detection">clock 2,867 instead of 2,868</a>. The test caught the missing tick.</p>
@@ -258,7 +238,7 @@
         <div class="timing" id="timing" aria-hidden="true"></div>
         <p class="result" id="deadline-result" role="status"></p>
       </div>
-      <figcaption><b>Fig. 7</b> Follow one sample through both registers. The shaded column marks the last check. These cases illustrate <a href="__REPO__/docs/research/streaming-8x4-timing-envelope-20261203.md">three gate-level tests</a> at 4 MHz.</figcaption>
+      <figcaption><b>Fig. 6</b> Follow one sample through both registers. The shaded column marks the last check. These cases illustrate <a href="__REPO__/docs/research/streaming-8x4-timing-envelope-20261203.md">three gate-level tests</a> at 4 MHz.</figcaption>
     </figure>
     <div class="body">
       <p>At clock 30 the program sees the wire as it was at clock 28. The line can be high while Pinwheel still sees low. Here the timeout is <a href="__REPO__/Pinwheel/Hardware/StreamingReady/I2CReadSession.lean#L201-L229">exactly the specified result</a>.</p>

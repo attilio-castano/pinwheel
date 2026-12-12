@@ -85,8 +85,8 @@
 @media(scripting:none) {.interactive-tip {display:none}}
 
 /* One low at the pin, then the same sample at each of two registers. */
-.pipeline,.echo-scope {--ticks:10; --lanes:3; --marker:60%}
-.pipeline > :is(.lane,svg):nth-of-type(3),.echo-scope > :is(.lane,svg):nth-of-type(3) {grid-row:4}
+.pipeline {--ticks:10; --lanes:3; --marker:60%}
+.pipeline > :is(.lane,svg):nth-of-type(3) {grid-row:4}
 .pipeline .plot-note {background:linear-gradient(90deg,#ffd89112 25%,transparent 25%)}
 .pipeline i {
   position:relative; grid-column:2; left:45%; top:27.2%; align-self:center;

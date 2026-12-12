@@ -12,6 +12,17 @@ async function checkLayout(page) {
     const rect = element => element.getBoundingClientRect();
     const errors = [];
     if (document.documentElement.scrollWidth > innerWidth) errors.push('document overflows');
+    for (const panel of document.querySelectorAll('.signals > div')) {
+      const marker = rect(panel.querySelector('i'));
+      const signal = rect(panel.querySelector('.bright'));
+      const depth = Number(document.querySelector('#depth [aria-pressed=true]').textContent);
+      const tick = panel.id === 'uart' ? depth : 2;
+      const high = panel.id === 'spi' ? depth < 2 : panel.id === 'i2c' && depth === 0;
+      if (Math.abs(marker.left + marker.width / 2 - signal.left - (tick + 1.5) * signal.width / 7) > 1 ||
+          Math.abs(marker.top + marker.height / 2 - signal.top - (high ? .16 : .84) * signal.height) > 1) {
+        errors.push('sample marker off the signal for ' + panel.id);
+      }
+    }
     for (const el of document.querySelectorAll('button, pre, th, td, header a, .lane')) {
       if (el.clientWidth && el.scrollWidth > el.clientWidth + 1) errors.push(el.textContent.trim());
     }
@@ -100,11 +111,24 @@ async function checkSite(browser, width) {
     for (const [i, text] of [/starts counting/, /previous bit/, /own signal/].entries()) {
       await choose(page, 'protocol', i, text);
     }
+    const essaySignals = await page.locator('#at-pin, #stage-two').evaluateAll(paths => paths.map(el => el.getAttribute('d')));
+    await page.locator('#echo a[href$="/observation/index.html"]').click();
+    await page.waitForURL('**/experiments/observation/index.html');
+    await choose(page, 'depth', 0, /Direct input/);
+    await choose(page, 'depth', 1, /One tick late/);
+    await choose(page, 'depth', 2, /Two ticks late/);
+    assert.equal(await page.locator('.signals .missed').count(), 2);
+    await choose(page, 'period', 0, /Too early/);
+    await choose(page, 'period', 1, /Just in time/);
+    await choose(page, 'response', 2, /Too early/);
+    await choose(page, 'period', 2, /Just in time/);
+    await choose(page, 'response', 0, /Time to spare/);
     await choose(page, 'rule', 0, /Bus fault/);
     await choose(page, 'rule', 1, /Success/);
-    for (const [shown, recorded] of [['at-pin', 'stop-data'], ['stage-two', 'stop-seen']]) {
-      assert.equal(await page.locator('#' + shown).getAttribute('d'), await page.locator('#' + recorded).getAttribute('d'));
-    }
+    const stopSignals = await page.locator('#stop-data, #stop-seen').evaluateAll(paths => paths.map(el => el.getAttribute('d')));
+    assert.deepEqual(stopSignals, essaySignals);
+    await page.locator('.back').click();
+    await page.waitForURL(site + '#equivalence');
     await page.locator('#locate').click();
     assert(await page.locator('#locator').isVisible());
     await page.locator('#locate').click();

@@ -147,9 +147,6 @@ footer nav {display:flex; flex-wrap:wrap; gap:20px}
 .signal.bright {color:var(--mint)}
 .axis {position:relative; color:var(--muted); font-size:12px; grid-column:2}
 .axis span {position:absolute; transform:translate(-50%,-50%)}
-.echo-scope .plot-note {background:linear-gradient(to right,#ffd89115 50%,transparent 50%)}
-.echo-scope .signal:last-of-type {color:var(--hot)}
-.waited .echo-scope .signal:last-of-type {color:var(--mint)}
 .invitation {
   display:flex; justify-content:space-between; align-items:center; gap:26px;
   width:min(856px,100%); padding:30px 0 34px; margin:44px auto 0;
