@@ -276,7 +276,7 @@ def render(directory, session, cases, clocks, blob):
          ROUTING=image("routing"), SAMPLERS=image("samplers"), UART=image("uart", "svg"),
          RUN_STRIP=strip, RUN_STEPS=steps)
     page("EXPERIMENTS", "Experiments · Pinwheel",
-         "Four interactive investigations of observation, equivalence, architecture and composition in chip design.")
+         "Change an assumption in four experiments with Pinwheel. Who supplies the evidence each proof needs?")
     page("OBSERVATION", "How old is a bit? · Pinwheel",
          "Change the age of a sample and see what happens to UART reception, SPI speed and the end of an I²C write.",
          dict(stop=clocks["stop"], transfers=spi_transfers(session)))

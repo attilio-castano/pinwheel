@@ -1,13 +1,13 @@
   <div class="directory-title">
     <h1>Experiments</h1>
-    <p>What can Pinwheel know <em>by the time it has to act?</em> Try four decisions about timing, from sampling a wire to starting a new program.</p>
+    <p>What has to be true for a proof to hold? <em>Who makes it true?</em> Test four assumptions behind Pinwheel, a programmable chip design.</p>
   </div>
   <div class="catalog">
     <a class="invitation" href="__OBSERVATION__">
       <span>
         <span class="tag">01 &nbsp; / &nbsp; Observation</span>
-        <span class="invite-title">How old is <em>a bit?</em></span>
-        <span class="invite-text">Delay the input one tick at a time. Which of three programs makes a decision before the evidence arrives?</span>
+        <span class="invite-title">Which error <em>disappears?</em></span>
+        <span class="invite-text">Pinwheel reads the wrong bit in one program and reports a false fault in another. Remove one of the two input registers.</span>
       </span>
       <svg viewBox="0 0 248 104" fill="none" aria-hidden="true">
         <path d="M16 5V99M52 5V99M88 5V99M124 5V99M160 5V99M196 5V99M232 5V99" stroke="var(--line)"/>
@@ -21,41 +21,40 @@
     <a class="invitation" href="__EQUIVALENCE__">
       <span>
         <span class="tag">02 &nbsp; / &nbsp; Equivalence</span>
-        <span class="invite-title">When can you afford <em>an extra clock?</em></span>
-        <span class="invite-text">Three circuits read the same byte. Can you find a test that accepts just one of the two replacements?</span>
+        <span class="invite-title">What can a replay <em>hide?</em></span>
+        <span class="invite-text">One circuit holds a clock line low for eight ticks. Another takes nine. Play back a recorded reply, then let the device answer for itself.</span>
       </span>
       <svg viewBox="0 0 248 104" fill="none" aria-hidden="true">
-        <path d="M16 5V99M52 5V99M88 5V99M124 5V99M160 5V99M196 5V99M232 5V99" stroke="var(--line)"/>
-        <path d="M124 5H160V99H124Z" fill="var(--red)" opacity=".1"/>
-        <path d="M4 42H52V14H124V42H196V14H244" stroke="var(--teal)" stroke-width="2.4"/>
-        <path d="M4 90H52V62H160V90H232V62H244" stroke="var(--red)" stroke-width="2.4"/>
-        <circle cx="124" cy="14" r="5" fill="var(--teal)"/><circle cx="160" cy="62" r="5" fill="var(--red)"/>
+        <path d="M14 5V99M36 5V99M58 5V99M80 5V99M102 5V99M124 5V99M146 5V99M168 5V99M190 5V99M212 5V99M234 5V99" stroke="var(--line)"/>
+        <path d="M190 5H212V99H190Z" fill="var(--red)" opacity=".1"/>
+        <path d="M4 14H14V42H190V14H244" stroke="var(--teal)" stroke-width="2.4"/>
+        <path d="M4 62H14V90H212V62H244" stroke="var(--red)" stroke-width="2.4"/>
+        <circle cx="190" cy="14" r="5" fill="var(--teal)"/><circle cx="212" cy="62" r="5" fill="var(--red)"/>
       </svg>
       <span class="arrow" aria-hidden="true">→</span>
     </a>
     <a class="invitation" href="__ARCHITECTURE__">
       <span>
         <span class="tag">03 &nbsp; / &nbsp; Architecture</span>
-        <span class="invite-title">Can memory keep up <em>with a wire?</em></span>
-        <span class="invite-text">A pulse has to end on the next tick. Can you fetch the right instruction before you know which one it is?</span>
+        <span class="invite-title">Will 32 steps fit <em>in 32 rows?</em></span>
+        <span class="invite-text">The proof says the next instruction will be ready on time. Can the compiler put it where the proof expects it?</span>
       </span>
       <svg viewBox="0 0 248 104" fill="none" aria-hidden="true">
-        <path d="M4 4H126V100H4ZM4 28H126M4 76H126M65 4V100" stroke="#9cafaa"/>
-        <path d="M4 28H65V76H4Z" fill="#d4e9e2"/><path d="M65 28H126V76H65Z" fill="#f8dfcf"/>
-        <path d="M4 28H126V76H4ZM65 28V76" stroke="var(--ink)" stroke-width="1.5"/>
-        <g font-size="22" text-anchor="middle" font-family="monospace"><text x="34" y="60" fill="var(--teal)">A</text><text x="96" y="60" fill="var(--red)">B</text></g>
-        <path d="M34 28V14H144V38H180M180 38L174 32M180 38L174 44" stroke="var(--teal)" stroke-width="2"/>
-        <path d="M96 76V89H144V66H180M180 66L174 60M180 66L174 72" stroke="var(--red)" stroke-width="2"/>
-        <path d="M188 22L212 34V70L188 82ZM212 52H244" stroke="var(--ink)" stroke-width="2"/>
-        <circle cx="240" cy="52" r="5" fill="var(--red)"/>
+        <g fill="none" stroke="var(--teal)" stroke-width="1.5">
+          <path d="M4 8H196V96H4Z" fill="#d4e9e2"/>
+          <path d="M4 30H196M4 52H196M4 74H196M28 8V96M52 8V96M76 8V96M100 8V96M124 8V96M148 8V96M172 8V96"/>
+          <path d="M4 8H28V30H4Z" fill="#f7e7c4" stroke="var(--ink)"/>
+          <path d="M220 74H244V96H220Z" stroke="var(--red)" stroke-dasharray="4 3"/>
+          <path d="M204 85H214M209 80V90" stroke="var(--red)"/>
+        </g>
       </svg>
       <span class="arrow" aria-hidden="true">→</span>
     </a>
     <a class="invitation" href="__COMPOSITION__">
       <span>
         <span class="tag">04 &nbsp; / &nbsp; Composition</span>
-        <span class="invite-title">Can the next program <em>start here?</em></span>
-        <span class="invite-text">Load an SPI program after an I²C read. Send a command meant for the old program. How can the chip tell?</span>
+        <span class="invite-title">What can the chip <em>forget?</em></span>
+        <span class="invite-text">A shorter program leaves 192 bits of old code in memory. The previous read also left nine unread samples. Which can safely stay behind?</span>
       </span>
       <svg viewBox="0 0 248 104" fill="none" aria-hidden="true">
         <g stroke-width="9">
