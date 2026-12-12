@@ -3,7 +3,7 @@
       <p class="tag">Experiment 03 &nbsp; / &nbsp; Architecture</p>
       <h1>Can memory keep up <em>with a wire?</em></h1>
     </div>
-    <p>Pinwheel must hold a pin high for exactly one tick. At the end of that tick, an input bit selects the next instruction. How soon can it start?</p>
+    <p>A pulse must last exactly one tick. Reading memory takes one tick too. Can you start the read before you know which instruction comes next?</p>
   </div>
 
   <figure class="experiment" id="branch">
@@ -28,8 +28,8 @@
   </figure>
 
   <section class="body">
-    <h2>The bit comes too late</h2>
-    <p>Pinwheel is a programmable chip design. An instruction can set the voltage on a pin and say exactly how many clocks it should stay there. The next instruction takes over at the instant the previous one ends.</p>
+    <h2>What the machine knows in advance</h2>
+    <p>In the <a href="__EQUIVALENCE__#ack">I²C read</a> a pause could fit between two events. Here Pinwheel has made a stricter promise. An instruction sets a pin level and says exactly how many clocks it should last. The next instruction takes over the instant the previous one ends.</p>
     <p>Suppose either instruction A or instruction B will bring the pin low. They might differ in what they do on another pin. If the machine waits for the input bit before asking memory for the right instruction, it has to hold the old output for one more clock. A one-clock pulse becomes a two-clock pulse.</p>
     <p>There is one clock available for the read. It’s the clock the machine is already spending on the pulse.</p>
     <p>Store A and B side by side in a single row and read that row during the pulse. The input arrives too late to decide what to <em>fetch</em>, but just in time to decide what to <em>use</em>.</p>
@@ -41,7 +41,7 @@
   </section>
 
   <section class="body">
-    <h2>The program that didn’t fit</h2>
+    <h2>Can the compiler always make a pair?</h2>
     <p>Try a program with just two distinct instructions. Hold a pin high for 256 clocks, repeat that action several times, then halt. The original machine could point to the same action again and again.</p>
     <p>The first paired design had 32 rows available for a program. The action repeats, but each step points to a different position in the sequence. The compiler needed a row for each of those destinations. Where should the machine look for the very first instruction?</p>
   </section>
@@ -61,12 +61,13 @@
     <figcaption><b>Fig. 2</b> Row counts for the <a href="__REPO__/docs/storage/compact-execution-study.md#resource-accounting-and-rejection">first compiler’s layout</a>. The first row starts the program. Each following row supplies the next instruction, with the halt in the last pair.</figcaption>
   </figure>
   <div class="body">
-    <p>The starting instruction occupied a row of its own. With 31 actions everything fit. With 32, the compiler rejected a program that the old machine ran for 8,192 clocks. The <a href="__REPO__/test/CompactSchedule.lean">first schedule proof</a> still held. Its premise had failed.</p>
+    <p>The starting instruction occupied a row of its own. With 31 actions everything fit. With 32, the compiler rejected a program that the old machine ran for 8,192 clocks.</p>
+    <p>The <a href="__REPO__/test/CompactSchedule.lean#L28-L57">first schedule proof</a> answers one question. Given a valid layout, will the right instruction be ready for every choice? The rejection answers another. Can this compiler produce such a layout for every program the old machine accepts?</p>
     <p>The <a href="__REPO__/docs/storage/compact-execution-study.md#full-capacity-follow-up">revised design</a> kept the first instruction in a separate register and assigned a row to each program position in a larger memory. That restored room for 256 positions per program and eliminated a table of pointers.</p>
   </div>
 
   <section class="body">
-    <h2>More memory, less area</h2>
+    <h2>What did the extra memory cost?</h2>
     <p>The original working design used two copies of a small static memory, or SRAM, to read two instructions at once. The revised design read both halves of a row from a single larger SRAM. Count the bits and the new design has four times as many. What happens if you count the space taken up by <em>all</em> the components?</p>
   </section>
   <figure class="figure comparison" id="area">
@@ -85,7 +86,8 @@
   <section class="body closing">
     <h2>What belongs in a word?</h2>
     <p>The two instructions in a pair might be far apart in the program. What made them neighbors in memory was the instant at which the machine had to choose between them.</p>
-    <p class="end">A deadline visible on one wire determined the contents of a memory word.</p>
+    <p>A deadline visible on one wire determined the contents of a memory word. The schedule proof still needs the machine to start with the right instruction ready.</p>
+    <p class="end">What guarantees that starting condition if another program was using the same memory a moment ago?</p>
     <div class="follow">
       <p><a href="__COMPOSITION__">Next experiment · Can the next program start here? →</a></p>
       <div>

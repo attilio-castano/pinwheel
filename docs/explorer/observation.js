@@ -23,7 +23,7 @@ for (const [name, samples] of Object.entries(signals)) {
   trace(name + '-pin', samples.slice(2));
   ticks(name + '-axis', -1, 7);
 }
-choose('depth', 2, delay => {
+choose('depth', 0, delay => {
   for (const [name, samples] of Object.entries(signals)) {
     const seen = samples.slice(2 - delay, 9 - delay);
     const tick = name === 'uart' ? delay : 2;
@@ -63,3 +63,22 @@ function showBudget() {
 }
 choose('response', 1, i => { deviceTicks = i; showBudget(); });
 choose('period', 0, i => { halfPeriod = i + 2; showBudget(); });
+
+// Illustrative inputs to the two policies. A long high suffix ensures
+// both checks have enough samples and the single low cannot time out.
+choose('disturbance', 0, i => {
+  const samples = ['11111', '01111', '10111'][i];
+  get('samples').replaceChildren(...Array.from(samples, value => {
+    const sample = document.createElement('span');
+    sample.textContent = value === '1' ? 'High' : 'Low';
+    sample.classList.toggle('low', value === '0');
+    return sample;
+  }));
+  get('once').textContent = i === 2 ? 'Fault' : 'Success';
+  get('once').classList.toggle('low', i === 2);
+  get('policy-result').textContent = [
+    'Every sample is high. Both rules report success. Try moving one low sample through the sequence.',
+    'The first sample is low. Both rules wait until the line is high and report success.',
+    'High, then low. The first rule reports a fault. The second starts counting again and reports success once the line settles.',
+  ][i];
+});

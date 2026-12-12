@@ -3,16 +3,16 @@
       <p class="tag">Experiment 01 &nbsp; / &nbsp; Observation</p>
       <h1>How old is <em>a bit?</em></h1>
     </div>
-    <p>A register delays a signal by one tick. Put zero, one or two registers between a pin and a program. Which of these three conversations still works?</p>
+    <p>Each register delays an input by one tick. Start with a direct connection. Add one register at a time. Which conversation runs into trouble first?</p>
   </div>
   <figure class="experiment" id="latency">
     <div class="instrument">
       <div class="between">
         <span class="tag">Input registers</span>
         <div class="controls" id="depth" role="group" aria-label="Number of input registers">
-          <button type="button" aria-pressed="false">0</button>
+          <button type="button" aria-pressed="true">0</button>
           <button type="button" aria-pressed="false">1</button>
-          <button type="button" aria-pressed="true">2</button>
+          <button type="button" aria-pressed="false">2</button>
         </div>
       </div>
       <div class="signals" aria-hidden="true">
@@ -59,7 +59,7 @@
   <section class="body">
     <h2>When the clock goes the other way</h2>
     <p>In SPI, Pinwheel sends the clock to another device. The other device uses that signal to decide when to send its reply. The input registers delay the reply on the way back. The outgoing clock keeps its original schedule.</p>
-    <p>In figure 1 the device changes its reply from low to high at tick 1. Pinwheel samples at tick 2. With two registers the new bit reaches the program at tick 3. What would you change to get the right bit?</p>
+    <p>In figure 1 the device changes its reply from low to high at tick 1. Pinwheel samples at tick 2. With two registers the new bit reaches the program at tick 3. Suppose you could change the clock speed but had to keep both registers. How fast could you go?</p>
   </section>
 
   <figure class="figure" id="budget">
@@ -127,7 +127,35 @@
   <div class="body">
     <p>It couldn’t. Pinwheel was reading the line as it was two ticks earlier, when Pinwheel itself held it low. <a href="__REPO__/Pinwheel/I2C/Latency.lean#L24-L48">For every possible reply</a>, the old rule gives the same answer.</p>
     <p>The revised rule counts consecutive observations with both lines high. A low reading restarts that count and spends one tick of a limited waiting budget. Here the first high reaches the program at tick 4 and the second at tick 5. Persistent blocking ends in a timeout.</p>
-    <p>Why count again after <em>any</em> low? A narrower fix could have ignored only the initial echo. That would have needed an extra instruction. Pinwheel already knew how to wait for a quiet bus before starting a write. Reusing that rule after STOP also lets a brief disturbance pass if the bus settles in time.</p>
+  </div>
+
+  <section class="body">
+    <h2>Which lows should count?</h2>
+    <p>The echo explains why Pinwheel has to wait for the first high. It says nothing about what to do if the wire goes low <em>again</em>.</p>
+    <p>Consider two possible repairs. One waits for the first high, then treats a low during the check as a fault. The other restarts the count after any low. Can you find a sequence where they disagree?</p>
+  </section>
+  <figure class="figure" id="policy">
+    <div class="plate">
+      <div class="between">
+        <span class="tag">Observations after release</span>
+        <div class="controls" id="disturbance" role="group" aria-label="Choose the sequence of data samples">
+          <button type="button" aria-pressed="true">All high</button>
+          <button type="button" aria-pressed="false">First low</button>
+          <button type="button" aria-pressed="false">Second low</button>
+        </div>
+      </div>
+      <div id="samples" aria-hidden="true"></div>
+      <div class="outcomes" aria-hidden="true">
+        <div>Wait once <strong id="once"></strong></div>
+        <div>Restart the count <strong>Success</strong></div>
+      </div>
+      <p class="result" id="policy-result" role="status"></p>
+    </div>
+    <figcaption><b>Fig. 4</b> A thought experiment comparing <a href="__REPO__/docs/input-latency.md#the-revision">two completion rules</a>. Each box is a data sample. The clock line stays high, the quiet interval lasts two ticks and there is time to wait.</figcaption>
+  </figure>
+  <div class="body">
+    <p>Even with a direct connection, a brief low after the first high separates the rules. Pinwheel chose to tolerate that interruption. Restarting the count let the program reuse the instruction it already had for checking a quiet bus before a write. Waiting once and then guarding the line would have needed an extra instruction.</p>
+    <p>This choice has a cost. If the line keeps alternating, each high can <a href="__REPO__/Pinwheel/I2C/Controller.lean#L89-L93">refresh the wait budget</a> without ever completing the two-tick interval. The proof that the program <a href="__REPO__/docs/protocols/compiled-i2c.md#formal-correspondence">follows the rule</a> also covers such a history. To prove that the write <em>finishes</em>, we need an assumption about the signals on the bus.</p>
     <details class="proof">
       <summary>What changed in the program and the proof?</summary>
       <p>The explicit write program changed its instruction at address 77. The counted write and the register read made the same change. The <a href="__REPO__/docs/input-latency.md#the-revision">revised controller and program proofs</a> still cover every sampled input history. The hardware description stayed byte-for-byte identical.</p>
@@ -138,7 +166,7 @@
   <section class="body closing">
     <h2>One delay, three decisions</h2>
     <p>UART measures from an event that arrives with the data. SPI measures from a clock it sent out itself. I²C asks about a wire the program has just changed. The same two registers preserve a relative interval, impose a speed limit and expose a mistake in a specification.</p>
-    <p class="end">A sample tells you what the wire was doing. The protocol determines whether that was recent enough.</p>
+    <p class="end">A sample tells you what the wire was doing. Now take the other end of the wire. Which changes inside Pinwheel could you detect?</p>
     <div class="follow">
       <p><a href="__EQUIVALENCE__">Next experiment · When can you afford an extra clock? →</a></p>
       <div>

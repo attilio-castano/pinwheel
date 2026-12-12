@@ -41,6 +41,12 @@
 .mark-sample.late {color:var(--red); border-color:currentColor}
 .tick-scale {display:flex; justify-content:space-between; margin:15px -0.3em 0; color:var(--faint)}
 .proof {margin-bottom:38px}
+#samples {display:grid; grid-template-columns:repeat(5,1fr); gap:4px; margin:24px 0 18px}
+#samples span {background:#d4e9e2; color:var(--teal); text-align:center; padding:16px 0; font:16px var(--mono)}
+#samples .low {background:#f8dfcf; color:var(--red)}
+.outcomes {display:flex; gap:10px 5%; flex-wrap:wrap; margin:0 0 20px; font:16px/1.5 var(--sans)}
+.outcomes strong {margin-left:8px; color:var(--teal)}
+.outcomes .low {color:var(--red)}
 @media(max-width:900px) {
   .signals {gap:3%}
   .window {grid-template-columns:38px 1fr; font-size:11px}
@@ -62,6 +68,9 @@
   #latency .controls,.setting .controls {flex-wrap:nowrap}
 }
 @media(max-width:410px) {
+  #disturbance {font-size:12px; gap:4px}
+  #disturbance button {padding-inline:6px}
+  #samples span {font-size:13px}
   #depth button,#period button,#response button {min-width:38px}
   #latency .tag,.setting .tag {max-width:15ch}
 }

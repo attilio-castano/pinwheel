@@ -122,8 +122,10 @@ async function checkSite(browser, width) {
     const essaySignals = await page.locator('#at-pin, #stage-two').evaluateAll(paths => paths.map(el => el.getAttribute('d')));
     await page.locator('#echo a[href$="/observation/index.html"]').click();
     await page.waitForURL('**/experiments/observation/index.html');
+    assert.equal(await page.locator('#depth [aria-pressed=true]').innerText(), '0');
     await choose(page, 'depth', 0, /Direct input/);
     await choose(page, 'depth', 1, /One tick late/);
+    assert.deepEqual(await page.locator('.signals .missed').evaluateAll(plots => plots.map(p => p.id)), ['i2c']);
     await choose(page, 'depth', 2, /Two ticks late/);
     assert.equal(await page.locator('.signals .missed').count(), 2);
     await choose(page, 'period', 0, /Too early/);
@@ -135,6 +137,11 @@ async function checkSite(browser, width) {
     await choose(page, 'rule', 1, /Success/);
     const stopSignals = await page.locator('#stop-data, #stop-seen').evaluateAll(paths => paths.map(el => el.getAttribute('d')));
     assert.deepEqual(stopSignals, essaySignals);
+    for (const [i, message] of [/Both rules report success/, /first sample is low/, /fault.*success/].entries()) {
+      await choose(page, 'disturbance', i, message);
+      assert.equal(await page.locator('#once').innerText(), i === 2 ? 'Fault' : 'Success');
+      assert.equal(await page.locator('#samples .low').count(), i ? 1 : 0);
+    }
     await page.locator('.back').click();
     await page.waitForURL(site + '#equivalence');
     await page.locator('#locate').click();

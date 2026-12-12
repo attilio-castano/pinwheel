@@ -3,7 +3,7 @@
       <p class="tag">Experiment 04 &nbsp; / &nbsp; Composition</p>
       <h1>Can the next program <em>start here?</em></h1>
     </div>
-    <p>Read 64 bytes over I²C. Load an SPI program onto the same chip without resetting it. Now a command meant for the first program arrives.</p>
+    <p>Read 64 bytes over I²C. Load a shorter SPI program without resetting the chip. Which parts of the old state can you safely leave behind?</p>
   </div>
 
   <figure class="experiment" id="handoff">
@@ -36,9 +36,9 @@
   </figure>
 
   <section class="body">
-    <h2>The three rows left behind</h2>
-    <p>Pinwheel is a programmable chip design. A host computer writes instructions into its memory and tells it when to start. Changing how the pins communicate can take just a few writes.</p>
-    <p>Here the first program uses seven rows. Its replacement uses four. After the upload, three instructions from the I²C program are still in memory. Look at the bottom of the diagram after <em>Reload</em>.</p>
+    <h2>Should the host erase the old program?</h2>
+    <p>The <a href="__ARCHITECTURE__#capacity">memory experiment</a> asked how to have the first instruction ready on time. In this later design a host computer writes a new program into Pinwheel’s memory while the chip is still powered. How much of the previous program does it need to overwrite?</p>
+    <p>Select <a href="#handoff"><em>Reload</em></a> and look at the bottom of the diagram. The first program uses seven rows. Its replacement uses four. Three instructions from the I²C program are still in memory.</p>
     <p>The new program ends in row 3, counting from zero. The host committed a length of four. No step in this SPI exchange needs to read the old rows. Erasing them would do nothing for this exchange.</p>
     <details class="proof">
       <summary>Inspect the seven memory words</summary>
@@ -57,7 +57,7 @@
   <section class="body">
     <h2>Finished for whom?</h2>
     <p>On the wire, the read ends when Pinwheel signals STOP. At the host, the result can still be in transit. The host must account for 585 samples, including the address and acknowledgments as well as the 64 data bytes.</p>
-    <p>Suppose the engine has finished and all outgoing bits have been used. Try to release it with the final nine samples still in its receive queue. Then try again after the host has collected and acknowledged them.</p>
+    <p>Suppose the engine has finished and all outgoing bits have been used. Try to release it with the final nine samples still in its receive queue. Once you’ve collected them all, is an empty queue enough?</p>
   </section>
   <figure class="figure" id="release">
     <div class="plate">
@@ -83,8 +83,9 @@
 
   <section class="body">
     <h2>A command from the past</h2>
-    <p>In the <a href="#handoff">Old start</a> step, the engine is free. The SPI program is installed. The host asks to start a 33-bit exchange, but the request names generation 1. Pinwheel is on generation 2.</p>
-    <p>The chip rejects the command. The transfer counter stays at 1. On the pins, even the previous I²C idle levels survive. A request naming generation 2 starts the exchange, and the transfer number advances to 2.</p>
+    <p>Return to the <a href="#handoff">handoff</a>. Compare <em>Old start</em> with <em>New start</em>. The memory contents are identical. Both requests ask to start a 33-bit exchange. What tells the chip which one to honor?</p>
+    <p>The old request names generation 1. Installing SPI advanced the generation to 2. If the start command meant simply “run whatever is loaded,” an old request could start a different conversation.</p>
+    <p>The chip rejects the old command. The transfer counter stays at 1. On the pins, even the previous I²C idle levels survive. A request naming generation 2 starts the exchange, and the transfer number advances to 2.</p>
     <p>That last detail connects this experiment to <a href="__EQUIVALENCE__#queue">the two queue designs</a>. The same sequence ran on both implementations. Their public signals matched on all <a href="__REPO__/docs/protocols/streaming-ready.md#warm-i²c-to-spi-switch">13,987 clock edges</a>, including the rejected start.</p>
     <details class="proof">
       <summary>Where the two proofs join</summary>
@@ -95,7 +96,7 @@
 
   <section class="body closing">
     <h2>What a reset would hide</h2>
-    <p>Run each program from a fresh reset and both can pass without ever testing the handoff. Some old bits can stay in memory. Every captured bit has to reach the host. A command that once made sense must now be refused.</p>
+    <p>Run each program from a fresh reset and both can pass without ever testing the handoff. Here the chip can ignore three entire instructions. It must account for the last nine samples. And it must remember enough to refuse an old command.</p>
     <p class="end">To compose two proofs, the state the first program actually leaves behind must satisfy the assumptions of the second.</p>
     <div class="follow">
       <p><a href="__EVIDENCE__#composition">Technical evidence · Inspect the handoff →</a></p>
