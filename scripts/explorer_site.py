@@ -271,7 +271,7 @@ def render(directory, session, cases, clocks, blob):
             "filterMap Observation.capture", "wireChanges registered", "registered.length = clocks + 1"))):
         raise ValueError("Revisit the read_completes excerpt.")
     page("HOME", "Pinwheel — Designing a chip and its specification together",
-         "A program sent the right byte, reported a fault and followed its specification. An interactive essay about formal co-design in Lean.",
+         "In two experiments a wire was high and Pinwheel saw it as low. Only one result called for a new rule. An interactive essay on formal co-design in Lean.",
          dict(cases=cases, sda=write["sda"][write["stop"] - 8:]),
          ROUTING=image("routing"), SAMPLERS=image("samplers"), UART=image("uart", "svg"),
          RUN_STRIP=strip, RUN_STEPS=steps)
