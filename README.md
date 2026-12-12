@@ -2,17 +2,20 @@
 
 **Can a programmable chip make the same timing guarantees as a circuit built for one job?**
 
-In Pinwheel, “hold this pin high for four clocks” is one instruction.
-Change the program and the same pins can speak UART, SPI, I²C or JTAG.
-The protocol rules, compiler and chip design are all written in Lean,
-a programming language and proof assistant.
+In [Pinwheel’s original digital model](docs/engine/engine-model.md#proof-structure-and-checked-claims), yes.
+The same programmable engine sends a byte over [UART](Pinwheel/Compile/UART.lean#L63-L90)
+or exchanges one over [mode-0 SPI](Pinwheel/Compile/SPI.lean#L70-L99).
+Lean, a programming language and proof assistant, checks that each program
+matches its dedicated controller clock for clock.
 
-In one I²C simulation, Pinwheel sent every bit correctly and received both
-acknowledgments. It reported a fault. Lean had proved that the compiled
-program and the reference model agreed on the result for every input history.
+**What if they agree on the wrong answer?**
 
-**The proof was right.** The fix left the generated hardware description
-and the file containing the theorem byte-for-byte unchanged. What changed?
+In a simulated I²C write, Pinwheel received both acknowledgments.
+The wires were free. The program and its controller both reported a fault.
+
+The proof of agreement covered every input history. The fix left the
+generated hardware description and the file containing the theorem
+byte-for-byte unchanged. What changed?
 
 **[Read the interactive essay · Designing a chip and its specification together →](https://attilio-castano.github.io/pinwheel/)**
 
@@ -35,11 +38,11 @@ def expected (cfg : Config) (byte : BitVec 8) (cycle : Nat) : Bool :=
 ```
 
 Counting from zero, `12 / 4 = 3` selects the fourth symbol, a zero.
-The wire should be low. After the frame it idles high (`true`).
+After the frame the wire idles high (`true`).
 
-For each symbol the [compiler](Pinwheel/Compile/UART.lean#L10-L18) tells the
-original engine which level to hold and for how long. It stores the duration
-minus one, so `⟨3⟩` means four clocks.
+“Hold this pin high for four clocks” is one instruction.
+The [compiler](Pinwheel/Compile/UART.lean#L10-L18) emits one per symbol,
+storing the duration minus one, so `⟨3⟩` means four clocks.
 
 ```lean
 import Pinwheel.Compile.UART
@@ -67,30 +70,35 @@ theorem waveform_correct (cfg : UART.Config) (byte : BitVec 8)
 In this model the pin levels agree **at every clock**, for all 256 bytes,
 all durations from 1 to 256 clocks and every input history.
 
-## What the experiments revealed
+## Which differences matter?
 
 At clock 12 the wire is low. Behind [two input registers](Pinwheel/Hardware/InputLatency.lean#L23-L30),
-the receiver still sees the high from clock 10.
-[What if the program has to decide whether a wire is free right now?](https://attilio-castano.github.io/pinwheel/#stop)
+a receiver on the same clock still sees the high from clock 10.
+[How soon can it tell the wire changed?](https://attilio-castano.github.io/pinwheel/#descriptions)
+
+Turn the question around. How much of the circuit can change before
+a device at the pins can tell the difference?
 
 | Experiment | Finding |
 | --- | --- |
-| [Observation](https://attilio-castano.github.io/pinwheel/experiments/observation/) | Two ticks of delay preserve UART bit spacing, limit SPI speed and break the original I²C completion rule. |
-| [Equivalence](https://attilio-castano.github.io/pinwheel/experiments/extra-clock/) | Two replacement circuits read the right byte, `0x96`. Only one meets the timing limits. Neither matches the original tick for tick. |
-| [Architecture](https://attilio-castano.github.io/pinwheel/experiments/architecture/) | To end a pulse on time, the machine fetches both possible next instructions before it knows which one to use. |
-| [Composition](https://attilio-castano.github.io/pinwheel/experiments/composition/) | Three old I²C instructions can stay in memory after a switch to SPI. A program number lets the chip reject a late I²C start command. |
+| [Observation](https://attilio-castano.github.io/pinwheel/experiments/observation/) | Removing one register fixes a missed SPI bit. The I²C write still fails. |
+| [Equivalence](https://attilio-castano.github.io/pinwheel/experiments/extra-clock/) | An extra tick can change a device’s reply. Replacing an entire queue can leave every pin unchanged. |
+| [Architecture](https://attilio-castano.github.io/pinwheel/experiments/architecture/) | A decision arrives too late to fetch the next instruction. Reading both choices together saves the tick. |
+| [Composition](https://attilio-castano.github.io/pinwheel/experiments/composition/) | A program switch can leave 192 bits of old code in memory. Nine unread samples block it. |
 
-**Formal co-design works in both directions.** Two registers changed the
-rule for completing a write. The width of a pulse determined which
-instructions share a memory row.
+Pinwheel’s protocol rules, compiler and circuits are all written in Lean.
+Proving that they agree changed the design in both directions. Two registers
+changed the rule for completing a write. The width of a pulse shaped the
+layout of memory. That is **formal co-design**.
 
 ## Inside the repository
 
-The I²C write targets the [128-slot reactive engine](Pinwheel/Compile/I2C.lean#L36-L49).
-Read [why the old check had to fail](Pinwheel/I2C/Latency.lean#L24-L48),
-then [compare the two revisions](https://attilio-castano.github.io/pinwheel/evidence/#write).
-Follow the [new rule](Pinwheel/I2C/Controller.lean#L89-L93) to
-[instruction 77](Pinwheel/Compile/I2C.lean#L45) and the
+The [128-slot reactive engine](Pinwheel/Compile/I2C.lean#L36-L49) added the
+ability to branch on a reply. In the write above, the original I²C check
+[had to fail](Pinwheel/I2C/Latency.lean#L24-L48) because it saw Pinwheel’s own signal.
+[Compare the revisions](https://attilio-castano.github.io/pinwheel/evidence/#write)
+from the [controller rule](Pinwheel/I2C/Controller.lean#L89-L93) through
+[instruction 77](Pinwheel/Compile/I2C.lean#L45) to the
 [unchanged theorem](Pinwheel/Compile/I2CProofs.lean#L83-L88).
 
 The later [8×4 streaming design](docs/jane-street-8x4-entry.md) shown above
@@ -101,8 +109,11 @@ has 64 instruction slots and two queues for host data.
 - **Proof** · A [64-byte I²C read](docs/protocols/streaming-ready.md#complete-reads-under-service-and-exact-fault-prefixes)
   completes under stated host and device conditions. [One scenario](PinwheelWitness/I2CRead.lean#L97-L116)
   satisfies them from any initial digital package state.
-- **Simulation** · The generated RTL and gate netlist agreed at the public
-  pins for [four programs and 22,323 clock edges without an intervening reset](docs/research/streaming-8x4-jane-street-behavior-20261115.md#four-programs-on-one-instance).
+- **Simulation** · The generated RTL and gate netlist agreed at the pins for
+  [UART, I²C, SPI and JTAG over 22,323 clock edges](docs/research/streaming-8x4-jane-street-behavior-20261115.md#four-programs-on-one-instance)
+  without a reset between programs.
+
+[Technical evidence · Why did twelve clock rises yield eleven samples? →](https://attilio-castano.github.io/pinwheel/evidence/)
 
 ## Try it locally
 
