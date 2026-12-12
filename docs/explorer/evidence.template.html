@@ -54,30 +54,14 @@
     </dl>
   </section>
 
-  <section id="specification">
+  <section id="observation">
     <div>
-      <span class="tag">Specification · Original engine</span>
-      <h2>One byte, every clock</h2>
-      <a class="see" href="__HOME__#uart">Change the waveform →</a>
+      <span class="tag">01 · Observation</span>
+      <h2>Was the false alarm inevitable?</h2>
+      <a class="see" href="__OBSERVATION__">Change the registers →</a>
     </div>
-    <dl>
-      <dt>Definition</dt>
-      <dd>The <a href="__REPO__/Pinwheel/UART/Spec.lean#L18-L25">UART specification</a> picks a symbol from the byte and the elapsed time. It has no access to the program counter.</dd>
-      <dt>Lean proof</dt>
-      <dd><a href="__REPO__/Pinwheel/Compile/UART.lean#L75-L77"><code>waveform_correct</code></a> covers all 256 bytes, durations of 1 to 256 clocks, every input history and every elapsed clock in this engine model. After the stop bit, the line stays high.</dd>
-      <dt>Example</dt>
-      <dd>The <a href="__REPO__/docs/explorer/uart-trace.json">recording of 0x53</a> uses four ticks per bit. The interactive figure calculates the specification in the browser. The proof concerns the Lean program.</dd>
-    </dl>
-  </section>
-
-  <section id="write">
-    <div>
-      <span class="tag">I²C revision · Reactive engine</span>
-      <h2>What changed at address 77?</h2>
-      <a class="see" href="__HOME__#two-wires">Compare the two histories →</a>
-    </div>
-    <div class="revision">
-      <p>The expanded write occupies 79 of this engine’s <a href="__REPO__/Pinwheel/Compile/I2C.lean#L36-L49">128 instruction slots</a>. Read down each column to trace the rule for finishing a write from the controller into the program and its proofs.</p>
+    <div class="revision" id="write">
+      <p>In the <a href="__REPO__/docs/input-latency.md#closed-loop-evidence">simulated write</a>, the reactive engine saw its own earlier low. Given that sample, the original I²C controller faults <a href="__REPO__/Pinwheel/I2C/Latency.lean#L24-L48">for every possible reply</a>.</p>
       <table>
         <caption class="sr-only">The I²C controller, program and proofs before and after the STOP revision</caption>
         <thead><tr><th scope="col">At STOP</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
@@ -96,79 +80,62 @@
             <td><a href="__AFTER_STOP__/Pinwheel/Compile/I2CProofs.lean#L83-L88"><code>result_<wbr>correct</code></a></td></tr>
         </tbody>
       </table>
-      <dl>
-        <dt>What happened in simulation?</dt>
-        <dd>In the <a href="__REPO__/docs/input-latency.md#closed-loop-evidence">write trials</a> the old controller sent the correct bits, received both acknowledgments and reported a fault behind two input registers. With the revised rule the controller and compiled program completed the same write successfully.</dd>
-        <dt>What could the compiler explain?</dt>
-        <dd>The file containing <code>result_correct</code> is identical in both revisions. Within each revision the program and controller agree for every input history at every clock. The theorem uses the proof for each step, including the one that changed. It makes no comparison between revisions.</dd>
-        <dt>Was the fault inevitable?</dt>
-        <dd>Yes, given a sample from Pinwheel’s own preparation for STOP. <a href="__REPO__/Pinwheel/I2C/Latency.lean#L24-L48"><code>guarded_stop_echo_faults</code></a> covers every possible response of the other device. The same low reading makes the revised controller wait or time out.</dd>
-        <dt>When does the revised check finish?</dt>
-        <dd>The <a href="__OBSERVATION__#policy">chosen rule</a> can wait indefinitely on alternating samples. A <a href="__REPO__/Pinwheel/I2C/Latency.lean#L147-L155">completion theorem</a> covers a fresh check where the blocked samples leave time to wait and both lines then stay high for the required interval.</dd>
-      </dl>
+      <p>The file containing <code>result_correct</code> is identical in both revisions. Each program follows <em>its own</em> controller at every tick for every input history.</p>
+      <p>The revised write succeeded. Its <a href="__REPO__/Pinwheel/I2C/Latency.lean#L147-L155">completion proof</a> needs both lines to stay high long enough within the wait budget. <a href="__OBSERVATION__#policy">Alternating samples</a> can keep it waiting forever.</p>
+      <a class="see" href="__HOME__#two-wires">Compare the two histories →</a>
+      <details>
+        <summary>What do the UART and SPI proofs assume?</summary>
+        <p id="specification">The <a href="__REPO__/Pinwheel/Compile/UART.lean#L75-L77">original engine</a> meets the <a href="__REPO__/Pinwheel/UART/Spec.lean#L18-L25">UART transmit specification</a> for all 256 bytes, bit lengths of 1–256 clocks and every input history. Uniform delay preserves the <a href="__REPO__/Pinwheel/UART/LinkPipeline.lean#L32-L62">receiver’s timing bounds</a> if the registers start high. For <a href="__REPO__/Pinwheel/SPI/Latency.lean#L87-L97">mode-0 SPI</a>, a half period covering the reply and input delays suffices.</p>
+      </details>
     </div>
-  </section>
-
-  <section id="observation">
-    <div>
-      <span class="tag">01 · Observation</span>
-      <h2>Two ticks of delay</h2>
-      <a class="see" href="__OBSERVATION__">Change the registers →</a>
-    </div>
-    <dl>
-      <dt>Lean proofs</dt>
-      <dd>The <a href="__REPO__/docs/pin-sampler-study.md#what-lean-proves">sampler proof</a> relates digital pin histories to delayed inputs. With idle-high initialization, the <a href="__REPO__/Pinwheel/UART/LinkPipeline.lean#L32-L62">UART bounds</a> survive a uniform delay. For <a href="__REPO__/Pinwheel/SPI/Latency.lean#L87-L97">mode-0 SPI</a>, a half period covering both the input delay and the device’s reply time suffices.</dd>
-      <dt>Thought experiment</dt>
-      <dd>The <a href="__HOME__#descriptions">clock 12 example</a> connects a UART waveform to a <a href="__REPO__/Pinwheel/Hardware/InputLatency.lean#L23-L30">digital sampler</a> with an ideal wire. In the false alarm example, the line that rises follows the revised controller recording. The line held low is a hypothetical alternative.</dd>
-      <dt>Recorded runs</dt>
-      <dd>The <a href="__REPO__/scripts/ExplorerStop.lean">two Lean controller runs</a> use two registers and two-clock phases. The comparison across different delays illustrates the timing model. Physical settling and metastability are outside that model.</dd>
-    </dl>
   </section>
 
   <section id="equivalence">
     <div>
       <span class="tag">02 · Equivalence</span>
-      <h2>Which differences matter?</h2>
-      <a class="see" href="__EQUIVALENCE__">Compare the three reads →</a>
+      <h2>Who can tell the circuits apart?</h2>
+      <a class="see" href="__EQUIVALENCE__">Let the device answer →</a>
     </div>
-    <dl>
-      <dt>Hardware simulation</dt>
-      <dd>Three <a href="__RECORDING__/docs/protocols/i2c-register-read.md#fetch-retiming-at-the-first-ack">I²C read simulations</a> returned 0x96. The test permits sampling at tick 4 or 5 and a following low interval of at most nine ticks. Moving the sample to tick 6 missed that window. These limits are specific to the experiment.</dd>
-      <dt>Lean proof · delayed read</dt>
-      <dd>Starting with the program installed, the <a href="__RECORDING__/Pinwheel/Hardware/Reactive/I2CReadTarget.lean#L139-L160">comparison theorem</a> covers the original circuit and B, which delays after the sample. It proves equal captures, ordered wire changes and outcomes for a bounded family of responsive devices. B takes exactly one extra clock.</dd>
-      <dt>Lean proof · streaming queues</dt>
-      <dd>After one initialization edge, the <a href="__REPO__/test/StreamingReadyTxShiftProof.lean#L49-L71">two digital queue implementations</a> agree at every public pin after every finite public input history. This stronger guarantee lets <a href="__REPO__/test/StreamingReadyTxShiftProof.lean#L305-L312">existing protocol results</a> carry across.</dd>
-    </dl>
+    <div>
+      <p>All <a href="__RECORDING__/docs/protocols/i2c-register-read.md#fetch-retiming-at-the-first-ack">three simulated reads</a> returned <code>0x96</code>. Only replacement B met the timing limits.</p>
+      <p>For <a href="__RECORDING__/Pinwheel/Hardware/Reactive/I2CReadTarget.lean#L139-L160">a bounded family of devices</a>, Lean proves B preserves the original circuit’s captures and ordered wire changes. It takes one extra tick with the program installed. A <a href="__EQUIVALENCE__#peer">hypothetical device</a> that changes its reply on the ninth low tick can tell the difference. It falls outside that family.</p>
+      <details>
+        <summary>When can we drop the device assumption?</summary>
+        <p>The <a href="__REPO__/test/StreamingReadyTxShiftProof.lean#L49-L71">two streaming queue designs</a> agree at every public pin after initialization for every finite input history. Even a device that counts ticks sees the same thing.</p>
+      </details>
+    </div>
   </section>
 
   <section id="architecture">
     <div>
       <span class="tag">03 · Architecture</span>
-      <h2>One read, two choices</h2>
+      <h2>Can the compiler always find room?</h2>
       <a class="see" href="__ARCHITECTURE__">Try the memory designs →</a>
     </div>
-    <dl>
-      <dt>Lean proof</dt>
-      <dd>The <a href="__REPO__/test/CompactSchedule.lean">first</a> and <a href="__REPO__/test/PairedSchedule.lean#L34-L66">revised</a> schedule proofs assume valid layouts. They establish the availability of each successor under that premise. The Python compiler needs a separate argument.</dd>
-      <dt>Executable counterexample</dt>
-      <dd>For a linear chain of repeated actions the <a href="__REPO__/scripts/compact_execution.py#L91-L123">first compiler</a> accepts 31 and rejects 32. The <a href="__REPO__/docs/storage/compact-execution-study.md#full-capacity-follow-up">revised design</a> reserves separate space for the starting instruction.</dd>
-      <dt>Placement measurement</dt>
-      <dd>After clock construction and timing repair, the <a href="__REPO__/docs/physical-targets.md#matched-placement-and-repair">revised design and the working control</a> differed by __SAVING__% in total placed component area. The die allocation stayed fixed. Both still had clock fanout violations. This comparison predates the streaming layout.</dd>
-    </dl>
+    <div>
+      <p>The <a href="__REPO__/scripts/compact_execution.py#L91-L123">first compiler</a> rejects 32 consecutive holds in 32 rows. It needs a 33rd row for Halt.</p>
+      <p>The <a href="__REPO__/test/CompactSchedule.lean#L30-L55">original</a> and <a href="__REPO__/test/PairedSchedule.lean#L34-L66">revised</a> schedule proofs <em>assume</em> a valid memory layout and initial state. From there, either successor is ready on the next tick.</p>
+      <details>
+        <summary>What did the revision cost?</summary>
+        <p>The <a href="__REPO__/docs/storage/compact-execution-study.md#full-capacity-follow-up">revision</a> moved the first instruction to a register and enlarged memory. At <a href="__REPO__/docs/physical-targets.md#matched-placement-and-repair">the same placement stage</a>, component area fell __SAVING__% on the same die allocation. Setup margin fell from 6.096 to 0.305 ns. Both designs had clock fanout violations and predate the streaming layout.</p>
+      </details>
+    </div>
   </section>
 
   <section id="composition">
     <div>
       <span class="tag">04 · Composition</span>
-      <h2>One continuous history</h2>
+      <h2>Where does the next proof begin?</h2>
       <a class="see" href="__COMPOSITION__">Follow the handoff →</a>
     </div>
-    <dl>
-      <dt>Lean proofs</dt>
-      <dd>The <a href="__REPO__/test/StreamingReadyProtocolSwitchProof.lean#L10-L53">switch theorem</a> connects a successful read and release to a certified upload and an SPI exchange, with room in the generation counter and the required SPI inputs. The <a href="__REPO__/test/StreamingReadyProtocolSwitchProof.lean#L54-L78">stale-start theorem</a> covers rejection on a free engine.</dd>
-      <dt>Hardware simulation</dt>
-      <dd>The <a href="__REPO__/docs/protocols/streaming-ready.md#warm-i²c-to-spi-switch">two queue layouts</a> matched over 13,987 edges through the switch and stale request. The <a href="__REPO__/scripts/ready_tx_fifo_replay.py#L116-L186">replay driver</a> checks the counters, previous idle levels and absence of an intervening reset.</dd>
-    </dl>
+    <div>
+      <p>After a successful I²C read, <a href="__REPO__/Pinwheel/Hardware/StreamingReady/SessionProof.lean#L95-L124">an accepted release</a> establishes the free engine and empty queues the next upload needs.</p>
+      <p>The <a href="__REPO__/test/StreamingReadyProtocolSwitchProof.lean#L10-L53">switch theorem</a> carries that state through a certified upload and SPI exchange, given room in the generation counter and the required SPI inputs and host service.</p>
+      <details>
+        <summary>What if an old start request arrives late?</summary>
+        <p>A <a href="__REPO__/test/StreamingReadyProtocolSwitchProof.lean#L54-L78">separate proof</a> covers rejection of a stale start on a free engine. In the <a href="__REPO__/docs/protocols/streaming-ready.md#warm-i²c-to-spi-switch">two-program simulation</a>, both queue designs agreed at the pins for 13,987 clocks through the switch and rejection, with no intervening reset.</p>
+      </details>
+    </div>
   </section>
 
   <section id="layout">
