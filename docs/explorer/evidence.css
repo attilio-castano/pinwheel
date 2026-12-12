@@ -5,15 +5,29 @@
 .evidence-nav a {text-decoration:none}
 .see {color:var(--teal); text-decoration:none}
 .see:hover {text-decoration:underline}
-.guide {max-width:65ch; margin:38px 0 14px; font-size:1.1em; line-height:1.45}
+.directory-title p em {display:block; margin-top:.4em}
 section {display:grid; grid-template-columns:34% minmax(0,1fr); gap:7%; margin:0; padding:54px 0; border-bottom:1px solid var(--line)}
 section .tag {color:var(--red)}
 h2 {margin:13px 0 20px; font-size:clamp(32px,3.4vw,46px)}
+h3 {margin:1.2em 0 .55em; font:1.45em/1.15 var(--text); letter-spacing:-.025em}
+.argument p+p {margin-top:1em}
+.argument p:first-child {font-size:1.18em; line-height:1.4; letter-spacing:-.012em}
+.captures {margin:24px 0}
+.counts {
+  display:grid; grid-template-columns:max-content repeat(12,1fr);
+  background:var(--dark); color:var(--paper); padding:18px 16px;
+  font:14px/32px var(--mono); text-align:center; border-radius:2px;
+}
+.counts div {text-align:left; color:#bdd0d2; padding-right:12px; font-family:var(--sans)}
+.counts span {border-left:1px solid #334851}
+.counts span::after {content:""; display:block; margin:11px auto; width:10px; height:10px; border-radius:50%; background:#74ded1}
+.counts span:last-child {color:var(--gold); background:#413b32}
+.counts span:last-child::after {height:2px; background:currentColor; border-radius:0; margin-top:15px}
 dl,dd {margin:0}
 dt {font:600 15px/1.5 var(--sans); color:var(--teal); margin:5px 0 6px}
 dd+dt {margin-top:24px}
-dd,.instructions,.revision {font-size:clamp(18px,1.42vw,20px); line-height:1.52}
-dd a,.instructions a,.revision a {text-decoration-color:#bb775a}
+dd,.instructions,.revision,.argument {font-size:clamp(18px,1.42vw,20px); line-height:1.52}
+dd a,.instructions a,.revision a,.argument a {text-decoration-color:#bb775a}
 .revision table {width:100%; margin:24px 0 32px; border-collapse:collapse; font:15px/1.45 var(--sans); text-align:left}
 .revision :is(th,td) {padding:14px 12px 14px 0; vertical-align:top; border-bottom:1px solid var(--line)}
 .revision th {width:32%}
@@ -28,12 +42,14 @@ pre {margin:22px 0; padding:16px 20px; background:#eef0e9; white-space:pre-wrap}
   .directory-title em {display:inline}
   .evidence-nav {gap:0 15px}
   .evidence-nav a {font-size:13px; min-height:40px}
-  .guide {font-size:19px; margin:28px 0}
   section {grid-template-columns:100%; gap:24px; padding:34px 0}
   h2 {margin:9px 0 10px; text-wrap:pretty}
   pre {padding:14px 10px; font-size:16px}
 }
 @media(max-width:480px) {
+  .counts {font-size:11px; padding:12px 6px}
+  .counts div {padding-right:6px}
+  .counts span::after {width:8px; height:8px; margin-block:12px}
   .revision table {font-size:13px; table-layout:fixed}
   .revision :is(th,td) {padding-right:6px}
 }

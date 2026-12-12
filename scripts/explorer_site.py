@@ -295,7 +295,7 @@ def render(directory, session, cases, clocks, blob):
     if blob(BEFORE_STOP, write_proof) != blob(AFTER_STOP, write_proof):
         raise ValueError("Revisit the claim about the unchanged I²C compiler proof file.")
     page("EVIDENCE", "Technical evidence · Pinwheel",
-         "The Lean proofs, simulations, placement results and physical limits behind the Pinwheel experiments.",
+         "Twelve clock rises, eleven samples. Follow one I²C read through Lean proofs, gate simulations and the timing assumptions in Pinwheel’s layout.",
          BEFORE_STOP=GITHUB + BEFORE_STOP, AFTER_STOP=GITHUB + AFTER_STOP, SAVING=saving)
     validate_links(pages, blob)
     return pages
