@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="One chip design. Many ways to talk. Follow Pinwheel's experiment in chip design with mathematics, formal proofs and AI, from programs to recorded pin activity.">
-  <title>Pinwheel · One chip design. Many ways to talk.</title>
+  <meta name="description" content="Explore a mathematician’s programmable chip design. Move one signal by a clock, then follow the timing question from a Lean proof to the gates.">
+  <title>Pinwheel · Learning chip design through proof</title>
   <style>
     :root{color-scheme:light;--paper:#f7f6f2;--panel:#fff;--ink:#242720;--muted:#64685e;--line:#dedfd7;--accent:#b84b25;--soft:#f8ebe3;--green:#52705c;--code:#eff0e9;--rail:#efeee7;--sans:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
     *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 var(--sans)}button,input,select{font:inherit}button{cursor:pointer;color:inherit}button,a,input{touch-action:manipulation}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:4px}a{color:var(--accent);text-underline-offset:3px}button:disabled{cursor:default;opacity:.4}h1,h2,h3,p{margin:0}h1{font-size:clamp(27px,3.2vw,40px);line-height:1.2;font-weight:550;letter-spacing:-1.3px}h2{font-size:23px;line-height:1.25;font-weight:550;letter-spacing:-.6px}h3{font-size:17px;font-weight:600;line-height:1.35}p+p{margin-top:10px}code,.mono{font-family:var(--mono);font-size:.85em}small,.small{font-size:12px;color:var(--muted)}[hidden]{display:none!important}.muted{color:var(--muted)}.eyebrow{font:11px/1.5 var(--mono);letter-spacing:1.2px;text-transform:uppercase;color:var(--muted)}.shell{display:grid;grid-template-columns:214px minmax(0,1fr);min-height:100vh}.rail{background:var(--rail);border-right:1px solid var(--line);padding:30px 22px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:32px}.brand{display:flex;align-items:center;gap:11px;font-size:20px;font-weight:600;letter-spacing:-.6px}.brand-mark{width:31px;height:31px;position:relative;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:22px;font-weight:400;border-radius:6px}.rail-caption{font-size:12px;color:var(--muted);margin-top:8px}.nav{display:flex;flex-direction:column;gap:7px}.nav button{background:none;border:0;text-align:left;padding:10px 9px;border-radius:5px;color:var(--muted);font-size:14px;display:flex;align-items:center;gap:12px}.nav button[aria-current="page"]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px #2427200b}.nav-index{font:11px var(--mono);opacity:.65}.rail-foot{margin-top:auto;font-size:12px;color:var(--muted)}.rail-foot strong{display:block;color:var(--ink);font-weight:500;margin-bottom:6px}.main{padding:24px 34px 40px;min-width:0;max-width:1530px;width:100%;margin:auto}.topline{display:flex;gap:12px;align-items:center;justify-content:space-between;padding-bottom:18px;border-bottom:1px solid var(--line);margin-bottom:28px;flex-wrap:wrap}.snapshot{font:11px var(--mono);color:var(--muted)}.snapshot span{color:var(--ink)}.page-head{margin-bottom:25px;max-width:760px}.page-head .eyebrow{margin-bottom:10px}.page-head p{color:var(--muted);margin-top:12px;max-width:680px}.target-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}.target-button{background:none;border:1px solid var(--line);border-radius:6px;padding:9px 14px;font-size:13px}.target-button[aria-pressed="true"]{border-color:var(--accent);background:var(--soft);color:var(--accent)}.target-summary{padding:0 0 23px;display:flex;gap:25px;align-items:start;justify-content:space-between}.target-summary p{color:var(--muted);font-size:13px;max-width:720px}.status-note{border-left:2px solid var(--accent);padding-left:12px;font-size:12px;max-width:400px;flex:0 0 32%}.status-note b{font-weight:500;color:var(--ink);display:block;margin-bottom:3px}.architecture-layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-areas:"diagram inspector" "paths inspector";gap:25px;align-items:start}.architecture-layout>div:first-child{grid-area:diagram}.architecture-layout>.inspector{grid-area:inspector}.architecture-layout>.paths{grid-area:paths;margin-top:0}.figure-heading{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:13px}.figure-heading h2{font-size:17px;letter-spacing:-.3px}.figure-heading small{font-size:11px}.map{position:relative;background:radial-gradient(var(--line) .7px,transparent .7px) 0 0/16px 16px;border:1px solid var(--line);border-radius:7px;min-height:275px;padding:35px 22px}.map-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-areas:"host loader storage fetch" "result pins engine sampler";gap:54px 17px;position:relative;z-index:1}.map-node{background:var(--panel);border:1px solid var(--line);border-radius:5px;text-align:left;padding:13px 10px;min-height:80px;box-shadow:0 3px 6px #24272008;position:relative;overflow-wrap:anywhere}.map-node[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:#fffaf6}.map-node .eyebrow{font-size:9px;letter-spacing:.8px;display:block;margin-bottom:6px}.map-node strong{font-size:13px;font-weight:550;display:block;line-height:1.3}.map-node[aria-pressed="true"] .eyebrow{color:var(--accent)}.map-wires{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}.wire{stroke:#a3a89c;stroke-width:1.4;fill:none}.wire.active{stroke:var(--accent);stroke-width:1.8}.connection-list{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.connection{border:0;background:none;padding:4px 6px;font-size:11px;color:var(--muted);border-radius:3px}.connection[aria-pressed="true"]{background:var(--soft);color:var(--accent)}.diagram-note{font-size:12px;color:var(--muted);margin-top:13px;line-height:1.55}.inspector{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:23px;min-width:0}.inspector h2{margin:7px 0 12px;font-size:23px}.inspector .purpose{font-size:14px;line-height:1.65}.definition{margin:21px 0 0;border-top:1px solid var(--line);padding-top:17px}.definition dt{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-top:17px}.definition dt:first-child{margin-top:0}.definition dd{margin:4px 0 0;font-size:13px;line-height:1.65}.source-list{display:flex;flex-direction:column;gap:7px;margin-top:13px}.source-link{border:0;background:none;text-align:left;color:var(--accent);padding:0;font-size:12px;line-height:1.5;overflow-wrap:anywhere}.source-link:hover{text-decoration:underline;text-underline-offset:3px}.source-link .source-path{display:block;font:10px/1.6 var(--mono);color:var(--muted)}details{margin-top:19px;border-top:1px solid var(--line);padding-top:14px}summary{cursor:pointer;font-size:13px;font-weight:500}.evidence-item{margin-top:15px;font-size:12px}.evidence-kind{font:10px var(--mono);text-transform:uppercase;letter-spacing:.6px;color:var(--green);display:inline-block;margin-bottom:5px}.evidence-item p{margin:0}.evidence-item .limit{color:var(--muted);margin-top:7px}.paths{margin-top:30px}.path-row{margin-top:15px;padding:15px 0;border-top:1px solid var(--line)}.path-row .eyebrow{margin-bottom:8px}.path-steps{display:flex;align-items:center;flex-wrap:wrap;gap:7px;font-size:12px}.path-steps span{display:inline-block}.path-steps i{font-style:normal;color:var(--muted)}.path-row p{font-size:12px;color:var(--muted);margin-top:8px}.capacities{display:flex;gap:20px;flex-wrap:wrap;margin-top:25px;padding-top:17px;border-top:1px solid var(--line)}.capacity dt{font:10px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.4px}.capacity dd{margin:4px 0 0;font-size:14px}.walkthrough-layout{display:grid;grid-template-columns:minmax(0,1fr) 295px;gap:25px;align-items:start}.lesson-meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}.pill{font:11px var(--mono);color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:4px 8px;display:inline-block}.pill.accent{background:var(--soft);border-color:transparent;color:var(--accent)}.wave-panel{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:23px 20px}.wave-title{display:flex;align-items:center;justify-content:space-between;gap:10px}.wave-title h2{font-size:17px}.wave-title .mono{font-size:12px}.waveform{width:100%;display:block;height:230px}.transport{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.button{background:var(--panel);border:1px solid var(--line);padding:8px 12px;border-radius:5px;font-size:12px;min-height:38px}.button.primary{background:var(--ink);border-color:var(--ink);color:var(--panel)}.button.ghost{background:none}.range-row{margin-top:18px}.range-row label{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}input[type=range]{width:100%;accent-color:var(--accent);height:24px;cursor:pointer}.cycle-explainer{margin-top:22px;border-left:2px solid var(--accent);padding-left:15px}.cycle-explainer h3{font-size:16px;margin-bottom:7px}.cycle-explainer p{font-size:13px;color:var(--muted)}.state-readout{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:20px}.state-value{font-size:21px;line-height:1.6;font-family:var(--mono);color:var(--ink)}.state-label{font-size:11px;color:var(--muted)}.instruction-panel{background:var(--panel);border:1px solid var(--line);border-radius:7px;overflow:hidden}.instruction-panel h2{font-size:16px;padding:18px 17px;border-bottom:1px solid var(--line)}.instruction-row{width:100%;display:grid;grid-template-columns:27px minmax(0,1fr) 18px 32px;gap:7px;align-items:center;text-align:left;padding:10px 14px;background:none;border:0;border-bottom:1px solid #efefe9;font-size:12px}.instruction-row:last-child{border:0}.instruction-row[aria-pressed="true"]{background:var(--soft);color:var(--accent)}.instruction-row .pc{font:11px var(--mono);color:var(--muted)}.instruction-row .duration{font:10px var(--mono);color:var(--muted);text-align:right}.lesson-scope{margin-top:23px;font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:18px}.lesson-scope strong{font-weight:500;color:var(--ink)}.lesson-scope .source-list{max-width:650px}.decision-list{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:30px}.decision-picker{display:flex;flex-direction:column;gap:12px}.decision-button{text-align:left;border:1px solid var(--line);border-radius:6px;padding:19px;background:none;display:grid;grid-template-columns:30px minmax(0,1fr) 16px;gap:14px;align-items:center}.decision-button[aria-pressed="true"]{background:var(--panel);border-color:var(--accent)}.decision-button .decision-number{color:var(--accent);font:13px var(--mono)}.decision-button h3{font-size:16px}.decision-button p{font-size:12px;color:var(--muted);margin-top:5px}.decision-detail{background:var(--panel);padding:24px;border:1px solid var(--line);border-radius:7px}.decision-detail h2{font-size:23px;margin:8px 0 18px}.causal-step{position:relative;border-left:1px solid var(--line);padding:0 0 22px 18px;font-size:13px}.causal-step:before{content:"";position:absolute;left:-4px;top:6px;width:7px;height:7px;border-radius:50%;background:var(--accent)}.causal-step:last-of-type{padding-bottom:0;border-left-color:transparent}.causal-step b{display:block;color:var(--muted);font-size:10px;font-weight:400;text-transform:uppercase;letter-spacing:.9px;margin-bottom:5px}.evidence-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.evidence-card{background:var(--panel);padding:23px;border:1px solid var(--line);border-radius:7px}.evidence-card h2{font-size:19px;margin:8px 0 12px}.evidence-card p{font-size:13px}.evidence-card .limits{margin-top:15px;padding-top:13px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}.evidence-intro{font-size:13px;color:var(--muted);margin:0 0 22px;max-width:850px}.footer{margin-top:35px;padding-top:18px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap;font-size:11px;color:var(--muted)}.footer button{border:0;background:none;padding:0;color:var(--accent);font-size:11px}.source-dialog{width:min(820px,calc(100% - 30px));max-height:85vh;padding:0;border:1px solid var(--line);border-radius:9px;color:var(--ink);background:var(--panel)}.source-dialog::backdrop{background:#24272066}.dialog-head{padding:22px 25px;display:flex;align-items:start;justify-content:space-between;gap:18px}.dialog-head h2{font-size:20px;overflow-wrap:anywhere}.dialog-head p{font:11px var(--mono);color:var(--muted);margin-top:9px;overflow-wrap:anywhere}.dialog-code{margin:0;padding:20px 25px;background:var(--code);font:12px/1.75 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;max-height:49vh;overflow:auto}.dialog-foot{padding:17px 25px;display:flex;gap:15px;align-items:center;flex-wrap:wrap;font-size:12px}.dialog-foot small{width:100%;overflow-wrap:anywhere}.close-button{border:1px solid var(--line);background:none;border-radius:4px;width:32px;height:32px;flex-shrink:0;font-size:20px;line-height:1}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.warning{background:var(--soft);border-left:2px solid var(--accent);padding:13px 16px;font-size:12px;margin-bottom:19px}.stage-nav{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.stage-nav span{font-size:12px;color:var(--muted)}.stage-nav strong{font-weight:500;color:var(--accent)}
@@ -47,14 +47,54 @@
     .session-scope-details{margin:0 0 20px;padding:0;border:0}.session-scope-details .session-boundary{margin:12px 0}.session-recording-note{font-size:12px;color:var(--muted);margin-bottom:10px}.session-proof-details{margin:23px 0}.session-proof-details>.wave-panel{margin-top:15px}.session-layout>.session-obligation-details{margin:0;padding:18px;border:1px solid var(--line);border-radius:6px}.session-obligation-details .session-obligations{display:block;margin-top:20px}
     @media(max-width:1160px){.overview-hero{grid-template-columns:minmax(0,1fr);gap:26px}.research-note{max-width:720px}.demo-conversation{gap:15px;grid-template-columns:minmax(0,1fr) 150px minmax(0,1fr)}.demo-chip{width:150px}.overview-explore{align-items:start;flex-direction:column}.research-story{gap:35px}.progress-milestone{grid-template-columns:85px minmax(0,1fr)}.progress-milestone .source-list{grid-column:2}}
     @media(max-width:780px){.overview-hero{padding-top:12px;padding-bottom:30px}.overview-hero h1{font-size:52px;letter-spacing:-2px}.overview-lede{font-size:16px}.demo-heading{padding:21px;display:block}.demo-badge{display:inline-block;margin-top:13px}.demo-conversation{padding:22px 20px;grid-template-columns:minmax(0,1fr) 135px;gap:12px}.demo-chip{width:135px;height:145px;grid-column:2;grid-row:1/3}.demo-reply{grid-column:1}.demo-program pre{font-size:11px;margin:8px 0}.demo-bytes{font-size:17px;margin:6px 0}.demo-choice{padding:12px;font-size:12px}.demo-choice span{font-size:9px}.demo-explanation{margin:0 20px 18px;display:block}.demo-explanation .mono{display:block;margin-top:8px}.demo-timing{padding:14px 18px 18px}.demo-foot{padding:16px 20px;display:block}.demo-foot .button{margin-top:12px}.research-story{grid-template-columns:minmax(0,1fr);gap:25px}.research-story h2{font-size:31px}.overview-section{padding-top:38px}.overview-section-heading{align-items:start;flex-direction:column;gap:8px}.progress-milestone{grid-template-columns:minmax(0,1fr);gap:8px}.progress-milestone .source-list{grid-column:1;margin-top:5px}.overview-explore{padding:22px}.demo-controls label{width:100%;margin:6px 0 0}.demo-controls input{width:100%}.overview-actions{gap:8px}.overview-actions .button{padding:10px 12px}.overview-hero .research-note{font-size:13px}}
-    @media(max-width:440px){.overview-hero h1{font-size:44px;letter-spacing:-1.8px}}
     @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+    a.button{text-decoration:none;display:inline-flex;align-items:center}
+    @media(max-width:440px){
+      .overview-hero h1{font-size:clamp(35px,10.5vw,44px);letter-spacing:-1.4px}
+    }
+    .deadline{padding:clamp(17px,3vw,34px);scroll-margin-top:18px}
+    .deadline-intro{display:flex;align-items:start;justify-content:space-between;gap:18px}
+    .deadline h2{font-size:clamp(22px,2.2vw,30px)}
+    .deadline-intro p,.deadline-foot{max-width:68ch;font-size:14px;color:var(--muted);margin-top:9px}
+    .deadline-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:22px 0}
+    .deadline-controls span{margin-right:8px;font-weight:550;font-size:14px}
+    .deadline-controls button{font:15px var(--mono);border:1px solid var(--line);border-radius:4px;background:var(--panel);min-height:44px;min-width:56px}
+    .deadline-controls button[aria-pressed=false]:hover{background:var(--soft)}
+    .deadline-controls [aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+    .deadline-chart{--step:46px;--label:140px;display:grid;grid-template-columns:var(--label) repeat(5,minmax(0,1fr));grid-template-rows:32px repeat(3,var(--step));position:relative;isolation:isolate;font:13px var(--mono);text-align:center;align-items:center;border-block:1px solid var(--line);padding-bottom:10px}
+    .deadline-chart .axis{text-align:left;font:13px var(--sans);color:var(--muted)}
+    .deadline-chart .tick{position:relative;height:100%;padding-top:6px}
+    .tick:after{content:"";position:absolute;top:32px;left:50%;height:calc(3 * var(--step));border-left:1px dashed var(--line);z-index:-1}
+    .tick.last{font-weight:bold;color:var(--accent)}
+    .tick.last:after{border-color:var(--accent)}
+    .deadline-chart .axis.first{grid-column:1}
+    .deadline-chart .track{grid-column:2/-1;position:relative;border-top:1px solid var(--line)}
+    .deadline-chart .track:before{content:"";position:absolute;left:var(--at);top:0;width:13px;height:13px;border-radius:50%;transform:translate(-50%,-50%);background:var(--ink);border:3px solid var(--panel)}
+    .deadline-chart .track.arrival:before{background:var(--result);width:17px;height:17px}
+    .deadline-chart svg{position:absolute;left:var(--label);top:calc(32px + var(--step) / 2);width:calc(100% - var(--label));height:calc(2 * var(--step));z-index:-1}
+    .deadline-chart path{stroke:var(--result);stroke-width:2.5;vector-effect:non-scaling-stroke}
+    .deadline{--result:var(--green)}.deadline.late{--result:var(--accent)}
+    .deadline-result{display:grid;grid-template-columns:1fr 2fr;gap:20px;align-items:baseline;margin:20px 0 12px}
+    .deadline-result h3{font:26px/1.2 Georgia,serif;color:var(--result)}
+    .deadline-result p{font-size:14px;max-width:64ch}
+    .deadline-foot{font-size:12px;max-width:none}
+    .deadline .source-list{flex-direction:row;gap:12px 25px;flex-wrap:wrap;margin-top:18px}
+    .deadline .source-path{display:none}
+    .research-story+.overview-demo{margin-top:36px}
+    @media(max-width:780px){
+      .deadline-intro,.deadline-result{display:block}
+      .deadline-result h3{margin-bottom:8px}
+      .deadline-controls span{width:100%}
+      .deadline-chart{--label:95px;--step:40px}
+      .deadline-chart .axis{font-size:12px}
+      .deadline .source-list{gap:5px 15px}
+    }
   </style>
 </head>
 <body>
   <div class="shell">
     <aside class="rail" aria-label="Explorer navigation">
-      <div><div class="brand"><span class="brand-mark" aria-hidden="true">p</span>pinwheel</div><p class="rail-caption">An experiment in chip design.<br>Mathematics, proofs and AI.</p></div>
+      <div><div class="brand"><span class="brand-mark" aria-hidden="true">p</span>pinwheel</div><p class="rail-caption">Learning chip design<br>through proof.</p></div>
       <nav class="nav" aria-label="Views">
         <button type="button" data-view="overview" aria-current="page"><span class="nav-index">00</span>Start here</button>
         <button type="button" data-view="architecture"><span class="nav-index">01</span>Architecture</button>
@@ -66,14 +106,62 @@
       <div class="rail-foot"><strong>Fixed circuit. Reloadable programs.</strong>The instructions change what the pins do. The hardware provides the timing, storage and control.</div>
     </aside>
     <main class="main" id="main">
-      <div class="topline"><span class="eyebrow">A chip design you can follow</span><span class="snapshot">Repository base <span id="revision"></span> · source snapshot</span></div>
+      <div class="topline"><span class="eyebrow">A programmable pin engine</span><span class="snapshot">Repository base <span id="revision"></span> · source snapshot</span></div>
       <section id="overview-view" aria-labelledby="overview-title">
         <header class="overview-hero">
-          <div><p class="eyebrow">Programs become electrical conversations</p><h1 id="overview-title">One chip design.<br>Many ways to <em>talk.</em></h1><p class="overview-lede">Pinwheel is a programmable chip design for communicating with other electronics. Upload a program to send data, listen for a reply, or wait for another device to respond.</p><div class="overview-actions"><button class="button primary" id="watch-demo" type="button">Watch it work <span aria-hidden="true">↓</span></button><button class="overview-link" type="button" data-view="architecture">Explore the engineering <span aria-hidden="true">↗</span></button></div></div>
-          <div class="research-note"><p class="eyebrow">The question behind the chip</p><p>I started as a mathematician learning hardware design. <strong>Can mathematics, formal proofs and AI make that journey easier to understand and check?</strong></p><p>Pinwheel is a public experiment in finding out, including the failures and unfinished work.</p></div>
+          <div>
+            <p class="eyebrow">A mathematician learns chip design</p>
+            <h1 id="overview-title">What difference can <em>one&nbsp;clock</em> make?</h1>
+            <p class="overview-lede">I designed Pinwheel to talk to other electronics. Upload a program and the circuit knows when to drive a pin, when to listen and when to give up waiting. That last decision turns out to be surprisingly subtle.</p>
+            <div class="overview-actions">
+              <a class="button primary" href="#one-clock">Try the experiment ↓</a>
+              <a class="overview-link" href="#overview-demo">Watch a program run</a>
+            </div>
+          </div>
+          <div class="research-note">
+            <p class="eyebrow">Why I built it</p>
+            <p>I had never designed a circuit. I wanted to learn by writing down what it should do and proving that my design did it. I used AI to explore ideas and Lean to check my reasoning. <a href="https://github.com/attilio-castano/pinwheel#pinwheel">Read the project story ↗</a></p>
+          </div>
         </header>
-        <article id="overview-demo" class="overview-demo" aria-labelledby="demo-title">
-          <header class="demo-heading"><div><h2 id="demo-title">Change the instructions.<br>Watch the conversation change.</h2><p>Three recorded transfers. One unchanged buffered SRAM circuit model.</p></div><span class="demo-badge">Recorded digital model · SPI</span></header>
+        <article id="one-clock" class="overview-demo deadline" aria-labelledby="deadline-title" tabindex="-1">
+          <div class="deadline-intro">
+            <div>
+              <h2 id="deadline-title">The line is high. Why did the chip time out?</h2>
+              <p>During a 64-byte I²C read, the other device can hold the clock line low to ask for more time. This program allows 31 checks, starting at zero. Move the first high sample from 28 to 29. The last check stays at <strong>30</strong>.</p>
+            </div>
+            <span class="demo-badge">Streaming 8×4 · I²C</span>
+          </div>
+          <div class="deadline-controls" id="deadline-controls" role="group" aria-labelledby="deadline-choice">
+            <span id="deadline-choice">First high at the pin</span>
+          </div>
+          <div class="deadline-chart" aria-hidden="true">
+            <span class="axis">Core clock</span>
+            <span class="tick">27</span><span class="tick">28</span><span class="tick">29</span><span class="tick last">30</span><span class="tick">31</span>
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none"><path id="sample-path"/></svg>
+            <span class="axis first">Pin goes high</span><span class="track"></span>
+            <span class="axis first">After 1 clock</span><span class="track"></span>
+            <span class="axis first">After 2 clocks</span><span class="track arrival"></span>
+          </div>
+          <div class="deadline-result" role="status" aria-atomic="true">
+            <h3 id="deadline-outcome"></h3><p id="deadline-reason"></p>
+          </div>
+          <p class="deadline-foot">Follow one sample through two registers. The dashed orange line marks the last check. The diagram illustrates three gate-level tests at 4 MHz.</p>
+          <div id="deadline-sources" class="source-list"></div>
+        </article>
+        <section class="overview-section research-story" aria-labelledby="research-story-title">
+          <div>
+            <p class="eyebrow">From a proof to a board</p>
+            <h2 id="research-story-title">How early must the other device answer?</h2>
+            <p>There’s a practical reason to try 27. If the receiver takes one extra clock to notice the change, the read can still succeed. That spare clock is a requirement you can give someone designing a board.</p>
+          </div>
+          <dl class="research-methods">
+            <div class="research-method"><dt>Program</dt><dd>The program sets the wait limit. A longer wait gives a slow device more time, but also makes the chip take longer to report a stuck line.</dd></div>
+            <div class="research-method"><dt>Proof</dt><dd>Under the digital bus assumptions, Lean checks that the final permitted sample counts. One clock later the engine must time out, keep earlier bits and omit the missed bit.</dd></div>
+            <div class="research-method"><dt>Board</dt><dd>At 4 MHz, 27 clocks give the device and wiring 6.75 microseconds from the first check, before electrical margins. Whether a real board meets that budget still needs measurement.</dd></div>
+          </dl>
+        </section>
+        <article id="overview-demo" tabindex="-1" class="overview-demo" aria-labelledby="demo-title">
+          <header class="demo-heading"><div><h2 id="demo-title">What can you change with a program?</h2><p>Go back to an earlier design. Change the data, then change the clock speed. All three recordings use the same buffered SRAM circuit model.</p></div><span class="demo-badge">Recorded digital model · SPI</span></header>
           <div id="demo-choices" class="demo-choices" role="group" aria-label="Recorded transfer"></div>
           <div class="demo-conversation">
             <div class="demo-program"><p class="eyebrow">01 / Tell it what to do</p><pre id="demo-program" aria-label="Program summary"></pre><span class="demo-bytes" id="demo-sent"></span><p id="demo-program-note"></p></div>
@@ -84,12 +172,11 @@
           <div class="demo-timing"><svg id="demo-waveform" class="demo-wave" role="img" aria-label="Recorded clock commands, outgoing data commands and raw incoming replies"></svg><div class="demo-controls"><button type="button" id="demo-play" class="button primary" aria-pressed="false">Replay transfer</button><button type="button" id="demo-finish" class="button">Show result</button><label for="demo-range">Recorded clock interval<input id="demo-range" type="range" min="0" max="1" value="0" step="1"></label></div></div>
           <footer class="demo-foot"><p>Playback reads a frozen digital model execution. Lines show output commands and raw reply inputs; received bits pass through input samplers. Serial delivery, electrical timing and physical qualification have separate checks.</p><button class="button" type="button" id="demo-inspect">Inspect this transfer <span aria-hidden="true">↗</span></button></footer>
         </article>
-        <section class="overview-section research-story" aria-labelledby="research-story-title"><div><p class="eyebrow">How we check our reasoning</p><h2 id="research-story-title">A correct idea still has to become wires.</h2><p>Electronics talk through changing voltages. The order and timing matter. Pinwheel describes those conversations as programs, then investigates how to carry their meaning into hardware.</p><p>Each kind of check answers a different question.</p></div><dl class="research-methods"><div class="research-method"><dt>AI tools</dt><dd>Help explore designs, write code and proofs, and investigate failures. Their suggestions need independent checks.</dd></div><div class="research-method"><dt>Lean proofs</dt><dd>Check mathematical relationships between specified models, under explicit assumptions.</dd></div><div class="research-method"><dt>Simulation</dt><dd>Tests particular digital executions, including replies, delays and failures.</dd></div><div class="research-method"><dt>Physical tools</dt><dd>Reveal whether a particular layout meets wire, clock, timing and electrical constraints.</dd></div></dl></section>
         <section class="overview-section" aria-labelledby="progress-title"><div class="overview-section-heading"><h2 id="progress-title"></h2><time id="progress-date" class="eyebrow"></time></div><p id="progress-summary" class="progress-summary"></p><div id="progress-milestones"></div></section>
-        <aside class="overview-explore"><div><h2>Follow any detail back to its source.</h2><p>The full explorer keeps component maps, recorded UART/SPI/I²C waveforms, design decisions, proof boundaries and source excerpts within reach. Each view identifies the implementation it describes.</p></div><div class="overview-actions"><button type="button" class="button primary" data-view="architecture">Explore the design <span aria-hidden="true">↗</span></button><button type="button" class="overview-link" data-view="evidence">Check the evidence</button></div></aside>
+        <aside class="overview-explore"><div><h2>What if memory takes too long?</h2><p>In an earlier design, a branch could cost a clock and stretch a pulse. See why I put both possible next instructions in one memory row.</p></div><div class="overview-actions"><a class="button primary" href="#paired-successors">Explore the memory design →</a><button type="button" class="overview-link" data-view="evidence">Check the evidence</button></div></aside>
       </section>
       <section id="architecture-view" aria-labelledby="architecture-title" hidden>
-        <header class="page-head"><p class="eyebrow">01 / Understand the machine</p><h1 id="architecture-title">From a program to a pin.</h1><p>Follow the connections. Select a component to see what it owns, how it changes, and where to find it in the repo.</p></header>
+        <header class="page-head"><p class="eyebrow">01 / Understand the machine</p><h1 id="architecture-title">From a program to a pin.</h1><p>Explore two earlier designs, paired and buffered SRAM. Select a component to see how it works. The streaming 8×4 design appears in the opening experiment.</p></header>
         <div class="target-row" id="target-controls" role="group" aria-label="Implementation"></div>
         <div class="target-summary"><div style="min-width:0"><p id="target-description"></p><p id="target-subtitle" class="mono small" style="margin-top:8px;overflow-wrap:anywhere"></p></div><div class="status-note"><b id="target-status"></b><span id="target-scope"></span></div></div>
         <div class="architecture-layout">
@@ -129,7 +216,7 @@
             <details class="session-checks"><summary id="session-internals-label">Inspect sampling and controller state</summary><p class="small" id="session-internals-note"></p><pre id="session-internals"></pre></details>
           </div>
           <div id="session-stages" class="session-stages" role="group" aria-label="Program to pins stages"></div>
-          <div class="session-layout"><article id="session-stage-detail" class="session-article" aria-label="Selected stage"></article><details class="session-obligation-details"><summary>Proofs and remaining obligations</summary><div id="session-obligations" class="session-obligations" aria-label="Design obligations"></div></details></div>
+          <div class="session-layout"><article id="session-stage-detail" class="session-article" aria-label="Selected stage"></article><details class="session-obligation-details"><summary>Proofs at the time of recording</summary><div id="session-obligations" class="session-obligations" aria-label="Design obligations"></div></details></div>
           <details class="session-proof-details"><summary>Which execution links are proved?</summary>
         <article id="execution-proof-panel" class="wave-panel" hidden aria-labelledby="execution-proof-title">
           <div class="figure-heading"><h2 id="execution-proof-title">Which execution links are proved?</h2><small>Source meaning and circuit behavior</small></div>
@@ -168,7 +255,7 @@
       </section>
       <section id="decisions-view" aria-labelledby="decisions-title" hidden>
         <header class="page-head"><p class="eyebrow">04 / Follow the reasoning</p><h1 id="decisions-title">Why does it look like this?</h1><p>Each architectural change answers a concrete problem. Explore the capability it enables and the costs or obligations it leaves behind.</p></header>
-        <div class="decision-list"><div id="decision-picker" class="decision-picker" role="group" aria-label="Design decisions"></div><article id="decision-detail" class="decision-detail"></article></div>
+        <div class="decision-list"><div id="decision-picker" class="decision-picker" role="group" aria-label="Design decisions"></div><article id="decision-detail" tabindex="-1" class="decision-detail"></article></div>
       </section>
       <section id="evidence-view" aria-labelledby="evidence-title" hidden>
         <header class="page-head"><p class="eyebrow">05 / Inspect the support</p><h1 id="evidence-title">Different checks. Different claims.</h1><p>Follow a result to the implementation, assumptions and source that give it meaning.</p></header>
@@ -217,13 +304,24 @@
     const sourceLinks=(refs,tree='checkout')=>(refs||[]).map(r=>`<button type="button" class="source-link" data-source="${esc(sourceKey(r,tree))}">${esc(r.label||r.path)} <span aria-hidden="true">↗</span><span class="source-path">${esc(r.path)}:${r.start}–${r.end}</span></button>`).join('');
     const announce=text=>{$('selection-announcement').textContent=text;};
     $('revision').textContent=DATA.snapshot.revision.slice(0,7);
-    function setView(next){
-      if(!VIEWS.includes(next))return;
+    function setView(route){
+      const memory=route==='paired-successors';
+      const section=['one-clock','overview-demo'].includes(route) ? $(route) : null;
+      const next=section ? 'overview' : memory ? 'decisions' : route;
+      if(!VIEWS.includes(next))return setView('overview');
       view=next;if(next!=='uart')stopPlayback();if(next!=='session')stopSessionPlayback();if(next!=='overview')stopDemoPlayback();
       for(const name of VIEWS)$(`${name}-view`).hidden=name!==next;
       document.querySelectorAll('.nav [data-view]').forEach(b=>b.setAttribute('aria-current',b.dataset.view===next?'page':'false'));
-      if(location.hash!==`#${next}`)history.replaceState(null,'',`#${next}`);
-      window.scrollTo({top:0,behavior:'instant'});
+      if(location.hash!==`#${route}`)history.replaceState(null,'',`#${route}`);
+      if(memory){
+        decisionId=route;
+        renderDecisions();
+      }
+      const destination=memory && matchMedia('(max-width:1160px)').matches ? $('decision-detail') : section;
+      if(destination){
+        destination.scrollIntoView({block:'start'});
+        destination.focus({preventScroll:true});
+      }else window.scrollTo({top:0,behavior:'instant'});
       if(next==='overview')requestAnimationFrame(drawDemoWaveform);
       if(next==='architecture')requestAnimationFrame(drawWires);
       if(next==='uart')requestAnimationFrame(()=>renderFrame(true));
@@ -235,6 +333,37 @@
     function stopDemoPlayback(){
       if(demoPlayback!==null){clearInterval(demoPlayback);demoPlayback=null;}
       $('demo-play').textContent='Replay transfer';$('demo-play').setAttribute('aria-pressed','false');
+    }
+    function selectSample(sample){
+      const {firstHigh,visible,capturedBits}=sample;
+      const late=visible>30;
+      $('one-clock').classList.toggle('late',late);
+      for(const button of $('deadline-controls').querySelectorAll('button')){
+        button.setAttribute('aria-pressed',Number(button.value)===firstHigh);
+      }
+      // The five columns span clocks 27–31. Dots mark the same sample before each edge.
+      const x=clock=>10+20*(clock-27);
+      $('sample-path').setAttribute('d',`M${x(firstHigh)} 0 L${x(visible)} 100`);
+      document.querySelectorAll('.deadline-chart .track').forEach((row,i)=>{
+        row.style.setProperty('--at',x(firstHigh+i)+'%');
+      });
+      $('deadline-outcome').textContent=late?'Timeout':visible===30?'Just in time':'One clock to spare';
+      const arrival=`A high at ${firstHigh} takes two clocks to reach the engine, arriving at ${visible}.`;
+      $('deadline-reason').textContent=late
+        ? `${arrival} At 30 the engine still sees a low. It keeps the ${capturedBits} bits already captured and skips the bit it missed.`
+        : `${arrival} ${visible===30?'The last check counts.':'There’s still one check left.'} The simulated read finishes with all ${capturedBits} bits, including the address and acknowledgments.`;
+    }
+    function renderDeadline(){
+      const {cases,sources}=DATA.deadline;
+      for(const sample of cases){
+        const button=document.createElement('button');
+        button.type='button';
+        button.value=button.textContent=sample.firstHigh;
+        button.addEventListener('click',()=>selectSample(sample));
+        $('deadline-controls').append(button);
+      }
+      $('deadline-sources').innerHTML=sourceLinks(sources);
+      selectSample(cases[1]);
     }
     function renderOverview(){
       const choices=[['First program','Send four bytes'],['Same program, new data','Change the payload'],['New program, same circuit','Use a slower clock']];
@@ -279,7 +408,6 @@
       out+=`<line x1="${x(demoFrame)+step/2}" x2="${x(demoFrame)+step/2}" y1="1" y2="108" stroke="#b84b25" stroke-dasharray="3 3"/><text x="${left}" y="133" fill="#64685e" font-size="10">64 recorded clock intervals · playback slowed down</text>`;
       svg.innerHTML=out;
     }
-    $('watch-demo').addEventListener('click',()=>{$('overview-demo').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});$('demo-play').focus({preventScroll:true});});
     $('demo-choices').addEventListener('click',event=>{
       const button=event.target.closest('[data-demo-transfer]');if(!button)return;
       stopDemoPlayback();demoTransferIndex=Number(button.dataset.demoTransfer);demoFrame=demoTransfer().completeFrame;renderOverview();
@@ -330,7 +458,7 @@
       $('session-title').textContent=s.title||'One circuit. New programs.';
       $('session-meta').innerHTML=['Recorded Lean model',s.target,`${s.images.length} resident images`,`${s.transfers.length} transfers`].map((v,i)=>`<span class="pill${i===0?' accent':''}">${esc(v)}</span>`).join('');
       $('session-scope').innerHTML=`<strong>Evidence boundary.</strong> ${esc(s.scope)}`;
-      $('session-obligations').innerHTML='<h2>Use this to guide the design</h2>'+(s.obligations||[]).map(o=>`<div class="session-obligation"><span class="evidence-kind">${esc(o.status)}</span><h3>${esc(o.title)}</h3><p>${esc(o.description)}</p><div class="source-list">${sourceLinks(o.sources,sourceTree(s))}</div></div>`).join('');
+      $('session-obligations').innerHTML='<h2>Historical snapshot</h2><p>The SPI circuit proof came later. See the execution links below for the current result.</p>'+(s.obligations||[]).map(o=>`<div class="session-obligation"><span class="evidence-kind">${esc(o.status)}</span><h3>${esc(o.title)}</h3><p>${esc(o.description)}</p><div class="source-list">${sourceLinks(o.sources,sourceTree(s))}</div></div>`).join('');
       $('session-range').max=s.frames.length-1;
       $('session-signal-note').textContent='The recording applies controller commands directly to the digital SRAM model. Pin rows show commanded levels; Drive en. shows whether the outputs drive them. State is after each edge; command rejection reports admission before that edge. Raw inputs enter sampler stage 1 on the edge, while RX append uses the previous stage-2 sample. Upload packet delivery, pad delay and electrical SRAM timing have separate evidence obligations.';
       $('session-checks').textContent=JSON.stringify(s.checks,null,2);
@@ -343,7 +471,7 @@
       $('execution-proof-panel').hidden=!p;if(!p)return;
       executionProofId=p.id;
       $('execution-proof-controls').innerHTML=proofs.map(v=>`<button type="button" class="target-button" data-execution-proof="${esc(v.id)}" aria-pressed="${v.id===p.id}">${esc(v.name)}</button>`).join('');
-      $('execution-proof-detail').innerHTML=`<p>${esc(p.scope)}</p><div class="path-row"><div class="path-steps"><span>Source program</span><i>=</i><span>Decoded image interpreter</span></div><p><strong>Kernel theorem.</strong> ${esc(p.proved)}</p><div class="source-list">${sourceLinks(p.sources)}</div></div><div class="path-row"><div class="path-steps"><span>Decoded image interpreter</span><i>?</i><span>Packed-register circuit</span></div><p><strong>Open state relation.</strong> ${esc(p.open)}</p></div><div class="path-row"><div class="path-steps"><span>Packed-register circuit</span><i>=</i><span>Initialized digital SRAM</span></div><p><strong>Existing kernel theorem.</strong> Accepted loading establishes the resident image and ready responses. Permitted fixed-image runtime observations agree between the two hardware representations.</p></div><p class="small">The waveform below is the recorded SPI SRAM session. Selecting I²C here changes the proof scope, not that recording. Serial, emitted RTL and physical timing retain their separate gates.</p>`;
+      $('execution-proof-detail').innerHTML=`<p>${esc(p.scope)}</p><div class="path-row"><div class="path-steps"><span>Source program</span><i>=</i><span>Decoded image interpreter</span></div><p><strong>Kernel theorem.</strong> ${esc(p.proved)}</p><div class="source-list">${sourceLinks(p.sources)}</div></div><div class="path-row"><div class="path-steps"><span>${p.circuit?'Source program':'Decoded image interpreter'}</span><i>${p.circuit?'=':'?'}</i><span>Packed-register circuit</span></div><p><strong>${p.circuit?'Kernel theorem.':'Open state relation.'}</strong> ${p.circuit?esc(p.circuit)+' ':''}${esc(p.open)}</p></div><div class="path-row"><div class="path-steps"><span>Packed-register circuit</span><i>=</i><span>Initialized digital SRAM</span></div><p><strong>Existing kernel theorem.</strong> Accepted loading establishes the resident image and ready responses. Permitted fixed-image runtime observations agree between the two hardware representations.</p></div><p class="small">The waveform shows an earlier SPI SRAM recording. The theorems describe the linked source. The buffered I²C example differs from the streaming experiment on the start page.</p>`;
       $('execution-proof-controls').querySelectorAll('[data-execution-proof]').forEach(button=>button.addEventListener('click',()=>{executionProofId=button.dataset.executionProof;renderExecutionProof();}));
     }
     function renderSessionStages(){
@@ -582,7 +710,7 @@
       if(b.dataset.sessionFrame!==undefined){stopSessionPlayback();setSessionFrame(b.dataset.sessionFrame);}
       if(b.dataset.sessionImage){sessionImageId=b.dataset.sessionImage;sessionRowPC=0;renderSessionImage();renderSessionStage();document.querySelector(`[data-session-image="${sessionImageId}"]`)?.focus({preventScroll:true});}
       if(b.dataset.sessionRow!==undefined){sessionRowPC=Number(b.dataset.sessionRow);renderSessionImage();document.querySelector(`[data-session-row="${sessionRowPC}"]`)?.focus({preventScroll:true});announce(`Selected resident row ${sessionRowPC}.`);}
-      if(b.dataset.decision){decisionId=b.dataset.decision;renderDecisions();document.querySelector(`[data-decision="${decisionId}"]`).focus({preventScroll:true});announce(`Selected ${DATA.decisions.find(d=>d.id===decisionId).title}.`);}
+      if(b.dataset.decision){if(location.hash==='#paired-successors')history.replaceState(null,'','#decisions');decisionId=b.dataset.decision;renderDecisions();document.querySelector(`[data-decision="${decisionId}"]`).focus({preventScroll:true});announce(`Selected ${DATA.decisions.find(d=>d.id===decisionId).title}.`);}
       if(b.dataset.source)showSource(b.dataset.source);
     });
     $('play').addEventListener('click',()=>{
@@ -614,10 +742,10 @@
       $('source-footer').innerHTML='<small>Refresh instructions live in docs/explorer/README.md. This is a frozen explanatory snapshot; playback does not run the proof checker or hardware tools.</small>';$('source-dialog').showModal();
     });
     $('path-source').innerHTML=sourceLinks(DATA.pathSources);
-    renderArchitecture();renderDecisions();renderEvidence();renderRecording();renderSession();renderOverview();
+    renderArchitecture();renderDecisions();renderEvidence();renderRecording();renderSession();renderOverview();renderDeadline();
     new ResizeObserver(()=>{drawWires();drawWaveform();drawSessionWaveform();drawDemoWaveform();}).observe($('main'));
     window.addEventListener('hashchange',()=>setView(location.hash.slice(1)||'overview'));
-    setView(VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'overview');
+    setView(location.hash.slice(1)||'overview');
   </script>
 </body>
 </html>

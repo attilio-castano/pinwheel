@@ -1,10 +1,12 @@
 # Buffered SPI source-to-resident bridge
 
 The design question is whether a short, reusable SPI source really identifies
-the program admitted by the buffered SRAM controller. The explorer's
-[Program to pins session](https://attilio-castano.github.io/pinwheel/#session) makes that connection
-inspectable through source, exact image, accepted loading, pin execution and
-retained result ownership. It is also a place to expose the next proof gap.
+the program admitted by the buffered SRAM controller. The
+[illustrated essay](https://attilio-castano.github.io/pinwheel/#session)
+shows three transfers. Open **Program to pins** in the
+[reference explorer](../explorer/README.md#earlier-design-explorer) to inspect
+the source, exact image, accepted loading, pin execution and retained result
+ownership for those transfers.
 
 This continuation adds a bounded kernel bridge and an independently checked
 finite session. It changes no execution hardware, image ABI or serial frontend.
@@ -114,6 +116,7 @@ lake env lean --run test/BufferedSpiSource.lean 1 6
 python3 -B scripts/ExplorerBufferedSession.py
 python3 -B scripts/build-explorer.py --refresh-receipts
 python3 -B scripts/build-explorer.py --check
+python3 -B scripts/build-explorer.py --reference
 ```
 
 The session exporter executes the comparisons and writes the ignored local
@@ -124,13 +127,12 @@ the regenerated evidence, updates the retained JSON and its
 recording and its pinned source tree. The exporter runs the Lean comparisons
 when creating a new recording.
 
-On a fresh checkout, the builder can recover this frozen session from the
-committed HTML and validate or rebuild the bundle using Python alone. When a
-local export exists it takes precedence; changed recording source bytes require
-the full exporter/replay above. After refresh, inspect loading rejection, both
-completed payloads, matching releases, replacement and input/fetch details in
-the browser. The [explorer workflow](../explorer/README.md) describes the other
-recordings and the offline artifact.
+With a full Git checkout, Python alone can rebuild either view from the
+[retained session](../explorer/buffered-session.json). Only a receipt refresh
+reads the local candidate. To inspect loading rejection, both completed
+payloads, matching releases, replacement and input/fetch details, open
+`build/explorer-reference/index.html#session`. The
+[explorer workflow](../explorer/README.md) describes the other recordings.
 
 The [source/image interpreter continuation](buffered-source-execution.md) now
 proves arbitrary SPI execution prefixes after independently decoding this

@@ -1,71 +1,75 @@
 {
   "progress": {
-    "date": "2026-10-16",
-    "title": "What works, and what comes next",
-    "summary": "The buffered design runs different uploaded programs in digital tests. Proofs connect important parts of the design; making its physical layout pass remains open.",
+    "date": "2026-12-03",
+    "title": "How far did the design get?",
+    "summary": "The streaming design reached a routed layout. Here’s what I checked along the way and what I still need to learn before fabrication.",
     "milestones": [
       {
-        "kind": "capability",
-        "title": "One circuit, different conversations",
-        "description": "The buffered SRAM engine runs uploaded SPI, JTAG and I²C programs through the same circuit. The host loads a program, starts a transfer and reads a result that stays available until released. These are checked digital behaviors.",
+        "kind": "simulation",
+        "title": "Four programs on one circuit",
+        "description": "With a single reset I ran UART, I²C, SPI and JTAG in sequence. The generated RTL and the gates in the frozen 8×4 layout agreed at the public pins for all 22,323 clock edges.",
         "sources": [
           {
-            "path": "docs/protocols/tt-buffered-sram.md",
-            "start": 3,
-            "end": 6,
-            "label": "Same buffered circuit, different programs"
+            "path": "docs/research/streaming-8x4-jane-street-behavior-20261115.md",
+            "start": 12,
+            "end": 34,
+            "label": "Compare the four transfers"
+          }
+        ]
+      },
+      {
+        "kind": "experiment",
+        "title": "Would the tests catch a mistake?",
+        "description": "I changed one connection in a copy of the gate design. The UART receiver finished one clock early. The test spotted the difference.",
+        "sources": [
+          {
+            "path": "docs/research/streaming-8x4-jane-street-behavior-20261115.md",
+            "start": 36,
+            "end": 53,
+            "label": "See the deliberate change"
+          }
+        ]
+      },
+      {
+        "kind": "layout",
+        "title": "A layout ready for further checks",
+        "description": "The frozen 8×4 layout passed all ten Tiny Tapeout prechecks locally. Shuttle acceptance and allocation, timing and power qualification are still open.",
+        "sources": [
+          {
+            "path": "docs/research/status.md",
+            "start": 37,
+            "end": 50,
+            "label": "Read the local checks"
           },
           {
             "path": "docs/research/status.md",
-            "start": 192,
-            "end": 201,
-            "label": "Serial loading and retained results"
+            "start": 7,
+            "end": 19,
+            "label": "What fabrication still needs"
           }
         ]
+      }
+    ]
+  },
+  "deadline": {
+    "sources": [
+      {
+        "path": "Pinwheel/Hardware/StreamingReady/I2CReadSession.lean",
+        "start": 201,
+        "end": 229,
+        "label": "Read both Lean theorems"
       },
       {
-        "kind": "proof",
-        "title": "More of the journey is checked",
-        "description": "After initialization and accepted uploads, Lean proves the digital SRAM engine matches an independent reference circuit while the uploaded image stays fixed. Separate proofs connect bounded SPI and one fixed four-byte I²C source program to decoded-image execution. The link from those interpreters to the circuit's registers remains open.",
-        "sources": [
-          {
-            "path": "docs/protocols/buffered-sram-loading.md",
-            "start": 14,
-            "end": 43,
-            "label": "Initialized upload and reference-circuit agreement"
-          },
-          {
-            "path": "docs/protocols/buffered-source-execution.md",
-            "start": 3,
-            "end": 8,
-            "label": "Supported source-program proof links"
-          },
-          {
-            "path": "docs/protocols/buffered-source-execution.md",
-            "start": 49,
-            "end": 60,
-            "label": "Remaining connection to circuit state"
-          }
-        ]
+        "path": "scripts/streaming_8x4_timing_boundaries.py",
+        "start": 213,
+        "end": 260,
+        "label": "Inspect the three tests"
       },
       {
-        "kind": "measurement",
-        "title": "Better wiring, still an unfinished chip",
-        "description": "The latest buffered Tiny Tapeout routing study reduced native routing violations from 22,115 to 1,732 on C14, with the design fixed. C14 still fails layout, connectivity, antenna and conditional timing checks. Official Tiny Tapeout precheck has not run.",
-        "sources": [
-          {
-            "path": "docs/physical/tt-buffered-overnight-campaign.md",
-            "start": 10,
-            "end": 32,
-            "label": "Matched routing improvement and fixed design"
-          },
-          {
-            "path": "docs/physical/tt-buffered-overnight-campaign.md",
-            "start": 45,
-            "end": 65,
-            "label": "Failed physical checks and timing limits"
-          }
-        ]
+        "path": "docs/research/streaming-8x4-timing-envelope-20261203.md",
+        "start": 21,
+        "end": 27,
+        "label": "Check the timing budget"
       }
     ]
   },
@@ -974,10 +978,10 @@
       "id": "paired-successors",
       "title": "Return both successors in one read",
       "target": "paired",
-      "problem": "An input-dependent branch needs its successor at the dispatch edge. An extra SRAM read interval would change short pin waveforms.",
-      "change": "Store the false and true successor tokens together in a 64-bit row, with banked 20-bit parameters and a boot token.",
-      "benefit": "One synchronous macro read supports consecutive dispatches while retaining 256 positions and 32 canonical records per image.",
-      "cost": "Operations can be duplicated across rows, and two combinational deadlines remain: next-row address and parameter/entry lookup. The larger macro geometry is not proof of routed fit.",
+      "problem": "A bit arriving at a pin decides which instruction runs next. Waiting a clock to fetch it from memory could stretch a one-clock pulse.",
+      "change": "Put both possible next instructions in the same memory row. Fetch both in one read, then use the bit to choose. Each instruction can refer to a separate table of parameters.",
+      "benefit": "The next instruction can start on time, even when the current instruction lasts just one clock. Each program has room for 256 positions and 32 distinct records.",
+      "cost": "Different rows can contain copies of the same instruction. The circuit still has to calculate the next address and look up the parameters in time.",
       "sources": [
         {
           "path": "docs/storage/compact-execution-study.md",
@@ -1123,7 +1127,7 @@
       "name": "Buffered initialized binary execution",
       "kind": "proof",
       "summary": "After cold initialization and any accepted-upload history ending VALID, the binary theorem derives resident storage and ready responses, then equates fixed-image runtime and public outputs to an independent FF circuit.",
-      "limits": "The reference starts with the actual valid cut’s nonword core state. Source/decoded-image interpreter proofs now exist for bounded SPI and I²C; their packed-circuit state relation, serial composition, native evaluation/emission and electrical timing remain separate.",
+      "limits": "The reference starts with the actual valid cut’s nonword core state. A separate proof connects the supported SPI source to circuit state. Serial composition, native evaluation, emission and electrical timing have separate checks.",
       "sources": [
         {
           "path": "docs/protocols/buffered-sram-loading.md",
@@ -1144,7 +1148,7 @@
       "name": "Buffered source and decoded-image execution",
       "kind": "proof",
       "summary": "Independent resident-image interpreters preserve parametric SPI and one fixed reactive I²C source through START and every execution prefix for arbitrary state, capacity and incoming samples.",
-      "limits": "These are Buffered interpreter semantics. The state relation to the actual packed-register circuit remains open; I²C also needs initialized accepted-loading composition. Constructor/Python byte agreement is finite compiler evidence.",
+      "limits": "A separate theorem connects bounded mode-0 SPI to the initialized digital circuit. The corresponding buffered I²C state relation and loading proof remain open. Python byte comparisons cover finite cases.",
       "sources": [
         {
           "path": "docs/protocols/buffered-source-execution.md",
@@ -1153,10 +1157,10 @@
           "label": "Exact source/interpreter theorem scope"
         },
         {
-          "path": "docs/protocols/buffered-source-execution.md",
-          "start": 54,
-          "end": 75,
-          "label": "Remaining circuit state relation"
+          "path": "docs/protocols/buffered-spi-refinement.md",
+          "start": 1,
+          "end": 48,
+          "label": "Initialized SPI theorem and assumptions"
         }
       ]
     },
@@ -1183,7 +1187,7 @@
     },
     {
       "id": "buffered-tt-physical",
-      "name": "Current buffered Tiny Tapeout layout",
+      "name": "Earlier buffered Tiny Tapeout layout",
       "kind": "measurement",
       "summary": "The 2026-10-16 routing campaign kept the buffered design fixed and reduced native routing violations from the matched control's 22,115 to 1,732 on C14. C14 is retained as the best completed routing checkpoint, with physical acceptance rejected.",
       "limits": "Router counts use different rules from independent GDS checks. C14 fails public GDS design rules (4,053 records), boundary connectivity (LVS), antenna and conditional extracted timing. Official Tiny Tapeout precheck was not run. Timing models remain unqualified, and this buffered design is distinct from historical design A; no silicon result or overall superiority is claimed.",
@@ -1248,7 +1252,7 @@
       "name": "SPI · counted transfer",
       "scope": "Mode-0 SPI: one through four bytes, half-period 3–256. The decoder reads the resident words, counted-loop controls, indices and branch dictionary.",
       "proved": "For every source state, capacity, incoming input history and execution prefix, the independently decoded image interpreter agrees with the source. Initialized accepted loading derives the decoded bytes without assuming image equality.",
-      "open": "Map the interpreter state to the actual packed circuit at START and preserve the relation each edge: virtual PC, physical loops, countdown, shifted TX, packed RX and sampler timing. Local pin and RX append lemmas support this next step.",
+      "open": "The theorem covers one admitted transfer. Later commands, serial delivery, emitted RTL and physical timing need separate evidence.",
       "sources": [
         {
           "path": "Pinwheel/Hardware/Buffered/SpiExecution.lean",
@@ -1267,8 +1271,15 @@
           "start": 211,
           "end": 251,
           "label": "Actual pre-edge RX sampling and circuit append step"
+        },
+        {
+          "path": "docs/protocols/buffered-spi-refinement.md",
+          "start": 1,
+          "end": 48,
+          "label": "Initialized SPI theorem and assumptions"
         }
-      ]
+      ],
+      "circuit": "After initialization, accepted loading and START, the source and packed circuit agree on pins and data for every raw input history and every prefix with no further commands. This includes short TX and full RX faults."
     },
     {
       "id": "i2c",

@@ -1,27 +1,115 @@
-# Pinwheel design explorer
+# Pinwheel website
 
-Open the [interactive design explorer](https://attilio-castano.github.io/pinwheel/)
-directly in your browser. For offline use, run `python3 -B scripts/build-explorer.py`
-from the checkout and open `build/explorer-site/index.html`. The page contains its data, styles,
-scripts and source excerpts, so it works offline without a server or dependencies.
-Recording source dialogs show the verified historical Git tree. Editorial
-source dialogs show the current checkout and offer a local source link when
-opened from disk. Both link to GitHub when their source revision is known to
-an `origin` tracking ref at build time.
+The [essay](https://attilio-castano.github.io/pinwheel/) and its companion
+[experiment](https://attilio-castano.github.io/pinwheel/experiments/extra-clock/)
+are static HTML. From the repository root, run `python3 -B scripts/build-explorer.py`.
+Open `build/explorer-site/index.html` and follow **Experiment**, or open
+`build/explorer-site/experiments/extra-clock/index.html` directly. Keep the two
+files in that directory structure for offline navigation. Each embeds its own
+figures, styles, data and controls. Evidence links open GitHub. For the full
+**Program to pins** session, see the [earlier design explorer](#earlier-design-explorer).
 
-The default **Start here** view introduces the project through a recorded demonstration:
-run a four-byte SPI transfer, change its payload while reusing the same program,
-then replace the program to send one byte with a slower clock. The circuit stays
-fixed across those three transfers. This is playback of a buffered digital SRAM
-model, not a browser simulation or a demonstration of physical silicon.
+[The shell](page.template.html), [typography](site.css) and [plot helpers](site.js)
+are shared. The [essay](essay.template.html) and [experiment](extra-clock.template.html)
+have separate content and controls. The [renderer](../../scripts/explorer_site.py)
+checks the links between pages, the README destinations, and the cited line
+ranges and headings in the checkout or the recording's Git revision.
 
-This overview also gives a dated progress summary and entry points into the
-engineering. **Architecture** explains both current paired and buffered SRAM
-designs; its component map is not a physical floorplan. **Program to pins** opens
-the exact session, source and execution-proof links. **Protocol walkthroughs**
-offers UART, SPI and I²C recordings. **Design decisions** and **Evidence & source**
-explain the reasoning and checks. These views keep the historical routed Design A
-separate from current-source capabilities and the opt-in buffered continuation.
+## Figures and evidence
+
+1. **Routing.** Magnify the signal and clock routes on the frozen 8×4 streaming
+   design. This plot shows route centerlines with colors by metal layer and a
+   separate clock overlay. Line widths are exaggerated. Power grids, vias, metal
+   patches and cell internals are omitted.
+2. **SPI (`#overview-demo`, `#session`).** Compare three recorded transfers on
+   the earlier buffered digital SRAM model. The builder extracts post-edge clock
+   and data commands and raw reply inputs from [the checked session](buffered-session.json).
+   Each plot starts at START and stops before the completion frame. All three
+   have the same 260-clock time axis. The [later proof](../protocols/buffered-spi-refinement.md)
+   concerns a single admitted transfer under its stated assumptions.
+3. **STOP echo (`#echo`).** Switch between the original and revised rules.
+   [The exporter](../../scripts/ExplorerStop.lean) runs two reference controllers
+   in Lean with two-clock input latency, two-clock phases and a 16-clock wait
+   budget. A target acknowledges address 0x53 and data 0xA6. The two controllers
+   observe the same bus through the first check. The old one faults, while the
+   revised one waits for two high observations. See the [latency study](../input-latency.md).
+4. **Samplers (`#one-clock`).** Toggle the location on the full design. The
+   detail covers x = 706–856 µm and y = 452–522 µm, with the two
+   [sampler registers and input nets](../research/streaming-8x4-raw-input-capture-20261203.md#routed-path)
+   highlighted.
+5. **Deadline (`#deadline`).** Choose 27, 28 and 29. The builder illustrates
+   the [4 MHz trials](../research/streaming-8x4-timing-envelope-20261203.md#uart-and-i²c)
+   with three cases in `deadline_cases()`. The first two reads captured all
+   585 bits including overhead. The third retained 11 bits. See the
+   [theorems](../../Pinwheel/Hardware/StreamingReady/I2CReadSession.lean#L201-L229)
+   and [test driver](../../scripts/streaming_8x4_timing_boundaries.py#L213-L260).
+
+To regenerate figures 1 and 4 only, use Node with `sharp` and the archived
+[November 7 DEF](../research/streaming-8x4-hold-cap-trial-20261107.md#reproduction-and-custody).
+The renderer verifies the full SHA-256 before plotting. Routine builds use the
+committed WebP plots and require neither Node nor the archived layout.
+
+```sh
+node scripts/render-pinwheel-layout.cjs /path/to/trial.def
+```
+
+## The extra clock experiment
+
+- **First acknowledgment (`#ack`).** The upper plot follows the whole read from
+  START through termination. The lower plot magnifies 18 core clocks, starting
+  two clocks before the first ACK rise. The capture reads SDA immediately
+  before SCL falls. The shaded window marks the permitted capture edges.
+  Inserting a register repeats one interval, shown hatched in the two delayed
+  versions. All three return 0x96. The nominal direct RTL uses 503 clocks.
+  Delaying the high phase pushes the sample from 5 to 6, outside the directed
+  window. Delaying the low phase stretches it from 8 to 9 with the sample still
+  at 5. The [bounded proof](../../Pinwheel/Hardware/Reactive/I2CReadTarget.lean#L139-L160)
+  covers the original and low-phase versions, starting with the program installed.
+- **Choose a test (`#comparison`).** Compare the decoded bytes, compare every
+  SCL and SDA level, then check the two timing bounds. These accept three,
+  one and two recordings respectively. The finite comparisons illustrate
+  the difference between observations. The theorem also covers other targets.
+- **Paired successors (`#branch`).** This is an illustration of the
+  [memory study](../storage/compact-execution-study.md#full-capacity-follow-up).
+  The hypothetical waiting machine holds its previous output during a one-clock
+  read. The paired machine reads both candidates during the pulse.
+- **Placement (`#area`).** Counts, area and slow-corner setup margin come from
+  [matched post-clock-tree measurements](../../physical/experiments/physical-target-results.json).
+  The [SRAM dimensions](../storage/compact-execution-study.md#full-capacity-follow-up)
+  describe the earlier control and revised design. The 26.46% reduction applies
+  to placed instances in that comparison. The die allocation stayed the same.
+
+## Reproducing the clock recordings
+
+A normal website build uses [clock-traces.json](clock-traces.json). To regenerate
+it, install the [pinned Lean and CAD tools](../development.md), use a fresh tag
+and run the following from the repository root. Build the library first on a
+fresh checkout. The replay allows 30 minutes for its own library check, and a
+first build can take longer.
+
+```sh
+lake build
+python3 -B scripts/check-i2c-fetch-retiming.py --tag extra-clock
+python3 -B scripts/explorer_clocks.py build/i2c-fetch-retiming/extra-clock
+```
+
+The replay lowers and simulates the three circuits, checks the targets
+and timing witnesses and writes a report with the full traces. The collector
+checks the report and trace hashes, reruns the separate STOP scenario in Lean
+and writes `build/explorer/clock-traces.json`. Compare the `reads`, `window` and
+`stop` fields to the retained file. A different checkout can change the source
+revision recorded next to those observations. After reviewing a new candidate,
+use `--refresh-receipts` as described below. The collector checks the hardware
+source revision separately from the hash of the STOP exporter.
+
+## Earlier design explorer
+
+For comparison, run `python3 -B scripts/build-explorer.py --reference` and open
+`build/explorer-reference/index.html`. This separate local build includes the
+earlier architecture views, protocol recordings and evidence browser. Its
+recording source dialogs show the verified historical Git tree. Editorial
+source dialogs show the current checkout. The following walkthrough describes
+this reference build.
 
 ## Use it during design
 
@@ -40,9 +128,10 @@ recording to another program or implementation.
 
 The execution-link panel compares parametric SPI and the fixed four-byte
 reactive I²C source. Both have kernel source/decoded-image interpreter proofs
-for arbitrary execution prefixes and inputs. The connection to packed circuit
-state remains open and is drawn separately. Selecting I²C changes the proof
-scope shown in that panel; the recorded SRAM waveform still follows SPI.
+for arbitrary execution prefixes and inputs. A [later SPI proof](../protocols/buffered-spi-refinement.md)
+connects the supported source to packed circuit state and the initialized digital
+SRAM model for one admitted transfer. The buffered I²C connection remains open.
+Selecting I²C changes the displayed proof scope while the recording follows SPI.
 [The source-execution study](../protocols/buffered-source-execution.md) owns the
 exact theorem boundaries and focused reproduction gate.
 
@@ -114,19 +203,26 @@ follows the current PC; its full view also shows rows skipped by the selected ca
 
 ## Validate or rebuild the retained snapshot
 
-The committed UART, SPI, [I²C](i2c-traces.json), and
-[buffered SPI](buffered-session.json) JSON files contain the retained recordings.
+The committed UART, SPI, [I²C](i2c-traces.json), [buffered SPI](buffered-session.json)
+and [clock](clock-traces.json) JSON files contain the retained recordings.
 [recordings.json](recordings.json) stores their source and semantic-hash receipts.
-The builder renders them into a standalone page under `build/explorer-site/`.
+The builder verifies the ten earlier runs and the new clock recordings for both builds.
 
-From a fresh checkout, Python can validate the retained recordings or rebuild
-the page without running Lean:
+From a checkout with the full Git history, Python can validate the retained recordings or rebuild
+both pages without running Lean.
 
 ```sh
 python3 -B scripts/build-explorer.py --check
 python3 -B scripts/test-explorer-recordings.py
 python3 -B scripts/build-explorer.py
 ```
+
+For a browser check, make Playwright and its Chromium browser available to
+Node, then run `node scripts/test-explorer-pages.cjs`. Set
+`CHROMIUM_EXECUTABLE_PATH` to use a separate local Chromium installation.
+The test loads the built files offline at six widths from 320 to 1360 pixels,
+checks the markers against the traces and exercises the controls and links.
+It also follows the article, timing table and return link with scripts disabled.
 
 Routine builds read the committed JSON files and check all recording digests,
 source hashes and session structure. Source hashes and
@@ -138,11 +234,11 @@ new revision, rerun the corresponding exporter and replay below.
 ## Publish with GitHub Pages
 
 The [Pages workflow](../../.github/workflows/explorer-pages.yml) publishes the
-explorer when changes reach `main`; it can also be dispatched manually on `main`.
+site when changes reach `main`. It can also be dispatched manually on `main`.
 GitHub Actions fetches history, validates the retained recordings and source
-inputs, rebuilds the page, then deploys only `index.html` at the website root.
-Keep every verified source tree reachable in the fetched Git history. Source
-excerpts are embedded, and recording links open the verified GitHub revision.
+inputs, rebuilds both pages and deploys the contents of `build/explorer-site/`.
+Keep every verified source tree reachable in the fetched Git history. The
+reference build stays outside the published directory.
 
 Pages uses GitHub Actions as its publishing source. Recording refresh runs the
 Lean models and comparisons. Publishing checks and displays that retained
@@ -166,16 +262,16 @@ python3 -B scripts/build-explorer.py --refresh-receipts
 
 The buffered exporter writes `build/explorer/buffered-session.json`. After
 the exporters have rerun their comparisons, `--refresh-receipts` validates
-the I²C and buffered SPI candidates from `build/explorer/` and writes them
+the I²C, buffered SPI and clock candidates present in `build/explorer/` and writes them
 to `docs/explorer/` as compact JSON. It also updates `recordings.json`
-and rebuilds the offline page. Routine builds and `--check` require matching
+and rebuilds the offline site. Routine builds and `--check` require matching
 receipts for the retained JSON.
 
 Each exporter records a generation revision and SHA-256 hashes of its input
 files. The builder checks those hashes against the generation revision by
 default. The `sourceTrees` bindings in `recordings.json` handle older traces
 whose recorded bytes were first committed after their generation base. The
-existing bindings resolve all ten retained traces to `c46786f2`, which contains
+existing bindings resolve the ten earlier traces to `c46786f2`, which contains
 the matching source bytes. The original generation revisions stay in the traces.
 
 The buffered exporter compares the exact Python images to fresh typed Lean
@@ -187,11 +283,13 @@ receipt and the retained transcript, observations, and session structure.
 `content.json` contains curated component descriptions, claims and design
 decisions. Review those descriptions and their line references when the design
 changes; excerpt validation alone cannot establish that prose is still accurate.
-`explorer.template.html` owns the UI. GitHub collapses generated waveform JSON
+`explorer.template.html` owns the earlier reference UI. GitHub collapses generated waveform JSON
 in diffs. The template, descriptions, exporters and recording receipts are
 visible for review.
 
-After refresh, inspect both targets, source dialogs, all four SPI modes, I²C
+After refresh, test both pages and their navigation, including the STOP rule,
+all three placements of the extra clock and the branch diagram. In the reference build, inspect
+both targets, source dialogs, all four SPI modes, I²C
 ACK/NACK/timeout outcomes, the buffered loading/reuse/replacement session,
 event jumps and playback controls in a browser. Check
 a narrow window as well. The explorer's

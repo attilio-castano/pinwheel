@@ -1,0 +1,163 @@
+  <div class="title">
+    <h1>Pinwheel</h1>
+    <p>Learning to design a chip by <em>proving how it works.</em></p>
+  </div>
+  <figure>
+    <button id="layout" class="hero" type="button" aria-label="Magnify the routed layout" aria-pressed="false">
+      <img src="__ROUTING__" width="3200" height="1319" alt="The dense network of signal and clock wires across the routed Pinwheel design">
+    </button>
+    <figcaption class="between hero-caption">
+      <span><b>Fig. 1</b> Pinwheel, a programmable chip design for talking to other devices. Signal and clock routes across 1.72 × 0.71 mm.</span>
+      <button id="magnify" class="zoom-label" type="button" aria-pressed="false">＋ Magnify layout</button>
+    </figcaption>
+  </figure>
+  <section class="body lead">
+    <p>In one of my early simulations, Pinwheel sent a message. Every bit was right. The other device acknowledged it. Then Pinwheel reported a fault.</p>
+    <p>I had a proof that the program did what I’d asked it to do. So what, exactly, had I asked it to do?</p>
+    <p>I came to chip design from mathematics. I knew how to prove a theorem. I had never designed a circuit. AI could help me try out unfamiliar designs. With Lean, a programming language and proof assistant, I could describe a circuit and have the computer check my reasoning about it.</p>
+    <p>I wanted to build a chip that could learn a new way to talk to another device just by loading a program. I started with one wire.</p>
+  </section>
+
+  <section id="overview-demo">
+    <div class="body">
+      <h2>A program you can see</h2>
+      <p>My first program sent a byte over a serial line. Hold the pin low for one bit, send eight bits in order, then hold it high for one more bit. I could <a href="__REPO__/Pinwheel/UART/Spec.lean#L12-L25">write down what that wire should look like</a> before I knew how to build the circuit.</p>
+      <p>The next protocol I tried, SPI, needed several wires to change together. Sometimes I also had to listen. The two protocols suggested a common <a href="__REPO__/docs/engine/shared-engine.md#selected-first-instruction-model">instruction</a>. Set these pins, hold them for this many ticks of the internal clock, and optionally record an input.</p>
+      <p>Here’s what that idea grew into. In these three recordings of one circuit, try changing the data, then the program. Watch the spacing between the clock pulses.</p>
+    </div>
+    <figure class="figure" id="session">
+      <div class="plate">
+        <div class="between">
+          <span class="tag">SPI · recorded transfers</span>
+          <div class="controls" id="transfer" role="group" aria-label="Select a recorded SPI transfer">
+            <button type="button" aria-pressed="true">First run</button>
+            <button type="button" aria-pressed="false">New data</button>
+            <button type="button" aria-pressed="false">New program</button>
+          </div>
+        </div>
+        <div class="plot" aria-hidden="true">
+          <span>Clock</span><svg class="trace" viewBox="0 0 260 50" preserveAspectRatio="none"><path id="clock"/></svg>
+          <span class="out">Data out</span><svg class="trace out" viewBox="0 0 260 50" preserveAspectRatio="none"><path id="data"/></svg>
+          <span class="reply">Reply in</span><svg class="trace reply" viewBox="0 0 260 50" preserveAspectRatio="none"><path id="reply"/></svg>
+          <span></span><div class="scale"><span>0</span><span>130</span><span>260</span></div>
+        </div>
+        <p class="result" id="transfer-result" role="status"></p>
+      </div>
+      <figcaption><b>Fig. 2</b> SPI transfers recorded on the buffered circuit model. All three recordings use the same time scale in core clocks. Blank space follows the end of a transfer. <a href="__REPO__/docs/explorer/README.md">How the traces were recorded</a></figcaption>
+    </figure>
+    <div class="body" id="uart">
+      <p>In a <a href="__REPO__/docs/research/streaming-8x4-jane-street-behavior-20261115.md#four-programs-on-one-instance">later simulation</a>, I loaded four programs in succession. The same circuit received a byte over UART, read 64 bytes over I²C, exchanged data over SPI and shifted 65 bits over JTAG. I never reset the chip between programs.</p>
+    </div>
+  </section>
+
+  <section id="echo">
+    <div class="body">
+      <h2>Listening to my own signal</h2>
+      <p>Back to that mysterious fault. In an early I²C simulation I counted all 18 pulses on the clock wire. Eight bits of address and direction, an acknowledgment, eight bits of data, another acknowledgment.</p>
+      <p>To say “I’m finished,” Pinwheel holds the data line low, then releases it while the clock line is high. That rising edge on the data line is called STOP.</p>
+      <p>My rule was simple. Once I’d released both wires, if either one was still low, report a fault.</p>
+      <p>Look at the instant marked STOP. The data line has gone high. What does the program see?</p>
+    </div>
+    <figure class="figure" id="stop">
+      <div class="instrument">
+        <div class="between">
+          <span class="tag">End of the write</span>
+          <div class="controls" id="rule" role="group" aria-label="How to check the bus after STOP">
+            <button type="button" aria-pressed="true">Original rule</button>
+            <button type="button" aria-pressed="false">Wait for both lines</button>
+          </div>
+        </div>
+        <div class="scope echo-scope" aria-hidden="true">
+          <div class="gridlines"></div>
+          <div class="plot-note"><span>STOP</span></div>
+          <span class="lane">Clock line</span><svg class="signal"><path id="stop-clock"/></svg>
+          <span class="lane">Data line</span><svg class="signal gold"><path id="stop-data"/></svg>
+          <span class="lane">Data seen<br>inside</span><svg class="signal bright"><path id="stop-seen"/></svg>
+          <span class="lane units">Clocks</span><div class="axis" id="stop-axis"></div>
+        </div>
+        <p class="result" id="stop-result" role="status"></p>
+      </div>
+      <figcaption><b>Fig. 3</b> The last few clocks of an <a href="__REPO__/scripts/ExplorerStop.lean">I²C write in Lean</a>. The two runs agree through STOP. Each trace ends when that controller finishes.</figcaption>
+    </figure>
+    <div class="body">
+      <p>The input passes through two registers, each storing a sample for one clock. Pinwheel was looking two clocks into the past. It was seeing <em>the low signal it had put there itself</em>.</p>
+      <p>I could even <a href="__REPO__/Pinwheel/I2C/Latency.lean#L24-L48">prove why the old rule failed</a>. Whatever the other device did, a sample from that earlier phase had to be low.</p>
+      <p>I changed the rule. Wait for both lines to stay high for a full interval. If a line stays low until the wait budget runs out, time out. The machine already had an instruction for that. I’d used it before starting the message.</p>
+      <p>I revised the specification, recompiled the program and redid the affected proofs. The generated <a href="__REPO__/docs/input-latency.md#the-revision">hardware description was byte-for-byte identical</a>.</p>
+    </div>
+  </section>
+
+  <section id="paired-successors">
+    <div class="body">
+      <h2>What has to stay the same?</h2>
+      <p>This question felt familiar. In mathematics I was used to describing an object in two ways and asking what survived the change of representation. Now I had a program, a circuit and a device watching the wires.</p>
+      <p>Suppose a program promises to hold a pin high for exactly one clock. At the very end of that clock a bit arrives telling the chip which instruction to run next. Reading memory also takes one clock. By the time I know what to fetch, I’m already late.</p>
+      <p>In one design I stored both possible next instructions side by side. I could fetch the pair in advance and wait until the last instant to <em>choose</em>. A promise about a pulse had determined how I organized memory.</p>
+      <p>Later I found a place where I could spend an extra clock. The interesting part was proving why I could spend it <em>there</em>.</p>
+    </div>
+    <a class="invitation" href="__EXPERIMENT__">
+      <span>
+        <span class="tag">Interactive experiment</span>
+        <span class="invite-title">When can you afford <em>an extra clock?</em></span>
+        <span class="invite-text">Move a delay through a circuit and watch what changes.</span>
+      </span>
+      <svg viewBox="0 0 228 90" fill="none" aria-hidden="true">
+        <path d="M40 0V90 M76 0V90 M112 0V90 M148 0V90 M184 0V90" stroke="currentColor" opacity=".16"/>
+        <path d="M0 36H40V9H112V36H184V9H224" stroke="var(--teal)" stroke-width="2.6"/>
+        <path d="M0 82H40V55H148V82H220V55H228" stroke="var(--red)" stroke-width="2.6"/>
+        <path d="M112 9V82H148V9Z" fill="var(--red)" opacity=".09"/>
+        <circle cx="112" cy="9" r="5" fill="var(--teal)"/><circle cx="148" cy="55" r="5" fill="var(--red)"/>
+      </svg>
+      <span class="arrow" aria-hidden="true">→</span>
+    </a>
+  </section>
+
+  <section id="one-clock">
+    <div class="body">
+      <h2>Back to the wires</h2>
+      <p>Look again at the layout at the top of the page. This is the later streaming design. I can point to the two registers that a signal passes through on its way from a pin to the program.</p>
+    </div>
+    <figure class="figure">
+      <div class="detail">
+        <img src="__SAMPLERS__" width="1920" height="896" alt="A magnified section of the routed layout showing the highlighted wires between the two input registers">
+        <img id="locator" width="3200" height="1319" alt="The highlighted detail is slightly left of center in the upper third of the full layout">
+      <span class="callout first">Register 1</span><span class="callout second">Register 2</span>
+      </div>
+      <figcaption><b>Fig. 4</b> A 150 × 70 µm window into figure 1. The gold wires carry the signal into and between the two registers. <a href="__REPO__/docs/research/streaming-8x4-raw-input-capture-20261203.md#routed-path">Follow the route</a> <button type="button" id="locate" aria-pressed="false">Show location on chip</button></figcaption>
+    </figure>
+    <div class="body">
+      <p>Here the other device can hold the clock line low to ask Pinwheel for more time. One read program gives it 31 checks, numbered 0 through 30.</p>
+      <p>Suppose the device lets the line go high at clock 29. That’s before the last check. Would you expect the read to finish?</p>
+    </div>
+    <figure class="figure" id="deadline">
+      <div class="plate">
+        <div class="between">
+          <span class="tag">First high at the pin</span>
+          <div id="arrival" class="controls" role="group" aria-label="First high sample, in core clocks">
+            <button type="button" aria-pressed="false">27</button>
+            <button type="button" aria-pressed="true">28</button>
+            <button type="button" aria-pressed="false">29</button>
+          </div>
+        </div>
+        <div class="timing" id="timing" aria-hidden="true"></div>
+        <p class="result" id="deadline-result" role="status"></p>
+      </div>
+      <figcaption><b>Fig. 5</b> Follow one sample through both registers. The shaded column marks the last check. These cases illustrate <a href="__REPO__/docs/research/streaming-8x4-timing-envelope-20261203.md">three gate-level tests</a> at 4 MHz.</figcaption>
+    </figure>
+    <div class="body">
+      <p>At clock 30 the engine sees the wire as it was at clock 28. Once again, the line can be high while Pinwheel sees low. This time, a timeout is exactly what the program promises.</p>
+      <p>I could <a href="__REPO__/Pinwheel/Hardware/StreamingReady/I2CReadSession.lean#L201-L229">prove both outcomes</a> in the digital model. But how long does a real signal take to rise and settle? If I allow one more clock of uncertainty, the line needs to be high by 27. At 4 MHz that gives the device and the wiring <a href="__REPO__/docs/research/streaming-8x4-timing-envelope-20261203.md#uart-and-i²c">6.75 microseconds</a> from the first check, before electrical margins.</p>
+      <p>The proof had given me a question I could take to a workbench.</p>
+    </div>
+  </section>
+
+  <section class="body closing">
+    <h2>What I learned</h2>
+    <p>A promise about a pulse changed how I stored instructions. Two registers changed what I asked a program to do. That back and forth is what I mean by <em>formal co-design</em>.</p>
+    <p>AI helped me write circuits, try proofs and investigate failed layouts. I could always ask for another implementation. How would I recognize a good one?</p>
+    <p>Sometimes I checked by breaking something on purpose. Remember <a href="#one-clock">those two registers</a>? In a copy of the circuit, I wired the second to the same signal as the first. Now an input could get through in one clock. My test expected the serial receiver to finish on clock 2,868. It <a href="__REPO__/docs/research/streaming-8x4-jane-street-behavior-20261115.md#regression-and-fault-detection">caught it finishing on 2,867</a>.</p>
+    <p>Sometimes the question was whether I could safely change my mind. I tried two ways of storing outgoing data. One moved pointers, the other moved the data itself. Once I’d <a href="__REPO__/test/StreamingReadyTxShiftProof.lean#L49-L71">proved they agreed at the pins</a> after initialization for every finite input history, I could <a href="__REPO__/test/StreamingReadyTxShiftProof.lean#L305-L312">reuse the protocol proofs</a>.</p>
+    <p>I also learned to question a successful proof. I’d proved that a 64-byte read would finish if the host and the other device met a list of conditions. Could they actually meet all of them at once? That took <a href="__REPO__/PinwheelWitness/I2CRead.lean#L97-L116">a separate proof</a>, with a concrete example all the way from power-up.</p>
+    <p>Pinwheel has a routed layout and passed its local Tiny Tapeout prechecks. <a href="__REPO__/docs/research/status.md#fabrication-blockers">Timing, power and a place on a fabrication run</a> are still open. I haven’t tested it in silicon.</p>
+    <p class="end">I came to hardware design knowing how to prove things. What I had to learn was which things were worth proving.</p>
+  </section>

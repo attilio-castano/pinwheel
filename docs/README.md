@@ -1,5 +1,20 @@
 # Technical documentation
 
+Start with the [illustrated essay](https://attilio-castano.github.io/pinwheel/)
+for the design story or [the README](../README.md) for an executable example.
+The [clock experiment](https://attilio-castano.github.io/pinwheel/experiments/extra-clock/)
+connects two earlier design studies. The [streaming examples](jane-street-8x4-entry.md)
+describe the later 8×4 design.
+
+| Design question | Evidence | What to inspect |
+| --- | --- | --- |
+| Why did a correct write report a fault? | [Input latency](input-latency.md#the-revision) | [Old and revised STOP rules](../Pinwheel/I2C/Latency.lean#L24-L48) |
+| Where can an extra clock fit? | [Three fetch schedules](protocols/i2c-register-read.md#fetch-retiming-at-the-first-ack) | [Closed-loop theorem](../Pinwheel/Hardware/Reactive/I2CReadTarget.lean#L139-L160) |
+| Why fetch both instructions at once? | [Rejected layout and redesign](storage/compact-execution-study.md#full-capacity-follow-up) | [Matched physical results](physical-targets.md#matched-placement-and-repair) |
+| What does the routed chip see? | [Two input registers](research/streaming-8x4-raw-input-capture-20261203.md#routed-path) | [Timing experiments](research/streaming-8x4-timing-envelope-20261203.md) |
+| Can a receiver read one byte correctly and miss the next? | [Two consecutive zero bytes](protocols/uart-stream.md#wire-timing-and-automatic-rearm) | [Time to rearm](protocols/uart-stream-clocks.md#timing-contract) |
+| Can I replace the queue and keep the proofs? | [Agreement at the pins](../test/StreamingReadyTxShiftProof.lean#L49-L71) | [Reusing a protocol theorem](../test/StreamingReadyTxShiftProof.lean#L305-L312) |
+
 Use this index to find the record that owns a question. [Research status](research/status.md)
 owns the active decision; [results](research/results.md) records completed conclusions
 and reopening conditions; the [journal](research/journal.md) preserves dated evidence.
@@ -19,7 +34,7 @@ the [physical inputs](../physical/README.md) and
 | --- | --- | --- |
 | Recover the present question and avoid repeating work | [Research status](research/status.md) | The relevant [result](research/results.md), then its owning study and manifest |
 | Understand the design and what is proved | [Architecture and ownership](architecture.md) | [Verification obligations](engine/processor-verification.md), then the relevant contract below |
-| Explore components and execution visually | [Interactive design explorer](https://attilio-castano.github.io/pinwheel/) | [Offline build and refresh instructions](explorer/README.md) |
+| Inspect components, recordings or their source references | [Offline website and figure notes](explorer/README.md) | [Earlier design explorer](explorer/README.md#earlier-design-explorer) |
 | Run programs on the chip | [Host workflow](host-workflow.md) | [Whole-chip interface](engine/whole-chip.md) and [external timing](engine/external-interface.md) |
 | Change a protocol or pin timing | [Protocol models](#protocols-and-pin-timing) | The shared [engine contract](engine/engine-model.md) and [input latency](input-latency.md) |
 | Compare storage, fetch, or paired execution | [Storage primitives](storage-primitives.md) | [Fetch deadlines](fetch-contract-study.md) and [paired execution](storage/compact-execution-study.md) |

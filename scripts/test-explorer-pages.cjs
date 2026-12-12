@@ -1,0 +1,155 @@
+// Optional end-to-end checks. The offline build and the Python tests need no browser.
+const assert = require('node:assert/strict');
+const { resolve } = require('node:path');
+const { pathToFileURL } = require('node:url');
+const { chromium } = require('playwright');
+
+const site = pathToFileURL(resolve(__dirname, '../build/explorer-site/index.html')).href;
+const lab = new URL('experiments/extra-clock/index.html', site).href;
+
+async function checkLayout(page) {
+  const sizes = await page.evaluate(() => {
+    const rect = element => element.getBoundingClientRect();
+    const errors = [];
+    if (document.documentElement.scrollWidth > innerWidth) errors.push('document overflows');
+    for (const el of document.querySelectorAll('button, pre, th, td, header a, .lane')) {
+      if (el.clientWidth && el.scrollWidth > el.clientWidth + 1) errors.push(el.textContent.trim());
+    }
+    for (const chart of document.querySelectorAll('.scope')) {
+      const lanes = chart.querySelectorAll('.lane:not(.units)');
+      const traces = chart.querySelectorAll('svg');
+      const grid = rect(chart.querySelector('.gridlines'));
+      const label = rect(chart.querySelector('.plot-note span'));
+      if (label.bottom > grid.top + 1) errors.push('marker overlaps the plot');
+      lanes.forEach((lane, i) => {
+        const name = rect(lane), wave = rect(traces[i]);
+        const center = wave.top + wave.height / 2;
+        if (wave.top < grid.top || wave.bottom > grid.bottom ||
+            Math.abs(center - name.top - name.height / 2) > 1) errors.push('misaligned ' + lane.innerText);
+      });
+    }
+    return errors;
+  });
+  assert.deepEqual(sizes, [], page.url());
+}
+
+async function choose(page, id, index, expected) {
+  const group = page.locator('#' + id);
+  const button = group.locator('button').nth(index);
+  await button.click();
+  assert.equal(await button.getAttribute('aria-pressed'), 'true');
+  assert.equal(await group.locator('[aria-pressed=true]').count(), 1);
+  const result = group.locator('xpath=ancestor::figure').getByRole('status');
+  assert.match(await result.innerText(), expected);
+  await checkLayout(page);
+}
+
+async function checkSample(page, variant) {
+  const offsets = await page.evaluate(name => {
+    const run = JSON.parse(document.getElementById('page-data').textContent).reads[name];
+    const box = selector => document.querySelector(selector).getBoundingClientRect();
+    const plot = box('#ack-plot svg');
+    const pitch = plot.width / 18;
+    const position = edge => plot.left + (edge - run.rise + 2) * pitch;
+    const window = box('#ack-plot .window');
+    const marker = box('#ack-plot .plot-note');
+    const distances = [window.left - position(run.rise + 4), window.right - position(run.rise + 5),
+      marker.left - position(run.sample)];
+    if (run.held !== null) distances.push(box('#hold-band').left - position(run.held));
+    return distances;
+  }, variant);
+  assert(offsets.every(delta => Math.abs(delta) < 1), 'Misplaced clock marker for ' + variant);
+}
+
+async function checkSite(browser, width) {
+  const page = await browser.newPage({viewport: {width, height: 850}, reducedMotion: 'reduce', offline: true});
+  page.setDefaultTimeout(4500);
+  const errors = [];
+  page.on('pageerror', err => errors.push(err.message));
+  page.on('request', r => { if (/^https?:/.test(r.url())) errors.push(r.url()); });
+  try {
+    await page.goto(site);
+    await page.evaluate(() => Promise.all([...document.images].map(im => im.decode())));
+    await checkLayout(page);
+    await page.locator('#layout').press('Enter');
+    assert.equal(await page.locator('#magnify').getAttribute('aria-pressed'), 'true');
+    await page.locator('#magnify').click();
+    assert.equal(await page.locator('#layout').getAttribute('aria-pressed'), 'false');
+    await choose(page, 'transfer', 0, /96A53CC3/);
+    const first = await page.locator('#clock').getAttribute('d');
+    await choose(page, 'transfer', 1, /12345678/);
+    assert.equal(await page.locator('#clock').getAttribute('d'), first);
+    await choose(page, 'transfer', 2, /102 core clocks/);
+    assert.notEqual(await page.locator('#clock').getAttribute('d'), first);
+    await choose(page, 'rule', 0, /Bus fault/);
+    await choose(page, 'rule', 1, /Success/);
+    await page.locator('#locate').click();
+    assert(await page.locator('#locator').isVisible());
+    await page.locator('#locate').click();
+    assert(await page.locator('.callout.first').isVisible());
+    for (const [i, text] of [/spare/, /Just in time/, /Timeout.*11 bits/].entries()) {
+      await choose(page, 'arrival', i, text);
+    }
+    await page.locator('.invitation').click();
+    await page.waitForURL(lab);
+    await checkLayout(page);
+    for (const [i, text] of [/Within/, /too late/, /Within/].entries()) {
+      await choose(page, 'delay', i, text);
+      assert.equal(await page.locator('#byte').innerText(), '0x96');
+      assert.equal(await page.locator('#sample-label').innerText(), 'Sample at ' + [5,6,5][i]);
+      assert.equal(await page.locator('#hold-band').isVisible(), i !== 0);
+      await checkSample(page, ['baseline', 'late', 'low'][i]);
+    }
+    for (const [i, text] of [/All three/, /Both changes/, /Only the delay/].entries()) {
+      await choose(page, 'criterion', i, text);
+      const verdicts = await page.locator('#comparison tbody td:last-child').allInnerTexts();
+      assert.deepEqual(verdicts, [['Pass','Pass','Pass'], ['Pass','Fail','Fail'], ['Pass','Fail','Pass']][i]);
+    }
+    await choose(page, 'fetch', 0, /twice as long/);
+    await choose(page, 'fetch', 1, /on time/);
+    for (const summary of await page.locator('summary').all()) await summary.press('Enter');
+    assert.equal(await page.locator('details[open]').count(), 2);
+    await checkLayout(page);
+    await page.locator('.back').click();
+    await page.waitForURL(site + '#one-clock');
+    assert((await page.locator('#one-clock').boundingBox()).y < 50);
+    await page.locator('header nav').getByText('Experiment').click();
+    await page.waitForURL(lab);
+    await page.locator('header nav').getByText('Essay').click();
+    await page.waitForURL(site);
+    assert.deepEqual(errors, []);
+    console.log('Passed both offline pages at ' + width + ' px');
+  } finally {
+    await page.close();
+  }
+}
+
+async function checkWithoutScripts(browser) {
+  const page = await browser.newPage({javaScriptEnabled: false, offline: true, viewport: {width: 375, height: 850}});
+  try {
+    await page.goto(site);
+    assert(await page.locator('noscript').isVisible());
+    assert(await page.locator('#echo h2').isVisible());
+    assert(await page.locator('#rule').isHidden());
+    await page.locator('.invitation').click();
+    await page.waitForURL(lab);
+    assert(await page.locator('#delay').isHidden());
+    const verdicts = await page.locator('#comparison tbody td:last-child').allInnerTexts();
+    assert.deepEqual(verdicts, ['Pass', 'Fail', 'Pass']);
+    await page.locator('.back').click();
+    await page.waitForURL(site + '#one-clock');
+    console.log('Passed the offline reading path with JavaScript disabled');
+  } finally {
+    await page.close();
+  }
+}
+
+(async () => {
+  const browser = await chromium.launch({executablePath: process.env.CHROMIUM_EXECUTABLE_PATH});
+  try {
+    for (const width of [320, 375, 390, 768, 1024, 1360]) await checkSite(browser, width);
+    await checkWithoutScripts(browser);
+  } finally {
+    await browser.close();
+  }
+})().catch(e => { console.error(e); process.exitCode = 1; });

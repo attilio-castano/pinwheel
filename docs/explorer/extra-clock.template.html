@@ -1,0 +1,153 @@
+  <div class="experiment-title">
+    <div>
+      <p class="tag">Pinwheel &nbsp; / &nbsp; Interactive experiment</p>
+      <h1>When can you afford <em>an extra clock?</em></h1>
+    </div>
+    <p>I wanted an extra clock to fetch an instruction. I could put the delay just before the circuit sampled a reply or just after. Which version would you trust?</p>
+  </div>
+
+  <figure class="experiment" id="ack">
+    <div class="instrument">
+      <div class="between">
+        <span class="tag">I²C · Place the extra clock</span>
+        <div class="controls" id="delay" role="group" aria-label="Insert a one-clock delay">
+          <button type="button" aria-pressed="true">Original</button>
+          <button type="button" aria-pressed="false">Before sample</button>
+          <button type="button" aria-pressed="false">After sample</button>
+        </div>
+      </div>
+      <div class="whole" aria-hidden="true">
+        <div class="between">
+          <span>Full read</span>
+          <span id="duration"></span>
+        </div>
+        <div class="overview-wave">
+          <svg class="signal"><path id="whole-clock"/></svg>
+          <svg class="signal"><path id="whole-data"/></svg>
+          <span id="focus-range"></span>
+        </div>
+      </div>
+      <div class="scope ack-scope" id="ack-plot" aria-hidden="true">
+        <div class="gridlines"></div>
+        <div class="window"></div>
+        <div class="held" id="hold-band" hidden></div>
+        <div class="plot-note"><span id="sample-label"></span></div>
+        <span class="lane">Clock line</span><svg class="signal gold"><path id="ack-clock"/></svg>
+        <span class="lane">Data line</span><svg class="signal bright"><path id="ack-data"/></svg>
+        <span class="lane units">Clocks</span><div class="axis" id="ack-axis"></div>
+      </div>
+      <div class="key">
+        <span>Allowed sample · 4 or 5</span>
+        <span>Extra clock</span>
+      </div>
+      <div id="ack-result" role="status" aria-atomic="true">
+        <div class="result-byte"><span class="tag">Byte read</span><strong id="byte"></strong></div>
+        <div><strong id="verdict"></strong><p id="reason"></p></div>
+      </div>
+    </div>
+    <figcaption><b>Fig. 1</b> Three <a href="__REPO__/docs/protocols/i2c-register-read.md#fetch-retiming-at-the-first-ack">recorded hardware simulations</a> of the same program. The highlighted part of the full read is enlarged below it. Count core clocks from the first acknowledgment’s rising clock edge, marked 0.</figcaption>
+  </figure>
+
+  <section class="body">
+    <h2>All three got the byte right</h2>
+    <p>Pinwheel is a programmable chip design. In this experiment its program asks another device for a byte. First, Pinwheel sends an address. The device pulls the data line low to say “I’m here.” That’s the acknowledgment, or ACK.</p>
+    <p>Pinwheel needs to read that answer before it knows what to do next. I wanted to store the next instruction in a register. That takes one more tick of Pinwheel’s internal clock.</p>
+    <p>I set two timing rules for this experiment. Sample the answer four or five clocks after the clock line rises. Then keep the clock line low for at most nine clocks. Those limits are specific to this test.</p>
+    <p>Now put yourself in the position of the person writing the test. What would you compare?</p>
+  </section>
+
+  <figure class="figure comparison" id="comparison">
+    <div class="between test-choice">
+      <span class="tag">Choose a test</span>
+      <div class="controls" id="criterion" role="group" aria-label="How to compare the three recordings">
+        <button type="button" aria-pressed="false">Byte only</button>
+        <button type="button" aria-pressed="false">Every clock</button>
+        <button type="button" aria-pressed="true">ACK timing</button>
+      </div>
+    </div>
+    <table>
+      <caption class="sr-only">Three readings compared against the selected test</caption>
+      <thead><tr><th scope="col">Delay</th><th scope="col">Byte</th><th scope="col">Clocks</th><th scope="col">Sample</th><th scope="col">Low</th><th scope="col">Result</th></tr></thead>
+      <tbody>__TIMING_ROWS__</tbody>
+    </table>
+    <p class="result" id="test-result" role="status"></p>
+    <figcaption><b>Table 1</b> Each delay adds one core clock to the read. “Sample” counts clocks from the first ACK rise. “Low” measures the low interval that follows.</figcaption>
+  </figure>
+
+  <section class="body">
+    <p>The data line happened to stay low long enough for the late sample to read the correct answer. A test that checked only the byte would have accepted all three. A test that required identical signals on every clock would have rejected both changes.</p>
+    <p>I needed a way to say <em>which differences mattered</em>.</p>
+    <h2>Two circuits, two conversations</h2>
+    <p>There’s a trap in comparing the circuits. If I replay the original device’s responses at the original times, I’m assuming that the delay makes no difference to the device. That’s part of what I need to prove.</p>
+    <p>Instead, I connected each circuit to its own copy of the same simulated device. Each copy watches its own wires and decides how to respond. For the extra clock after the sample, I could show that seeing the low level twice left the device in the same state as seeing it once.</p>
+    <p>That gave me a precise comparison. The wires change in the same order. Pinwheel captures the same bits. Both conversations end with the same outcome, within the timing limits. One takes exactly one clock longer.</p>
+    <details class="proof">
+      <summary>See how I wrote that in Lean</summary>
+      <p>These three lines come from the <a href="__RECORDING__/Pinwheel/Hardware/Reactive/I2CReadTarget.lean#L139-L160">theorem statement</a>. <code>baseline</code> is the original trace. <code>registered</code> is the one with the delay after the sample. The symbol ∧ means “and.”</p>
+      <pre><code>__THEOREM__</code></pre>
+      <p>The first line compares the captures. The second compares the changes on the wires, ignoring repeated levels. The third counts <em>all</em> the clocks, including the repeated one.</p>
+      <p>The proof starts with the program installed. It covers a family of digital devices at address <code>0x53</code>, register <code>0xA6</code>, with four-clock phases and an eight-clock wait budget. A device can return any byte, decline at any of three acknowledgments, or stretch the first low interval by a bounded amount. The adjacent clauses check the outcome and the <a href="__RECORDING__/Pinwheel/I2C/RegisterReadFetch.lean#L193-L214">timing limits</a>. Physical signal delays are outside this model.</p>
+    </details>
+  </section>
+
+  <section id="paired-successors">
+    <div class="body">
+      <h2>A clock I couldn’t afford</h2>
+      <p>Now change the promise. In an earlier version of Pinwheel, every instruction had to begin exactly on time. Suppose a pin has to stay high for one clock. At the very end of that clock an input bit tells me which instruction comes next, A or B. Either one must bring the pin down immediately.</p>
+      <p>Reading memory takes a clock. If I wait for the bit before I ask memory for the instruction, what happens to the pulse?</p>
+    </div>
+    <figure class="figure" id="branch">
+      <div class="plate">
+        <div class="between">
+          <span class="tag">When to read memory</span>
+          <div class="controls" id="fetch" role="group" aria-label="Compare memory strategies">
+            <button type="button" aria-pressed="true">Wait for the bit</button>
+            <button type="button" aria-pressed="false">Fetch both</button>
+          </div>
+        </div>
+        <div class="schedule" aria-hidden="true">
+          <span></span><span class="tag">Clock 1</span><span class="tag">Clock 2</span><span class="tag">Clock 3</span>
+          <span class="label">Memory</span><span class="cell" id="fetch-first"></span><span class="cell" id="fetch-next"></span><span class="cell" id="fetch-last"></span>
+          <span class="label">Promised</span><svg class="pin" viewBox="0 0 300 40" preserveAspectRatio="none"><path d="M0 7 H100 V33 H300"/></svg>
+          <span class="label">Actual</span><svg class="pin" viewBox="0 0 300 40" preserveAspectRatio="none"><path id="actual"/></svg>
+        </div>
+        <div class="schedule-note">The bit arrives at the boundary between clocks 1 and 2.</div>
+        <p class="result" id="fetch-result" role="status"></p>
+      </div>
+      <figcaption><b>Fig. 2</b> An illustrative branch with a one-clock memory read. The waiting version holds its last output until the instruction arrives. <a href="__REPO__/docs/storage/compact-execution-study.md#full-capacity-follow-up">Memory study</a></figcaption>
+    </figure>
+    <div class="body">
+      <p>I could ask for both instructions in advance. Store A and B side by side in a single row, read that row during the pulse, then use the arriving bit to select a half. The bit arrives too late to decide what to <em>fetch</em>, but just in time to decide what to <em>use</em>.</p>
+      <h2>The program that didn’t fit</h2>
+      <p>I had a <a href="__REPO__/test/CompactSchedule.lean">proof of the schedule</a> for programs laid out correctly in memory. Then I tried a very simple program. Repeat the same 256-clock action 32 times and stop.</p>
+      <p>The old design ran it for 8,192 clocks. My first compiler for the new one rejected it. Even though the program used only two distinct instructions, the layout needed 33 rows including the one to get started. I had 32.</p>
+      <p>I kept the idea of fetching both instructions. I moved the starting instruction out of the table and gave each program position a row in a larger memory. I could remove a bank of small registers and fetch both possibilities in one read.</p>
+    </div>
+    <figure class="figure comparison" id="area">
+      <table>
+        <caption class="tag">Two designs at the same stage of placement</caption>
+        <thead><tr><th scope="col">Resource</th><th scope="col">Original</th><th scope="col">Paired</th></tr></thead>
+        <tbody>__AREA_ROWS__</tbody>
+      </table>
+      <figcaption><b>Table 2</b> <a href="__REPO__/docs/physical-targets.md#matched-placement-and-repair">Matched measurements</a> after clock construction and timing repair, including the memories. The die allocation stayed fixed. Both designs still had clock fanout violations.</figcaption>
+    </figure>
+    <div class="body">
+      <p>The new design had four times as much SRAM. Yet the combined area of all the placed components fell by <strong>__SAVING__%</strong>. There were far fewer registers and buffers. The tradeoff was time again. The slowest path had barely three tenths of a nanosecond to spare.</p>
+      <p>This was an earlier design study. The <a href="__HOME__#one-clock">layout in the essay</a> belongs to a later streaming design.</p>
+    </div>
+  </section>
+
+  <section class="body closing">
+    <h2>What I kept</h2>
+    <p>In the memory study I’d promised the programmer a pulse of a particular length. That promise reached all the way into the arrangement of bits in memory. In the read experiment the device gave me some latitude. A proof told me exactly where I could use it.</p>
+    <p class="end">Before I ask whether two circuits do the same thing, I want to know who’s watching, and what they can tell apart.</p>
+    <details class="proof reproduce" id="reproduce">
+      <summary>Inspect the evidence and reproduce the runs</summary>
+      <p>For the first figure, follow the <a href="__RECORDING__/docs/protocols/i2c-register-read.md#fetch-retiming-at-the-first-ack">read experiment</a> and its <a href="__RECORDING__/scripts/reactive_fetch_replay.py#L159-L228">independent wire checks</a>. With the <a href="__REPO__/docs/development.md">pinned Lean and hardware tools</a> installed, run this from the repository root with a fresh tag.</p>
+      <pre><code>lake build
+python3 -B scripts/check-i2c-fetch-retiming.py --tag extra-clock</code></pre>
+      <p>The replay generates all three hardware descriptions, simulates them and checks the recorded acknowledgment windows in Lean. The <a href="__REPO__/docs/explorer/README.md#reproducing-the-clock-recordings">recording guide</a> describes how to compare the output with this page.</p>
+      <p>For the branch illustration, see the <a href="__REPO__/docs/storage/compact-execution-study.md#full-capacity-follow-up">capacity study</a> and <a href="__REPO__/test/PairedSchedule.lean">schedule proof</a>. The <a href="__REPO__/physical/experiments/physical-target-results.json">placement report</a> supplies the measured areas, register counts and timing margins.</p>
+    </details>
+    <a class="back" href="__HOME__#one-clock">← Return to the essay <span>Back to the wires</span></a>
+  </section>
