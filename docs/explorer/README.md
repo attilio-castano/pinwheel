@@ -28,6 +28,26 @@ session, see the [earlier design explorer](#earlier-design-explorer).
 
 ## Figures and evidence
 
+The essay includes two thought experiments between figures 3 and 4.
+
+- **Clock 12 (`#descriptions`).** Feed the original UART waveform to the
+  [two-register sampler](../../Pinwheel/Hardware/InputLatency.lean#L23-L30)
+  using an ideal wire and a shared clock. This combines results from
+  distinct digital models. A physical link also has to meet the capture
+  assumptions.
+- **Two histories (`#two-wires`).** Inspect ticks 2, 3 and 4. The line
+  that rises follows the revised controller’s recording. The alternative
+  is a hypothetical line held low. Both produce two low samples before
+  the program can distinguish them. The old controller stops at tick 2.
+
+The [I²C revision table](https://attilio-castano.github.io/pinwheel/evidence/#write)
+compares `95da15ef` and `a256e784`. The renderer checks the cited lines
+in both Git revisions and compares the bytes of `Pinwheel/Compile/I2CProofs.lean`.
+The controller, instruction at address 77 and proof for that step changed.
+The unchanged file imports that step through the phase proofs.
+
+### Numbered figures
+
 1. **Routing.** Magnify the signal and clock routes on the frozen 8×4 streaming
    design. This plot shows route centerlines with colors by metal layer and a
    separate clock overlay. Line widths are exaggerated. Power grids, vias, metal
@@ -92,9 +112,19 @@ node scripts/render-pinwheel-layout.cjs /path/to/trial.def
   0x53 and data 0xA6. The controllers observe the same bus through the first
   check. The old one faults. The revised one waits for two high observations.
   See the [latency study](../input-latency.md).
+- **Two repairs (`#policy`).** The illustration moves a low sample from
+  before to after the first high. It compares the behavior of the two
+  [proposed rules](../input-latency.md#the-revision) on short sequences
+  with a two-tick quiet interval. Only the revised rule and the original
+  controller in figure 3 have recorded runs.
 
 ## Equivalence
 
+- **Choose a test (`#comparison`).** All three recordings have the same
+  decoded byte. Only the original and B also meet the timing bounds. Neither
+  replacement matches both wire levels at every tick. The builder compares
+  the SCL and SDA traces from tick zero to find the first differences at
+  ticks 121 and 129. With scripting disabled the table shows the timing test.
 - **First acknowledgment (`#ack`).** The upper plot follows the whole read from
   START through termination. The lower plot magnifies 18 core clocks, starting
   two clocks before the first ACK rise. The capture reads SDA immediately
@@ -105,10 +135,6 @@ node scripts/render-pinwheel-layout.cjs /path/to/trial.def
   window. Delaying the low phase stretches it from 8 to 9 with the sample still
   at 5. The [bounded proof](../../Pinwheel/Hardware/Reactive/I2CReadTarget.lean#L139-L160)
   covers the original and low-phase versions, starting with the program installed.
-- **Choose a test (`#comparison`).** Compare the decoded bytes, compare every
-  SCL and SDA level, then check the two timing bounds. These accept three,
-  one and two recordings respectively. The finite comparisons illustrate
-  the difference between observations. The theorem also covers other targets.
 - **Two queues (`#queue`).** The [illustration](extra-clock.js) follows three
   words through two slots as a pointer moves or the words shift. The
   [public-pin theorem](../../test/StreamingReadyTxShiftProof.lean#L49-L71)

@@ -1,17 +1,23 @@
 # Pinwheel
 
-**A programmable chip design for speaking different protocols on the same pins.**
+**A programmable chip design in Lean for speaking different protocols on the same pins.**
 
 A Pinwheel program says which pins to drive, how long to hold them and when to
 listen. Load a different program and the same circuit can receive UART, exchange
 data over SPI, read an I²C device or run a JTAG scan.
 
-Pinwheel uses [Lean](docs/architecture.md#three-connected-layers) to specify
-what another device should see on the wires, describe the circuit and prove
-properties of its digital behavior. The design and the specification evolved
-together. A one-clock pulse dictated [how to lay out instructions in memory](docs/storage/compact-execution-study.md#full-capacity-follow-up).
-In the other direction, two input registers changed [what it means to finish
-an I²C write](docs/input-latency.md#the-revision).
+In one I²C experiment Pinwheel sent every bit correctly, received both
+acknowledgments and reported a fault. The [compiled program and its reference
+controller](Pinwheel/Compile/I2CProofs.lean#L83-L88) agreed, just as the proof
+said they would. Both mistook a sample from two ticks ago for evidence about
+the present.
+
+Pinwheel explores **formal co-design**. The [protocol rules, compiler and
+digital circuit](docs/architecture.md#three-connected-layers) can all be
+described in Lean. Two input registers led to a [new rule for completing a
+write](https://attilio-castano.github.io/pinwheel/evidence/#write). In the
+other direction, a one-tick pulse dictated [which instructions belonged
+together in memory](docs/storage/compact-execution-study.md#full-capacity-follow-up).
 
 **[Read the illustrated essay](https://attilio-castano.github.io/pinwheel/)** ·
 [Four experiments](https://attilio-castano.github.io/pinwheel/experiments/) ·
@@ -43,14 +49,14 @@ at every clock, for all 256 bytes and all durations from 1 to 256 clocks.
 
 ## Four experiments
 
-At clock 12 the wire is low. Feed that signal through Pinwheel’s two input
-registers and the receiving program still sees high. Both answers are right.
-Which one matters?
+At clock 12 the wire is low. Feed that signal through [two input registers](Pinwheel/Hardware/InputLatency.lean#L23-L30)
+and the receiving program still sees the high from clock 10. What can a program
+know about the wire? What can the other device tell about the program?
 
 | Experiment | What to try |
 | --- | --- |
 | [Observation](https://attilio-castano.github.io/pinwheel/experiments/observation/) | Add two ticks of delay. Why does the same change affect UART, SPI and I²C differently? |
-| [Equivalence](https://attilio-castano.github.io/pinwheel/experiments/extra-clock/) | Move a sample by one clock. Can a circuit return the right byte and still miss a deadline? |
+| [Equivalence](https://attilio-castano.github.io/pinwheel/experiments/extra-clock/) | Compare the byte, the deadlines and the wires tick by tick. Which circuit would you accept? |
 | [Architecture](https://attilio-castano.github.io/pinwheel/experiments/architecture/) | Keep a pulse exactly one tick long. Which instructions have to sit together in memory? |
 | [Composition](https://attilio-castano.github.io/pinwheel/experiments/composition/) | Switch from I²C to SPI without a reset. Which parts of the old state can safely stay? |
 

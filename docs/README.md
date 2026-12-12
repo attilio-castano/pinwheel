@@ -1,17 +1,20 @@
 # Technical documentation
 
-The [illustrated essay](https://attilio-castano.github.io/pinwheel/) follows
-one byte from a specification to a wire. The [four experiments](https://attilio-castano.github.io/pinwheel/experiments/)
-let you change the design. The [evidence guide](https://attilio-castano.github.io/pinwheel/evidence/)
-separates the proofs, simulations and physical measurements behind each result.
+The [illustrated essay](https://attilio-castano.github.io/pinwheel/) examines
+how a circuit can change a specification and how a specification can shape
+a circuit. The [four experiments](https://attilio-castano.github.io/pinwheel/experiments/)
+let you try those decisions. The [evidence guide](https://attilio-castano.github.io/pinwheel/evidence/)
+separates the proofs, simulations and layout studies behind each result.
 For code, start with the [Lean example](../README.md#from-a-program-to-a-wire)
 or the [streaming programs for the later 8×4 design](jane-street-8x4-entry.md).
 
 | Design question | Evidence | What to inspect |
 | --- | --- | --- |
 | [What should the wire do at clock 12?](https://attilio-castano.github.io/pinwheel/#specification) | [UART frame](../Pinwheel/UART/Spec.lean#L18-L25) | [Compiled waveform theorem](../Pinwheel/Compile/UART.lean#L75-L77) |
+| [When can Pinwheel tell that a wire is free?](https://attilio-castano.github.io/pinwheel/#two-wires) | [Delayed samples](../Pinwheel/Hardware/InputLatency.lean#L23-L30) | [Two recorded controllers](../scripts/ExplorerStop.lean) |
+| [How could a proved program report a false fault?](https://attilio-castano.github.io/pinwheel/evidence/#write) | [Compiler correspondence](protocols/compiled-i2c.md#formal-correspondence) | [Whole-program result](../Pinwheel/Compile/I2CProofs.lean#L83-L88) |
+| [Which interruptions should count as faults?](https://attilio-castano.github.io/pinwheel/experiments/observation/#policy) | [Two possible repairs](input-latency.md#the-revision) | [Revised STOP rule](../Pinwheel/I2C/Controller.lean#L89-L93) |
 | [Why do two ticks affect three protocols differently?](https://attilio-castano.github.io/pinwheel/experiments/observation/) | [Input latency](input-latency.md) | [The two-register circuit](pin-sampler-study.md#what-lean-proves) |
-| [Why did a correct write report a fault?](https://attilio-castano.github.io/pinwheel/experiments/observation/#stop) | [Revised I²C specification](input-latency.md#the-revision) | [Old STOP rule and counterexample](../Pinwheel/I2C/Latency.lean#L24-L48) |
 | [Where can an extra clock fit?](https://attilio-castano.github.io/pinwheel/experiments/extra-clock/) | [Three fetch schedules](protocols/i2c-register-read.md#fetch-retiming-at-the-first-ack) | [Closed-loop theorem](../Pinwheel/Hardware/Reactive/I2CReadTarget.lean#L139-L160) |
 | [Can a new queue preserve existing proofs?](https://attilio-castano.github.io/pinwheel/experiments/extra-clock/#queue) | [Agreement at the pins](../test/StreamingReadyTxShiftProof.lean#L49-L71) | [Reusing a protocol theorem](../test/StreamingReadyTxShiftProof.lean#L305-L312) |
 | [Why fetch both instructions at once?](https://attilio-castano.github.io/pinwheel/experiments/architecture/#branch) | [Paired execution](storage/compact-execution-study.md#full-capacity-follow-up) | [Schedule proof](../test/PairedSchedule.lean#L34-L66) |
