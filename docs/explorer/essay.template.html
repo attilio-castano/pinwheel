@@ -12,10 +12,10 @@
     </figcaption>
   </figure>
   <section class="body lead">
-    <p>In two experiments a wire was high and Pinwheel still saw it as low. Both times the program followed its specification. Only one result made us rewrite the rule.</p>
+    <p>In two experiments, a wire was high and Pinwheel still saw it as low. Both programs followed their specifications. Only one specification had to change.</p>
     <p>Pinwheel is a programmable chip design. Change the program and the same pins can speak a different protocol. The device at the other end still expects the right bit at the right instant.</p>
-    <p>The project explores <em>formal co-design</em>. We use Lean, a programming language and proof assistant, to describe the protocol rules, programs and circuits. Trying to prove that they fit together kept bringing us back to one question.</p>
-    <p><em>What can the machine know by the time it has to act?</em></p>
+    <p>Pinwheel’s protocol rules, compiler and circuits are written in Lean, a programming language and proof assistant. In <em>formal co-design</em>, trying to prove that they agree can change any of the three.</p>
+    <p><em>What can a machine know by the time it has to act?</em></p>
   </section>
 
   <div class="chapters">
@@ -108,23 +108,23 @@
       </ol>
       <figcaption>One waveform viewed through two digital models. The thought experiment assumes an ideal wire and a shared clock.</figcaption>
     </figure>
-    <p>Both answers are right. They refer to different instants. After two ticks the input circuit obeys a simple rule.</p>
+    <p>Both answers are right. They refer to different instants. From clock 2 onward the program sees the wire as it was two ticks ago.</p>
     <div class="equation" role="math" aria-label="From clock two onwards, the value seen at t is the pin value at t minus two.">
       <span>seen(<var>t</var>)</span> = <span>pin(<var>t</var> − 2)</span>
     </div>
-    <p>The <a href="__REPO__/Pinwheel/Latency.lean#L10-L24">first two observations</a> come from the initial contents of the registers. From then on the program sees the wire as it was two ticks ago.</p>
+    <p>The <a href="__REPO__/Pinwheel/Latency.lean#L10-L24">first two observations</a> come from the initial contents of the registers.</p>
   </section>
 
   <section id="stop">
     <div class="body">
       <h2>A decision the machine cannot make</h2>
       <p>The two registers solved a real problem. In an <a href="__REPO__/docs/pin-sampler-study.md#physical-comparison">early layout study</a>, a signal arriving at a pin had too much logic to pass through before the next tick. Capturing the signal first gave the circuit time to process it.</p>
-      <p>In the first experiment, Pinwheel used I²C to write a byte to another device. The devices share two wires, one for the clock and one for data. Either device can hold a wire low. It rises when both let go.</p>
-      <p>In the <a href="__REPO__/scripts/ExplorerStop.lean">simulation</a>, the other device acknowledged the address and the byte. Pinwheel released the data line while the clock line was high. The rising data line signaled the end of the write, called STOP. Both wires were high.</p>
-      <p>Pinwheel’s rule was to report a fault if either line read low on the first check after release. It reported a fault.</p>
+      <p>In the first experiment, Pinwheel used I²C to write a byte to another device. They share two wires, one for the clock and one for data. Either device can hold a wire low. It rises when both let go.</p>
+      <p>In the <a href="__REPO__/scripts/ExplorerStop.lean">simulation</a>, the other device acknowledged the address and the byte. Pinwheel released the data line while the clock line was high. The data line rose. In I²C this signals the end of the write, called STOP.</p>
+      <p>Both wires were high. Pinwheel reported a fault.</p>
       <h3>What the compiler got right</h3>
-      <p>The byte and its timing determine the entire UART waveform. An I²C write depends on the replies. Its specification is a small controller in Lean that says what to do given the inputs so far.</p>
-      <p>The <a href="__REPO__/docs/protocols/compiled-i2c.md#formal-correspondence">compiler proof</a> covers <em>every</em> sequence of input samples, including samples arriving two ticks late. The controller and the compiled program issue the same commands and report the same result. Any faithful translation of this rule will reproduce the fault.</p>
+      <p>A byte and a duration determine the entire UART waveform. An I²C write depends on replies from the other device. Its specification is a small controller in Lean that says what to do given the inputs so far.</p>
+      <p>The controller said to report a fault if either line read low on the first check after release. The <a href="__REPO__/docs/protocols/compiled-i2c.md#formal-correspondence">compiler proof</a> covers <em>every</em> sequence of input samples, including samples arriving two ticks late. The controller and the compiled program issue the same commands and report the same result.</p>
       <h3>Two indistinguishable histories</h3>
       <p>Call the instant of release tick 2. Imagine a second run, identical until then, in which the other device keeps the line low. When can the program first tell the runs apart?</p>
     </div>
@@ -149,25 +149,25 @@
       <figcaption>Two possible histories with the same two-register delay. Imagine that sampling continues after the first check. The original program stopped at tick 2.</figcaption>
     </figure>
     <div class="body">
-      <p>At tick 2 Pinwheel sees its own low from tick 0. The <a href="__REPO__/Pinwheel/I2C/Latency.lean#L24-L48">proof of the fault</a> goes further than this pair of runs. While Pinwheel itself holds the line low, no device can make it high. Feed a sample from that interval to the old check and it fails for every possible reply.</p>
-      <p>Changing the program alone cannot give it better information. <em>Any program deciding at tick 2 from these observations must give the same answer in both runs.</em> The first evidence that separates them arrives at tick 4.</p>
+      <p>At tick 2 Pinwheel sees the low it drove at tick 0. While Pinwheel holds the line low, no device can make it high. The <a href="__REPO__/Pinwheel/I2C/Latency.lean#L24-L48">proof of the fault</a> shows that a sample from that interval makes the old check fail for every possible reply.</p>
+      <p>Report success instead and the second run would pass with the wire still held low. <em>Any program deciding at tick 2 from these observations must give the same answer in both runs.</em> The first evidence that separates them arrives at tick 4.</p>
       <h3>What are we free to change?</h3>
       <p>Two requirements still stand. An acknowledged write followed by a quiet bus should succeed. A wire that stays low must never count as free.</p>
-      <p>They leave one case open. Suppose the line rises, dips for a tick, then settles. Should that interruption invalidate the write?</p>
-      <p><a href="__OBSERVATION__#policy">Try two repairs.</a> Both wait for the first high reading on both lines. One treats a subsequent low during the check as a fault. The other restarts the count of consecutive highs. They disagree even with the registers removed.</p>
+      <p>Those requirements leave room for a choice. Suppose the line rises, dips for a tick, then settles. Should the interruption invalidate the write?</p>
+      <p><a href="__OBSERVATION__#policy">Try two repairs.</a> Both look for two consecutive ticks with both lines high. If the line dips after the first high, one rule reports a fault. The other starts counting again. They disagree even with the registers removed.</p>
       <p>The first repair <a href="__REPO__/docs/input-latency.md#the-revision">needed an extra instruction</a>. Pinwheel adopted the second, accepting brief interruptions and reusing the instruction that checks for a quiet bus before a write. In the <a href="__REPO__/Pinwheel/Compile/I2C.lean#L36-L49">128-slot engine</a>, instruction 77 became a copy of instruction 0.</p>
       <p><a href="__EVIDENCE__#write">Compare the two revisions.</a> The proof for that instruction changed. The generated hardware description and the file containing the theorem for the whole write stayed byte-for-byte identical. The theorem still says the program agrees with the controller. What changed was the behavior they agree on.</p>
       <p>In the <a href="__REPO__/docs/input-latency.md#closed-loop-evidence">revised trial</a>, the same 18 clock pulses carried the same bits. Pinwheel saw the first high at tick 4, the second at tick 5, and reported success.</p>
       <h3>Agreement can last forever</h3>
-      <p>Now alternate high and low. Each high renews the waiting budget. Each low restarts the count before it reaches two. The controller and the program can agree forever while both keep waiting.</p>
-      <p>To <a href="__REPO__/Pinwheel/I2C/Latency.lean#L147-L155">prove completion</a> we need an assumption about the wire. It suffices that the initial low readings fit within the waiting budget and both lines then read high for the full interval.</p>
+      <p>In this trial, 16 consecutive low readings trigger a timeout. Now alternate high and low. Each high renews the waiting budget. Each low resets the count of highs. The controller and the program can agree forever while both keep waiting.</p>
+      <p>To <a href="__REPO__/Pinwheel/I2C/Latency.lean#L147-L155">prove completion</a> we need an assumption about the wire. One sufficient condition here is that fewer than 16 initial low readings are followed by two consecutive highs on both lines.</p>
     </div>
   </section>
 
   <section id="choices">
     <div class="body">
       <h2>Information and time</h2>
-      <p>In the write we could postpone the decision until the evidence arrived. How much freedom does a designer have to move a decision in time?</p>
+      <p>The write could wait for better evidence. How far can a designer move a decision before the delay itself breaks a promise?</p>
     </div>
     <div id="echo">
       <div class="body">
@@ -201,8 +201,8 @@
         <figcaption><b>Fig. 3</b> Follow the low sample from the pin at clock 0 to the program at clock 2. UART and SPI illustrate the <a href="__REPO__/docs/input-latency.md">timing models</a>. I²C shows the data line at the end of a write.</figcaption>
       </figure>
       <div class="body">
-        <p>In <a id="session" href="__OBSERVATION__#session">SPI</a>, Pinwheel sends out a clock. Only the reply passes through the registers. If the device takes one tick to reply, Pinwheel must allow <a href="__REPO__/Pinwheel/SPI/Latency.lean#L73-L97">at least three ticks</a> before sampling. That sets a speed limit.</p>
-        <p>In the I²C write, Pinwheel timed the check from its own release of the wire. It needed to wait long enough to see the consequences of its own action.</p>
+        <p>In <a id="session" href="__OBSERVATION__#session">SPI</a>, Pinwheel sends out a clock. Only the reply passes through the registers. If the device takes one tick to reply, this program must allow <a href="__REPO__/Pinwheel/SPI/Latency.lean#L73-L97">at least three ticks</a> before sampling. That sets a speed limit on the outgoing clock.</p>
+        <p>In the I²C write, the delay hid the effect of Pinwheel’s own action.</p>
         <a class="experiment-link" href="__OBSERVATION__"><span class="tag">Observation</span>How old is a bit? <span aria-hidden="true">→</span></a>
       </div>
     </div>
@@ -210,8 +210,8 @@
     <div class="body" id="equivalence">
       <h3>When are two machines the same?</h3>
       <p>Now look from the other end of the wire. In an <a href="__REPO__/docs/protocols/i2c-register-read.md#fetch-retiming-at-the-first-ack">I²C read</a>, two proposed replacements for a circuit each took an extra tick to fetch an instruction. Both returned the right byte. Both changed the timing on the wires.</p>
-      <p>One paused <em>before</em> sampling the acknowledgment. The deadline was tick 5. It sampled at tick 6 and got lucky. The device was still holding the line low.</p>
-      <p>The other sampled at tick 5 and paused <em>afterward</em>. Could the pause change the device’s next reply? In the <a href="__REPO__/Pinwheel/Hardware/Reactive/I2CReadTarget.lean#L139-L160">family of devices studied</a>, one more tick at that low level leaves the device in exactly the same state. The conversation continues one tick later, within the timing limits.</p>
+      <p>One paused <em>before</em> sampling the acknowledgment. This experiment allowed five ticks from the rising edge of the clock. The circuit sampled at tick 6 and got lucky. The device was still holding the data line low.</p>
+      <p>The other sampled at tick 5 and paused <em>afterward</em>, holding the clock line low for nine ticks instead of eight. Could that change the next reply? For the <a href="__REPO__/Pinwheel/Hardware/Reactive/I2CReadTarget.lean#L139-L160">family of devices studied</a>, the extra tick leaves the device in exactly the same state. The conversation continues one tick later, within the timing limits.</p>
       <p>Comparing bytes alone would admit both replacements. Comparing every tick would reject both. Asking what the other device relies on lets us accept just one.</p>
       <a class="experiment-link" href="__EQUIVALENCE__"><span class="tag">Equivalence</span>When can you afford an extra clock? <span aria-hidden="true">→</span></a>
     </div>
@@ -237,8 +237,8 @@
         <figcaption><b>Fig. 4</b> In this <a href="__REPO__/docs/research/streaming-8x4-jane-street-behavior-20261115.md#four-programs-on-one-instance">digital replay of the streaming design</a>, the generated circuit and its gate implementation agreed at the public pins on every edge. Each segment includes host activity. The simulated devices changed between programs.</figcaption>
       </figure>
       <div class="body">
-        <p>In a separate experiment, a host computer replaces an I²C program with an SPI program. A delayed “start” command meant for I²C arrives just after the switch.</p>
-        <p>Compare it with a fresh “start” for SPI. The chip receives the same command in the same state. At the end of the write, two more ticks separated the histories. Here no amount of waiting can tell the chip which program the host meant.</p>
+        <p>In a separate experiment, a host computer replaces an I²C program with an SPI program. Suppose a delayed command meant for I²C arrives just after the switch.</p>
+        <p>If the command says only “start,” it looks identical to a fresh request for SPI. At the end of the write, two more ticks separated the histories. Here no amount of waiting can tell the chip which program the host meant.</p>
         <p>Pinwheel numbers each installation. The host includes that number in every start command. The chip can now <a href="__REPO__/test/StreamingReadyProtocolSwitchProof.lean#L54-L78">refuse the old request</a>.</p>
         <p>The <a href="__REPO__/test/StreamingReadyProtocolSwitchProof.lean#L10-L53">proof of the switch</a> starts each step in the state the previous one actually left behind. The host must <a href="__REPO__/Pinwheel/Hardware/StreamingReady/SessionProof.lean#L74-L115">collect the last result</a>. The chip must remember the installation number. Resetting between proofs would hide both obligations.</p>
         <a class="experiment-link" href="__COMPOSITION__"><span class="tag">Composition</span>Can the next program start here? <span aria-hidden="true">→</span></a>
@@ -249,7 +249,7 @@
   <section id="one-clock">
     <div class="body">
       <h2>Back to the wires</h2>
-      <p>Look again at the layout in figure 1. The gold wires below connect the two input registers in Pinwheel’s <a href="__REPO__/docs/architecture.md#hardware-and-program-paths">streaming design</a>. In the second experiment from the opening, these registers carried the clock signal for a 64-byte I²C read.</p>
+      <p>We can now find the two ticks of delay in the layout itself. The gold wires connect the two input registers in Pinwheel’s <a href="__REPO__/docs/architecture.md#hardware-and-program-paths">streaming design</a>.</p>
     </div>
     <figure class="figure">
       <div class="detail">
@@ -260,7 +260,7 @@
       <figcaption><b>Fig. 5</b> A 150 × 70 µm window into figure 1. The gold wires carry the signal into and between the two registers. <a href="__REPO__/docs/research/streaming-8x4-raw-input-capture-20261203.md#routed-path">Follow the route</a> <button type="button" id="locate" aria-pressed="false">Show location on chip</button></figcaption>
     </figure>
     <div class="body">
-      <p>The other device can hold the clock line low to ask for more time. Pinwheel gives it 31 checks, numbered 0 through 30. In one simulation the line went high at clock 29.</p>
+      <p>In the second experiment, Pinwheel tried to read 64 bytes over I²C. The other device could hold the clock line low to ask for more time. Pinwheel gave it 31 checks, numbered 0 through 30.</p>
     </div>
     <figure class="figure" id="deadline">
       <div class="plate">
@@ -278,18 +278,18 @@
       <figcaption><b>Fig. 6</b> Follow one sample through both registers. The shaded column marks the last check. These cases illustrate <a href="__REPO__/docs/research/streaming-8x4-timing-envelope-20261203.md">three gate-level tests</a> at 4 MHz.</figcaption>
     </figure>
     <div class="body">
-      <p>At clock 30 the wire was high. Pinwheel still saw the low from clock 28. It <a href="__REPO__/Pinwheel/Hardware/StreamingReady/I2CReadSession.lean#L201-L229">timed out</a>.</p>
-      <p>At the <a href="#two-wires">end of the write</a>, the question was <em>Is the bus free now?</em> Pinwheel answered with a sample taken while it was holding the line low itself. The fault was a false alarm.</p>
-      <p>The read put a limit on how long one stalled clock could keep the host waiting. Its question was <em>Have I seen the clock line go high in 31 checks?</em> The answer was no. The timeout made no claim about the present state of the wire.</p>
+      <p>In one simulation the line went high at clock 29. At the last check, clock 30, Pinwheel still saw the low from clock 28. It <a href="__REPO__/Pinwheel/Hardware/StreamingReady/I2CReadSession.lean#L201-L229">timed out</a>.</p>
+      <p>At the <a href="#two-wires">end of the write</a>, Pinwheel asked <em>Is the bus free now?</em> It answered with a sample taken while it was holding the line low itself. The fault was a false alarm.</p>
+      <p>The read put a limit on how long one stalled clock could keep the host waiting. Pinwheel asked <em>Have I seen the clock line go high in 31 checks?</em> The answer was no. The timeout made no claim about the present state of the wire.</p>
     </div>
   </section>
 
   <div class="body closing" id="co-design">
     <h3>A test for a specification</h3>
-    <p>Try to find two histories the specification allows that require different answers yet look identical to the machine when it has to act. A single pair proves that no program using those observations can always get it right.</p>
+    <p>Pick a decision the machine has to make. Look for two possible histories that give it identical observations up to the deadline. If the specification requires different answers, no program acting on that evidence can always be right.</p>
     <p>The designer can change what the machine observes, change when it must act, or reconsider what it has promised. A proof of agreement alone cannot make that choice. In formal co-design, <em>the specification is itself an object of design.</em></p>
     <p>Keep the 31 checks and work backwards. To reach the program by clock 30, the high must be captured by clock 28. Allow one clock of uncertainty in capture and the line needs to be high by clock 27. At 4 MHz that leaves <a href="__REPO__/docs/research/streaming-8x4-timing-envelope-20261203.md#uart-and-i²c">6.75 microseconds</a> from the first check, before electrical margins.</p>
-    <p class="end">With a real device attached, how much of that 6.75-microsecond window does the clock line need to rise and settle?</p>
+    <p class="end">With a real device attached, how much of that 6.75-microsecond window remains once the clock line has risen and settled?</p>
     <a class="experiment-link" href="__EVIDENCE__"><span class="tag">Evidence</span>Inspect the proofs, measurements and open questions <span aria-hidden="true">→</span></a>
     <aside class="notes" aria-label="Project and author">
       <p><strong>Design status.</strong> Pinwheel has a routed layout and passed all ten local Tiny Tapeout prechecks. <a href="__REPO__/docs/research/status.md#fabrication-blockers">Fabrication, timing and power qualification</a> remain open. These results describe digital models and design studies.</p>
