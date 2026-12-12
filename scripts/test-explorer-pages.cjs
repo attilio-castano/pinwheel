@@ -218,10 +218,25 @@ async function checkSite(browser, width) {
     await checkLayout(page);
     await page.locator('#branch').click();
     await page.waitForURL('**/experiments/architecture/index.html');
+    const cells = page.locator('#rows span');
+    await choose(page, 'repetitions', 0, /Fits exactly/);
+    assert.equal(await cells.count(), 32);
+    assert.equal(await cells.first().innerText(), '1');
+    assert.equal(await cells.last().innerText(), 'Halt');
+    await choose(page, 'repetitions', 1, /Rejected.*33 rows/);
+    assert.equal(await cells.last().innerText(), '32');
+    assert(await page.locator('#overflow').isVisible());
+    await choose(page, 'start-place', 1, /Fits exactly.*hold 1.*register/);
+    assert.equal(await cells.first().innerText(), '2');
+    assert.equal(await cells.last().innerText(), 'Halt');
+    assert(await page.locator('#overflow').isHidden());
+    await choose(page, 'repetitions', 0, /One row free/);
+    assert.equal(await cells.nth(30).innerText(), 'Halt');
+    assert.equal(await cells.last().innerText(), '–');
+    await choose(page, 'start-place', 0, /Fits exactly/);
+    await page.locator('.recording summary').press('Enter');
     await choose(page, 'fetch', 0, /twice as long/);
     await choose(page, 'fetch', 1, /on time/);
-    await choose(page, 'repetitions', 0, /Fits exactly/);
-    await choose(page, 'repetitions', 1, /Rejected.*33 rows/);
     await page.locator('a[href$="/composition/index.html"]').last().click();
     await page.waitForURL('**/experiments/composition/index.html');
     const bank = () => page.locator('#bank .bits').evaluateAll(rows =>

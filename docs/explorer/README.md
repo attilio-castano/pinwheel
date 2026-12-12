@@ -155,13 +155,16 @@ node scripts/render-pinwheel-layout.cjs /path/to/trial.def
 
 ## Architecture
 
-- **Paired successors (`#branch`).** This is an illustration of the
-  [memory study](../storage/compact-execution-study.md#full-capacity-follow-up).
-  The hypothetical waiting machine holds its previous output during a one-clock
-  read. The paired machine reads both candidates during the pulse.
 - **Capacity (`#capacity`).** The builder runs the [prototype compiler](../../scripts/compact_execution.py#L91-L123)
-  on linear sequences of 31 and 32 actions. It checks that the first fills
-  all 32 rows and that the second fails because it requires 33.
+  on linear sequences of 31 and 32 holds. It checks that the first fills all
+  32 rows and that the second fails because it requires 33. With **Separate
+  register**, the browser subtracts one row for these linear programs. The
+  [actual revision](../storage/compact-execution-study.md#full-capacity-follow-up)
+  also increased the size of the memory.
+- **Paired successors (`#branch`).** Open the explanation of a single read
+  to see the branch illustration. The waiting machine holds its previous
+  output during a one-clock read. The paired machine reads both candidates
+  during the pulse.
 - **Placement (`#area`).** Counts, area and slow-corner setup margin come from
   [matched post-clock-tree measurements](../../physical/experiments/physical-target-results.json).
   The [SRAM dimensions](../storage/compact-execution-study.md#full-capacity-follow-up)

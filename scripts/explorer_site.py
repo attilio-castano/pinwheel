@@ -130,6 +130,7 @@ def placement():
     rows = []
     for label, values in [
         ("SRAM", ["Two 64×64", "One 512×64"]),
+        ("Memory bits", [f"{2 * 64 * 64:,}", f"{512 * 64:,}"]),
         ("Flip-flops", [f'{v["state_flip_flops"]:,}' for v in variants]),
         ("Component area (µm²)", [f'{v["area_um2"]:,.0f}' for v in variants]),
         ("Setup margin (ns)", [f'{v["corners"]["nom_slow_1p08V_125C"]["setup_ns"]:.3f}' for v in variants]),
@@ -284,8 +285,8 @@ def render(directory, session, cases, clocks, blob):
          "Let two circuits hear a recorded reply, then let a device respond to each. Find out when a proof can travel from one circuit to another.",
          dict(reads=clocks["reads"], window=clocks["window"]), TIMING_ROWS=timing_rows(clocks),
          THEOREM=escape("\n".join(line.strip() for line in proof)))
-    page("ARCHITECTURE", "Can memory keep up with a wire? · Pinwheel",
-         "Fit a memory read inside one pulse, find the program that broke the layout and compare placed areas.",
+    page("ARCHITECTURE", "Will 32 steps fit in 32 rows? · Pinwheel",
+         "Try a program the first compiler rejected. Move one instruction into a register, then compare the measured area and timing of two designs.",
          memory_programs(), AREA_ROWS=area, SAVING=saving)
     page("COMPOSITION", "Can the next program start here? · Pinwheel",
          "Follow an I²C read, a shorter SPI upload and a stale start on one chip without a reset between programs.",

@@ -15,17 +15,16 @@
 .pin path {fill:none; stroke-width:2.5; vector-effect:non-scaling-stroke; stroke:var(--mint)}
 .pin .stretched {stroke:var(--hot)}
 #area td:last-child {color:var(--ink)}
-.rows {display:grid; margin:26px 0 16px; grid-template-columns:repeat(16,1fr); gap:4px}
-.rows span,.legend span:before {background:#d4e9e2; color:var(--teal)}
-.rows span {font:14px/3em var(--mono); text-align:center}
-.rows span:first-child,.legend span:first-child:before {background:#f7e7c4; color:#7a5018}
-.rows span:last-child {outline:1px solid var(--teal); outline-offset:-1px}
-.rows.overfull span:last-child {color:#893318; background:#f8dfcf; outline-color:var(--red)}
-.legend {display:flex; flex-wrap:wrap; align-items:center; gap:8px 20px; font:14px/1.4 var(--sans); margin-bottom:20px}
-.legend span:before {content:""; display:inline-block; width:.9em; height:.9em; margin-right:7px; vertical-align:middle}
-#overflow {color:var(--red); font-weight:500}
-#overflow:before {background:#f8dfcf; border:1px dashed currentColor}
-#overflow[hidden] {display:inline; visibility:hidden}
+.storage {margin:26px 0 20px; font:14px/1.4 var(--mono); color:var(--muted)}
+.storage .between {gap:8px}
+.rows {display:grid; margin:12px 0; grid-template-columns:repeat(16,minmax(0,1fr)); gap:4px}
+.rows span {font:15px/3.4em var(--mono); text-align:center; background:#1b4749; color:var(--mint)}
+.rows .halt {background:#d4e9e2; color:var(--ink)}
+.rows .first-hold {background:#70562e; color:var(--gold)}
+.rows .unused {background:transparent; outline:1px dashed var(--muted); outline-offset:-1px; color:var(--muted)}
+#register {color:var(--gold)}
+#overflow,.overfull #used {color:var(--hot)}
+#capacity-result {margin-top:22px; max-width:none}
 #area {margin-bottom:32px}
 @media(max-width:760px) {
   .schedule .tag {font-size:10px; letter-spacing:0}
@@ -34,10 +33,19 @@
   .schedule-note {margin-left:0}
   .rows {grid-template-columns:repeat(8,1fr)}
   .rows span {font-size:12px}
-  .legend {font-size:12px; gap:6px 12px}
+  .storage {font-size:12px}
+}
+@media(min-width:761px) and (max-width:935px) {
+  .rows span {font-size:12px}
+}
+@media(max-width:530px) {
+  #capacity .controls {display:grid; width:100%; grid-template-columns:1fr 1fr}
+  #capacity .controls button {padding-inline:4px}
+  #capacity .instrument>.between {gap:8px}
+  .rows {gap:3px}
 }
 @media(max-width:380px) {
-  .rows span:first-child {font-size:10px; line-height:36px}
+  .storage {font-size:11px}
   #area tr:first-child td {white-space:nowrap; letter-spacing:-.04em}
   .schedule {grid-template-columns:60px repeat(3,minmax(0,1fr))}
 }
