@@ -24,14 +24,6 @@ get('locate').addEventListener('click',()=>{
   get('locate').textContent=full?'Show the two registers':'Show location on chip';
 });
 
-choose('transfer',0,i=>{
-  const t=data.transfers[i];
-  trace('clock', t.clock, 260); trace('data', t.out, 260); trace('reply', t.reply, 260);
-  const intro=['The program sends four bytes.','The bits change, but the clock pulses stay put.',
-    'A new program sends just one byte. The pulses are farther apart.'][i];
-  get('transfer-result').textContent=intro+' Sent '+t.tx+' and received '+t.rx+' in '+t.clock.length+' core clocks.';
-});
-
 choose('arrival',1,i=>{
   const {firstHigh,visible,capturedBits}=data.cases[i];
   const late=visible>30;

@@ -28,7 +28,7 @@ session, see the [earlier design explorer](#earlier-design-explorer).
 
 ## Figures and evidence
 
-The essay includes two thought experiments between figures 3 and 4.
+The essay includes two thought experiments between figures 2 and 3.
 
 - **Clock 12 (`#descriptions`).** Feed the original UART waveform to the
   [two-register sampler](../../Pinwheel/Hardware/InputLatency.lean#L23-L30)
@@ -60,35 +60,29 @@ The unchanged file imports that step through the phase proofs.
    [static waveform](uart.svg) used in the README and the script-free page.
    The [theorem](../../Pinwheel/Compile/UART.lean#L75-L77) is about the compiled
    program in Lean. The browser illustrates its specification.
-3. **SPI (`#session`).** Compare three recorded transfers on
-   the earlier buffered digital SRAM model. The builder extracts post-edge clock
-   and data commands and raw reply inputs from [the checked session](buffered-session.json).
-   Each plot starts at START and stops before the completion frame. All three
-   have the same 260-clock time axis. The [later proof](../protocols/buffered-spi-refinement.md)
-   concerns a single admitted transfer under its stated assumptions.
-4. **Input delay (`#latency`).** Follow the same low sample at clock 0 into
+3. **Input delay (`#latency`).** Follow the same low sample at clock 0 into
    register 1 at clock 1 and register 2 at clock 2. UART and SPI illustrate
    [the timing models](../input-latency.md). The SPI example allows two ticks
    for a one-tick reply plus two ticks of input delay. The I²C example uses
    the data line from the revised write in the observation experiment. The
    plot shows clocks −4 through 5, with the release at clock 2.
-5. **One reset, four programs (`#composition`).** The segment lengths come
+4. **One reset, four programs (`#composition`).** The segment lengths come
    from successive end times in the [four-program replay](../research/streaming-8x4-jane-street-behavior-20261115.md#four-programs-on-one-instance).
    The 22,323 edges include host activity. This run compares the generated
    design with the gate implementation. The composition experiment below
    compares two queue implementations on a different, two-program run.
-6. **Samplers (`#one-clock`).** Toggle the location on the full design. The
+5. **Samplers (`#one-clock`).** Toggle the location on the full design. The
    detail covers x = 706–856 µm and y = 452–522 µm, with the two
    [sampler registers and input nets](../research/streaming-8x4-raw-input-capture-20261203.md#routed-path)
    highlighted.
-7. **Deadline (`#deadline`).** Choose 27, 28 and 29. The builder illustrates
+6. **Deadline (`#deadline`).** Choose 27, 28 and 29. The builder illustrates
    the [4 MHz trials](../research/streaming-8x4-timing-envelope-20261203.md#uart-and-i²c)
    with three cases in `deadline_cases()`. The first two reads captured all
    585 bits including overhead. The third retained 11 bits. See the
    [theorems](../../Pinwheel/Hardware/StreamingReady/I2CReadSession.lean#L201-L229)
    and [test driver](../../scripts/streaming_8x4_timing_boundaries.py#L213-L260).
 
-To regenerate figures 1 and 6 only, use Node with `sharp` and the archived
+To regenerate figures 1 and 5 only, use Node with `sharp` and the archived
 [November 7 DEF](../research/streaming-8x4-hold-cap-trial-20261107.md#reproduction-and-custody).
 The renderer verifies the full SHA-256 before plotting. Routine builds use the
 committed WebP plots and require neither Node nor the archived layout.
@@ -106,6 +100,12 @@ node scripts/render-pinwheel-layout.cjs /path/to/trial.def
 - **SPI timing (`#budget`).** The two registers stay in place. The marker
   compares the half period with the device delay plus two ticks, following
   the [mode-0 bound](../../Pinwheel/SPI/Latency.lean#L87-L97).
+- **SPI transfers (`#session`).** Compare three recorded transfers on
+  the earlier buffered digital SRAM model. The builder extracts post-edge clock
+  and data commands and raw reply inputs from [the checked session](buffered-session.json).
+  Each plot starts at START and stops before the completion frame. All three
+  have the same 260-clock time axis. The [later proof](../protocols/buffered-spi-refinement.md)
+  concerns a single admitted transfer under its stated assumptions.
 - **STOP echo (`#stop`).** [The exporter](../../scripts/ExplorerStop.lean)
   runs two reference controllers in Lean with two-clock input latency,
   two-clock phases and a 16-clock wait budget. A target acknowledges address
@@ -121,7 +121,7 @@ node scripts/render-pinwheel-layout.cjs /path/to/trial.def
   high [restores the waiting budget](../../Pinwheel/I2C/Controller.lean#L89-L93).
   The [completion theorem](../../Pinwheel/I2C/Latency.lean#L147-L155)
   requires a quiet interval. Only the revised rule and the original
-  controller in figure 3 have recorded runs.
+  controller in figure 4 have recorded runs.
 
 ## Equivalence
 

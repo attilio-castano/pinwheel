@@ -104,12 +104,6 @@ async function checkSite(browser, width) {
     assert.match(await page.locator('#uart-result').innerText(), /clock 12.*bit 2.*low.*40 clocks/);
     for (let i = 0; i < 2; i++) await page.locator('#uart-time').press('ArrowLeft');
     assert.match(await page.locator('#uart-result').innerText(), /clock 10.*bit 1.*high/);
-    await choose(page, 'transfer', 0, /96A53CC3/);
-    const first = await page.locator('#clock').getAttribute('d');
-    await choose(page, 'transfer', 1, /12345678/);
-    assert.equal(await page.locator('#clock').getAttribute('d'), first);
-    await choose(page, 'transfer', 2, /102 core clocks/);
-    assert.notEqual(await page.locator('#clock').getAttribute('d'), first);
     await page.locator('.contents a[href="#stop"]').click();
     for (const [i, text] of [/low.*tick 0/, /low.*tick 1/, /tick 4.*differ/].entries()) {
       await choose(page, 'inspect', i, text);
@@ -139,6 +133,12 @@ async function checkSite(browser, width) {
     await choose(page, 'response', 2, /Too early/);
     await choose(page, 'period', 2, /Just in time/);
     await choose(page, 'response', 0, /Time to spare/);
+    await choose(page, 'transfer', 0, /96A53CC3/);
+    const first = await page.locator('#clock').getAttribute('d');
+    await choose(page, 'transfer', 1, /12345678/);
+    assert.equal(await page.locator('#clock').getAttribute('d'), first);
+    await choose(page, 'transfer', 2, /102 core clocks/);
+    assert.notEqual(await page.locator('#clock').getAttribute('d'), first);
     await choose(page, 'rule', 0, /Bus fault/);
     await choose(page, 'rule', 1, /Success/);
     const stopSignals = await page.locator('#stop-data, #stop-seen').evaluateAll(paths => paths.map(el => el.getAttribute('d')));

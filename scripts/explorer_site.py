@@ -272,14 +272,14 @@ def render(directory, session, cases, clocks, blob):
         raise ValueError("Revisit the read_completes excerpt.")
     page("HOME", "Pinwheel — Designing a chip and its specification together",
          "A program sent the right byte, reported a fault and followed its specification. An interactive essay about formal co-design in Lean.",
-         dict(transfers=spi_transfers(session), cases=cases, sda=write["sda"][write["stop"] - 8:]),
+         dict(cases=cases, sda=write["sda"][write["stop"] - 8:]),
          ROUTING=image("routing"), SAMPLERS=image("samplers"), UART=image("uart", "svg"),
          RUN_STRIP=strip, RUN_STEPS=steps)
     page("EXPERIMENTS", "Experiments · Pinwheel",
          "Four interactive investigations of observation, equivalence, architecture and composition in chip design.")
     page("OBSERVATION", "How old is a bit? · Pinwheel",
          "Change the age of a sample and see what happens to UART reception, SPI speed and the end of an I²C write.",
-         dict(stop=clocks["stop"]))
+         dict(stop=clocks["stop"], transfers=spi_transfers(session)))
     page("EQUIVALENCE", "When can you afford an extra clock? · Pinwheel",
          "Move a one-clock delay through three simulations of an I²C read, then compare two queues that agree on every public pin.",
          dict(reads=clocks["reads"], window=clocks["window"]), TIMING_ROWS=timing_rows(clocks),

@@ -64,6 +64,14 @@ function showBudget() {
 choose('response', 1, i => { deviceTicks = i; showBudget(); });
 choose('period', 0, i => { halfPeriod = i + 2; showBudget(); });
 
+choose('transfer',0,i=>{
+  const t=data.transfers[i];
+  trace('clock', t.clock, 260); trace('data', t.out, 260); trace('reply', t.reply, 260);
+  const intro=['The program sends four bytes.','The bits change, but the clock pulses stay put.',
+    'A new program sends just one byte. The pulses are farther apart.'][i];
+  get('transfer-result').textContent=intro+' Sent '+t.tx+' and received '+t.rx+' in '+t.clock.length+' core clocks.';
+});
+
 // Both policies need two highs. These five-sample examples all reach
 // a first high and none can exhaust the 16-tick waiting budget.
 choose('disturbance', 0, i => {

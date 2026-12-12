@@ -83,7 +83,9 @@ class ExplorerRecordings(unittest.TestCase):
         experiment = experiment_path.read_text()
         clocks = self.recordings["clock-traces.json"]
         observation = (builder.OUTPUT.parent / builder.explorer_site.EXPERIMENTS["OBSERVATION"]).read_text()
-        self.assertEqual(page_payload(observation, "page-data")["stop"], clocks["stop"])
+        observation_data = page_payload(observation, "page-data")
+        self.assertEqual(observation_data["stop"], clocks["stop"])
+        self.assertNotIn("transfers", content)
         self.assertEqual(content["sda"], clocks["stop"]["revised"]["sda"][-12:])
         write = clocks["stop"]["revised"]
         release = write["stop"]
@@ -114,8 +116,8 @@ class ExplorerRecordings(unittest.TestCase):
             self.assertNotRegex(html, r'<(script|img) [^>]*src="(?!data:)')
         self.assertEqual(content["cases"], builder.deadline_cases())
         session = self.recordings["buffered-session.json"]
-        self.assertEqual(len(content["transfers"]), 3)
-        for plot, run in zip(content["transfers"], session["transfers"], strict=True):
+        self.assertEqual(len(observation_data["transfers"]), 3)
+        for plot, run in zip(observation_data["transfers"], session["transfers"], strict=True):
             frames = session["frames"][run["startFrame"]:run["completeFrame"]]
             self.assertEqual(plot["out"], [frame["state"]["levels"] & 1 for frame in frames])
             self.assertEqual(plot["clock"], [(frame["state"]["levels"] >> 1) & 1 for frame in frames])
