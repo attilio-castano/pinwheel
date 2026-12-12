@@ -1,0 +1,178 @@
+:root {
+  --paper:#fcfbf6; --ink:#102c32; --faint:#586969; --line:#d1d8d2;
+  --red:#b44523; --teal:#006d68; --dark:#0b212b; --gold:#ffd891;
+  --text:Georgia,'Times New Roman',serif; --sans:system-ui,-apple-system,sans-serif;
+  --mono:'SFMono-Regular',Consolas,'Liberation Mono',monospace;
+}
+* {box-sizing:border-box}
+body {margin:0; color:var(--ink); background:var(--paper); font:clamp(19px,1.5vw,22px)/1.62 var(--text)}
+body,figure,h1,h2,h3,p {margin:0}
+a {color:inherit; text-decoration-color:#9cafaa; text-underline-offset:.2em; text-decoration-thickness:1px}
+a:hover {color:var(--red); text-decoration-color:currentColor}
+button {font:inherit; color:inherit; cursor:pointer; background:transparent; border:none; padding:0}
+:focus-visible {outline:3px solid #dd6941; outline-offset:4px}
+.wrap {width:min(1120px,91%); margin:auto}
+header,footer,.between {display:flex; align-items:center; justify-content:space-between; gap:16px}
+header,footer {font:500 14px var(--sans)}
+header {padding:25px 0 20px; border-bottom:1px solid var(--line)}
+header a,footer a {text-decoration:none}
+header nav {display:flex; align-items:center; gap:clamp(16px,3vw,34px)}
+nav a {display:inline-flex; align-items:center; min-height:38px}
+nav [aria-current] {color:var(--red); text-decoration:underline; text-underline-offset:7px}
+.skip {position:absolute; top:-120px; background:var(--ink); color:white; padding:10px 20px; z-index:4}
+.skip:focus {top:12px; color:white}
+.sr-only {position:absolute; clip-path:inset(50%); overflow:hidden; width:1px; height:1px; white-space:nowrap}
+.mark {height:29px}
+strong,b {font-weight:600}
+code,pre,kbd {font-family:var(--mono)}
+.body code {font-size:.82em}
+.nowrap {white-space:nowrap}
+.byline {display:flex; align-items:center; gap:11px}
+.mark {width:29px; color:var(--red)}
+.title {display:grid; grid-template-columns:1.06fr 1fr; align-items:center; gap:5%; padding:48px 0 44px}
+h1,h2 {font-weight:400; line-height:1.06; text-wrap:balance}
+.title h1 {font-size:min(11.1vw,140px); letter-spacing:-.055em; line-height:.96; margin-left:-.04em}
+.title p {font:clamp(24px,2.7vw,35px)/1.19 var(--text); letter-spacing:-.032em; max-width:23ch; text-wrap:balance}
+h1 em,.title em {color:var(--red)}
+.hero {position:relative; display:block; background:var(--dark); overflow:hidden}
+.hero img,.detail img {display:block; width:100%; height:auto}
+.hero img {width:94%; margin:2.15% auto; transition:transform .22s}
+.hero.zoom img {transform:scale(2.8); transition:none}
+.hero.zoom {cursor:zoom-out}
+.hero {cursor:zoom-in; width:100%}
+figcaption,.caption {font:14px/1.55 var(--sans); color:var(--faint)}
+figcaption {padding-top:14px}
+figcaption b,.tag {font:500 11px/1.4 var(--mono); letter-spacing:.085em; text-transform:uppercase}
+figcaption b {margin-right:10px; color:var(--red); white-space:nowrap}
+.zoom-label {white-space:nowrap; display:inline-flex; align-items:center; gap:7px; min-height:40px; color:var(--ink)}
+.zoom-label:hover {color:var(--red)}
+.body {width:min(665px,100%); margin-inline:auto}
+main [id] {scroll-margin-top:30px}
+section {margin:clamp(64px,7vw,100px) auto; scroll-margin-top:36px}
+.body p+p {margin-top:1em}
+.lead p:first-child {font-size:1.32em; letter-spacing:-.018em; line-height:1.43}
+h2 {font-size:clamp(37px,4vw,53px); letter-spacing:-.036em; margin:0 0 26px}
+.body a {text-decoration-color:#bb775a}
+.figure {width:min(856px,100%); margin:38px auto; scroll-margin-top:30px}
+.plate {border-block:1px solid #aebab5; padding:24px 0 26px}
+.tag {color:var(--faint)}
+.controls {font:500 14px var(--sans); display:flex; flex-wrap:wrap; gap:6px}
+.controls button {border:1px solid #bcc9c5; padding:9px 15px; min-height:44px; border-radius:3px}
+.controls button:hover {border-color:var(--ink)}
+.controls button[aria-pressed=true] {background:var(--ink); color:white; border-color:var(--ink)}
+.plot {display:grid; grid-template-columns:96px 1fr; align-items:center; row-gap:10px; margin:24px 0; font:13px var(--mono)}
+.plot svg {width:100%; height:50px; overflow:visible; display:block}
+.plot path {fill:none; stroke:currentColor; stroke-width:2; vector-effect:non-scaling-stroke}
+.plot .scale {display:flex; justify-content:space-between; color:var(--faint); font-size:12px}
+.plot .trace {background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 12.5%); border-right:1px solid var(--line)}
+.out {color:var(--red)}
+.reply {color:var(--teal)}
+.result {min-height:3.1em; font:16px/1.55 var(--sans); max-width:76ch; text-wrap:pretty}
+.detail {position:relative; background:var(--dark); color:#fff7d8}
+.detail.overview .callout,.detail.overview img:first-child {display:none}
+.detail.overview {padding:2.73% 0}
+.detail.overview:after {content:""; position:absolute; left:40.95%; top:29.3%; width:8.7%; height:8.7%; border:2px solid white; box-shadow:0 0 0 100vmax #05151b88}
+.detail {overflow:hidden}
+.detail:not(.overview) img:nth-child(2) {display:none}
+#locate {padding:6px 0; font-weight:500; margin-left:5px; text-decoration:underline; text-underline-offset:.2em; color:var(--ink)}
+.callout {font:500 clamp(11px,1.2vw,14px)/1.3 var(--mono); position:absolute; background:#0b212b; padding:5px 8px; border:1px solid #ab986a; left:var(--x); transform:translateX(-50%); white-space:nowrap}
+.callout:after {content:""; position:absolute; left:50%; width:1px; height:clamp(12px,3.5vw,42px); background:var(--gold)}
+.first {--x:33.17%; bottom:calc(67.09% + clamp(12px,3.5vw,42px))}
+.second {--x:66.45%; top:calc(65.32% + clamp(12px,3.5vw,42px))}
+.first:after {top:100%}
+.second:after {bottom:100%}
+.timing {display:grid; grid-template-columns:140px repeat(5,1fr); margin:20px 0; font:14px var(--mono); text-align:center}
+.timing span {padding:11px 0; align-content:center}
+.timing .row {text-align:left; font:14px var(--sans)}
+.timing .slot {background:linear-gradient(to right,transparent calc(50% - .5px),var(--line) 0 calc(50% + .5px), transparent 0)}
+.timing .limit {background-color:#f4eadf; color:var(--red)}
+.timing .dot {font-size:17px; color:var(--teal)}
+.timing .late {color:var(--red)}
+.closing {border-top:1px solid var(--line); padding-top:50px}
+.closing .end {font-size:1.36em; line-height:1.34; letter-spacing:-.022em; font-style:italic}
+footer {border-top:1px solid var(--line); padding:26px 0 46px; flex-wrap:wrap}
+footer nav {display:flex; flex-wrap:wrap; gap:20px}
+@media(max-width:760px){
+  .wrap {width:89%}
+  .title {grid-template-columns:1fr; gap:16px; padding:33px 0 28px}
+  .title h1 {font-size:min(21.5vw,112px)}
+  .title p {font-size:clamp(23px,5vw,29px); max-width:26ch}
+  .figure {margin:30px auto}
+  .between {flex-wrap:wrap; gap:12px}
+  .hero-caption {display:block; font-size:13px}
+  .zoom-label {display:flex; min-height:44px}
+  .controls {font-size:13px}
+  .controls button {padding:9px 10px}
+  .plot {grid-template-columns:68px 1fr; font-size:12px}
+  .plot svg {height:38px}
+  .timing {grid-template-columns:92px repeat(5,1fr)}
+  .timing .row {font-size:12px}
+  header {padding:18px 0; font-size:13px}
+  .byline {gap:8px}
+  header nav {gap:16px}
+  footer nav {gap:14px}
+  .lead {margin-top:42px}
+}
+@media(prefers-reduced-motion:reduce){.hero img {transition:none}}
+
+/* The time axis and traces share a grid. Only the signal paths stretch. */
+.instrument {
+  --mint:#74ded1; --muted:#bdd0d2; --hot:#ffa583;
+  background:var(--dark); color:#f8fbf6; padding:clamp(20px,3.4vw,40px);
+}
+.instrument .tag {color:var(--muted)}
+.instrument .controls button {border-color:#55727a}
+.instrument .controls button[aria-pressed=true] {background:var(--paper); color:var(--ink); border-color:var(--paper)}
+.instrument .controls button:hover {border-color:var(--gold)}
+.instrument .result {padding-top:18px; border-top:1px solid #334851; color:#f0f5f1}
+.scope {
+  --pitch:calc(100% / var(--ticks));
+  display:grid; grid-template-columns:var(--gutter,104px) minmax(0,1fr);
+  grid-template-rows:26px repeat(var(--lanes),clamp(46px,4.8vw,62px)) 34px;
+  align-items:center; position:relative; margin:24px auto 12px;
+  font:13px/1.3 var(--mono); font-variant-numeric:tabular-nums;
+}
+.lane {grid-column:1; color:var(--muted)}
+.scope > :is(.lane,svg):nth-of-type(1) {grid-row:2}
+.scope > :is(.lane,svg):nth-of-type(2) {grid-row:3}
+.scope > .units,.scope > .axis {grid-row:-2/-1}
+.units {font-size:12px}
+.gridlines,.plot-note {grid-column:2; grid-row:2/-2; align-self:stretch; position:relative; pointer-events:none}
+.gridlines {background:linear-gradient(90deg,#829ba533 1px,transparent 1px) 0 0 / var(--pitch) 100%; border-right:1px solid #829ba533}
+.plot-note {color:var(--gold); margin-left:var(--marker); border-left:1px dashed currentColor}
+.plot-note span {position:absolute; top:-24px; transform:translateX(-50%); white-space:nowrap}
+.signal {display:block; width:100%; height:80%; min-width:0; color:#e6f0ef; overflow:visible; position:relative; grid-column:2}
+.signal path {stroke:currentColor; stroke-width:2.2; vector-effect:non-scaling-stroke; fill:none; stroke-linejoin:round}
+.signal.gold {color:var(--gold)}
+.signal.bright {color:var(--mint)}
+.axis {position:relative; color:var(--muted); font-size:12px; grid-column:2}
+.axis span {position:absolute; transform:translate(-50%,-50%)}
+@media(max-width:650px) {
+  .instrument {padding:20px 16px}
+  .scope {--gutter:77px; font-size:12px}
+  .axis,.units {font-size:11px}
+  .instrument .result {font-size:15px}
+}
+@media(max-width:470px){
+  header {gap:8px}
+  header nav {gap:15px}
+  header .byline {font-size:12px}
+  .instrument {margin-inline:calc((100% - 100vw) / 2); padding-inline:5.5vw}
+  .scope {--gutter:72px; font-size:11px}
+  .axis,.units {font-size:10px}
+  .scope .plot-note span {top:-20px}
+  .controls button {padding-inline:9px}
+}
+@media(max-width:490px) {
+  header .byline span {display:none}
+  header nav {gap:clamp(12px,4vw,18px)}
+}
+@media(max-width:359px) {
+  header nav {gap:11px; font-size:12px}
+  .mark {width:23px}
+}
+@media(scripting:none){
+  .instrument,.plate,.zoom-label,#locate,.test-choice,#test-result {display:none}
+  .hero {cursor:default}
+}
+noscript {display:block; margin:20px auto; font:16px/1.45 var(--sans)}

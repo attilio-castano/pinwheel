@@ -1,0 +1,114 @@
+.peer-grid {margin:28px 0; font:15px var(--mono)}
+.peer-grid>div {
+  display:grid; grid-template-columns:100px repeat(10,minmax(0,1fr)) 74px;
+  align-items:center; gap:4px; text-align:center
+}
+.peer-grid>div+div {margin-top:10px}
+.peer-grid span:first-child {text-align:left}
+#peer-scale {color:var(--muted); font-size:13px}
+#peer-scale .selected {color:var(--gold); font-weight:700}
+.peer-grid i {height:46px; background:#1c343e; border:1px solid #38505a}
+.peer-grid .low {border-color:#47998f; background:#2b6d68}
+.peer-grid .extra {background:repeating-linear-gradient(120deg,#af7741 0 3px,#724c2f 3px 6px)}
+.peer-grid i.selected {border:2px solid var(--gold)}
+.peer-grid div+div span:last-child {font:30px/1 var(--mono); color:var(--mint)}
+.peer-grid div.differs span:last-child {color:var(--hot)}
+#peer-result {margin-top:22px; max-width:none}
+#threshold button {min-width:44px}
+@media(max-width:680px) {
+  .peer-grid {font-size:12px; margin-block:20px}
+  .peer-grid>div {grid-template-columns:72px repeat(10,minmax(0,1fr)) 43px; gap:2px}
+  .peer-grid i {height:36px}
+  #peer-scale {font-size:11px}
+  #peer .between {gap:9px}
+}
+@media(max-width:410px) {
+  #source {display:grid; width:100%; grid-template-columns:1fr 1fr; font-size:12px}
+  #source button {padding-inline:4px}
+  #peer .between:nth-last-child(2) .tag {max-width:15ch}
+  #threshold button {min-width:38px}
+}
+.whole {margin:24px 0 30px; padding-bottom:21px; border-bottom:1px solid #37505a}
+.whole .between {font:12px/1.4 var(--mono); color:var(--muted)}
+.overview-wave {position:relative; margin-top:10px}
+.overview-wave svg {color:#a3cbca; height:21px}
+.overview-wave path {stroke-width:1.25}
+#focus-range {position:absolute; top:-3px; bottom:-3px; border:1px solid var(--gold); background:#ffd89126}
+.ack-scope {--lanes:2; --ticks:18; margin-bottom:2px}
+.ack-scope .window,.ack-scope .held {
+  grid-column:2; grid-row:2/-2; align-self:stretch; position:relative;
+  width:var(--pitch); left:calc(6 * var(--pitch)); background:#74ded12e;
+  border-inline:1px solid #74ded1aa;
+}
+.ack-scope .held {left:var(--hold); background:repeating-linear-gradient(120deg,#ffa58345 0 3px, transparent 3px 6px); border-color:#ffa5838c}
+.ack-scope .plot-note {color:white; z-index:1; pointer-events:none}
+.ack-scope .plot-note:after {content:""; width:9px; height:9px; background:currentColor; border-radius:50%; position:absolute; top:calc(89% - 4.5px); left:-5px}
+.ack-scope .plot-note span {font-weight:600}
+.missed .plot-note,.missed #verdict {color:var(--hot)}
+.key {display:flex; justify-content:center; gap:6px 22px; flex-wrap:wrap; font:13px/1.4 var(--sans); color:var(--muted)}
+.key span {display:flex; gap:8px; align-items:center}
+.key span:before {content:""; width:13px; height:13px; border:1px solid var(--mint); background:#74ded12e}
+.key span+span:before {border-color:var(--hot); background:repeating-linear-gradient(120deg,#ffa5838c 0 3px, transparent 3px 6px)}
+#ack-result {display:grid; grid-template-columns:auto 1fr; align-items:center; gap:30px; margin-top:22px; border-top:1px solid #37505a; padding-top:21px; font:16px/1.5 var(--sans)}
+.result-byte {padding-right:30px; border-right:1px solid #37505a; display:grid; gap:6px}
+#byte {color:var(--gold); font:30px/1 var(--mono)}
+#verdict {color:var(--mint); font-weight:600; font-size:17px}
+#ack-result p {text-wrap:pretty}
+#comparison:not([data-test=byte]) .bits,
+#comparison:not([data-test=timing]) .limits,
+#comparison:not([data-test=clocks]) .exact {display:none}
+.test-choice {padding-bottom:22px}
+#comparison thead {border:0}
+#comparison thead th {font:500 13px/1.4 var(--sans); color:var(--muted)}
+#comparison :is(th,td) {border-color:#37505a}
+#comparison :is(th,td):first-child {padding-left:14px; width:22%}
+#comparison :is(th,td):last-child {padding-right:14px; width:22%}
+#comparison td {font:18px/1.5 var(--mono)}
+#comparison td:nth-child(3) {color:var(--gold)}
+#comparison .bits {text-align:center}
+#comparison .bits span {display:inline-block; width:1.8em; margin:0 1px; background:#203943; color:var(--gold)}
+#comparison .bits span:nth-child(4) {margin-right:.6em}
+#comparison td:last-child {color:var(--mint); font:600 16px/1.5 var(--sans)}
+#comparison .miss {background:#ff906f12}
+#comparison .miss td:last-child {color:var(--hot)}
+#comparison .result {border-top:0; min-height:4.3em}
+@media(max-width:650px){
+  #comparison .bits {display:none}
+  #ack .controls {width:100%; display:grid; grid-template-columns:auto 1fr 1fr}
+  #ack .controls button {padding-inline:5px}
+  .whole {margin-block:20px; padding-bottom:14px}
+  .ack-scope {--gutter:72px}
+  .ack-scope .plot-note span {font-size:11px}
+  .key {font-size:11px; gap:8px 12px}
+  .key span {gap:5px}
+  .key span:before {width:10px; height:10px}
+  #ack-result {font-size:14px; gap:14px; padding-top:17px; margin-top:18px}
+  #verdict {font-size:15px}
+  .result-byte {padding-right:14px}
+  #byte {font-size:24px}
+  #comparison :is(th,td):first-child {padding-left:4px}
+  #comparison :is(th,td):last-child {padding-right:4px; width:auto}
+  #comparison td,#comparison td:last-child {font-size:14px}
+  #comparison thead th {font-size:12px}
+  #comparison .result {min-height:6em}
+}
+@media(max-width:380px) {
+  .key {font-size:10px}
+  #ack .controls {font-size:12px; gap:4px}
+  #comparison th,#comparison td {padding-inline:2px; font-size:12px}
+  #comparison .controls {font-size:12px; gap:4px}
+  #comparison .controls button {padding-inline:7px}
+}
+@media(scripting:none){#comparison .instrument {display:block}}
+.queue-pair {display:grid; grid-template-columns:1fr 1fr; gap:6%; margin:30px auto 24px}
+.queue-layout {text-align:center; font:15px var(--sans)}
+.queue-layout div {display:grid; grid-template-columns:1fr 1fr; gap:5px; margin-top:38px}
+.queue-layout div span {position:relative; padding:14px 0; background:#e9eee9; font:26px var(--mono)}
+.queue-layout .empty {background:transparent; border:1px dashed #b6c6c2; color:var(--faint)}
+.queue-layout .head {background:#d4e9e2; color:var(--teal)}
+.queue-layout .head:before {content:"↓"; position:absolute; left:50%; transform:translateX(-50%); top:-34px; color:var(--red)}
+@media(max-width:530px) {
+  .queue-layout {font-size:13px}
+  #queue-step {font-size:12px; gap:4px}
+  #queue-step button {padding-inline:7px}
+}

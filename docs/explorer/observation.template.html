@@ -1,0 +1,180 @@
+  <div class="experiment-title">
+    <div>
+      <p class="tag">Experiment 01 &nbsp; / &nbsp; Observation</p>
+      <h1>Which error <em>disappears?</em></h1>
+    </div>
+    <p>SPI reads an old bit. I²C reports a fault on a free bus. Each input register costs one tick. Take one out.</p>
+  </div>
+  <figure class="experiment" id="latency">
+    <div class="instrument">
+      <div class="between">
+        <span class="tag">Input registers</span>
+        <div class="controls" id="depth" role="group" aria-label="Number of input registers">
+          <button type="button" aria-pressed="false">0</button>
+          <button type="button" aria-pressed="false">1</button>
+          <button type="button" aria-pressed="true">2</button>
+        </div>
+      </div>
+      <div class="signals" aria-hidden="true">
+        <div id="uart">
+          <div class="decision">UART <span></span></div>
+          <div class="window">
+            <span>Pin</span><svg class="signal gold"><path id="uart-pin"/></svg>
+            <span>Seen</span><svg class="signal bright"><path id="uart-seen"/></svg>
+            <span>Tick</span><div class="axis" id="uart-axis"></div>
+            <i></i>
+          </div>
+        </div>
+        <div id="spi">
+          <div class="decision">SPI <span></span></div>
+          <div class="window">
+            <span>Pin</span><svg class="signal gold"><path id="spi-pin"/></svg>
+            <span>Seen</span><svg class="signal bright"><path id="spi-seen"/></svg>
+            <span>Tick</span><div class="axis" id="spi-axis"></div>
+            <i></i>
+          </div>
+        </div>
+        <div id="i2c">
+          <div class="decision">I²C <span></span></div>
+          <div class="window">
+            <span>Pin</span><svg class="signal gold"><path id="i2c-pin"/></svg>
+            <span>Seen</span><svg class="signal bright"><path id="i2c-seen"/></svg>
+            <span>Tick</span><div class="axis" id="i2c-axis"></div>
+            <i></i>
+          </div>
+        </div>
+      </div>
+      <p class="result" id="depth-result" role="status"></p>
+    </div>
+    <figcaption><b>Fig. 1</b> Each dot marks a decision. Change the <a href="__REPO__/Pinwheel/Latency.lean#L10-L24">input delay</a> while the signals at the pins stay fixed. One tick is one Pinwheel clock.</figcaption>
+  </figure>
+
+  <section class="body">
+    <h2>Which decision moves with the signal?</h2>
+    <p>UART starts counting when it sees the start bit. Delay the start and the data together and their spacing survives. The <a href="__REPO__/Pinwheel/UART/LinkPipeline.lean#L32-L61">timing proof</a> requires the registers to start high.</p>
+    <p>SPI and I²C both decide at tick 2. With one register they see tick 1. By then the SPI device has already sent the new bit. Pinwheel is still holding the I²C line low.</p>
+    <h2>Keep both registers</h2>
+    <p>The registers give the circuit <a href="__REPO__/docs/pin-sampler-study.md#physical-comparison">time to process an input</a>. Can the program buy that time? Pinwheel samples the reply half an SPI clock period after sending the clock edge. Find the shortest half period that works for each device delay.</p>
+  </section>
+
+  <figure class="figure" id="budget">
+    <div class="plate">
+      <div class="setting">
+        <div class="between">
+          <span class="tag">Device delay in ticks</span>
+          <div id="response" class="controls" role="group" aria-label="Device delay in ticks">
+            <button type="button" aria-pressed="false">0</button>
+            <button type="button" aria-pressed="true">1</button>
+            <button type="button" aria-pressed="false">2</button>
+          </div>
+        </div>
+        <div class="between">
+          <span class="tag">Ticks per half period</span>
+          <div id="period" class="controls" role="group" aria-label="SPI half period in ticks">
+            <button type="button" aria-pressed="true">2</button>
+            <button type="button" aria-pressed="false">3</button>
+            <button type="button" aria-pressed="false">4</button>
+          </div>
+        </div>
+      </div>
+      <div class="race" aria-hidden="true">
+        <div class="track">
+          <span id="device">Device</span><span>Reg 1</span><span>Reg 2</span>
+        </div>
+        <div class="mark-sample"><span>Sample</span></div>
+        <div class="tick-scale"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span></div>
+      </div>
+      <p class="result" role="status" id="budget-result"></p>
+    </div>
+    <figcaption><b>Fig. 2</b> For this <a href="__REPO__/Pinwheel/SPI/Latency.lean#L87-L97">SPI schedule</a>, the device delay and the two register delays must fit before the sample.</figcaption>
+  </figure>
+  <div class="body">
+    <p>A one-tick reply sets a <a href="__REPO__/docs/input-latency.md#spi-a-rate-condition">speed limit</a> of one SPI clock for every six Pinwheel ticks.</p>
+  </div>
+
+  <details class="proof recording">
+    <summary>Change the data, then change the program</summary>
+    <figure id="session">
+      <div class="plate">
+        <div class="between">
+          <span class="tag">SPI · recorded transfers</span>
+          <div class="controls" id="transfer" role="group" aria-label="Select a recorded SPI transfer">
+            <button type="button" aria-pressed="true">First run</button>
+            <button type="button" aria-pressed="false">New data</button>
+            <button type="button" aria-pressed="false">New program</button>
+          </div>
+        </div>
+        <div class="plot" aria-hidden="true">
+          <span>Clock</span><svg class="trace" viewBox="0 0 260 50" preserveAspectRatio="none"><path id="clock"/></svg>
+          <span class="out">Data out</span><svg class="trace out" viewBox="0 0 260 50" preserveAspectRatio="none"><path id="data"/></svg>
+          <span class="reply">Reply in</span><svg class="trace reply" viewBox="0 0 260 50" preserveAspectRatio="none"><path id="reply"/></svg>
+          <span></span><div class="scale"><span>0</span><span>130</span><span>260</span></div>
+        </div>
+        <p class="result" id="transfer-result" role="status"></p>
+      </div>
+      <figcaption><b>Recording</b> Three <a href="__REPO__/docs/explorer/README.md#observation">SPI simulations</a> on the same circuit, each shown over 260 ticks. Only the new program changes the clock spacing.</figcaption>
+    </figure>
+  </details>
+
+  <section class="body">
+    <h2>When a slower clock won’t help</h2>
+    <p>Slowing SPI puts time between the clock edge and the sample. Hold the I²C line low a tick longer and the release and the check move together. The old rule still sees <a href="__REPO__/Pinwheel/I2C/Latency.lean#L24-L48">Pinwheel’s own low</a>.</p>
+  </section>
+
+  <figure class="figure" id="stop">
+    <div class="instrument">
+      <div class="between">
+        <span class="tag">End of the write</span>
+        <div class="controls" id="rule" role="group" aria-label="How to check the bus after STOP">
+          <button type="button" aria-pressed="true">Original rule</button>
+          <button type="button" aria-pressed="false">Wait for both lines</button>
+        </div>
+      </div>
+      <div class="scope echo-scope" aria-hidden="true">
+        <div class="gridlines"></div>
+        <div class="plot-note"><span>STOP</span></div>
+        <span class="lane">Clock line</span><svg class="signal"><path id="stop-clock"/></svg>
+        <span class="lane">Data line</span><svg class="signal gold"><path id="stop-data"/></svg>
+        <span class="lane">Data seen<br>inside</span><svg class="signal bright"><path id="stop-seen"/></svg>
+        <span class="lane units">Clocks</span><div class="axis" id="stop-axis"></div>
+      </div>
+      <p class="result" id="stop-result" role="status"></p>
+    </div>
+    <figcaption><b>Fig. 3</b> In both <a href="__REPO__/scripts/ExplorerStop.lean">recorded runs</a> Pinwheel releases the data line at tick 2. The original rule faults there. The revised rule accepts the highs at ticks 4 and 5.</figcaption>
+  </figure>
+  <section class="body" id="policy">
+    <h2>Which low matters?</h2>
+    <p>Both rules require two highs in a row. A low after the first high can either trigger a fault or restart the count. Flip a single sample to make one rule succeed and the other fail.</p>
+  </section>
+  <figure class="figure">
+    <div class="plate">
+      <div class="between">
+        <span class="tag">Observations after release</span>
+        <div class="controls" id="disturbance" role="group" aria-label="Set all five data samples">
+          <button type="button" aria-pressed="true">All high</button>
+          <button type="button" aria-pressed="false">Alternating</button>
+        </div>
+      </div>
+      <div id="samples" role="group" aria-label="Toggle a sample between high and low"></div>
+      <div class="outcomes" aria-hidden="true">
+        <div>Wait once <strong id="once"></strong></div>
+        <div>Restart the count <strong id="restart"></strong></div>
+      </div>
+      <p class="result" id="policy-result" role="status"></p>
+    </div>
+    <figcaption><b>Fig. 4</b> A thought experiment with <a href="__REPO__/docs/input-latency.md#the-revision">two possible rules</a>. The clock line stays high. Each rule stops at its first verdict. A timeout takes 16 consecutive lows.</figcaption>
+  </figure>
+  <section class="body closing">
+    <h2>Who guarantees progress?</h2>
+    <p>Make the first sample low and both rules wait. Make only the second low and they disagree. Pinwheel restarts the count to tolerate that interruption.</p>
+    <p>Now try <em>Alternating</em>. Every low <a href="__REPO__/Pinwheel/I2C/Controller.lean#L53-L57">clears the count</a>. Every high <a href="__REPO__/Pinwheel/I2C/Controller.lean#L89-L93">restores the waiting budget</a>. A controller with a timeout can still wait forever.</p>
+    <p>The <a href="__REPO__/Pinwheel/I2C/Latency.lean#L147-L155">completion proof</a> needs a quiet interval while there’s still time. Only the devices sharing the bus can supply it.</p>
+    <p class="end">If Pinwheel takes an extra tick, what might the other device do differently?</p>
+    <div class="follow">
+      <p><a href="__EQUIVALENCE__">Next experiment · What can a replay hide? →</a></p>
+      <div>
+        <a class="back" href="__HOME__#equivalence">← Return to the essay <span>When are two machines the same?</span></a>
+        <a href="__EVIDENCE__#observation">Evidence for observation →</a>
+      </div>
+    </div>
+  </section>

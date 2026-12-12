@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="146" viewBox="0 0 900 146" role="img" aria-labelledby="title">
+<title id="title">UART 0x53, four clocks per bit, least significant bit first</title>
+<path fill="#0b212b" d="M0 0H900V146H0Z"/>
+<g stroke="#37515a"><path d="M40 40V112M124 40V112M208 40V112M292 40V112M376 40V112M460 40V112M544 40V112M628 40V112M712 40V112M796 40V112"/></g>
+<g font-family="ui-monospace,Menlo,monospace" font-size="18" text-anchor="middle">
+  <text fill="#ffd891" x="82" y="28">Start</text>
+  <text fill="#f5f8f6" x="82" y="132">0</text>
+  <text fill="#c5dada" x="166" y="28">D0</text>
+  <text fill="#f5f8f6" x="166" y="132">1</text>
+  <text fill="#c5dada" x="250" y="28">D1</text>
+  <text fill="#f5f8f6" x="250" y="132">1</text>
+  <text fill="#c5dada" x="334" y="28">D2</text>
+  <text fill="#f5f8f6" x="334" y="132">0</text>
+  <text fill="#c5dada" x="418" y="28">D3</text>
+  <text fill="#f5f8f6" x="418" y="132">0</text>
+  <text fill="#c5dada" x="502" y="28">D4</text>
+  <text fill="#f5f8f6" x="502" y="132">1</text>
+  <text fill="#c5dada" x="586" y="28">D5</text>
+  <text fill="#f5f8f6" x="586" y="132">0</text>
+  <text fill="#c5dada" x="670" y="28">D6</text>
+  <text fill="#f5f8f6" x="670" y="132">1</text>
+  <text fill="#c5dada" x="754" y="28">D7</text>
+  <text fill="#f5f8f6" x="754" y="132">0</text>
+  <text fill="#ffd891" x="838" y="28">Stop</text>
+  <text fill="#f5f8f6" x="838" y="132">1</text>
+</g>
+<path fill="none" stroke="#74ded1" stroke-width="3" d="M14 52H40V100H124V52H292V100H460V52H544V100H628V52H712V100H796V52H886"/>
+</svg>

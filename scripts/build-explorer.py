@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bundle the local Pinwheel explorer, its recorded trace and source excerpts."""
+"""Build the Pinwheel website or the archived design explorer from verified recordings."""
 
 from __future__ import annotations
 
@@ -13,12 +13,15 @@ from datetime import datetime, timezone
 from functools import cache
 from pathlib import Path
 
+import explorer_clocks
+import explorer_site
+
 
 ROOT = Path(__file__).resolve().parents[1]
 EXPLORER = ROOT / "docs" / "explorer"
 CACHE = ROOT / "build" / "explorer"
 OUTPUT = ROOT / "build" / "explorer-site" / "index.html"
-CANDIDATE_RECORDINGS = ("buffered-session.json", "i2c-traces.json")
+CANDIDATE_RECORDINGS = ("buffered-session.json", "i2c-traces.json", "clock-traces.json")
 RECORDING_FILES = ("uart-trace.json", "spi-traces.json", *CANDIDATE_RECORDINGS)
 RECEIPT_SCHEMA = "pinwheel-explorer-recording-receipts-v2"
 SEMANTIC_DIGEST = "sha256-canonical-json-v1"
@@ -73,6 +76,10 @@ def recording_receipts(recordings, source_trees):
         "digestEncoding": "UTF-8 JSON; sorted object keys; compact separators; unescaped Unicode; finite numbers",
         "sourceTrees": source_trees,
         "recordings": {
+            "clock-traces.json": {
+                "sha256": canonical_sha256(recordings["clock-traces.json"]),
+                "sourceRevision": recordings["clock-traces.json"]["sourceRevision"],
+            },
             "uart-trace.json": {"sha256": canonical_sha256(recordings["uart-trace.json"])},
             "spi-traces.json": {"sha256": canonical_sha256(recordings["spi-traces.json"])},
             "buffered-session.json": {
@@ -307,13 +314,25 @@ def validate_buffered_model(session):
                 raise ValueError(f"Invalid buffered observation {key} at edge {frame['edge']}.")
 
 
-def bundle(*, candidates=None, refresh_receipts: bool = False) -> tuple[str, dict]:
+def deadline_cases():
+    """Illustrate the three 4 MHz, 31-poll trials in streaming_8x4_timing_boundaries.i2c_checks."""
+    last_poll = 30
+    sampler_delay = 2
+    return [
+        dict(firstHigh=offset, visible=offset + sampler_delay,
+             capturedBits=585 if offset + sampler_delay <= last_poll else 11)
+        for offset in (27, 28, 29)
+    ]
+
+
+def bundle(*, candidates=None, refresh_receipts: bool = False, site: bool = False) -> tuple[str | dict[str, str], dict]:
     content = json.loads((EXPLORER / "content.json").read_text())
+    content["deadline"]["cases"] = deadline_cases()
     proofs = content.get("executionProofs", [])
     if ({p["id"] for p in proofs} != {"spi", "i2c"} or len(proofs) != 2 or
             any(not p.get("sources") or any(not p.get(key) for key in ("name", "scope", "proved", "open"))
                 for p in proofs)):
-        raise ValueError("Explorer requires both scoped source/interpreter proofs and their open state relations.")
+        raise ValueError("Explorer requires both scoped source/interpreter proofs and their limitations.")
     recordings = read_recordings(candidates)
     trace = recordings["uart-trace.json"]
     protocol_traces = [*recordings["spi-traces.json"]["traces"], *recordings["i2c-traces.json"]["traces"]]
@@ -337,6 +356,11 @@ def bundle(*, candidates=None, refresh_receipts: bool = False) -> tuple[str, dic
 
     # A recording's Git tree is independent of the page's current checkout.
     blob = cache(git_source)
+    clocks = recordings["clock-traces.json"]
+    explorer_clocks.validate(clocks)
+    for path, expected in clocks["sourceHashes"].items():
+        if hashlib.sha256(blob(clocks["sourceRevision"], path)).hexdigest() != expected:
+            raise ValueError(f"Clock recording source mismatch: {path}")
     tree_for = {}
     for recording in traces:
         generation = recording["sourceRevision"]
@@ -405,6 +429,9 @@ def bundle(*, candidates=None, refresh_receipts: bool = False) -> tuple[str, dic
         for edge in target["edges"]:
             if edge["from"] not in node_ids or edge["to"] not in node_ids:
                 raise ValueError(f"Unknown component in connection: {edge}")
+    if site:
+        pages = explorer_site.render(EXPLORER, buffered_session, content["deadline"]["cases"], clocks, blob)
+        return pages, receipts
     payload = {
         **content,
         "trace": trace,
@@ -435,26 +462,33 @@ def main() -> None:
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--check", action="store_true", help="Validate inputs and committed recording receipts without writing")
     modes.add_argument("--refresh-receipts", action="store_true",
-        help="Validate recording candidates, then update retained recordings, receipts and the standalone page")
+        help="Validate recording candidates, then update retained recordings, receipts and the offline site")
+    parser.add_argument("--reference", action="store_true",
+        help="Build the earlier multi-view explorer separately for local comparison")
     args = parser.parse_args()
+    output = OUTPUT.parents[1] / "explorer-reference" / "index.html" if args.reference else OUTPUT
     candidates = {}
     if args.refresh_receipts:
         for name in CANDIDATE_RECORDINGS:
             path = CACHE / name
             if path.exists():
                 candidates[name] = read_json(path.read_text())
-    page, receipts = bundle(candidates=candidates, refresh_receipts=args.refresh_receipts)
+    pages, receipts = bundle(candidates=candidates, refresh_receipts=args.refresh_receipts, site=not args.reference)
+    if args.reference:
+        pages = {"index.html": pages}
     if args.check:
         print("Explorer inputs, trace identity and source references are valid.")
         return
-    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     if args.refresh_receipts:
         for name, recording in candidates.items():
             (EXPLORER / name).write_bytes(canonical_json(recording) + b"\n")
         (EXPLORER / "recordings.json").write_text(json.dumps(receipts,
             ensure_ascii=False, allow_nan=False, sort_keys=True, indent=2) + "\n")
-    OUTPUT.write_text(page)
-    print(f"Built {OUTPUT} ({len(page.encode()):,} bytes).")
+    for name, page in pages.items():
+        destination = output.parent / name
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_text(page)
+        print(f"Built {destination} ({len(page.encode()):,} bytes).")
 
 
 if __name__ == "__main__":

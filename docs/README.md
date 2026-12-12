@@ -1,10 +1,33 @@
 # Technical documentation
 
-Use this index to find the record that owns a question. [Research status](research/status.md)
-owns the active decision; [results](research/results.md) records completed conclusions
-and reopening conditions; the [journal](research/journal.md) preserves dated evidence.
-Detailed studies own their assumptions, measurements, and reproduction steps.
-Historical next steps in a study are not the current work queue.
+The [illustrated essay](https://attilio-castano.github.io/pinwheel/) examines
+how a circuit can change a specification and how a specification can shape
+a circuit. The [four experiments](https://attilio-castano.github.io/pinwheel/experiments/)
+let you try those decisions. The [evidence guide](https://attilio-castano.github.io/pinwheel/evidence/)
+separates the proofs, simulations and layout studies behind each result.
+For code, start with the [Lean example](../README.md#from-a-program-to-a-wire)
+or the [streaming programs for the later 8×4 design](jane-street-8x4-entry.md).
+
+| Design question | Evidence | What to inspect |
+| --- | --- | --- |
+| [What should the wire do at clock 12?](https://attilio-castano.github.io/pinwheel/#specification) | [UART frame](../Pinwheel/UART/Spec.lean#L18-L25) | [Compiled waveform theorem](../Pinwheel/Compile/UART.lean#L75-L77) |
+| [When can Pinwheel tell that a wire is free?](https://attilio-castano.github.io/pinwheel/#two-wires) | [Delayed samples](../Pinwheel/Hardware/InputLatency.lean#L23-L30) | [Two recorded controllers](../scripts/ExplorerStop.lean) |
+| [How could a proved program report a false fault?](https://attilio-castano.github.io/pinwheel/evidence/#write) | [Compiler correspondence](protocols/compiled-i2c.md#formal-correspondence) | [Whole-program result](../Pinwheel/Compile/I2CProofs.lean#L83-L88) |
+| [Which interruptions should count as faults?](https://attilio-castano.github.io/pinwheel/experiments/observation/#policy) | [Two possible repairs](input-latency.md#the-revision) | [Revised STOP rule](../Pinwheel/I2C/Controller.lean#L89-L93) |
+| [Why do two ticks affect three protocols differently?](https://attilio-castano.github.io/pinwheel/experiments/observation/) | [Input latency](input-latency.md) | [The two-register circuit](pin-sampler-study.md#what-lean-proves) |
+| [Where can an extra clock fit?](https://attilio-castano.github.io/pinwheel/experiments/extra-clock/) | [Three fetch schedules](protocols/i2c-register-read.md#fetch-retiming-at-the-first-ack) | [Closed-loop theorem](../Pinwheel/Hardware/Reactive/I2CReadTarget.lean#L139-L160) |
+| [Can a new queue preserve existing proofs?](https://attilio-castano.github.io/pinwheel/experiments/extra-clock/#queue) | [Agreement at the pins](../test/StreamingReadyTxShiftProof.lean#L49-L71) | [Reusing a protocol theorem](../test/StreamingReadyTxShiftProof.lean#L305-L312) |
+| [Why fetch both instructions at once?](https://attilio-castano.github.io/pinwheel/experiments/architecture/#branch) | [Paired execution](storage/compact-execution-study.md#full-capacity-follow-up) | [Schedule proof](../test/PairedSchedule.lean#L34-L66) |
+| [Why did 32 actions need 33 rows?](https://attilio-castano.github.io/pinwheel/experiments/architecture/#capacity) | [Rejected layout and redesign](storage/compact-execution-study.md#resource-accounting-and-rejection) | [Matched physical results](physical-targets.md#matched-placement-and-repair) |
+| [What has to be true before the next program starts?](https://attilio-castano.github.io/pinwheel/experiments/composition/#release) | [Release proof](../Pinwheel/Hardware/StreamingReady/SessionProof.lean#L74-L115) | [One history for both queues](../test/StreamingReadyProtocolSwitchProof.lean#L10-L53) |
+| [What if a command arrives one program late?](https://attilio-castano.github.io/pinwheel/experiments/composition/) | [I²C to SPI replay](protocols/streaming-ready.md#warm-i²c-to-spi-switch) | [Stale command rejection](../test/StreamingReadyProtocolSwitchProof.lean#L54-L78) |
+| [What does the routed chip see?](https://attilio-castano.github.io/pinwheel/#one-clock) | [Two input registers](research/streaming-8x4-raw-input-capture-20261203.md#routed-path) | [Timing experiments](research/streaming-8x4-timing-envelope-20261203.md) |
+| Can a receiver read one byte correctly and miss the next? | [Two consecutive zero bytes](protocols/uart-stream.md#wire-timing-and-automatic-rearm) | [Time to rearm](protocols/uart-stream-clocks.md#timing-contract) |
+
+For current work, see [research status](research/status.md). The [results](research/results.md)
+explain which conclusions would change with new evidence. The [journal](research/journal.md)
+preserves dated observations. Individual studies give assumptions, measurements
+and reproduction steps.
 
 Supporting pages are grouped under `protocols/`, `engine/`, `storage/`,
 `physical/`, and `history/`. The root keeps entry points and studies whose
@@ -19,7 +42,7 @@ the [physical inputs](../physical/README.md) and
 | --- | --- | --- |
 | Recover the present question and avoid repeating work | [Research status](research/status.md) | The relevant [result](research/results.md), then its owning study and manifest |
 | Understand the design and what is proved | [Architecture and ownership](architecture.md) | [Verification obligations](engine/processor-verification.md), then the relevant contract below |
-| Explore components and execution visually | [Interactive design explorer](https://attilio-castano.github.io/pinwheel/) | [Offline build and refresh instructions](explorer/README.md) |
+| Inspect components, recordings or their source references | [Offline website and figure notes](explorer/README.md) | [Earlier design explorer](explorer/README.md#earlier-design-explorer) |
 | Run programs on the chip | [Host workflow](host-workflow.md) | [Whole-chip interface](engine/whole-chip.md) and [external timing](engine/external-interface.md) |
 | Change a protocol or pin timing | [Protocol models](#protocols-and-pin-timing) | The shared [engine contract](engine/engine-model.md) and [input latency](input-latency.md) |
 | Compare storage, fetch, or paired execution | [Storage primitives](storage-primitives.md) | [Fetch deadlines](fetch-contract-study.md) and [paired execution](storage/compact-execution-study.md) |

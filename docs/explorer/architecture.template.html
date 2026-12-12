@@ -1,0 +1,103 @@
+  <div class="experiment-title" id="paired-successors">
+    <div>
+      <p class="tag">Experiment 03 &nbsp; / &nbsp; Architecture</p>
+      <h1>Will 32 steps fit <em>in 32 rows?</em></h1>
+    </div>
+    <p>Hold a pin high for 256 ticks. Repeat for a total of 32 holds, then halt. The old machine ran all 8,192 ticks. Try the same program on the prototype.</p>
+  </div>
+
+  <figure class="experiment" id="capacity">
+    <div class="instrument">
+      <div class="between">
+        <span class="tag">Program length</span>
+        <div class="controls" id="repetitions" role="group" aria-label="Number of 256-tick holds">
+          <button type="button" aria-pressed="true">31 holds</button>
+          <button type="button" aria-pressed="false">32 holds</button>
+        </div>
+      </div>
+      <div class="storage" aria-hidden="true">
+        <div class="between"><span>Instruction memory</span><span id="used"></span></div>
+        <div class="rows" id="rows"></div>
+        <div class="between">
+          <span id="register"></span>
+          <span id="overflow">No room for Halt</span>
+        </div>
+      </div>
+      <div class="between">
+        <span class="tag">First instruction</span>
+        <div class="controls" id="start-place" role="group" aria-label="Where to store the first hold">
+          <button type="button" aria-pressed="true">First row</button>
+          <button type="button" aria-pressed="false">Separate register</button>
+        </div>
+      </div>
+      <p class="result" id="capacity-result" role="status"></p>
+    </div>
+    <figcaption><b>Fig. 1</b> Each cell is a row. Numbers show the order of the holds. <em>First row</em> uses counts from the <a href="__REPO__/scripts/compact_execution.py#L91-L123">prototype compiler</a>. <em>Separate register</em> is a thought experiment with the same 32 rows.</figcaption>
+  </figure>
+
+  <section class="body">
+    <h2>What follows a hold?</h2>
+    <p>The old machine stored just two instructions, Hold and Halt. A separate table said where to use each.</p>
+    <p>The prototype puts an address in each instruction. It points to a row holding <em>both</em> possible next instructions, ready to fetch before an input bit chooses between them.</p>
+    <p>Even this program, with no branches, pays for that choice. Holds 31 and 32 look identical at the pin. One points to another hold. The other points to Halt. Work backward and every hold needs a different address. The <a href="__REPO__/docs/storage/compact-execution-study.md#resource-accounting-and-rejection">first compiler</a> needs 33 rows.</p>
+  </section>
+
+  <details class="proof recording">
+    <summary>Why fetch both choices in one read?</summary>
+    <figure id="branch">
+      <div class="instrument">
+        <div class="between">
+          <span class="tag">One tick to read memory</span>
+          <div class="controls" id="fetch" role="group" aria-label="Compare memory strategies">
+            <button type="button" aria-pressed="true">Wait for the bit</button>
+            <button type="button" aria-pressed="false">Fetch both</button>
+          </div>
+        </div>
+        <div class="schedule" aria-hidden="true">
+          <span></span><span class="tag">Clock 1</span><span class="tag">Clock 2</span><span class="tag">Clock 3</span>
+          <span class="label">Memory</span><span class="cell" id="fetch-first"></span><span class="cell" id="fetch-next"></span><span class="cell" id="fetch-last"></span>
+          <span class="label">Promised</span><svg class="pin" viewBox="0 0 300 40" preserveAspectRatio="none"><path d="M0 7 H100 V33 H300"/></svg>
+          <span class="label">Actual</span><svg class="pin" viewBox="0 0 300 40" preserveAspectRatio="none"><path id="actual"/></svg>
+        </div>
+        <div class="schedule-note">The bit arrives at the boundary between clocks 1 and 2.</div>
+        <p class="result" id="fetch-result" role="status"></p>
+      </div>
+      <figcaption><b>Illustration</b> A and B both lower this pin and differ on a second pin. Waiting for the choice doubles the pulse. In a <a href="__REPO__/test/test_compact_execution.py#L277-L285">deliberately broken model</a>, four-tick UART holds hid a fetch from the wrong row. Two consecutive branches exposed it.</figcaption>
+    </figure>
+  </details>
+
+  <section class="body">
+    <h2>A promise the compiler has to keep</h2>
+    <p>The <a href="__REPO__/test/CompactSchedule.lean#L28-L57">schedule proof</a> starts <em>after</em> the compiler has found room. Given the right pairs in memory and the right initial state, the next instruction is ready on time for every sequence of choices.</p>
+    <p>Which instruction can never be the next one in this program? <a href="#capacity">Put the first hold in a register</a> and the remaining 31 holds and Halt fit exactly.</p>
+  </section>
+
+  <section class="body">
+    <h2>Four times the memory</h2>
+    <p>The <a href="__REPO__/docs/storage/compact-execution-study.md#full-capacity-follow-up">revised design</a> used that register and expanded the array to 256 rows per program. Compared with the old machine it used four times as many memory bits and dropped the pointer table. Would the circuit grow?</p>
+  </section>
+  <figure class="figure comparison" id="area">
+    <table>
+      <caption class="tag">Two designs at the same stage of placement</caption>
+      <thead><tr><th scope="col">Resource</th><th scope="col">Original</th><th scope="col">Revised</th></tr></thead>
+      <tbody>__AREA_ROWS__</tbody>
+    </table>
+    <figcaption><b>Table 1</b> Both designs had the same die allocation and still had clock fanout violations <a href="__REPO__/docs/physical-targets.md#matched-placement-and-repair">at this stage</a>. Both predate the <a href="__HOME__#one-clock">streaming layout</a>.</figcaption>
+  </figure>
+  <div class="body">
+    <p>Fewer registers and buffers more than paid for the larger memory. Placed component area fell by <strong>__SAVING__%</strong>.</p>
+    <p>The setup margin shrank from about six nanoseconds to three tenths. The slowest path now ran from memory to the <a href="__REPO__/docs/physical-targets.md#matched-placement-and-repair">pin that reports a rejected command</a>.</p>
+  </div>
+
+  <section class="body closing">
+    <h2>One tick, two obligations</h2>
+    <p>The compiler must put the right pair in each row. The circuit must deliver it in the time the <a href="__REPO__/test/PairedSchedule.lean#L34-L64">proof calls one tick</a>.</p>
+    <p class="end">The proof also assumes the first instruction is ready. Who makes that true when another program just finished?</p>
+    <div class="follow">
+      <p><a href="__COMPOSITION__">Next experiment · What can the chip forget? →</a></p>
+      <div>
+        <a class="back" href="__HOME__#composition">← Return to the essay <span>Where does the next proof begin?</span></a>
+        <a href="__EVIDENCE__#architecture">Evidence for architecture →</a>
+      </div>
+    </div>
+  </section>

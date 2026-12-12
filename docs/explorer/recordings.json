@@ -175,6 +175,10 @@
         }
       ]
     },
+    "clock-traces.json": {
+      "sha256": "41a15907e5676f4361890637f064aafdd9f5a3fddcfe8ef69df970cf8603a6c0",
+      "sourceRevision": "3e3a2bd7f4ee31b191438c56e2c172f2626506bb"
+    },
     "i2c-traces.json": {
       "frameCount": 745,
       "scenarioCount": 4,

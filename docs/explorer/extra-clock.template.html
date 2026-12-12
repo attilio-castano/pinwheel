@@ -1,0 +1,185 @@
+  <div class="experiment-title">
+    <div>
+      <p class="tag">Experiment 02 &nbsp; / &nbsp; Equivalence</p>
+      <h1>What can a replay <em>hide?</em></h1>
+    </div>
+    <p>The original circuit holds a clock line low for eight ticks. Circuit B takes nine. A device changes its reply from 1 to 0 if the line stays low long enough. Make the replies disagree.</p>
+  </div>
+
+  <figure class="experiment" id="peer">
+    <div class="instrument">
+      <div class="between">
+        <span class="tag">Thought experiment · One reply bit</span>
+        <div class="controls" id="source" role="group" aria-label="Source of the replacement circuit’s reply">
+          <button type="button" aria-pressed="true">Replay original</button>
+          <button type="button" aria-pressed="false">Let device reply</button>
+        </div>
+      </div>
+      <div class="peer-grid" aria-hidden="true">
+        <div id="peer-scale"><span>Low tick</span></div>
+        <div id="peer-original"><span>Original</span></div>
+        <div id="peer-b"><span>Circuit B</span></div>
+      </div>
+      <div class="between">
+        <span class="tag">Change reply on low tick</span>
+        <div class="controls" id="threshold" role="group" aria-label="Low tick at which the device changes its reply">
+          <button type="button" aria-pressed="false">8</button>
+          <button type="button" aria-pressed="true">9</button>
+          <button type="button" aria-pressed="false">10</button>
+        </div>
+      </div>
+      <p class="result" id="peer-result" role="status"></p>
+    </div>
+    <figcaption><b>Fig. 1</b> The two low intervals come from <a href="#comparison">recorded reads</a>. The device that counts low ticks is hypothetical.</figcaption>
+  </figure>
+
+  <section class="body">
+    <h2>Two circuits, two conversations</h2>
+    <p>At a threshold of nine, replay gives B a 1. The device would send it a 0. Replay fixes the very reply the extra tick could change.</p>
+    <p>Pinwheel’s <a href="__REPO__/Pinwheel/Hardware/Reactive/I2CReadConnected.lean">comparison proof</a> holds the device’s <em>rule</em> fixed. Each circuit gets its own copy of the device, free to answer the signals it sees.</p>
+    <p>For the <a href="__REPO__/Pinwheel/Hardware/Reactive/I2CReadTarget.lean#L139-L160">devices in the proof</a>, repeating this low leaves the device in the same state, driving the same signals. The conversations continue one tick apart. A device that counts to nine falls outside that family.</p>
+  </section>
+
+  <section class="body">
+    <h2>Where to spend the extra tick</h2>
+    <p>Two versions of Pinwheel’s reactive engine take an extra tick to fetch an instruction during an I²C register read. A pauses before sampling the first acknowledgment. B pauses afterward. Which test would you trust?</p>
+  </section>
+
+  <figure class="figure comparison" id="comparison" data-test="timing">
+    <div class="instrument">
+      <div class="between test-choice">
+        <span class="tag">Choose a test</span>
+        <div class="controls" id="criterion" role="group" aria-label="How to compare the three recordings">
+          <button type="button" aria-pressed="true">Byte only</button>
+          <button type="button" aria-pressed="false">Timing</button>
+          <button type="button" aria-pressed="false">Every tick</button>
+        </div>
+      </div>
+      <table>
+        <caption class="sr-only">Three reads compared against the selected test</caption>
+        <thead>
+          <tr>
+            <th scope="col">Circuit</th>
+            <th class="bits" aria-hidden="true" scope="col">Byte in binary</th>
+            <th scope="col">Byte</th>
+            <th class="limits" scope="col">Sample</th><th class="limits" scope="col">Low</th>
+            <th class="exact" scope="col">Ticks</th><th class="exact" scope="col">First diff.</th>
+            <th scope="col">Result</th>
+          </tr>
+        </thead>
+        <tbody>__TIMING_ROWS__</tbody>
+      </table>
+      <p class="result" id="test-result" role="status"></p>
+      <noscript>Timing test. The sample must fall on tick 4 or 5 after the clock line rises. The following low interval can last up to nine ticks.</noscript>
+    </div>
+    <figcaption><b>Table 1</b> Three <a href="__RECORDING__/docs/protocols/i2c-register-read.md#fetch-retiming-at-the-first-ack">hardware simulations</a>. The test changes. The recordings stay the same.</figcaption>
+  </figure>
+
+  <div class="body">
+    <p>The original samples at tick five, the last instant this experiment allows. Its next low interval lasts eight ticks out of an allowed nine. All the spare time comes <em>after</em> the sample.</p>
+  </div>
+  <details class="proof recording">
+    <summary>Locate the extra tick in the three recordings</summary>
+    <figure id="ack">
+      <div class="instrument">
+        <div class="between">
+          <span class="tag">I²C · Place the extra clock</span>
+          <div class="controls" id="delay" role="group" aria-label="Insert a one-clock delay">
+            <button type="button" aria-pressed="true">Original</button>
+            <button type="button" aria-pressed="false">A · Before</button>
+            <button type="button" aria-pressed="false">B · After</button>
+          </div>
+        </div>
+        <div class="whole" aria-hidden="true">
+          <div class="between">
+            <span>Full read</span>
+            <span id="duration"></span>
+          </div>
+          <div class="overview-wave">
+            <svg class="signal"><path id="whole-clock"/></svg>
+            <svg class="signal"><path id="whole-data"/></svg>
+            <span id="focus-range"></span>
+          </div>
+        </div>
+        <div class="scope ack-scope" id="ack-plot" aria-hidden="true">
+          <div class="gridlines"></div>
+          <div class="window"></div>
+          <div class="held" id="hold-band" hidden></div>
+          <div class="plot-note"><span id="sample-label"></span></div>
+          <span class="lane">Clock line</span><svg class="signal gold"><path id="ack-clock"/></svg>
+          <span class="lane">Data line</span><svg class="signal bright"><path id="ack-data"/></svg>
+          <span class="lane units">Clocks</span><div class="axis" id="ack-axis"></div>
+        </div>
+        <div class="key">
+          <span>Allowed sample · 4 or 5</span>
+          <span>Extra clock</span>
+        </div>
+        <div id="ack-result" role="status" aria-atomic="true">
+          <div class="result-byte"><span class="tag">Byte read</span><strong id="byte"></strong></div>
+          <div><strong id="verdict"></strong><p id="reason"></p></div>
+        </div>
+      </div>
+      <figcaption><b>Recording</b> The lower plot magnifies the first acknowledgment. Tick 0 is the rising edge of the clock line.</figcaption>
+    </figure>
+  </details>
+
+  <div class="body">
+    <p>The timing test tells us where B can pause. The device proof tells us why its next reply stays the same.</p>
+    <details class="proof">
+      <summary>Read the comparison in Lean</summary>
+      <p>In this <a href="__RECORDING__/Pinwheel/Hardware/Reactive/I2CReadTarget.lean#L139-L160">theorem</a>, <code>baseline</code> is the original trace and <code>registered</code> is B. The symbol ∧ means “and.”</p>
+      <pre><code>__THEOREM__</code></pre>
+      <p>The first line compares the captures. The second compares the changes on the wires, ignoring repeated levels. The third counts <em>all</em> the clocks, including the repeated one.</p>
+      <p>The proof starts with the program installed. It covers digital devices at address <code>0x53</code>, register <code>0xA6</code>, with four-clock phases and an eight-clock wait budget. They may return any byte, decline any of three acknowledgments or stretch the first low interval within bounds. Separate clauses check the outcome and <a href="__RECORDING__/Pinwheel/I2C/RegisterReadFetch.lean#L193-L214">timing</a>.</p>
+    </details>
+  </div>
+
+  <section class="body" id="queue">
+    <h2>Can we leave the device out?</h2>
+    <p>Pinwheel’s later streaming design holds two words ready to send. One queue moves a pointer. The other moves the words. Take A, then add C. Which word comes out next?</p>
+  </section>
+
+  <figure class="figure" id="queues">
+    <div class="plate">
+      <div class="between">
+        <span class="tag">Two ways to store two words</span>
+        <div class="controls" id="queue-step" role="group" aria-label="Queue operation">
+          <button type="button" aria-pressed="true">A and B</button>
+          <button type="button" aria-pressed="false">Take A</button>
+          <button type="button" aria-pressed="false">Add C</button>
+          <button type="button" aria-pressed="false">Take B</button>
+        </div>
+      </div>
+      <div class="queue-pair" aria-hidden="true">
+        <div class="queue-layout"><span>Moving pointer</span><div id="ring"></div></div>
+        <div class="queue-layout"><span>Shifting words</span><div id="shift"></div></div>
+      </div>
+      <p class="result" id="queue-result" role="status"></p>
+    </div>
+    <figcaption><b>Fig. 2</b> An example of the <a href="__REPO__/Pinwheel/Hardware/StreamingReady/TxQueue.lean">queue operations</a>. The arrow marks the next word to leave. An empty position can still contain old bits.</figcaption>
+  </figure>
+  <div class="body">
+    <p>Both send B. Now let a new word arrive on the tick a full queue gives one up. Both refuse it because they check <a href="__REPO__/docs/protocols/streaming-ready.md#depth-two-tx-fifo-substitution">how full they were before the tick</a>.</p>
+    <p>Give each circuit an identical copy of the device. For their replies to diverge, there must be a first tick when they see a difference. Lean proves <a href="__REPO__/test/StreamingReadyTxShiftProof.lean#L49-L71">there is no such tick</a>. After initialization every public pin agrees for every finite input history in the digital model.</p>
+  </div>
+
+  <section class="body closing">
+    <h2>What a stronger proof buys</h2>
+    <p>Any <a href="__REPO__/test/StreamingReadyTxShiftProof.lean#L305-L312">proof about the pin signals</a> carries over to the new queue. Pinwheel reuses the I²C proofs for <a href="__REPO__/test/StreamingReadyTxShiftProof.lean#L263-L303">a clock rise on the last possible tick and one tick too late</a>.</p>
+    <p class="end">Fetching both possible instructions at once can save a tick. What does it cost in memory?</p>
+    <details class="proof reproduce" id="reproduce">
+      <summary>Inspect the evidence and reproduce the runs</summary>
+      <p>For the three recorded reads, follow the <a href="__RECORDING__/docs/protocols/i2c-register-read.md#fetch-retiming-at-the-first-ack">read experiment</a> and its <a href="__RECORDING__/scripts/reactive_fetch_replay.py#L159-L228">independent wire checks</a>. With the <a href="__REPO__/docs/development.md">pinned Lean and hardware tools</a> installed, run this from the repository root with a fresh tag.</p>
+      <pre><code>lake build
+python3 -B scripts/check-i2c-fetch-retiming.py --tag extra-clock</code></pre>
+      <p>The replay generates all three hardware descriptions, simulates them and checks the recorded acknowledgment windows in Lean. The <a href="__REPO__/docs/explorer/README.md#reproducing-the-clock-recordings">recording guide</a> describes how to compare the output with this page.</p>
+      <p>For the queues, follow the <a href="__REPO__/docs/protocols/streaming-ready.md#depth-two-tx-fifo-substitution">queue comparison</a> from the two-slot rule to the package proof and independent replays.</p>
+    </details>
+    <div class="follow">
+      <p id="paired-successors"><a id="branch" href="__ARCHITECTURE__"><span id="area">Next experiment · Will 32 steps fit in 32 rows? →</span></a></p>
+      <div>
+        <a class="back" href="__HOME__#paired-successors">← Return to the essay <span>How a pulse shaped a memory</span></a>
+        <a href="__EVIDENCE__#equivalence">Evidence for equivalence →</a>
+      </div>
+    </div>
+  </section>

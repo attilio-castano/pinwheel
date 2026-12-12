@@ -1,0 +1,301 @@
+  <div class="title">
+    <h1>Pinwheel</h1>
+    <p>Designing a chip and its <em>specification together.</em></p>
+  </div>
+  <figure>
+    <button id="layout" class="hero" type="button" aria-label="Magnify the routed layout" aria-pressed="false">
+      <img src="__ROUTING__" width="3200" height="1319" alt="The dense network of signal and clock wires across the routed Pinwheel design">
+    </button>
+    <figcaption class="between hero-caption">
+      <span><b>Fig. 1</b> Signal and clock wires in Pinwheel’s 8×4 streaming design. The layout measures 1.72 × 0.71 mm.</span>
+      <button id="magnify" class="zoom-label" type="button" aria-pressed="false">＋ Magnify layout</button>
+    </figcaption>
+  </figure>
+  <section class="body lead">
+    <p>Pinwheel reported a fault after a write and timed out during a 64-byte read. In both simulations a wire was high and Pinwheel still saw it as low. Both programs obeyed their rules. Only one rule had to change.</p>
+    <p>Pinwheel is a programmable chip design. Change the program and the same pins can speak a different protocol. The device at the other end still expects the right bit at the right instant.</p>
+    <p>The protocol rules, compiler and circuits are written in Lean, a programming language and proof assistant. In <em>formal co-design</em>, trying to prove that they agree can change any of the three.</p>
+    <p><em>What can a machine know by the time it has to act?</em></p>
+  </section>
+
+  <div class="chapters">
+    <nav class="contents" aria-label="In this essay">
+      <span class="tag">In this essay</span>
+      <ol>
+        <li><a href="#overview-demo">A machine for time</a></li>
+        <li><a href="#specification">Can a program keep time?</a></li>
+        <li><a href="#stop">An impossible decision</a></li>
+        <li><a href="#choices">Both ends of the wire</a>
+          <ul>
+            <li><a href="#echo">Observation</a></li>
+            <li><a href="#equivalence">Equivalence</a></li>
+            <li><a href="#paired-successors">Architecture</a></li>
+            <li><a href="#composition">Composition</a></li>
+          </ul>
+        </li>
+        <li><a href="#one-clock">Back to the wires</a></li>
+      </ol>
+    </nav>
+
+  <section id="overview-demo">
+    <div class="body">
+      <h2>A machine for describing time</h2>
+      <p>UART sends a byte along a single wire. The wire idles high. Pull it low for a start bit, send eight data bits, then finish with a high stop bit. Each zero is low and each one is high.</p>
+      <p>The first two data bits below are both ones. The wire stays high. How does the receiver know there were two?</p>
+    </div>
+    <figure class="figure" id="uart">
+      <div class="plate">
+        <div class="between">
+          <div class="byte-title"><span class="tag">UART</span> <strong id="uart-byte">0x53</strong></div>
+          <div class="bit-duration">
+            <span class="tag">Clocks per bit</span>
+            <div class="controls" id="duration" role="group" aria-label="Clocks per bit">
+              <button type="button" aria-pressed="false">2</button>
+              <button type="button" aria-pressed="true">4</button>
+              <button type="button" aria-pressed="false">8</button>
+            </div>
+          </div>
+        </div>
+        <div class="symbols" id="symbols" role="group" aria-label="Toggle the eight data bits in wire order">
+          <span>Start</span>
+          <button type="button"></button><button type="button"></button>
+          <button type="button"></button><button type="button"></button>
+          <button type="button"></button><button type="button"></button>
+          <button type="button"></button><button type="button"></button>
+          <span>Stop</span>
+        </div>
+        <div class="byte-wave" aria-hidden="true">
+          <svg class="signal"><path id="uart-line"/></svg>
+          <div class="axis" id="uart-axis"></div>
+          <i id="uart-cursor"></i>
+        </div>
+        <div class="scrubber">
+          <label for="uart-time">Clock <b id="uart-clock">12</b></label>
+          <input id="uart-time" type="range" min="0" max="39" value="12" step="1">
+          <button type="button" id="uart-reset">Reset</button>
+        </div>
+        <p id="uart-result" class="result" role="status"></p>
+      </div>
+      <noscript><img class="uart-reference" src="__UART__" width="900" height="146" alt="UART transmission of 0x53. The first two data bits form one continuous high pulse."></noscript>
+      <figcaption><b>Fig. 2</b> The starting byte, 0x53, travels least significant bit first. Its first two ones make one pulse eight clocks wide. <span class="interactive-tip">Toggle a data bit or change its duration. The scale fits the whole message.</span></figcaption>
+    </figure>
+    <div class="body">
+      <p>The devices agree on a bit duration. The receiver sees the start bit, then counts ticks of its own clock.</p>
+      <p>Give the transmitter one <a href="__REPO__/docs/engine/shared-engine.md#selected-first-instruction-model">instruction</a> for each symbol. Run “hold this pin high for four clocks” twice and the pulse lasts eight clocks.</p>
+      <p>Spend a tick fetching the second instruction and the pulse lasts nine. To promise eight, the machine needs the next instruction ready the instant the first one ends.</p>
+    </div>
+  </section>
+
+  <section class="body" id="specification">
+    <h2>Can a program keep time?</h2>
+    <p>At four clocks per bit, the first high pulse in <a href="#uart">figure&nbsp;2</a> ends at clock 12. To match a dedicated UART transmitter, the program must bring the wire low on that tick.</p>
+    <p>Compile a byte <var>b</var> and a bit duration <var>d</var> into a program <var>P</var>. The claim below has to hold at every tick <var>t</var> during the frame.</p>
+    <div class="equation" role="math" aria-label="The program output at time t equals the symbol at index floor of t divided by d in the frame for byte b.">
+      <span>output(<var>P</var>, <var>t</var>)</span> = <span>frame(<var>b</var>)[⌊<var>t</var> / <var>d</var>⌋]</span>
+    </div>
+    <p>On the left, Pinwheel’s original engine runs ten timed instructions. On the right, an independent <a href="__REPO__/Pinwheel/UART/Spec.lean#L18-L25">specification</a> divides the clock count by the bit duration and rounds down to find the symbol.</p>
+    <p>The <a href="__REPO__/Pinwheel/UART/Tx.lean#L35-L44">dedicated transmitter</a> counts up through each symbol, 0, 1, 2, 3. The engine counts down, 3, 2, 1, 0. Their <a href="__REPO__/Pinwheel/Compile/UART.lean#L20-L49">counters</a> always add up to <var>d</var> − 1 during a symbol, so they advance together.</p>
+    <p>Lean proves <a href="__REPO__/Pinwheel/Compile/UART.lean#L63-L90">clock-for-clock agreement</a> for all 256 bytes and bit durations of 1 to 256 clocks. Load a <a href="__REPO__/Pinwheel/Compile/SPI.lean#L70-L99">different program</a> and the same engine exchanges a byte over mode-0 SPI. It generates the clock, sends data and samples the eight reply bits on exactly the same edges as a dedicated SPI controller.</p>
+    <p>In this <a href="__REPO__/docs/engine/engine-model.md#proof-structure-and-checked-claims">digital model</a>, neither transfer takes an extra tick. How short a tick can be is a question for the circuit.</p>
+    <h3>Follow the same bit into the receiver</h3>
+    <p>Feed the UART waveform into an <a href="__REPO__/docs/architecture.md#hardware-and-program-paths">input circuit</a>. A register remembers a value from one tick to the next. Put two in a row and look again at clock 12.</p>
+    <figure class="ladder" id="descriptions">
+      <ol>
+        <li><span class="tag">Specification</span><div>The fourth symbol is a zero. The wire should be <strong>low</strong>.</div></li>
+        <li><span class="tag">Program</span><div>The compiled transmitter drives the pin <strong>low</strong>.<small><a href="__REPO__/Pinwheel/Compile/UART.lean#L75-L77">Lean proof</a> · Instructions agree with the frame.</small></div></li>
+        <li><span class="tag">Input circuit</span><div>The receiving program sees <strong>high</strong>.<small><a href="__REPO__/Pinwheel/Hardware/InputLatency.lean#L22-L29">Lean proof</a> · The registers deliver the sample from clock 10.</small></div></li>
+        <li><span class="tag">Physical wire</span><div>Did the voltage settle in time to capture the intended bit?<small><a href="#one-clock">Timing study</a> · A question for measurement.</small></div></li>
+      </ol>
+      <figcaption>One waveform viewed through two digital models. The thought experiment assumes an ideal wire and a shared clock.</figcaption>
+    </figure>
+    <p>The two readings refer to different instants. From clock 2 onward the registers obey a simple rule.</p>
+    <div class="equation" role="math" aria-label="From clock two onwards, the value seen at t is the pin value at t minus two.">
+      <span>seen(<var>t</var>)</span> = <span>pin(<var>t</var> − 2)</span>
+    </div>
+    <p>The <a href="__REPO__/Pinwheel/Latency.lean#L10-L24">first two observations</a> come from the initial contents of the registers.</p>
+  </section>
+
+  <section id="stop">
+    <div class="body">
+      <h2>A decision the machine cannot make</h2>
+      <p>In an <a href="__REPO__/docs/pin-sampler-study.md#physical-comparison">early layout study</a>, a signal arriving at a pin had too much logic to pass through before the next tick. Capturing it first gave the circuit time to process it.</p>
+      <p>UART transmission follows a fixed schedule. For I²C, Pinwheel needed to wait for replies and branch on them. The <a href="__REPO__/docs/engine/reactive-engine.md">reactive engine</a> added those instructions.</p>
+      <p>Consider the write that reported a fault. The devices share a clock wire and a data wire. Either device can hold a wire low. It rises when both let go.</p>
+      <p>In the <a href="__REPO__/scripts/ExplorerStop.lean">simulation</a> the other device acknowledged the address and the byte. Pinwheel released the data line while the clock was high. The data line rose, signaling the end of the write, called STOP.</p>
+      <p>Both wires were high. Pinwheel reported a fault.</p>
+      <h3>What the compiler got right</h3>
+      <p>A small controller in Lean specifies what to do with each reply. It called for a fault if either line <em>read</em> low on the first check after release. The <a href="__REPO__/docs/protocols/compiled-i2c.md#formal-correspondence">compiler proof</a> guarantees agreement with that rule for every sequence of samples, including samples arriving two ticks late.</p>
+      <h3>Two indistinguishable histories</h3>
+      <p>Call the instant of release tick 2. Imagine a second run, identical until then, in which the other device keeps the line low. When can the program first tell the runs apart?</p>
+    </div>
+    <figure class="figure histories" id="two-wires">
+      <div class="between">
+        <span class="tag">Inspect the data line</span>
+        <div class="controls" id="inspect" role="group" aria-label="Choose a tick after release">
+          <button type="button" aria-pressed="true">Tick 2</button>
+          <button type="button" aria-pressed="false">Tick 3</button>
+          <button type="button" aria-pressed="false">Tick 4</button>
+        </div>
+      </div>
+      <table>
+        <caption class="sr-only">Two possible histories of the data line</caption>
+        <thead><tr><th scope="col">What happens</th><th scope="col">At the pin</th><th scope="col">Program sees</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Both let go</th><td>High</td><td id="free-sample">Low</td></tr>
+          <tr><th scope="row">One holds on</th><td>Low</td><td>Low</td></tr>
+        </tbody>
+      </table>
+      <p class="result" id="distinguish" role="status">At tick 2 the program sees the low that Pinwheel drove at tick 0 in both runs.</p>
+      <figcaption>The original program stopped at tick 2. The later ticks show what it could have seen by waiting.</figcaption>
+    </figure>
+    <div class="body">
+      <p>The old check <a href="__REPO__/Pinwheel/I2C/Latency.lean#L24-L48">had to fail</a>. It sampled Pinwheel’s own low, which no reply could override. Reporting success would let the second run pass with the line still held low.</p>
+      <p><em>Any program deciding at tick 2 from these observations must give the same answer in both runs.</em> The first evidence that separates them arrives at tick 4.</p>
+      <h3>Two possible repairs</h3>
+      <p>An acknowledged write followed by a quiet bus should succeed. A wire that stays low must never count as free. What if it rises, dips for a tick, then settles?</p>
+      <p><a href="__OBSERVATION__#policy">Two rules</a> require both lines high for two consecutive ticks. After the first high, one treats a dip as a fault. The other restarts the count. They disagree even with the registers removed.</p>
+      <p>The first rule <a href="__REPO__/docs/input-latency.md#the-revision">needed an extra instruction</a>. Pinwheel already used the second to check for a quiet bus before a write. In the <a href="__REPO__/Pinwheel/Compile/I2C.lean#L36-L49">128-slot engine</a>, instruction 77 became a copy of instruction 0.</p>
+      <p><a href="__EVIDENCE__#write">Compare the revisions.</a> The controller, instruction 77 and the proof of that step changed. The generated hardware description and the file proving agreement for the whole write stayed byte-for-byte identical.</p>
+      <p>In the <a href="__REPO__/docs/input-latency.md#closed-loop-evidence">revised trial</a>, the same 18 pulses carried the same bits. Pinwheel saw high at ticks 4 and 5 and reported success.</p>
+      <h3>Agreement can last forever</h3>
+      <p>In this trial 16 consecutive lows trigger a timeout. Each low resets the count of highs. Each high renews the waiting budget. Alternate them and the controller and program agree forever while both keep waiting.</p>
+      <p>A <a href="__REPO__/Pinwheel/I2C/Latency.lean#L147-L155">proof of completion</a> needs a promise from the other device. For this write, fewer than 16 initial lows followed by two consecutive highs on both lines suffice.</p>
+    </div>
+  </section>
+
+  <section id="choices">
+    <div class="body">
+      <h2>Both ends of the wire</h2>
+      <p>Put the same two registers in front of three programs. The cost of the delay depends on when each program starts counting.</p>
+    </div>
+    <div id="echo">
+      <div class="body">
+        <h3>Where the clock starts</h3>
+        <p>A UART receiver starts counting when it sees the start bit. Delay the start and the data equally and their spacing survives. With the registers initially high, the <a href="__REPO__/Pinwheel/UART/LinkPipeline.lean#L32-L62">original timing argument</a> still works.</p>
+      </div>
+      <figure class="figure" id="latency">
+        <div class="instrument">
+          <div class="between">
+            <span class="tag">The same two registers</span>
+            <div class="controls" id="protocol" role="group" aria-label="Select a protocol">
+              <button type="button" aria-pressed="true">UART</button>
+              <button type="button" aria-pressed="false">SPI</button>
+              <button type="button" aria-pressed="false">I²C</button>
+            </div>
+          </div>
+          <div class="scope pipeline" aria-hidden="true">
+            <div class="gridlines"></div>
+            <div class="plot-note"><span id="decision-label"></span></div>
+            <span class="lane">At pin</span><svg class="signal gold"><path id="at-pin"/></svg>
+            <span class="lane">Register 1</span><svg class="signal"><path id="stage-one"/></svg>
+            <span class="lane">Register 2</span><svg class="signal bright"><path id="stage-two"/></svg>
+            <span class="lane units">Clocks</span><div class="axis" id="latency-axis"></div>
+            <i></i><i></i><i></i>
+          </div>
+          <div class="result" role="status" aria-atomic="true">
+            <strong id="meaning"></strong>
+            <p id="explanation"></p>
+          </div>
+        </div>
+        <figcaption><b>Fig. 3</b> Follow the low sample from the pin at clock 0 to the program at clock 2. UART and SPI illustrate the <a href="__REPO__/docs/input-latency.md">timing models</a>. I²C shows the data line at the end of a write.</figcaption>
+      </figure>
+      <div class="body">
+        <p>In <a id="session" href="__OBSERVATION__#session">SPI</a>, Pinwheel sends the clock. Only the reply passes through the registers. A one-tick reply plus two ticks of delay means the program must allow <a href="__REPO__/Pinwheel/SPI/Latency.lean#L73-L97">at least three ticks</a> before sampling.</p>
+        <a class="experiment-link" href="__OBSERVATION__"><span class="tag">Observation</span>Remove one register. Which error disappears? <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+
+    <div class="body" id="equivalence">
+      <h3>When are two machines the same?</h3>
+      <p>At STOP we kept Pinwheel fixed and changed what the other device did. Now keep the device fixed and change Pinwheel.</p>
+      <p>In the original engine, the outgoing byte was part of the program. In the later <a href="__REPO__/docs/jane-street-8x4-entry.md#the-architecture">streaming design</a>, a host computer supplies data as the program runs. A queue holds two words ready to send.</p>
+      <p>One version moves a pointer. Another <a href="__EQUIVALENCE__#queue">moves the words</a>. Their memories can disagree. Lean proves that every public pin agrees <a href="__REPO__/test/StreamingReadyTxShiftProof.lean#L49-L71">at every tick after initialization</a>, for every finite input history in the digital model.</p>
+      <p>At STOP, identical observations made a decision impossible. Here they make a replacement safe. A <a href="__REPO__/test/StreamingReadyTxShiftProof.lean#L305-L312">proof about the signals</a> carries over to the new queue.</p>
+      <p>Even a visible difference can be harmless. In a separate study of the reactive engine, two circuits each needed an extra tick to fetch an instruction during a <a href="__REPO__/docs/protocols/i2c-register-read.md#fetch-retiming-at-the-first-ack">one-byte I²C register read</a>. One paused before sampling the acknowledgment. The other paused afterward, while the clock was low.</p>
+      <p>Comparing bytes admits both. Comparing every tick rejects both. Only the second meets the timing limits and preserves the exchange for the <a href="__REPO__/Pinwheel/Hardware/Reactive/I2CReadTarget.lean#L139-L160">devices covered by the proof</a>.</p>
+      <a class="experiment-link" href="__EQUIVALENCE__"><span class="tag">Equivalence</span>Can one extra tick change a reply? <span aria-hidden="true">→</span></a>
+    </div>
+
+    <div class="body" id="paired-successors">
+      <h3>How a pulse shaped a memory</h3>
+      <p>Suppose there is nowhere to put the extra tick. A pulse must last exactly one tick. As it ends, an input bit selects the next instruction. Both choices lower the pin. They differ on a second pin.</p>
+      <p>Reading memory takes one tick. Wait for the bit before starting the read and the pulse lasts twice as long as promised.</p>
+      <p>The machine already knows the <em>pair</em> of possible instructions. Store them side by side in one row and read it during the pulse. The bit arrives too late to choose what to fetch, but just in time to choose what to use.</p>
+      <a class="experiment-link" href="__ARCHITECTURE__"><span class="tag">Architecture</span>What does fetching both choices cost? <span aria-hidden="true">→</span></a>
+    </div>
+
+    <div id="composition">
+      <div class="body">
+        <h3>Where does the next proof begin?</h3>
+        <p>The <a href="__REPO__/test/PairedSchedule.lean#L34-L64">memory proof</a> assumes the first instruction is ready. When programs run back to back, each one inherits the state its predecessor left behind.</p>
+      </div>
+      <figure class="figure sequence">
+        <div class="between"><span class="tag">One reset · four programs</span><span class="tag">22,323 clock edges</span></div>
+        <div class="durations" aria-hidden="true">__RUN_STRIP__</div>
+        <ol>__RUN_STEPS__</ol>
+        <figcaption><b>Fig. 4</b> Four programs on <a href="__REPO__/docs/research/streaming-8x4-jane-street-behavior-20261115.md#four-programs-on-one-instance">one simulated streaming chip</a>. Each segment includes host activity. The simulated devices changed between programs.</figcaption>
+      </figure>
+      <div class="body">
+        <p>In a separate test of the streaming design, the host replaces an I²C program with an SPI program. A delayed start command for I²C arrives just after the switch.</p>
+        <p>If the command says only “start,” it looks identical to a fresh request for SPI. At STOP two more ticks separated the histories. Here <em>no amount of waiting</em> can tell the chip which program the host meant.</p>
+        <p>Pinwheel numbers each installation. The host includes that number in every start command, so the chip can <a href="__REPO__/test/StreamingReadyProtocolSwitchProof.lean#L54-L78">reject the old request</a>.</p>
+        <p>The <a href="__REPO__/test/StreamingReadyProtocolSwitchProof.lean#L10-L53">proof of the switch</a> lets old instructions stay in memory. Even one unread result would block the handoff.</p>
+        <a class="experiment-link" href="__COMPOSITION__"><span class="tag">Composition</span>What can the chip forget? <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+  </section>
+
+  <section id="one-clock">
+    <div class="body">
+      <h2>Back to the wires</h2>
+      <p>Return to the 64-byte read that timed out. Here are the two registers that delayed the signal in the <a href="__REPO__/docs/architecture.md#hardware-and-program-paths">streaming design</a>.</p>
+    </div>
+    <figure class="figure">
+      <div class="detail">
+        <img src="__SAMPLERS__" width="1920" height="896" alt="A magnified section of the routed layout showing the highlighted wires between the two input registers">
+        <img id="locator" width="3200" height="1319" alt="The highlighted detail is slightly left of center in the upper third of the full layout">
+        <span class="callout first">Register 1</span><span class="callout second">Register 2</span>
+      </div>
+      <figcaption><b>Fig. 5</b> A 150 × 70 µm window into figure 1. The gold wires carry the signal into and between the two registers. <a href="__REPO__/docs/research/streaming-8x4-raw-input-capture-20261203.md#routed-path">Follow the route</a> <button type="button" id="locate" aria-pressed="false">Show location on chip</button></figcaption>
+    </figure>
+    <div class="body">
+      <p>The I²C device held the bus clock low to ask for more time. Pinwheel checked for a high on 31 ticks of its own clock, numbered 0 through 30.</p>
+    </div>
+    <figure class="figure" id="deadline">
+      <div class="plate">
+        <div class="between">
+          <span class="tag">First high at the pin</span>
+          <div id="arrival" class="controls" role="group" aria-label="First high sample, in core clocks">
+            <button type="button" aria-pressed="false">27</button>
+            <button type="button" aria-pressed="false">28</button>
+            <button type="button" aria-pressed="true">29</button>
+          </div>
+        </div>
+        <div class="timing" id="timing" aria-hidden="true"></div>
+        <p class="result" id="deadline-result" role="status"></p>
+      </div>
+      <figcaption><b>Fig. 6</b> Follow one sample through both registers. The shaded column marks the last check. These cases illustrate <a href="__REPO__/docs/research/streaming-8x4-timing-envelope-20261203.md">three gate-level tests</a> at 4 MHz.</figcaption>
+    </figure>
+    <div class="body">
+      <p>The clock line rose at tick 29. On the last check Pinwheel still saw the low from tick 28. It <a href="__REPO__/Pinwheel/Hardware/StreamingReady/I2CReadSession.lean#L201-L229">timed out</a>. Was this another false alarm?</p>
+      <p>The <a href="#two-wires">write</a> asked <em>Is the bus free now?</em> The sample from two ticks ago gave the same answer whether the bus was free or held low.</p>
+      <p>The read asked <em>Have I seen the clock go high in 31 checks?</em> The answer was no. The timeout limited how long one stalled bit could keep the host waiting.</p>
+      <p>Work backward from tick 30. Two registers take two ticks. Reserve one more for uncertainty in capture and the line must be high by tick 27. At 4&nbsp;MHz that leaves <a href="__REPO__/docs/research/streaming-8x4-timing-envelope-20261203.md#uart-and-i²c">6.75 microseconds</a> from the first check, including the time it takes the voltage to rise and settle.</p>
+    </div>
+  </section>
+
+  <div class="body closing" id="co-design">
+    <h3>A test for a specification</h3>
+    <p>Put two possible histories side by side. When must the machine first act differently? When can it first tell them apart?</p>
+    <p>If the action has to come first, no program with those observations can meet the specification.</p>
+    <p>When the evidence arrives late, try <a href="#two-wires">moving the decision</a>. When it arrives just in time to choose, <a href="#paired-successors">prepare both choices in advance</a>. When it will never arrive, ask the <a href="#composition">sender for the missing information</a>.</p>
+    <p>Now put two implementations side by side. Of the differences a device can see at the pins, which could <a href="#equivalence">change its reply</a> or break a timing guarantee?</p>
+    <p>A proof of agreement takes these choices as given. In formal co-design, <em>the specification is itself an object of design.</em></p>
+    <p class="end">Preserve the distinctions a decision depends on. The rest give you room to redesign.</p>
+    <a class="experiment-link" href="__EVIDENCE__#read"><span class="tag">Evidence</span>Why did twelve clock rises yield eleven samples? <span aria-hidden="true">→</span></a>
+    <aside class="notes" aria-label="Project and author">
+      <p><strong>Design status.</strong> The routed layout passed ten local Tiny Tapeout prechecks. <a href="__EVIDENCE__#layout">Fabrication, timing and power qualification</a> remain open.</p>
+      <p><strong>Author’s note.</strong> I came to chip design from mathematics, with no formal training in circuit design. I used AI to explore implementations and Lean to check proofs about them.</p>
+    </aside>
+  </div>
+  </div>

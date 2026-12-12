@@ -1,0 +1,159 @@
+/* Section numbers sit in the gutter, leaving the text column uninterrupted. */
+.chapters {counter-reset:chapter}
+.chapters section {counter-increment:chapter}
+.chapters h2 {position:relative}
+.chapters h2:before {
+  content:counter(chapter, decimal-leading-zero);
+  position:absolute; right:calc(100% + 16px); top:.71em;
+  color:var(--red); font:500 13px/1.4 var(--mono); letter-spacing:.03em;
+}
+.chapters h3 {font:normal clamp(30px,3vw,38px)/1.13 var(--text); letter-spacing:-.025em; margin:1.7em 0 .62em}
+.contents {border-block:1px solid var(--line); padding:18px 0; width:min(665px,100%); margin:auto}
+.chapters .closing {margin-bottom:80px}
+.closing h3 {margin-top:0}
+.contents ol,.contents ul {list-style:none; padding:0; margin:0}
+.contents ol {margin-top:10px; counter-reset:entry; position:relative}
+.contents ol>li {counter-increment:entry}
+.contents ul {margin-left:24px}
+.contents a {font:14px/1.3 var(--sans); text-decoration:none; gap:9px}
+.contents ol>li>a:before {content:counter(entry, decimal-leading-zero); font:11px var(--mono); color:var(--red)}
+.contents a:is(:hover,[aria-current]) {color:var(--red)}
+@media(max-width:1259px), (max-height:439px) {
+  .contents ol>li {width:50%}
+  .contents ul {position:absolute; inset:0 0 0 51%; margin:0; padding-left:4%; border-left:1px solid var(--line)}
+  .contents ul:before {display:block; content:"Section 04"; font:11px/38px var(--mono); color:var(--red)}
+}
+@media(min-width:1260px) and (min-height:440px) {
+  .contents {
+    width:160px; margin:0 0 0 calc(50% - 613px); height:0;
+    position:sticky; top:40px; border:0; padding:0;
+  }
+  .contents ol {border-top:1px solid var(--line); padding-top:7px}
+  .contents a {min-height:32px; color:var(--faint); font-size:13px}
+  .contents a:before {color:inherit}
+  .contents a[aria-current] {font-weight:600; text-decoration:none}
+  .chapters {padding-top:1px; display:flow-root}
+  .chapters section:first-of-type {margin-top:0}
+}
+@media(max-width:790px) {
+  .chapters h2:before {position:static; display:block; margin:0 0 12px}
+}
+@media(max-width:480px) {
+  .contents a {font-size:12px; gap:5px}
+}
+.uart-reference {display:block; width:100%; height:auto}
+.equation {
+  margin:1.2em auto; padding:1em 0; border-block:1px solid var(--line);
+  font:clamp(21px,3vw,32px)/1.35 var(--text); text-align:center; letter-spacing:-.018em;
+}
+.equation span {white-space:nowrap}
+.equation var {color:var(--teal)}
+.ladder {margin:1.6em 0}
+.ladder ol {margin:0; padding:0; list-style:none; border-block:1px solid var(--line)}
+.ladder li {display:grid; grid-template-columns:145px 1fr; position:relative; padding:16px 0 16px 24px; line-height:1.35}
+.ladder li:before {content:""; position:absolute; left:5px; top:0; bottom:0; border-left:1px solid #9bb6ae}
+.ladder li:first-child:before {top:29px}
+.ladder li:last-child:before {bottom:auto; height:29px; border-left-style:dashed}
+.ladder li:after {content:""; position:absolute; top:24px; left:1px; width:9px; height:9px; border-radius:50%; background:var(--teal)}
+.ladder li:last-child:after {border:1px solid var(--red); background:var(--paper); box-sizing:border-box}
+.ladder .tag {padding-top:6px}
+.ladder small {display:block; margin-top:5px; color:var(--faint); font:14px/1.5 var(--sans)}
+.ladder strong {color:var(--teal)}
+.ladder li:nth-child(3) strong {color:var(--red)}
+.histories {width:min(665px,100%); border-bottom:1px solid var(--line); padding-bottom:18px}
+.histories table {border-collapse:collapse; width:100%; margin:18px 0; font:16px/1.4 var(--sans)}
+.histories th,.histories td {text-align:center; padding:14px 4px; border-bottom:1px solid var(--line)}
+.histories th:first-child {text-align:left; padding-left:0}
+.histories tbody th {font-weight:400}
+.histories td {font-family:var(--mono)}
+.histories td:last-child {background:#ecf1ed; color:var(--teal); font-weight:600; width:32%}
+.histories td.distinct {color:var(--red); background:#f8e8dc}
+@media(max-width:620px) {
+  .ladder li {grid-template-columns:1fr; gap:6px}
+  .histories table,.histories .controls {font-size:13px}
+  .histories .result {font-size:15px}
+}
+@media(scripting:none) {.histories .between {display:none}}
+.notes {margin-top:4em; border-top:1px solid var(--line); padding-top:2em; font:16px/1.6 var(--sans); color:var(--faint)}
+.notes strong {color:var(--ink)}
+
+/* One UART frame, with separate symbol and core-clock divisions. */
+.byte-title,.bit-duration,.scrubber {display:flex; gap:18px; align-items:center}
+.byte-title strong {font:normal 30px var(--mono); color:var(--teal)}
+.bit-duration button {min-width:44px}
+.symbols {display:grid; grid-template-columns:repeat(10,minmax(0,1fr)); align-items:center; text-align:center; margin:28px 0 9px}
+.symbols span {font:13px var(--mono); color:var(--faint)}
+.symbols button {font:18px var(--mono); height:44px; background:#eceee8; margin:0 3px; border-radius:3px}
+.symbols button[aria-pressed=true] {background:#d4e9e2; color:#084b49}
+.symbols button:hover {box-shadow:inset 0 0 0 1px var(--teal)}
+.symbols .current {color:var(--red); font-weight:bold}
+.byte-wave {
+  position:relative; height:90px; border-right:1px solid var(--line);
+  background:linear-gradient(90deg,var(--line) 1px, transparent 1px) 0 0 / 10% 100%,
+    linear-gradient(90deg,#d1d8d265 1px,transparent 1px) 0 0 / calc(100% / var(--clocks)) 100%;
+}
+.byte-wave svg {color:var(--teal); height:100%}
+.byte-wave .axis {top:15px; margin-left:4px}
+#uart-cursor {position:absolute; top:0; bottom:0; border-left:1px dashed var(--red)}
+#uart-cursor:after,.pipeline i {
+  content:""; position:absolute; width:10px; height:10px; border-radius:50%;
+  transform:translate(-50%,-50%); top:84%; background:var(--red); box-shadow:0 0 0 2px var(--paper);
+}
+#uart-cursor.high:after {top:16%}
+.scrubber {margin:35px 0 8px; font:14px var(--mono)}
+.scrubber label {min-width:8ch}
+.scrubber b {color:var(--red)}
+.scrubber input {accent-color:var(--red); flex:1; min-width:0; height:40px; cursor:ew-resize}
+.scrubber button {font:14px var(--sans); min-height:44px; text-decoration:underline; text-underline-offset:.2em}
+#uart-result {min-height:1.55em}
+@media(max-width:580px) {
+  .byte-title,.bit-duration,.scrubber {gap:8px}
+  .byte-title strong {font-size:21px}
+  .bit-duration .tag {font-size:10px; width:7ch}
+  .bit-duration button {min-width:35px}
+  .symbols button {font-size:16px; margin:0 1px}
+  .symbols span {font-size:10px; letter-spacing:-.05em}
+  .byte-wave .axis {font-size:11px}
+  .byte-wave {height:68px}
+}
+@media(scripting:none) {.interactive-tip {display:none}}
+
+/* One low at the pin, then the same sample at each of two registers. */
+.pipeline {--ticks:10; --lanes:3; --marker:60%}
+.pipeline > :is(.lane,svg):nth-of-type(3) {grid-row:4}
+.pipeline .plot-note {background:linear-gradient(90deg,#ffd89112 25%,transparent 25%)}
+.pipeline i {
+  position:relative; grid-column:2; left:45%; top:27.2%; align-self:center;
+  transform:translateX(-50%); background:var(--gold); box-shadow:0 0 0 2px var(--dark);
+}
+.pipeline i:nth-of-type(1) {grid-row:2}
+.pipeline i:nth-of-type(2) {grid-row:3; left:55%}
+.pipeline i:nth-of-type(3) {grid-row:4; left:65%}
+#meaning {color:var(--gold); font-size:1.07em}
+#explanation {margin-top:4px; min-height:3.1em}
+
+.experiment-link {
+  display:flex; align-items:center; gap:18px; border-block:1px solid var(--line);
+  margin:36px 0 0; padding:18px 0; font:21px/1.22 var(--text); text-decoration:none
+}
+.experiment-link .tag {color:var(--red); min-width:15ch}
+.experiment-link span:last-child {margin-left:auto; color:var(--red); font:24px var(--sans)}
+.experiment-link:hover {border-color:var(--red)}
+.sequence {padding-top:22px; border-top:1px solid var(--line)}
+.durations {display:flex; margin-top:20px; gap:2px}
+.durations span {text-align:center; padding:16px 0; color:white; font:14px var(--mono); background:#315b63}
+.durations span:nth-child(2) {background:var(--teal)}
+.durations span:nth-child(3) {background:var(--red)}
+.durations span:last-child {background:var(--ink)}
+.sequence ol {display:grid; grid-template-columns:repeat(4,1fr); gap:16px; padding:0 0 20px; margin:20px 0 0; list-style:none; border-bottom:1px solid var(--line)}
+.sequence li {font:15px/1.6 var(--sans)}
+.sequence small,.sequence b {display:block}
+.sequence small {color:var(--faint); font:12px/1.7 var(--mono)}
+@media(max-width:620px) {
+  .experiment-link {display:grid; grid-template-columns:1fr auto; gap:7px 14px}
+  .experiment-link .tag {grid-column:span 2}
+  .sequence ol {grid-template-columns:1fr 1fr}
+  .sequence .between {gap:4px}
+  .sequence .tag {letter-spacing:0; font-size:10px}
+  .durations span {font-size:11px}
+}

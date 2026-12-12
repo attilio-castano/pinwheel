@@ -1,0 +1,108 @@
+  <div class="experiment-title">
+    <div>
+      <p class="tag">Experiment 04 &nbsp; / &nbsp; Composition</p>
+      <h1>What can the chip <em>forget?</em></h1>
+    </div>
+    <p>Pinwheel has finished a 64-byte I²C read. The host computer wants to load an SPI program. Nine samples are still waiting in the queue. Try to release the engine.</p>
+  </div>
+
+  <figure class="experiment" id="release">
+    <div class="instrument">
+      <div class="between">
+        <span class="tag">Last nine samples</span>
+        <div class="controls" id="drain" role="group" aria-label="Last nine samples of transfer 1">
+          <button type="button" aria-pressed="true">Leave queued</button>
+          <button type="button" aria-pressed="false">Collect</button>
+        </div>
+      </div>
+      <div class="receipt" aria-hidden="true">
+        <div class="between"><span>Transfer 1</span><span id="count"></span></div>
+        <div id="chunks"></div>
+      </div>
+      <div class="between">
+        <span class="tag">Ask to release</span>
+        <div class="controls" id="owner" role="group" aria-label="Transfer named in the release request">
+          <button type="button" aria-pressed="false">Transfer 1</button>
+          <button type="button" aria-pressed="false">Transfer 0</button>
+        </div>
+      </div>
+      <p class="result" id="drain-result" role="status"></p>
+    </div>
+    <figcaption><b>Fig. 1</b> Two inputs to the <a href="__REPO__/Pinwheel/Program/StreamingReadyExecution.lean#L157-L164">release rule</a>. The program number matches and the transmit path is empty. Each block holds one byte and its acknowledgment bit.</figcaption>
+  </figure>
+
+  <section class="body">
+    <h2>Finished for whom?</h2>
+    <p>The read is over on the wire. The host needs 585 samples, nine for the address and nine for each of the 64 bytes. An early release would discard the last byte.</p>
+    <p>Collect all 585 and try releasing transfer 0. An empty queue can’t tell the chip <em>which transfer</em> the host meant to release.</p>
+  </section>
+
+  <section class="body">
+    <h2>Three instructions left behind</h2>
+    <p>After an <a href="__REPO__/Pinwheel/Hardware/StreamingReady/SessionProof.lean#L95-L124">accepted release</a>, the host loads four SPI instructions over seven I²C instructions. Compare <em>Release</em> and <em>Reload</em>.</p>
+  </section>
+  <figure class="figure" id="handoff">
+    <div class="instrument">
+      <div class="between">
+        <span class="tag">One chip · one reset at power-up</span>
+        <div class="controls" id="stage" role="group" aria-label="Follow the handoff in order">
+          <button type="button" aria-pressed="false">Read</button>
+          <button type="button" aria-pressed="false">Release</button>
+          <button type="button" aria-pressed="true">Reload</button>
+          <button type="button" aria-pressed="false">Old start</button>
+          <button type="button" aria-pressed="false">New start</button>
+        </div>
+      </div>
+      <div class="program" aria-hidden="true">
+        <div class="labels"><span>Row</span><span>64 bits per instruction</span><span>Program</span></div>
+        <div id="bank"></div>
+      </div>
+      <dl class="counters">
+        <div><dt>Generation</dt><dd id="generation"></dd></div>
+        <div><dt>Transfer</dt><dd id="sequence"></dd></div>
+        <div><dt>Engine</dt><dd id="state"></dd></div>
+      </dl>
+      <div class="result" role="status" aria-atomic="true">
+        <strong id="event"></strong>
+        <p id="effect"></p>
+      </div>
+    </div>
+    <figcaption><b>Fig. 2</b> Five moments in a <a href="__REPO__/scripts/ready_tx_fifo_replay.py#L116-L186">digital replay</a> without a reset between programs. The lit marks show ones in the <a href="__REPO__/scripts/streaming_ready_compile.py#L242-L281">compiled instructions</a>, with bit 0 on the right.</figcaption>
+  </figure>
+  <div class="body">
+    <p>Rows 4 through 6 still hold 192 bits of I²C code. The SPI program ends at row 3. Erasing those bits would change nothing about this exchange.</p>
+    <details class="proof">
+      <summary>Inspect the seven memory words</summary>
+      <p>Each hexadecimal digit represents four bits of the <a href="__REPO__/docs/protocols/streaming-ready.md#warm-i²c-to-spi-switch">compiled programs</a>.</p>
+      <div class="words">
+        <table>
+          <caption class="sr-only">Instruction memory before and after the four-word upload</caption>
+          <thead><tr><th scope="col">Row</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
+          <tbody>__WORD_ROWS__</tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+
+  <section class="body">
+    <h2>Why keep two numbers?</h2>
+    <p>Compare <a href="#handoff">the two starts</a>. Both request 33 bits. The <em>generation</em> tells the chip which installation the host means. Only the request for generation 2 starts SPI.</p>
+    <p>Now imagine running SPI again. The generation would stay at 2. The <em>transfer</em> number would advance to 3. That’s how the chip can <a href="__REPO__/Pinwheel/Program/StreamingReadyExecution.lean#L8-L10">reject a late release</a> for the previous run of the very same program.</p>
+    <details class="proof">
+      <summary>Which claims did Lean check?</summary>
+      <p>The <a href="__REPO__/test/StreamingReadyProtocolSwitchProof.lean#L10-L53">switch theorem</a> starts from a successful read and release. It requires room in the generation counter, a certified upload and the specified SPI inputs and host service. A <a href="__REPO__/test/StreamingReadyProtocolSwitchProof.lean#L54-L78">separate proof</a> shows that rejecting a stale start on a free engine preserves the counters and idle pins.</p>
+      <p>In the <a href="__REPO__/docs/protocols/streaming-ready.md#warm-i²c-to-spi-switch">simulation</a>, the <a href="__EQUIVALENCE__#queue">two queue designs</a> agreed at every public pin for 13,987 edges, including the rejected start.</p>
+    </details>
+  </section>
+
+  <section class="body closing">
+    <h2>What a reset would hide</h2>
+    <p>A reset could give the loader a free engine and empty queues. Here the release proof establishes both. The upload then establishes exactly what the <a href="__REPO__/Pinwheel/Hardware/StreamingReady/ProtocolSwitch.lean#L56-L65">existing SPI proof</a> needs, even with 192 bits of old code still in memory.</p>
+    <p class="end">Read the assumptions of the next proof. They tell you what the previous operation owes it.</p>
+    <div class="follow">
+      <p><a href="__EVIDENCE__#composition">Technical evidence · Inspect the handoff →</a></p>
+      <div>
+        <a class="back" href="__HOME__#one-clock">← Return to the essay <span>Back to the wires</span></a>
+      </div>
+    </div>
+  </section>
