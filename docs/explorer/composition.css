@@ -1,0 +1,62 @@
+.program {margin:34px 0 28px; font:13px var(--mono); --gutter:44px; --source:72px}
+.labels,#bank > div {display:grid; grid-template-columns:var(--gutter) 1fr var(--source); align-items:center; gap:12px}
+.labels {font-size:12px; color:var(--muted); margin-bottom:12px}
+.labels span:nth-child(2) {text-align:center}
+.labels span:last-child,#bank span {text-align:right}
+#bank {display:grid; gap:5px}
+#bank > div {color:var(--gold)}
+#bank .spi {color:var(--mint)}
+#bank .inactive {color:#9eafb1}
+.bits {display:grid; grid-template-columns:repeat(64,1fr); height:20px; gap:2px}
+.bits i {background:currentColor; opacity:.135}
+.bits i:nth-child(8n+1) {border-left:2px solid var(--dark)}
+.bits .one {opacity:1}
+.inactive .bits {opacity:.55}
+.counters {display:flex; flex-wrap:wrap; align-items:baseline; gap:20px 6%; margin:0 0 22px}
+.counters > div {display:flex; align-items:baseline; gap:12px}
+.counters dt {font:14px var(--sans); color:var(--muted)}
+.counters dd {margin:0; font:24px var(--mono)}
+#event {color:var(--mint); font-size:1.1em}
+.rejected #event {color:var(--hot)}
+#effect {margin-top:5px; min-height:3.1em}
+.receipt {font:14px var(--mono); margin:25px 0 20px}
+#chunks {display:grid; grid-template-columns:repeat(65,1fr); gap:3px; margin-top:12px}
+#chunks i {height:40px; background:var(--teal)}
+#chunks .queued {background:#f8dfcf; border:1px dashed var(--red)}
+.words {margin-bottom:18px}
+.words table {border-collapse:collapse; width:100%; text-align:right; font:14px/2 var(--mono)}
+.words td,.words th {border-bottom:1px solid var(--line)}
+.words th:first-child {text-align:left}
+.words tr:nth-child(-n+4) td:last-child {color:var(--teal)}
+.words tr:nth-child(n+5) td:last-child {color:var(--faint); background:#eeefe9}
+@media(max-width:760px) {
+  #stage {display:grid; grid-template-columns:repeat(5,1fr); width:100%; gap:4px}
+  #stage button {padding-inline:3px}
+  .program {--gutter:26px; --source:54px; font-size:11px; margin:26px 0}
+  .labels {font-size:10px}
+  .labels,#bank > div {gap:6px}
+  .bits {gap:1px; height:18px}
+  .bits i:nth-child(8n+1) {border-left:0}
+  .counters {justify-content:space-between; gap:8px}
+  .counters > div {display:grid; gap:4px}
+  .counters dt {font-size:12px}
+  .counters dd {font-size:18px}
+  .words table {font-size:min(2.85vw,14px)}
+  .receipt {font-size:12px}
+  #chunks {gap:2px}
+}
+@media(max-width:480px) {
+  #stage {font-size:12px}
+  #drain {font-size:12px; gap:4px}
+  #drain button {padding-inline:6px}
+  .receipt .between {gap:6px; font-size:11px}
+  #chunks {gap:1px}
+  #chunks i {height:32px}
+  #effect {min-height:6.2em}
+}
+@media(max-width:355px) {
+  #stage {font-size:11px; gap:3px; grid-template-columns:.8fr 1fr 1fr 1.05fr 1.15fr}
+  #stage button {padding-inline:1px}
+  #drain button {padding-inline:4px}
+  #drain {font-size:11px}
+}

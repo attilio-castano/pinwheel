@@ -10,12 +10,14 @@ import re
 from urllib.parse import unquote, urlsplit
 
 import compact_execution
+import streaming_ready_compile
 
 
 ROOT = Path(__file__).resolve().parents[1]
 EXPERIMENTS = {
     "EQUIVALENCE": "experiments/extra-clock/index.html",
     "ARCHITECTURE": "experiments/architecture/index.html",
+    "COMPOSITION": "experiments/composition/index.html",
 }
 GITHUB = "https://github.com/attilio-castano/pinwheel/blob/"
 WEBSITE = "https://attilio-castano.github.io/pinwheel/"
@@ -66,6 +68,18 @@ def memory_programs():
         raise ValueError("Revisit the 32-action counterexample.")
     return dict(capacity=compact_execution.ROWS, programs=[
         dict(actions=31, required=full.used_rows), dict(actions=32, required=33)])
+
+
+def switch_programs():
+    """These are the two uploads in ready_tx_fifo_replay.replay_protocol_reload."""
+    i2c = streaming_ready_compile.i2c_image().words
+    spi = streaming_ready_compile.spi_image(mode=0).words
+    if (len(i2c), len(spi), streaming_ready_compile.I2C64_BITS) != (7, 4, 585):
+        raise ValueError("Revisit the protocol handoff.")
+    words = dict(i2c=[f"{word:064b}" for word in i2c], spi=[f"{word:064b}" for word in spi])
+    rows = [f'<tr><th scope="row">{i}</th><td>{word:016X}</td><td>{(spi[i] if i < len(spi) else word):016X}</td></tr>'
+            for i, word in enumerate(i2c)]
+    return words, "\n".join(rows)
 
 
 def placement():
@@ -193,6 +207,7 @@ def render(directory, session, cases, clocks, blob):
         return f"data:image/{mime};base64," + base64.b64encode(raw).decode()
 
     area, saving = placement()
+    words, word_rows = switch_programs()
     proof = blob(revision, PROOF).decode().splitlines()[153:156]
     if len(proof) != 3 or not all(key in line for line, key in zip(proof, (
             "filterMap Observation.capture", "wireChanges registered", "registered.length = clocks + 1"))):
@@ -210,6 +225,9 @@ def render(directory, session, cases, clocks, blob):
         EXPERIMENTS["ARCHITECTURE"]: page("architecture", "Can memory keep up with a wire? · Pinwheel",
             "Fit a memory read inside one pulse, find the program that broke the layout and compare placed areas.",
             memory_programs(), AREA_ROWS=area, SAVING=saving),
+        EXPERIMENTS["COMPOSITION"]: page("composition", "Can the next program start here? · Pinwheel",
+            "Follow an I²C read, a shorter SPI upload and a stale start on one chip without a reset between programs.",
+            words, WORD_ROWS=word_rows),
     }
     validate_links(pages, blob)
     return pages

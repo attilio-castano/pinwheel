@@ -141,6 +141,27 @@ async function checkSite(browser, width) {
     await choose(page, 'fetch', 1, /on time/);
     await choose(page, 'repetitions', 0, /Fits exactly/);
     await choose(page, 'repetitions', 1, /Rejected.*33 rows/);
+    await page.locator('a[href$="/composition/index.html"]').last().click();
+    await page.waitForURL('**/experiments/composition/index.html');
+    const bank = () => page.locator('#bank .bits').evaluateAll(rows =>
+      rows.map(row => Array.from(row.children, bit => bit.className === 'one' ? '1' : '0').join('')));
+    const initial = await bank();
+    assert.equal(initial.length, 7);
+    for (const [i, message] of [/read has finished/, /585 samples/, /three old rows/, /rejected/, /accepted/].entries()) {
+      await choose(page, 'stage', i, message);
+      assert.equal(await page.locator('#generation').innerText(), i < 2 ? '1' : '2');
+      assert.equal(await page.locator('#sequence').innerText(), i < 4 ? '1' : '2');
+      assert.equal(await page.locator('#bank .inactive').count(), i < 2 ? 0 : 3);
+      assert.deepEqual((await bank()).slice(4), initial.slice(4));
+    }
+    const installed = await bank();
+    assert.notDeepEqual(installed, initial);
+    await page.locator('summary').first().press('Enter');
+    const hex = await page.locator('.words tbody tr td:last-child').allTextContents();
+    assert.deepEqual(installed, hex.map(word => BigInt('0x' + word).toString(2).padStart(64, '0')));
+    await choose(page, 'drain', 0, /Refused.*Nine/);
+    await choose(page, 'drain', 1, /Accepted.*585/);
+    await choose(page, 'drain', 2, /Refused.*transfer 0/);
     await page.locator('.back').click();
     await page.waitForURL(site + '#one-clock');
     assert((await page.locator('#one-clock').boundingBox()).y < 50);
