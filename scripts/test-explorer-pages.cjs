@@ -89,6 +89,8 @@ async function checkSite(browser, width) {
     await page.locator('#uart-reset').click();
     assert.equal(await page.locator('#uart-byte').innerText(), '0x53');
     assert.match(await page.locator('#uart-result').innerText(), /clock 12.*bit 2.*low.*40 clocks/);
+    for (let i = 0; i < 2; i++) await page.locator('#uart-time').press('ArrowLeft');
+    assert.match(await page.locator('#uart-result').innerText(), /clock 10.*bit 1.*high/);
     await choose(page, 'transfer', 0, /96A53CC3/);
     const first = await page.locator('#clock').getAttribute('d');
     await choose(page, 'transfer', 1, /12345678/);

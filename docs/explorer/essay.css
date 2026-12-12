@@ -42,7 +42,6 @@
 .equation var {color:var(--teal)}
 .notes {margin-top:4em; border-top:1px solid var(--line); padding-top:2em; font:16px/1.6 var(--sans); color:var(--faint)}
 .notes strong {color:var(--ink)}
-.notes p:last-child {font:italic 21px var(--text); color:var(--ink)}
 
 /* One UART frame, with separate symbol and core-clock divisions. */
 .byte-title,.bit-duration,.scrubber {display:flex; gap:18px; align-items:center}

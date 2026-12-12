@@ -12,7 +12,7 @@
     </figcaption>
   </figure>
   <section class="body lead">
-    <p>Two registers in this layout give a program a view of the outside world that is always two clock ticks old. What difference can two ticks make?</p>
+    <p>Two registers in this layout sit between an input pin and the program. At clock 12, the program sees what was on the wire at clock 10. What difference can two ticks make?</p>
     <p>For one communication protocol, the same proof of correctness still works. For a second, the delay limits how fast the devices can talk. For a third, a program can deliver every bit correctly and still report a fault.</p>
     <p>Pinwheel is a programmable chip design that speaks all three protocols on the same pins. To understand why the answers differ, start with one pin and one byte.</p>
   </section>
@@ -107,7 +107,7 @@
   <section class="body" id="specification">
     <h2>What would count as correct?</h2>
     <p>Should the UART wire be high or low at clock 12? One way to find out is to run the instructions and inspect the output. Another is to count along the message.</p>
-    <p>Take the initial settings in <a href="#uart">figure 2</a>. Divide 12 by four clocks per bit. Three symbols have elapsed, including the start bit. The next symbol is a zero, so the wire should be low.</p>
+    <p>Take the initial settings in <a href="#uart">figure&nbsp;2</a>. Divide 12 by four clocks per bit. Three symbols have elapsed, including the start bit. The next symbol is a zero, so the wire should be low.</p>
     <p>Write <var>b</var> for the byte, <var>d</var> for the duration of a bit and <var>P</var> for the program compiled from both. Number the symbols of the message from zero. At every clock <var>t</var> during transmission, the two descriptions should agree.</p>
     <div class="equation" role="math" aria-label="The program output at time t equals the symbol at index floor of t divided by d in the frame for byte b.">
       <span>output(<var>P</var>, <var>t</var>)</span> = <span>frame(<var>b</var>)[⌊<var>t</var> / <var>d</var>⌋]</span>
@@ -125,7 +125,8 @@
       <div class="equation" role="math" aria-label="From clock two onwards, the value seen at t is the pin value at t minus two.">
         <span>seen(<var>t</var>)</span> = <span>pin(<var>t</var> − 2)</span>
       </div>
-      <p>This <a href="__REPO__/Pinwheel/Latency.lean#L10-L24">equation</a> holds from clock two onward. The first two observations come from the registers’ initial contents. Now hold the delay fixed and change the protocol.</p>
+      <p>This <a href="__REPO__/Pinwheel/Latency.lean#L10-L24">equation</a> holds from clock two onward. The first two observations come from the registers’ initial contents.</p>
+      <p>Now feed the original waveform from <a href="#uart">figure&nbsp;2</a> into that pin. At clock 12 the wire is low, exactly as the proof predicts. At that same instant the program sees the high from clock 10. Does the difference matter? Keep the two registers and change the protocol.</p>
     </div>
     <figure class="figure" id="latency">
       <div class="instrument">
@@ -184,7 +185,8 @@
     </figure>
     <div class="body">
       <p>The fault was <a href="__REPO__/Pinwheel/I2C/Latency.lean#L24-L48">inevitable</a>. At clock 2 the program was asking whether the wire was free. The only evidence it had was a sample from clock 0, when Pinwheel itself was holding the wire low. No reply from the other device could have changed that sample.</p>
-      <p>The specification had treated a low reading as evidence of a fault. The revised rule asks how long both lines have been observed high. A low reading restarts the count and spends part of a limited waiting budget. A brief disturbance can now pass unnoticed by the caller. A persistent one leads to a timeout.</p>
+      <p>How could a proof miss this? The <a href="__REPO__/docs/protocols/compiled-i2c.md#formal-correspondence">compiler proof</a> compares a program with a reference controller. Give them the same sequence of samples, <em>any</em> sequence, and they agree. If both interpret an old sample as evidence about the present, they agree on the wrong answer.</p>
+      <p>So the rule for completing a write changed. Both lines must now read high for a full interval. A low reading restarts the count and spends part of a limited waiting budget. A brief disturbance can now pass unnoticed by the caller. A persistent one leads to a timeout.</p>
       <p>Pinwheel already had an instruction for waiting until the bus was free <em>before</em> a message. Reusing it at the end changed the program and its proofs. The <a href="__REPO__/docs/input-latency.md#the-revision">generated hardware description stayed byte-for-byte identical</a>.</p>
     </div>
   </section>
@@ -274,7 +276,6 @@
     <aside class="notes" aria-label="Project and author">
       <p><strong>Design status.</strong> Pinwheel has a routed layout and passed all ten local Tiny Tapeout prechecks. <a href="__REPO__/docs/research/status.md#fabrication-blockers">Fabrication, timing and power qualification</a> remain open. The results here come from proofs and simulations.</p>
       <p><strong>Author’s note.</strong> I came to chip design from mathematics, with no formal training in circuit design. I used AI to explore implementations and Lean to check proofs about them. What surprised me was how often trying to prove something suggested a different way to build it.</p>
-      <p>Attilio Castano</p>
     </aside>
   </section>
   </div>
