@@ -1,0 +1,126 @@
+  <div class="directory-title">
+    <h1>Technical <em>evidence</em></h1>
+    <p>What did the proof cover? What happened in simulation? Which questions still need a physical chip?</p>
+  </div>
+  <nav class="evidence-nav" aria-label="Find a claim">
+    <a href="#specification">Specification</a>
+    <a href="#observation">Observation</a>
+    <a href="#equivalence">Equivalence</a>
+    <a href="#architecture">Architecture</a>
+    <a href="#composition">Composition</a>
+    <a href="#layout">Layout</a>
+    <a href="#reproduce">Reproduce</a>
+  </nav>
+  <p class="guide">Pinwheel evolved through several designs. Each result below names the machine it describes. Links to definitions, theorems and reports open the project repository.</p>
+
+  <section id="specification">
+    <div>
+      <span class="tag">Specification · Original engine</span>
+      <h2>One byte, every clock</h2>
+      <a class="see" href="__HOME__#uart">Change the waveform →</a>
+    </div>
+    <dl>
+      <dt>Definition</dt>
+      <dd>The <a href="__REPO__/Pinwheel/UART/Spec.lean#L18-L25">UART specification</a> picks a symbol from the byte and the elapsed time. It has no access to the program counter.</dd>
+      <dt>Lean proof</dt>
+      <dd><a href="__REPO__/Pinwheel/Compile/UART.lean#L75-L77"><code>waveform_correct</code></a> covers all 256 bytes, durations of 1 to 256 clocks, every input history and every elapsed clock in this engine model. After the stop bit, the line stays high.</dd>
+      <dt>Example</dt>
+      <dd>The <a href="__REPO__/docs/explorer/uart-trace.json">recording of 0x53</a> uses four ticks per bit. The interactive figure calculates the specification in the browser. The proof concerns the Lean program.</dd>
+    </dl>
+  </section>
+
+  <section id="observation">
+    <div>
+      <span class="tag">01 · Observation</span>
+      <h2>Two ticks of delay</h2>
+      <a class="see" href="__OBSERVATION__">Change the registers →</a>
+    </div>
+    <dl>
+      <dt>Lean proofs</dt>
+      <dd>The <a href="__REPO__/docs/pin-sampler-study.md#what-lean-proves">sampler proof</a> relates digital pin histories to delayed inputs. With idle-high initialization, the <a href="__REPO__/Pinwheel/UART/LinkPipeline.lean#L32-L62">UART bounds</a> survive a uniform delay. For <a href="__REPO__/Pinwheel/SPI/Latency.lean#L87-L97">mode-0 SPI</a>, a half period covering both the input delay and the device’s reply time suffices.</dd>
+      <dt>Counterexample</dt>
+      <dd>The <a href="__REPO__/Pinwheel/I2C/Latency.lean#L24-L48">old I²C rule</a> faults whenever the sampled low came from the controller’s own STOP preparation, regardless of the target. The <a href="__REPO__/docs/input-latency.md#the-revision">revised rule</a> waits for a full quiet interval.</dd>
+      <dt>Recorded runs</dt>
+      <dd>The <a href="__REPO__/scripts/ExplorerStop.lean">two Lean controller runs</a> use two registers and two-clock phases. The comparison across different delays illustrates the timing model. Physical settling and metastability are outside that model.</dd>
+    </dl>
+  </section>
+
+  <section id="equivalence">
+    <div>
+      <span class="tag">02 · Equivalence</span>
+      <h2>Which differences matter?</h2>
+      <a class="see" href="__EQUIVALENCE__">Compare the three reads →</a>
+    </div>
+    <dl>
+      <dt>Hardware simulation</dt>
+      <dd>Three <a href="__RECORDING__/docs/protocols/i2c-register-read.md#fetch-retiming-at-the-first-ack">I²C read simulations</a> returned 0x96. The test permits sampling at tick 4 or 5 and a following low interval of at most nine ticks. Moving the sample to tick 6 missed that window. These limits are specific to the experiment.</dd>
+      <dt>Lean proof · delayed read</dt>
+      <dd>Starting with the program installed, <a href="__RECORDING__/Pinwheel/Hardware/Reactive/I2CReadTarget.lean#L139-L160">the positive comparison</a> covers the original circuit and the delay after the sample. It proves equal captures, ordered wire changes and outcomes for a bounded family of responsive devices. One run takes exactly one extra clock.</dd>
+      <dt>Lean proof · streaming queues</dt>
+      <dd>After one initialization edge, the <a href="__REPO__/test/StreamingReadyTxShiftProof.lean#L49-L71">two digital queue implementations</a> agree at every public pin after every finite public input history. This stronger guarantee lets <a href="__REPO__/test/StreamingReadyTxShiftProof.lean#L305-L312">existing protocol results</a> carry across.</dd>
+    </dl>
+  </section>
+
+  <section id="architecture">
+    <div>
+      <span class="tag">03 · Architecture</span>
+      <h2>One read, two choices</h2>
+      <a class="see" href="__ARCHITECTURE__">Try the memory designs →</a>
+    </div>
+    <dl>
+      <dt>Lean proof</dt>
+      <dd>The <a href="__REPO__/test/CompactSchedule.lean">first</a> and <a href="__REPO__/test/PairedSchedule.lean#L34-L66">revised</a> schedule proofs assume valid layouts. They establish the availability of each successor under that premise. The Python compiler needs a separate argument.</dd>
+      <dt>Executable counterexample</dt>
+      <dd>For a linear chain of repeated actions the <a href="__REPO__/scripts/compact_execution.py#L91-L123">first compiler</a> accepts 31 and rejects 32. The <a href="__REPO__/docs/storage/compact-execution-study.md#full-capacity-follow-up">revised design</a> reserves separate space for the starting instruction.</dd>
+      <dt>Placement measurement</dt>
+      <dd>After clock construction and timing repair, the <a href="__REPO__/docs/physical-targets.md#matched-placement-and-repair">revised design and the working control</a> differed by __SAVING__% in total placed component area. The die allocation stayed fixed. Both still had clock fanout violations. This comparison predates the streaming layout.</dd>
+    </dl>
+  </section>
+
+  <section id="composition">
+    <div>
+      <span class="tag">04 · Composition</span>
+      <h2>One continuous history</h2>
+      <a class="see" href="__COMPOSITION__">Follow the handoff →</a>
+    </div>
+    <dl>
+      <dt>Assumptions</dt>
+      <dd>The <a href="__REPO__/docs/protocols/streaming-ready.md#complete-reads-under-service-and-exact-fault-prefixes">64-byte read theorem</a> requires the device to meet sampling deadlines and the host to supply data, keep making space and drain the result. A <a href="__REPO__/PinwheelWitness/I2CRead.lean#L97-L116">separate proof</a> exhibits one host and device satisfying those conditions from any initial digital package state.</dd>
+      <dt>Lean proofs</dt>
+      <dd>The <a href="__REPO__/test/StreamingReadyProtocolSwitchProof.lean#L10-L53">switch theorem</a> connects a successful read and release to a certified upload and an SPI exchange, with room in the generation counter and the required SPI inputs. The <a href="__REPO__/test/StreamingReadyProtocolSwitchProof.lean#L54-L78">stale-start theorem</a> covers rejection on a free engine.</dd>
+      <dt>Hardware simulation</dt>
+      <dd>The <a href="__REPO__/docs/protocols/streaming-ready.md#warm-i²c-to-spi-switch">two queue layouts</a> matched over 13,987 edges through the switch and stale request. The <a href="__REPO__/scripts/ready_tx_fifo_replay.py#L116-L186">replay driver</a> checks the counters, previous idle levels and absence of an intervening reset.</dd>
+    </dl>
+  </section>
+
+  <section id="layout">
+    <div>
+      <span class="tag">Physical design · 8×4 streaming</span>
+      <h2>From gates to a layout</h2>
+      <a class="see" href="__HOME__#one-clock">Locate the two registers →</a>
+    </div>
+    <dl>
+      <dt>Release simulation</dt>
+      <dd>In a <a href="__REPO__/docs/research/streaming-8x4-jane-street-behavior-20261115.md#four-programs-on-one-instance">separate four-program run</a>, the generated hardware description and the gate netlist agreed on every public observation across 22,323 edges. A <a href="__REPO__/docs/research/streaming-8x4-jane-street-behavior-20261115.md#regression-and-fault-detection">deliberately miswired copy</a> finished UART reception one tick early, and the check caught it.</dd>
+      <dt>Timing study</dt>
+      <dd>The <a href="__REPO__/docs/research/streaming-8x4-raw-input-capture-20261203.md#routed-path">input path</a> is visible in the routing data. In the <a href="__REPO__/docs/research/streaming-8x4-timing-envelope-20261203.md#uart-and-i²c">4 MHz study</a>, a high at tick 28 met the last check. At 29, the engine timed out and preserved the first 11 samples.</dd>
+      <dt>Still open</dt>
+      <dd>The frozen layout passed <a href="__REPO__/docs/research/streaming-8x4-jane-street-release-20261114.md#executed-checks">ten local Tiny Tapeout prechecks</a>. <a href="__REPO__/docs/research/status.md#fabrication-blockers">Submission and allocation, qualified timing and qualified power</a> remain open. Pinwheel has yet to be tested in silicon.</dd>
+    </dl>
+  </section>
+
+  <section id="reproduce">
+    <div>
+      <span class="tag">Reproduction</span>
+      <h2>Inspect the work</h2>
+      <a class="see" href="__REPO__/docs/README.md">Technical map ↗</a>
+    </div>
+    <div class="instructions">
+      <p>From a full Git checkout with Python 3.12 or later, check the retained recordings and rebuild the pages locally.</p>
+      <pre><code>python3 -B scripts/build-explorer.py --check
+python3 -B scripts/build-explorer.py</code></pre>
+      <p>Open <code>build/explorer-site/index.html</code>. The <a href="__REPO__/docs/explorer/README.md">figure guide</a> identifies which views are illustrations and which use recorded data.</p>
+      <p>To repeat the underlying work, follow the <a href="__REPO__/docs/development.md">toolchain setup</a>, <a href="__REPO__/docs/validation.md">validation guide</a> and <a href="__REPO__/docs/research/streaming-8x4-jane-street-behavior-20261115.md#run-from-a-release-checkout">release replay instructions</a>. Rebuilding the website uses existing proof and simulation results.</p>
+    </div>
+  </section>
+  <div class="directory-end"><a href="__HOME__">← Read the essay</a><a href="__EXPERIMENTS__">Explore the experiments →</a></div>

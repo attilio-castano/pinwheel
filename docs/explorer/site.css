@@ -147,25 +147,10 @@ footer nav {display:flex; flex-wrap:wrap; gap:20px}
 .signal.bright {color:var(--mint)}
 .axis {position:relative; color:var(--muted); font-size:12px; grid-column:2}
 .axis span {position:absolute; transform:translate(-50%,-50%)}
-.invitation {
-  display:flex; justify-content:space-between; align-items:center; gap:26px;
-  width:min(856px,100%); padding:30px 0 34px; margin:44px auto 0;
-  border-block:1px solid #99afa9; text-decoration:none;
-}
-.invitation .tag {color:var(--red)}
-.invite-title {display:block; margin:10px 0 14px; font:clamp(33px,3.3vw,44px)/1.06 var(--text); letter-spacing:-.04em; max-width:17ch; text-wrap:balance}
-.invite-title em {color:var(--red)}
-.invite-text {display:block; font:15px/1.5 var(--sans); color:var(--faint)}
-.invitation svg {width:25%; flex:none}
-.invitation .arrow {font:36px var(--sans); color:var(--red)}
-.invitation:hover {border-color:var(--red)}
 @media(max-width:650px) {
   .instrument {padding:20px 16px}
   .scope {--gutter:77px; font-size:12px}
   .axis,.units {font-size:11px}
-  .invitation svg {display:none}
-  .invitation {gap:12px}
-  .invitation .arrow {font-size:26px}
   .instrument .result {font-size:15px}
 }
 @media(max-width:470px){
@@ -176,13 +161,15 @@ footer nav {display:flex; flex-wrap:wrap; gap:20px}
   .scope {--gutter:72px; font-size:11px}
   .axis,.units {font-size:10px}
   .scope .plot-note span {top:-20px}
-  .invite-title {font-size:32px}
   .controls button {padding-inline:9px}
 }
-@media(max-width:369px){header .byline span {display:none}}
-@media(prefers-reduced-motion:no-preference){
-  .invitation .arrow {transition:transform .18s ease-out}
-  .invitation:is(:hover,:focus-visible) .arrow {transform:translateX(4px)}
+@media(max-width:490px) {
+  header .byline span {display:none}
+  header nav {gap:clamp(12px,4vw,18px)}
+}
+@media(max-width:359px) {
+  header nav {gap:11px; font-size:12px}
+  .mark {width:23px}
 }
 @media(scripting:none){
   .instrument,.plate,.zoom-label,#locate,.test-choice,#test-result {display:none}

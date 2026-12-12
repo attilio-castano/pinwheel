@@ -5,6 +5,8 @@ const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
 
 const site = pathToFileURL(resolve(__dirname, '../build/explorer-site/index.html')).href;
+const index = new URL('experiments/index.html', site).href;
+const evidence = new URL('evidence/index.html', site).href;
 const lab = new URL('experiments/extra-clock/index.html', site).href;
 
 async function checkLayout(page) {
@@ -136,7 +138,7 @@ async function checkSite(browser, width) {
     for (const [i, text] of [/spare/, /Just in time/, /Timeout.*11 bits/].entries()) {
       await choose(page, 'arrival', i, text);
     }
-    await page.locator('.invitation').click();
+    await page.locator('#equivalence .experiment-link').click();
     await page.waitForURL(lab);
     await checkLayout(page);
     for (const [i, text] of [/Within/, /too late/, /Within/].entries()) {
@@ -189,12 +191,25 @@ async function checkSite(browser, width) {
     await page.locator('.back').click();
     await page.waitForURL(site + '#one-clock');
     assert((await page.locator('#one-clock').boundingBox()).y < 50);
-    await page.locator('header nav').getByText('Experiment').click();
-    await page.waitForURL(lab);
+    await page.locator('header nav').getByText('Experiments').click();
+    await page.waitForURL(index);
+    await checkLayout(page);
+    assert.equal(await page.locator('.catalog .invitation').count(), 4);
+    await page.locator('.catalog .invitation').last().click();
+    await page.waitForURL('**/experiments/composition/index.html');
+    await page.locator('.follow p a').click();
+    await page.waitForURL(evidence + '#composition');
+    await checkLayout(page);
+    await page.locator('.evidence-nav a[href="#architecture"]').click();
+    assert((await page.locator('#architecture').boundingBox()).y < 50);
+    await page.locator('#architecture .see').click();
+    await page.waitForURL('**/experiments/architecture/index.html');
+    await page.locator('header nav').getByText('Evidence').click();
+    await page.waitForURL(evidence);
     await page.locator('header nav').getByText('Essay').click();
     await page.waitForURL(site);
     assert.deepEqual(errors, []);
-    console.log('Passed both offline pages at ' + width + ' px');
+    console.log('Passed all offline pages at ' + width + ' px');
   } finally {
     await page.close();
   }
@@ -207,14 +222,27 @@ async function checkWithoutScripts(browser) {
     assert(await page.locator('.wrap > noscript').isVisible());
     assert(await page.locator('.uart-reference').isVisible());
     assert(await page.locator('#echo h2').isVisible());
+    await page.locator('#echo .experiment-link').click();
+    await page.waitForURL('**/experiments/observation/index.html');
     assert(await page.locator('#rule').isHidden());
-    await page.locator('.invitation').click();
+    await page.locator('.follow p a').click();
     await page.waitForURL(lab);
     assert(await page.locator('#delay').isHidden());
     const verdicts = await page.locator('#comparison tbody td:last-child').allInnerTexts();
     assert.deepEqual(verdicts, ['Pass', 'Fail', 'Pass']);
-    await page.locator('.back').click();
-    await page.waitForURL(site + '#paired-successors');
+    await page.locator('.follow p a').click();
+    await page.waitForURL('**/experiments/architecture/index.html');
+    assert(await page.locator('#area table').isVisible());
+    await page.locator('.follow p a').click();
+    await page.waitForURL('**/experiments/composition/index.html');
+    await page.locator('summary').first().click();
+    assert(await page.locator('.words table').isVisible());
+    await page.locator('.follow p a').click();
+    await page.waitForURL(evidence + '#composition');
+    await page.locator('header nav').getByText('Experiments').click();
+    await page.waitForURL(index);
+    await page.locator('header nav').getByText('Essay').click();
+    await page.waitForURL(site);
     console.log('Passed the offline reading path with JavaScript disabled');
   } finally {
     await page.close();

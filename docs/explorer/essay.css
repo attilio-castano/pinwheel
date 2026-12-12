@@ -97,3 +97,29 @@
 .pipeline i:nth-of-type(3) {grid-row:4; left:65%}
 #meaning {color:var(--gold); font-size:1.07em}
 #explanation {margin-top:4px; min-height:3.1em}
+
+.experiment-link {
+  display:flex; align-items:center; gap:18px; border-block:1px solid var(--line);
+  margin:36px 0 0; padding:18px 0; font:21px/1.22 var(--text); text-decoration:none
+}
+.experiment-link .tag {color:var(--red); min-width:15ch}
+.experiment-link span:last-child {margin-left:auto; color:var(--red); font:24px var(--sans)}
+.experiment-link:hover {border-color:var(--red)}
+.sequence {padding-top:22px; border-top:1px solid var(--line)}
+.durations {display:flex; margin-top:20px; gap:2px}
+.durations span {text-align:center; padding:16px 0; color:white; font:14px var(--mono); background:#315b63}
+.durations span:nth-child(2) {background:var(--teal)}
+.durations span:nth-child(3) {background:var(--red)}
+.durations span:last-child {background:var(--ink)}
+.sequence ol {display:grid; grid-template-columns:repeat(4,1fr); gap:16px; padding:0 0 20px; margin:20px 0 0; list-style:none; border-bottom:1px solid var(--line)}
+.sequence li {font:15px/1.6 var(--sans)}
+.sequence small,.sequence b {display:block}
+.sequence small {color:var(--faint); font:12px/1.7 var(--mono)}
+@media(max-width:620px) {
+  .experiment-link {display:grid; grid-template-columns:1fr auto; gap:7px 14px}
+  .experiment-link .tag {grid-column:span 2}
+  .sequence ol {grid-template-columns:1fr 1fr}
+  .sequence .between {gap:4px}
+  .sequence .tag {letter-spacing:0; font-size:10px}
+  .durations span {font-size:11px}
+}

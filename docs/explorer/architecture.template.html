@@ -43,7 +43,7 @@
   <section class="body">
     <h2>The program that didn’t fit</h2>
     <p>Try a program with just two distinct instructions. Hold a pin high for 256 clocks, repeat that action several times, then halt. The original machine could point to the same action again and again.</p>
-    <p>The first paired design had 32 rows available for a program. Each action needed a row for its successors, even when both choices were identical. Where should the machine look for the very first instruction?</p>
+    <p>The first paired design had 32 rows available for a program. The action repeats, but each step points to a different position in the sequence. The compiler needed a row for each of those destinations. Where should the machine look for the very first instruction?</p>
   </section>
   <figure class="figure" id="capacity">
     <div class="plate">
@@ -86,6 +86,11 @@
     <h2>What belongs in a word?</h2>
     <p>The two instructions in a pair might be far apart in the program. What made them neighbors in memory was the instant at which the machine had to choose between them.</p>
     <p class="end">A deadline visible on one wire determined the contents of a memory word.</p>
-    <p><a href="__COMPOSITION__">Next experiment · Can the next program start here? →</a></p>
-    <a class="back" href="__HOME__#one-clock">← Return to the essay <span>Back to the wires</span></a>
+    <div class="follow">
+      <p><a href="__COMPOSITION__">Next experiment · Can the next program start here? →</a></p>
+      <div>
+        <a class="back" href="__HOME__#composition">← Return to the essay <span>Where does the next proof begin?</span></a>
+        <a href="__EVIDENCE__#architecture">Evidence for architecture →</a>
+      </div>
+    </div>
   </section>

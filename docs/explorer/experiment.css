@@ -28,7 +28,7 @@
 .proof p:last-child {margin-bottom:20px}
 .proof pre {background:#eef0e9; padding:16px; font-size:14px; white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.8}
 .proof code {font-size:.94em}
-.back {display:inline-flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:40px; font:500 16px/1.5 var(--sans); text-decoration:none; color:var(--red)}
+.back {display:inline-flex; flex-wrap:wrap; align-items:center; gap:8px; color:var(--red)}
 .back span {font:italic 20px/1.2 var(--text); color:var(--ink)}
 .back:hover span {text-decoration:underline; text-underline-offset:.2em}
 @media(max-width:880px){
@@ -46,4 +46,14 @@
 }
 @media(max-width:380px) {
   .comparison table {font-size:12px}
+}
+.follow {margin-top:44px; padding:24px 0; border-top:1px solid #aebab5}
+.follow p {font-size:clamp(22px,2vw,26px); line-height:1.38; letter-spacing:-.014em}
+.follow div {display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:18px; margin-top:26px; font:500 14px/1.5 var(--sans)}
+.follow a {text-decoration:none}
+.follow a:hover {text-decoration:underline}
+.follow .back span {font-size:18px}
+@media(max-width:680px) {
+  .follow .back span {display:none}
+  .follow div {font-size:13px}
 }

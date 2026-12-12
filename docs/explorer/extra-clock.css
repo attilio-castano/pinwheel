@@ -63,7 +63,6 @@
 .queue-layout .empty {background:transparent; border:1px dashed #b6c6c2; color:var(--faint)}
 .queue-layout .head {background:#d4e9e2; color:var(--teal)}
 .queue-layout .head:before {content:"↓"; position:absolute; left:50%; transform:translateX(-50%); top:-34px; color:var(--red)}
-#paired-successors {margin-top:28px}
 @media(max-width:530px) {
   .queue-layout {font-size:13px}
   #queue-step {font-size:12px; gap:4px}

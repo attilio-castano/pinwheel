@@ -20,6 +20,8 @@ EXPERIMENTS = {
     "ARCHITECTURE": "experiments/architecture/index.html",
     "COMPOSITION": "experiments/composition/index.html",
 }
+ROUTES = {"HOME": "index.html", "EXPERIMENTS": "experiments/index.html", "EVIDENCE": "evidence/index.html",
+          **EXPERIMENTS}
 GITHUB = "https://github.com/attilio-castano/pinwheel/blob/"
 WEBSITE = "https://attilio-castano.github.io/pinwheel/"
 PROOF = "Pinwheel/Hardware/Reactive/I2CReadTarget.lean"
@@ -81,6 +83,25 @@ def switch_programs():
     rows = [f'<tr><th scope="row">{i}</th><td>{word:016X}</td><td>{(spi[i] if i < len(spi) else word):016X}</td></tr>'
             for i, word in enumerate(i2c)]
     return words, "\n".join(rows)
+
+
+def session_figure():
+    """Plot successive intervals, including host service, from the release replay."""
+    study = ROOT / "docs/research/streaming-8x4-jane-street-behavior-20261115.md"
+    runs = re.findall(r"^\| (\d+) \| (\w+) [^|]+\| [^|]+\| ([\d,]+) \|$", study.read_text(), re.M)
+    labels = ["One byte", "64 bytes", "64 bits each way", "65 bits"]
+    if [(n, protocol) for n, protocol, _ in runs] != [("1", "UART"), ("2", "I²C"), ("3", "SPI"), ("4", "JTAG")]:
+        raise ValueError("Revisit the four-program session.")
+    ends = [int(t.replace(",", "")) for _, _, t in runs]
+    if ends[-1] != 22323 or ends != sorted(set(ends)):
+        raise ValueError("Revisit the four-program time scale.")
+    strip, steps = [], []
+    start = 0
+    for (_, protocol, _), end, label in zip(runs, ends, labels, strict=True):
+        strip.append(f'<span style="flex:{end - start}">{protocol}</span>')
+        steps.append(f'<li><b>{protocol}</b>{label}<small>Edge {end:,}</small></li>')
+        start = end
+    return "".join(strip), "".join(steps)
 
 
 def placement():
@@ -183,24 +204,43 @@ def render(directory, session, cases, clocks, blob):
     common = (directory / "site.js").read_text()
     revision = clocks["sourceRevision"]
 
-    def page(name, title, description, payload, **values):
-        essay = name == "essay"
-        prefix = "" if essay else "../../"
-        script = (directory / f"{name}.js").read_text()
+    pages = {}
+
+    def page(key, title, description, payload=None, **values):
+        path = ROUTES[key]
+        name = "essay" if key == "HOME" else Path(path).parent.name
+        experiment = key in EXPERIMENTS
+        directory_page = key in ("EXPERIMENTS", "EVIDENCE")
+        style = css
+        if experiment:
+            style += (directory / "experiment.css").read_text()
+        elif directory_page:
+            style += (directory / "directory.css").read_text()
         body = (directory / f"{name}.template.html").read_text()
-        html = shell.replace("__BODY__", body)
         current = ' aria-current="page"'
+        experiments_current = current if key == "EXPERIMENTS" else ""
+        if experiment:
+            experiments_current = ' aria-current="location"'
+        values.update({label: posixpath.relpath(dest, posixpath.dirname(path) or ".")
+                       for label, dest in ROUTES.items()})
         values.update(
             TITLE=escape(title), DESCRIPTION=escape(description),
-            HOME=prefix + "index.html", **{key: prefix + path for key, path in EXPERIMENTS.items()},
-            ESSAY_CURRENT=current if essay else "", EXPERIMENT_CURRENT="" if essay else current,
+            ESSAY_CURRENT=current if key == "HOME" else "",
+            EXPERIMENT_CURRENT=experiments_current,
+            EVIDENCE_CURRENT=current if key == "EVIDENCE" else "",
             REPO=GITHUB + "main", RECORDING=GITHUB + revision,
-            STYLE=css + ("" if essay else (directory / "experiment.css").read_text())
-                  + (directory / f"{name}.css").read_text(),
-            SCRIPT=common + script,
-            DATA=json.dumps(payload, separators=(",", ":"), allow_nan=False).replace("<", "\\u003c"),
+            STYLE=style + (directory / f"{name}.css").read_text(),
+            FALLBACK="", SCRIPTS="",
         )
-        return re.sub(r"__([A-Z_]+)__", lambda match: values[match[1]], html)
+        if payload is not None:
+            encoded = json.dumps(payload, separators=(",", ":"), allow_nan=False).replace("<", "\\u003c")
+            script = common + (directory / f"{name}.js").read_text()
+            values.update(
+                FALLBACK="<noscript>The text and results are available below. Enable JavaScript to change the figures.</noscript>",
+                SCRIPTS=f'<script id="page-data" type="application/json">{encoded}</script>\n<script>\n{script}</script>',
+            )
+        html = shell.replace("__BODY__", body)
+        pages[path] = re.sub(r"__([A-Z_]+)__", lambda match: values[match[1]], html)
 
     def image(name, kind="webp"):
         raw = (directory / f"{name}.{kind}").read_bytes()
@@ -209,30 +249,34 @@ def render(directory, session, cases, clocks, blob):
 
     area, saving = placement()
     words, word_rows = switch_programs()
+    strip, steps = session_figure()
     write = clocks["stop"]["revised"]
     proof = blob(revision, PROOF).decode().splitlines()[153:156]
     if len(proof) != 3 or not all(key in line for line, key in zip(proof, (
             "filterMap Observation.capture", "wireChanges registered", "registered.length = clocks + 1"))):
         raise ValueError("Revisit the read_completes excerpt.")
-    pages = {
-        "index.html": page("essay", "Pinwheel — Designing a chip and its specification together",
-            "How two registers changed three protocols, and how a promise about one pulse shaped the memory of a programmable chip. An interactive essay on formal co-design.",
-            dict(transfers=spi_transfers(session), cases=cases, sda=write["sda"][write["stop"] - 8:]),
-            ROUTING=image("routing"), SAMPLERS=image("samplers"), UART=image("uart", "svg"), SAVING=saving),
-        EXPERIMENTS["OBSERVATION"]: page("observation", "How old is a bit? · Pinwheel",
-            "Change the age of a sample and see what happens to UART reception, SPI speed and the end of an I²C write.",
-            dict(stop=clocks["stop"])),
-        EXPERIMENTS["EQUIVALENCE"]: page("extra-clock", "When can you afford an extra clock? · Pinwheel",
-            "Move a one-clock delay through three simulations of an I²C read, then compare two queues that agree on every public pin.",
-            dict(reads=clocks["reads"], window=clocks["window"]),
-            TIMING_ROWS=timing_rows(clocks),
-            THEOREM=escape("\n".join(line.strip() for line in proof))),
-        EXPERIMENTS["ARCHITECTURE"]: page("architecture", "Can memory keep up with a wire? · Pinwheel",
-            "Fit a memory read inside one pulse, find the program that broke the layout and compare placed areas.",
-            memory_programs(), AREA_ROWS=area, SAVING=saving),
-        EXPERIMENTS["COMPOSITION"]: page("composition", "Can the next program start here? · Pinwheel",
-            "Follow an I²C read, a shorter SPI upload and a stale start on one chip without a reset between programs.",
-            words, WORD_ROWS=word_rows),
-    }
+    page("HOME", "Pinwheel — Designing a chip and its specification together",
+         "An interactive essay about what programs observe, which circuits are equivalent and how proofs shape hardware.",
+         dict(transfers=spi_transfers(session), cases=cases, sda=write["sda"][write["stop"] - 8:]),
+         ROUTING=image("routing"), SAMPLERS=image("samplers"), UART=image("uart", "svg"),
+         RUN_STRIP=strip, RUN_STEPS=steps)
+    page("EXPERIMENTS", "Experiments · Pinwheel",
+         "Four interactive investigations of observation, equivalence, architecture and composition in chip design.")
+    page("OBSERVATION", "How old is a bit? · Pinwheel",
+         "Change the age of a sample and see what happens to UART reception, SPI speed and the end of an I²C write.",
+         dict(stop=clocks["stop"]))
+    page("EQUIVALENCE", "When can you afford an extra clock? · Pinwheel",
+         "Move a one-clock delay through three simulations of an I²C read, then compare two queues that agree on every public pin.",
+         dict(reads=clocks["reads"], window=clocks["window"]), TIMING_ROWS=timing_rows(clocks),
+         THEOREM=escape("\n".join(line.strip() for line in proof)))
+    page("ARCHITECTURE", "Can memory keep up with a wire? · Pinwheel",
+         "Fit a memory read inside one pulse, find the program that broke the layout and compare placed areas.",
+         memory_programs(), AREA_ROWS=area, SAVING=saving)
+    page("COMPOSITION", "Can the next program start here? · Pinwheel",
+         "Follow an I²C read, a shorter SPI upload and a stale start on one chip without a reset between programs.",
+         words, WORD_ROWS=word_rows)
+    page("EVIDENCE", "Technical evidence · Pinwheel",
+         "The Lean proofs, simulations, placement results and physical limits behind the Pinwheel experiments.",
+         SAVING=saving)
     validate_links(pages, blob)
     return pages

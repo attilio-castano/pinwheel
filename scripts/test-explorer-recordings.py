@@ -95,7 +95,16 @@ class ExplorerRecordings(unittest.TestCase):
         self.assertIn("473,520", architecture)
         self.assertIn("experiments/extra-clock/index.html", page)
         self.assertIn("../../index.html#paired-successors", experiment)
-        for html in (page, experiment, architecture):
+        outputs = {str(path.relative_to(builder.OUTPUT.parent)): path.read_text()
+                   for path in builder.OUTPUT.parent.rglob("*.html")}
+        self.assertEqual(set(outputs), set(builder.explorer_site.ROUTES.values()))
+        self.assertEqual(len(outputs), 7)
+        self.assertIn("Edge 22,323", page)
+        for key, dest in builder.explorer_site.EXPERIMENTS.items():
+            self.assertIn(dest, page)
+            self.assertIn(dest.removeprefix("experiments/"), outputs["experiments/index.html"])
+            self.assertIn(f'evidence/index.html#{key.lower()}', outputs[dest])
+        for html in outputs.values():
             self.assertNotRegex(html, r"__[A-Z_]+__")
             self.assertNotRegex(html, r'<(script|img) [^>]*src="(?!data:)')
         self.assertEqual(content["cases"], builder.deadline_cases())
