@@ -180,6 +180,17 @@ async function checkSite(browser, width) {
     await page.locator('#equivalence .experiment-link').click();
     await page.waitForURL(lab);
     await checkLayout(page);
+    const replies = page.locator('.peer-grid div:not(#peer-scale) span:last-child');
+    assert.deepEqual(await replies.allTextContents(), ['1', '1']);
+    assert.equal(await page.locator('#peer-original .low').count(), 8);
+    assert.equal(await page.locator('#peer-b .extra').count(), 1);
+    for (const [i, pair] of [['0','0'], ['1','0'], ['1','1']].entries()) {
+      await choose(page, 'source', 0, /Replay/);
+      await choose(page, 'threshold', i, /Replay/);
+      assert.deepEqual(await replies.allTextContents(), [pair[0], pair[0]]);
+      await choose(page, 'source', 1, i === 1 ? /Different replies/ : /Same reply/);
+      assert.deepEqual(await replies.allTextContents(), pair);
+    }
     for (const [i, text] of [/All three/, /Only A/, /Both replacements/].entries()) {
       await choose(page, 'criterion', i, text);
       const verdicts = await page.locator('#comparison tbody td:last-child').allInnerTexts();
@@ -189,6 +200,7 @@ async function checkSite(browser, width) {
     }
     assert.deepEqual(await page.locator('#comparison td.exact').allInnerTexts(),
       ['503','—','504','121','504','129']);
+    await page.locator('.recording summary').press('Enter');
     for (const [i, text] of [/Within/, /too late/, /Within/].entries()) {
       await choose(page, 'delay', i, text);
       assert.equal(await page.locator('#byte').innerText(), '0x96');
@@ -201,8 +213,8 @@ async function checkSite(browser, width) {
     assert.deepEqual(await page.locator('#ring span').allInnerTexts(), ['C', 'B']);
     assert.deepEqual(await page.locator('#shift span').allInnerTexts(), ['B', 'C']);
     await choose(page, 'queue-step', 3, /Both sent B/);
-    for (const summary of await page.locator('summary').all()) await summary.press('Enter');
-    assert.equal(await page.locator('details[open]').count(), 2);
+    for (const summary of await page.locator('details:not(.recording) summary').all()) await summary.press('Enter');
+    assert.equal(await page.locator('details[open]').count(), 3);
     await checkLayout(page);
     await page.locator('#branch').click();
     await page.waitForURL('**/experiments/architecture/index.html');

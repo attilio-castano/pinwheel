@@ -126,6 +126,13 @@ node scripts/render-pinwheel-layout.cjs /path/to/trial.def
 
 ## Equivalence
 
+- **A device that counts (`#peer`).** The original and B hold the clock low
+  for eight and nine ticks. The figure uses those durations from the
+  recordings below. The reply is a thought experiment. A device answers
+  zero when the duration reaches a selected threshold, one otherwise.
+  Replay copies the original answer to B. Independent responses diverge at
+  threshold nine. This device lies outside the family in the Lean proof.
+
 - **Choose a test (`#comparison`).** All three recordings have the same
   decoded byte. Only the original and B also meet the timing bounds. Neither
   replacement matches both wire levels at every tick. The builder compares

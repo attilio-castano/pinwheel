@@ -280,8 +280,8 @@ def render(directory, session, cases, clocks, blob):
     page("OBSERVATION", "Which error disappears? · Pinwheel",
          "Two input registers, two errors. Remove one register, adjust the SPI clock and look for a signal that separates two I²C rules.",
          dict(stop=clocks["stop"], transfers=spi_transfers(session)))
-    page("EQUIVALENCE", "When can you afford an extra clock? · Pinwheel",
-         "Move a one-clock delay through three simulations of an I²C read, then compare two queues that agree on every public pin.",
+    page("EQUIVALENCE", "What can a replay hide? · Pinwheel",
+         "Let two circuits hear a recorded reply, then let a device respond to each. Find out when a proof can travel from one circuit to another.",
          dict(reads=clocks["reads"], window=clocks["window"]), TIMING_ROWS=timing_rows(clocks),
          THEOREM=escape("\n".join(line.strip() for line in proof)))
     page("ARCHITECTURE", "Can memory keep up with a wire? · Pinwheel",

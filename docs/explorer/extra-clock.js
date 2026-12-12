@@ -1,16 +1,66 @@
+// The interval lengths are recorded. This device is a counterexample to
+// extending the equivalence to arbitrary peers, outside the proved family.
+const lowTicks = run => run.nextRise - run.sample;
+const originalTicks = lowTicks(data.reads.baseline);
+const replacementTicks = lowTicks(data.reads.low);
+const thresholdTicks = [8, 9, 10];
+const scale = get('peer-scale');
+const originalRow = get('peer-original');
+const replacementRow = get('peer-b');
+const peerRows = [scale, originalRow, replacementRow];
+for (let tick = 1; tick <= 10; tick++) {
+  const label = document.createElement('span');
+  label.textContent = tick;
+  scale.append(label);
+  for (const [row, count] of [[originalRow, originalTicks], [replacementRow, replacementTicks]]) {
+    const cell = document.createElement('i');
+    if (tick <= count) cell.className = tick > originalTicks ? 'extra' : 'low';
+    row.append(cell);
+  }
+}
+for (const row of peerRows) row.append(document.createElement('span'));
+scale.lastElementChild.textContent = 'Reply';
+
+let reactive = false;
+let threshold = 9;
+function replyAfter(ticks) {
+  return ticks >= threshold ? 0 : 1;
+}
+function compareReplies() {
+  const original = replyAfter(originalTicks);
+  const replacement = reactive ? replyAfter(replacementTicks) : original;
+  for (const row of peerRows) {
+    row.querySelector('.selected')?.classList.remove('selected');
+    row.children[threshold].classList.add('selected');
+  }
+  originalRow.lastElementChild.textContent = original;
+  replacementRow.lastElementChild.textContent = replacement;
+  replacementRow.classList.toggle('differs', original !== replacement);
+  const result = !reactive
+    ? 'Replay. Both get ' + original + '. The device saw only the original eight ticks. Let it answer B as well.'
+    : original !== replacement
+      ? 'Different replies. The original gets 1. B alone reaches the ninth tick and gets 0.'
+      : 'Same reply. Both get ' + original + '. ' + (original
+          ? 'Neither interval reaches ten ticks.' : 'Both intervals reach eight ticks.');
+  get('peer-result').textContent = result;
+}
+choose('source', 0, i => { reactive = i === 1; compareReplies(); });
+choose('threshold', 1, i => { threshold = thresholdTicks[i]; compareReplies(); });
+
 // The same time window around the resolved ACK rise in all three RTL traces.
 const plot = get('ack-plot');
 const lead = 2, span = 18;
 function fitsWindow(run) {
   const {earliestSample, latestSample, lowLimit} = data.window;
   const offset = run.sample - run.rise;
-  return offset >= earliestSample && offset <= latestSample && run.nextRise - run.sample <= lowLimit;
+  return offset >= earliestSample && offset <= latestSample && lowTicks(run) <= lowLimit;
 }
 function labelTicks() {
   ticks('ack-axis', -lead, span, plot.clientWidth < 540 ? 2 : 1);
 }
 labelTicks();
 window.addEventListener('resize', labelTicks);
+get('ack').closest('details').addEventListener('toggle', labelTicks);
 choose('delay', 0, i => {
   const run = data.reads[['baseline', 'late', 'low'][i]];
   const {scl, sda, rise, sample, held, payload} = run;

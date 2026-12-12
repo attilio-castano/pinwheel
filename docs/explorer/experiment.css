@@ -23,6 +23,10 @@
 .comparison .miss {background:#f8ece3}
 .body p+h2 {margin-top:2em}
 .proof {margin-top:32px; border-block:1px solid #aebab5; padding:1px 0; font:16px/1.58 var(--sans)}
+.recording {width:min(856px,100%); margin:34px auto}
+.recording .plate {border-bottom:0; padding-bottom:0}
+.recording figcaption {padding-bottom:22px}
+.recording .plate+figcaption {padding-top:0}
 .proof summary {cursor:pointer; font-weight:500; padding:17px 0; color:var(--teal)}
 .proof summary:hover {color:var(--red)}
 .proof p:last-child {margin-bottom:20px}
