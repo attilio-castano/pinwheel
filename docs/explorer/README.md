@@ -173,17 +173,18 @@ node scripts/render-pinwheel-layout.cjs /path/to/trial.def
 
 ## Composition
 
+- **Release (`#release`).** Vary the last nine samples and the transfer
+  named by the host independently. The [release rule](../../Pinwheel/Program/StreamingReadyExecution.lean#L157-L164)
+  is illustrated for a completed read with an empty transmit path and a
+  matching generation. The [session proof](../../Pinwheel/Hardware/StreamingReady/SessionProof.lean#L74-L115)
+  establishes what the next program inherits.
+
 - **Program switch (`#handoff`).** The builder uses the [streaming compiler](../../scripts/streaming_ready_compile.py#L242-L281)
   to obtain the seven I²C and four SPI instruction words. The [five steps](composition.js)
   summarize key states in a [13,987-edge simulation](../protocols/streaming-ready.md#warm-i²c-to-spi-switch).
   The diagram draws the actual words and skips the intervening clock edges.
   The [replay driver](../../scripts/ready_tx_fifo_replay.py#L116-L186) checks
   both queue implementations, including a stale start after the upload.
-- **Release (`#release`).** Three illustrations of the [release rule](../../Pinwheel/Program/StreamingReadyExecution.lean#L157-L164)
-  vary the receive queue and the requested transfer number. They assume a
-  completed read, an empty transmit path and the correct program generation.
-  The [session proof](../../Pinwheel/Hardware/StreamingReady/SessionProof.lean#L74-L115)
-  describes the state after an accepted release.
 
 ## Reproducing the clock recordings
 

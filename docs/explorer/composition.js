@@ -26,7 +26,7 @@ const steps = [
   ['Free', 'Start for generation 1 rejected.', 'The SPI program belongs to generation 2. The transfer number stays at 1 and the pins keep their I²C idle levels.'],
   ['Active', 'Start for generation 2 accepted.', 'Transfer 2 begins. It exchanges 33 bits over SPI. The host then collects the result and releases the engine.'],
 ];
-choose('stage', 0, i => {
+choose('stage', 2, i => {
   showBank(i >= 2);
   get('generation').textContent = i >= 2 ? 2 : 1;
   get('sequence').textContent = i === 4 ? 2 : 1;
@@ -40,15 +40,20 @@ choose('stage', 0, i => {
 // Vary receive occupancy and transfer identity in State.canRelease.
 const groups = Array.from({length:65}, () => document.createElement('i'));
 get('chunks').append(...groups);
-choose('drain', 0, i => {
-  const pending = i === 0;
-  const transfer = i === 2 ? 0 : 1;
+let pending = true;
+let transfer = 1;
+function requestRelease() {
+  const owned = transfer === 1;
+  const accepted = owned && !pending;
   groups.at(-1).classList.toggle('queued', pending);
   get('count').textContent = (pending ? 576 : 585) + ' of 585 collected';
-  get('owner').textContent = 'Request for transfer ' + transfer;
-  get('drain-result').textContent = pending
-    ? 'Refused. Nine samples still belong to transfer 1. The engine must keep them available.'
-    : transfer !== 1
-      ? 'Refused. Every sample has been collected, but a request for transfer 0 cannot release transfer 1.'
-      : 'Accepted. The host has acknowledged all 585 samples and named the right transfer. The engine is free.';
-});
+  get('release').classList.toggle('rejected', !accepted);
+  const reasons = [];
+  if (pending) reasons.push('Nine samples still belong to transfer 1.');
+  if (!owned) reasons.push('A request for transfer 0 cannot release transfer 1.');
+  get('drain-result').textContent = accepted
+    ? 'Accepted. All 585 samples collected, transfer 1 named. The host can now load the next program.'
+    : 'Refused. ' + reasons.join(' ');
+}
+choose('drain', 0, i => { pending = i === 0; requestRelease(); });
+choose('owner', 0, i => { transfer = 1 - i; requestRelease(); });

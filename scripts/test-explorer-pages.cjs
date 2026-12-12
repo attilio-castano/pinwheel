@@ -239,6 +239,16 @@ async function checkSite(browser, width) {
     await choose(page, 'fetch', 1, /on time/);
     await page.locator('a[href$="/composition/index.html"]').last().click();
     await page.waitForURL('**/experiments/composition/index.html');
+    await choose(page, 'drain', 0, /Refused.*Nine/);
+    assert.equal(await page.locator('#chunks i').count(), 65);
+    assert.equal(await page.locator('#count').innerText(), '576 of 585 collected');
+    await choose(page, 'owner', 1, /Refused.*Nine.*transfer 0/);
+    await choose(page, 'drain', 1, /Refused.*transfer 0/);
+    assert.equal(await page.locator('#chunks .queued').count(), 0);
+    await choose(page, 'owner', 0, /Accepted.*585/);
+    assert.equal(await page.locator('#stage [aria-pressed=true]').innerText(), 'Reload');
+    assert.equal(await page.locator('#bank .inactive .bits i').count(), 192);
+    await choose(page, 'stage', 0, /read has finished/);
     const bank = () => page.locator('#bank .bits').evaluateAll(rows =>
       rows.map(row => Array.from(row.children, bit => bit.className === 'one' ? '1' : '0').join('')));
     const initial = await bank();
@@ -255,9 +265,6 @@ async function checkSite(browser, width) {
     await page.locator('summary').first().press('Enter');
     const hex = await page.locator('.words tbody tr td:last-child').allTextContents();
     assert.deepEqual(installed, hex.map(word => BigInt('0x' + word).toString(2).padStart(64, '0')));
-    await choose(page, 'drain', 0, /Refused.*Nine/);
-    await choose(page, 'drain', 1, /Accepted.*585/);
-    await choose(page, 'drain', 2, /Refused.*transfer 0/);
     await page.locator('.back').click();
     await page.waitForURL(site + '#one-clock');
     assert((await page.locator('#one-clock').boundingBox()).y < 50);

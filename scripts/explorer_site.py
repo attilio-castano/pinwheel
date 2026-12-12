@@ -288,8 +288,8 @@ def render(directory, session, cases, clocks, blob):
     page("ARCHITECTURE", "Will 32 steps fit in 32 rows? · Pinwheel",
          "Try a program the first compiler rejected. Move one instruction into a register, then compare the measured area and timing of two designs.",
          memory_programs(), AREA_ROWS=area, SAVING=saving)
-    page("COMPOSITION", "Can the next program start here? · Pinwheel",
-         "Follow an I²C read, a shorter SPI upload and a stale start on one chip without a reset between programs.",
+    page("COMPOSITION", "What can the chip forget? · Pinwheel",
+         "Three old instructions and nine unread samples. Try to switch from I²C to SPI without resetting Pinwheel and see which state matters.",
          words, WORD_ROWS=word_rows)
     write_proof = "Pinwheel/Compile/I2CProofs.lean"
     if blob(BEFORE_STOP, write_proof) != blob(AFTER_STOP, write_proof):
