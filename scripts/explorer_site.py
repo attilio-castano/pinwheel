@@ -272,7 +272,7 @@ def render(directory, session, cases, clocks, blob):
             "filterMap Observation.capture", "wireChanges registered", "registered.length = clocks + 1"))):
         raise ValueError("Revisit the read_completes excerpt.")
     page("HOME", "Pinwheel — Designing a chip and its specification together",
-         "In two experiments a wire was high and Pinwheel saw it as low. Only one result called for a new rule. An interactive essay on formal co-design in Lean.",
+         "Pinwheel saw a high wire as low during a write and a read. Why did only one rule need to change? An interactive essay on formal co-design in Lean.",
          dict(cases=cases, sda=write["sda"][write["stop"] - 8:]),
          ROUTING=image("routing"), SAMPLERS=image("samplers"), UART=image("uart", "svg"),
          RUN_STRIP=strip, RUN_STEPS=steps)
