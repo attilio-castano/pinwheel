@@ -26,6 +26,9 @@ ROUTES = {"HOME": "index.html", "EXPERIMENTS": "experiments/index.html", "EVIDEN
 GITHUB = "https://github.com/attilio-castano/pinwheel/blob/"
 WEBSITE = "https://attilio-castano.github.io/pinwheel/"
 PROOF = "Pinwheel/Hardware/Reactive/I2CReadTarget.lean"
+# The parent and the revision that changed how the I²C write finishes.
+BEFORE_STOP = "95da15ef1e844ad703e212588f6db03144989d95"
+AFTER_STOP = "a256e7847dc3230f90a62cc9e4e9c797e8cd9108"
 
 
 def spi_transfers(session):
@@ -287,8 +290,11 @@ def render(directory, session, cases, clocks, blob):
     page("COMPOSITION", "Can the next program start here? · Pinwheel",
          "Follow an I²C read, a shorter SPI upload and a stale start on one chip without a reset between programs.",
          words, WORD_ROWS=word_rows)
+    write_proof = "Pinwheel/Compile/I2CProofs.lean"
+    if blob(BEFORE_STOP, write_proof) != blob(AFTER_STOP, write_proof):
+        raise ValueError("Revisit the claim about the unchanged I²C compiler proof file.")
     page("EVIDENCE", "Technical evidence · Pinwheel",
          "The Lean proofs, simulations, placement results and physical limits behind the Pinwheel experiments.",
-         SAVING=saving)
+         BEFORE_STOP=GITHUB + BEFORE_STOP, AFTER_STOP=GITHUB + AFTER_STOP, SAVING=saving)
     validate_links(pages, blob)
     return pages

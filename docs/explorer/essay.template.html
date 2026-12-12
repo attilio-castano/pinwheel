@@ -185,8 +185,9 @@
       <p>Another was to ask for a full interval of consecutive high readings. A low restarts the count. If the line stays low long enough, the wait times out.</p>
       <p>The difference matters even with <em>no</em> input delay. Suppose the line rises, dips for a tick, then settles. The first rule reports a fault. The second can still report success. Should a brief interruption invalidate a write the other device already acknowledged?</p>
       <p>The machine helped settle the question. The first repair <a href="__REPO__/docs/input-latency.md#the-revision">needed an extra instruction</a>. The second could reuse the instruction that checks for a free bus <em>before</em> a write. Pinwheel adopted the second rule, accepting brief interruptions while waiting for a quiet interval.</p>
-      <p>In the <a href="__REPO__/docs/protocols/compiled-i2c.md#program-layout-and-capacity-decision">expanded program</a>, the instruction at address 77 became a copy of the one at address 0. The controller changed, the compiler changed and the agreement was proved again. The generated hardware description stayed byte-for-byte identical.</p>
-      <p>There was a check on the choice. In the <a href="__REPO__/docs/input-latency.md#closed-loop-evidence">write trials</a> the same 18 clock pulses carried the same bits, and the revised program still reported when the other device declined the address or the data.</p>
+      <p>In the expanded program, the instruction at address 77 became a copy of the one at address 0. The generated hardware description stayed byte-for-byte identical.</p>
+      <p>Now <a href="__EVIDENCE__#write">compare the two proofs</a>. The argument for instruction 77 gained a case. Has the waiting time run out? The file containing the theorem for the whole write stayed exactly the same. It still says the program agrees with the controller. What changed was the behavior they agree on.</p>
+      <p>How do we know that behavior is any better? In the <a href="__REPO__/docs/input-latency.md#closed-loop-evidence">write trials</a>, the same 18 clock pulses carried the same bits. The revised program reported success on the acknowledged write and still distinguished a refusal of the address from a refusal of the data.</p>
     </div>
   </section>
 

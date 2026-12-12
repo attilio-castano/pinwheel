@@ -4,6 +4,7 @@
   </div>
   <nav class="evidence-nav" aria-label="Find a claim">
     <a href="#specification">Specification</a>
+    <a href="#write">I²C revision</a>
     <a href="#observation">Observation</a>
     <a href="#equivalence">Equivalence</a>
     <a href="#architecture">Architecture</a>
@@ -11,7 +12,7 @@
     <a href="#layout">Layout</a>
     <a href="#reproduce">Reproduce</a>
   </nav>
-  <p class="guide">Pinwheel evolved through several designs. Each result below names the machine it describes. Links to definitions, theorems and reports open the project repository.</p>
+  <p class="guide">Pinwheel evolved through several designs. A proof applies to the model and assumptions named in its statement. Simulations compare particular runs. Layout studies ask whether the circuit can meet physical constraints.</p>
 
   <section id="specification">
     <div>
@@ -29,6 +30,43 @@
     </dl>
   </section>
 
+  <section id="write">
+    <div>
+      <span class="tag">I²C revision · Reactive engine</span>
+      <h2>What changed at address 77?</h2>
+      <a class="see" href="__HOME__#two-wires">Compare the two histories →</a>
+    </div>
+    <div class="revision">
+      <p>Follow one decision through two revisions of the expanded write. Each link opens the corresponding source lines at that revision.</p>
+      <table>
+        <caption class="sr-only">The I²C controller, program and proofs before and after the STOP revision</caption>
+        <thead><tr><th scope="col">At STOP</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Low sample</th>
+            <td><a href="__BEFORE_STOP__/Pinwheel/I2C/Controller.lean#L87-L89">Report a fault</a></td>
+            <td><a href="__AFTER_STOP__/Pinwheel/I2C/Controller.lean#L87-L93">Restart the count or time out</a></td></tr>
+          <tr><th scope="row">Instruction 77</th>
+            <td><a href="__BEFORE_STOP__/Pinwheel/Compile/I2C.lean#L45"><code>checked</code></a></td>
+            <td><a href="__AFTER_STOP__/Pinwheel/Compile/I2C.lean#L38-L45"><code>qualify</code></a></td></tr>
+          <tr><th scope="row">Step proof</th>
+            <td><a href="__BEFORE_STOP__/Pinwheel/Compile/I2CPhases.lean#L142-L150">Check lines and timer</a></td>
+            <td><a href="__AFTER_STOP__/Pinwheel/Compile/I2CPhases.lean#L142-L151">Also check time left to wait</a></td></tr>
+          <tr><th scope="row">Result proof</th>
+            <td><a href="__BEFORE_STOP__/Pinwheel/Compile/I2CProofs.lean#L83-L88"><code>result_<wbr>correct</code></a></td>
+            <td><a href="__AFTER_STOP__/Pinwheel/Compile/I2CProofs.lean#L83-L88"><code>result_<wbr>correct</code></a></td></tr>
+        </tbody>
+      </table>
+      <dl>
+        <dt>What stayed the same</dt>
+        <dd>The file containing <code>result_correct</code> is identical in both revisions. The theorem compares the outcome of the compiled program with the controller’s outcome for every sampled input history and elapsed clock. Both descriptions can agree on a fault.</dd>
+        <dt>What the wire adds</dt>
+        <dd>A <a href="__REPO__/Pinwheel/I2C/Latency.lean#L24-L48">separate proof</a> shows why the old rule must fault on a sample from Pinwheel’s own STOP preparation, whatever the other device does. The <a href="__REPO__/docs/input-latency.md#closed-loop-evidence">write trials</a> connect the controller and compiled program to a responding device.</dd>
+        <dt>What the designer chose</dt>
+        <dd>The <a href="__OBSERVATION__#policy">two possible repairs</a> disagree about brief interruptions. The <a href="__REPO__/docs/input-latency.md#the-revision">adopted rule</a> waits for consecutive high samples. Persistent low times out. Intermittent interference can postpone completion indefinitely.</dd>
+      </dl>
+    </div>
+  </section>
+
   <section id="observation">
     <div>
       <span class="tag">01 · Observation</span>
@@ -38,8 +76,8 @@
     <dl>
       <dt>Lean proofs</dt>
       <dd>The <a href="__REPO__/docs/pin-sampler-study.md#what-lean-proves">sampler proof</a> relates digital pin histories to delayed inputs. With idle-high initialization, the <a href="__REPO__/Pinwheel/UART/LinkPipeline.lean#L32-L62">UART bounds</a> survive a uniform delay. For <a href="__REPO__/Pinwheel/SPI/Latency.lean#L87-L97">mode-0 SPI</a>, a half period covering both the input delay and the device’s reply time suffices.</dd>
-      <dt>Counterexample</dt>
-      <dd>The <a href="__REPO__/Pinwheel/I2C/Latency.lean#L24-L48">old I²C rule</a> faults whenever the sampled low came from the controller’s own STOP preparation, regardless of the target. The <a href="__REPO__/docs/input-latency.md#the-revision">revised rule</a> waits for a full quiet interval.</dd>
+      <dt>Thought experiment</dt>
+      <dd>The <a href="__HOME__#descriptions">clock 12 example</a> connects a UART waveform to a <a href="__REPO__/Pinwheel/Hardware/InputLatency.lean#L23-L30">digital sampler</a> with an ideal wire. In the false alarm example, the line that rises follows the revised controller recording. The line held low is a hypothetical alternative.</dd>
       <dt>Recorded runs</dt>
       <dd>The <a href="__REPO__/scripts/ExplorerStop.lean">two Lean controller runs</a> use two registers and two-clock phases. The comparison across different delays illustrates the timing model. Physical settling and metastability are outside that model.</dd>
     </dl>
@@ -55,7 +93,7 @@
       <dt>Hardware simulation</dt>
       <dd>Three <a href="__RECORDING__/docs/protocols/i2c-register-read.md#fetch-retiming-at-the-first-ack">I²C read simulations</a> returned 0x96. The test permits sampling at tick 4 or 5 and a following low interval of at most nine ticks. Moving the sample to tick 6 missed that window. These limits are specific to the experiment.</dd>
       <dt>Lean proof · delayed read</dt>
-      <dd>Starting with the program installed, <a href="__RECORDING__/Pinwheel/Hardware/Reactive/I2CReadTarget.lean#L139-L160">the positive comparison</a> covers the original circuit and the delay after the sample. It proves equal captures, ordered wire changes and outcomes for a bounded family of responsive devices. One run takes exactly one extra clock.</dd>
+      <dd>Starting with the program installed, the <a href="__RECORDING__/Pinwheel/Hardware/Reactive/I2CReadTarget.lean#L139-L160">comparison theorem</a> covers the original circuit and B, which delays after the sample. It proves equal captures, ordered wire changes and outcomes for a bounded family of responsive devices. B takes exactly one extra clock.</dd>
       <dt>Lean proof · streaming queues</dt>
       <dd>After one initialization edge, the <a href="__REPO__/test/StreamingReadyTxShiftProof.lean#L49-L71">two digital queue implementations</a> agree at every public pin after every finite public input history. This stronger guarantee lets <a href="__REPO__/test/StreamingReadyTxShiftProof.lean#L305-L312">existing protocol results</a> carry across.</dd>
     </dl>

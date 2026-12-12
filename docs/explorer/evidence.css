@@ -12,8 +12,14 @@ h2 {margin:13px 0 20px; font-size:clamp(32px,3.4vw,46px)}
 dl,dd {margin:0}
 dt {font:600 15px/1.5 var(--sans); color:var(--teal); margin:5px 0 6px}
 dd+dt {margin-top:24px}
-dd,.instructions {font-size:clamp(18px,1.42vw,20px); line-height:1.52}
-dd a,.instructions a {text-decoration-color:#bb775a}
+dd,.instructions,.revision {font-size:clamp(18px,1.42vw,20px); line-height:1.52}
+dd a,.instructions a,.revision a {text-decoration-color:#bb775a}
+.revision table {width:100%; margin:24px 0 32px; border-collapse:collapse; font:15px/1.45 var(--sans); text-align:left}
+.revision :is(th,td) {padding:14px 12px 14px 0; vertical-align:top; border-bottom:1px solid var(--line)}
+.revision th {width:32%}
+.revision thead {border-top:1px solid var(--ink); color:var(--teal)}
+.revision tr>:last-child {padding-right:0}
+.revision td code {font-size:.9em}
 code {font-size:.8em; overflow-wrap:anywhere}
 pre {margin:22px 0; padding:16px 20px; background:#eef0e9; white-space:pre-wrap}
 .instructions p+p {margin-top:1em}
@@ -26,4 +32,8 @@ pre {margin:22px 0; padding:16px 20px; background:#eef0e9; white-space:pre-wrap}
   section {grid-template-columns:100%; gap:24px; padding:34px 0}
   h2 {margin:9px 0 10px; text-wrap:pretty}
   pre {padding:14px 10px; font-size:16px}
+}
+@media(max-width:480px) {
+  .revision table {font-size:13px; table-layout:fixed}
+  .revision :is(th,td) {padding-right:6px}
 }

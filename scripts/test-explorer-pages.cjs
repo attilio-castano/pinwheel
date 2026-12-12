@@ -116,6 +116,12 @@ async function checkSite(browser, width) {
       assert.deepEqual(await page.locator('#two-wires tbody td').allInnerTexts(),
         ['High', i === 2 ? 'High' : 'Low', 'Low', 'Low']);
     }
+    await page.locator('#stop a[href$="#write"]').click();
+    await page.waitForURL(evidence + '#write');
+    assert.equal(await page.locator('#write table a').count(), 8);
+    await checkLayout(page);
+    await page.locator('#write .see').click();
+    await page.waitForURL(site + '#two-wires');
     for (const [i, text] of [/starts counting/, /previous bit/, /own signal/].entries()) {
       await choose(page, 'protocol', i, text);
     }
