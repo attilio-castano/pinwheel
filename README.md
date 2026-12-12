@@ -28,8 +28,23 @@ and the file containing that theorem byte-for-byte unchanged. What changed?
 
 ## From a program to a wire
 
-This Lean program sends `0x53` over UART on the original Pinwheel machine
-model. Each bit lasts four clocks. The duration field stores that count minus one.
+Send `0x53` over UART at four clocks per bit. **Should the wire be high or low
+at clock 12?**
+
+The [specification](Pinwheel/UART/Spec.lean#L18-L25) puts the eight data bits,
+least significant first, between a low start bit and a high stop bit.
+
+```lean
+def expected (cfg : Config) (byte : BitVec 8) (cycle : Nat) : Bool :=
+  (frame byte).getD (cycle / cfg.cycles) true
+```
+
+Counting from zero, `12 / 4 = 3` selects the fourth symbol, a zero. The wire
+should be low. The final `true` means the wire idles high after the frame.
+
+The [compiler](Pinwheel/Compile/UART.lean#L10-L18) produces ten timed
+instructions for Pinwheel’s original engine. Durations are stored minus one,
+so `⟨3⟩` means four clocks.
 
 ```lean
 import Pinwheel.Compile.UART
@@ -40,13 +55,23 @@ def send : Engine.Program := Compile.UART.program ⟨3⟩ 0x53
 
 ![UART transmission of 0x53. A low start bit, data bits 1 1 0 0 1 0 1 0 in wire order, and a high stop bit.](docs/explorer/uart.svg)
 
-The first two data bits are both ones. In the [recording](docs/explorer/uart-trace.json)
-they form one high pulse lasting eight clocks. [Change a bit or its duration](https://attilio-castano.github.io/pinwheel/#uart)
-and follow the wire one clock at a time.
+The first two ones form an [eight-clock pulse](docs/explorer/uart-trace.json)
+that ends at clock 12. [Change a bit or its duration →](https://attilio-castano.github.io/pinwheel/#uart)
 
-The [waveform theorem](Pinwheel/Compile/UART.lean#L75-L77) says the compiled
-program matches the [independent specification](Pinwheel/UART/Spec.lean#L18-L25)
-at every clock, for all 256 bytes and all durations from 1 to 256 clocks.
+The [waveform theorem](Pinwheel/Compile/UART.lean#L75-L77) relates the engine
+to the specification at **every clock**.
+
+```lean
+theorem waveform_correct (cfg : UART.Config) (byte : BitVec 8)
+    (incoming : Nat → Bool) (cycle : Nat) :
+    (execute cfg byte incoming cycle).levels =
+      encodePin (UART.expected cfg byte cycle) := by
+  simp [execute, run_simulation, liftState, Pinwheel.UART.waveform_correct]
+```
+
+The left side runs the compiled program. The right side encodes the specified
+bit as pin levels. Lean proves they agree in this model for all 256 bytes,
+all durations from 1 to 256 clocks and every input history.
 
 ## Four experiments
 
