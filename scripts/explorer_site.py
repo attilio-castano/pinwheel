@@ -158,7 +158,8 @@ def render(directory, session, cases, clocks, blob):
             HOME=prefix + "index.html", EXPERIMENT=prefix + EXPERIMENT,
             ESSAY_CURRENT=current if essay else "", EXPERIMENT_CURRENT="" if essay else current,
             REPO=GITHUB + "main", RECORDING=GITHUB + revision,
-            STYLE=css + (directory / f"{name}.css").read_text(),
+            STYLE=css + ("" if essay else (directory / "experiment.css").read_text())
+                  + (directory / f"{name}.css").read_text(),
             SCRIPT=common + script,
             DATA=json.dumps(payload, separators=(",", ":"), allow_nan=False).replace("<", "\\u003c"),
         )
