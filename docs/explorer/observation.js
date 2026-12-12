@@ -23,7 +23,7 @@ for (const [name, samples] of Object.entries(signals)) {
   trace(name + '-pin', samples.slice(2));
   ticks(name + '-axis', -1, 7);
 }
-choose('depth', 0, delay => {
+choose('depth', 2, delay => {
   for (const [name, samples] of Object.entries(signals)) {
     const seen = samples.slice(2 - delay, 9 - delay);
     const tick = name === 'uart' ? delay : 2;
@@ -41,8 +41,8 @@ choose('depth', 0, delay => {
   }
   get('depth-result').textContent = [
     'Direct input. UART sees the start at 0. At tick 2, SPI reads the new bit and I²C sees a free line.',
-    'One tick late. UART starts at 1. SPI gets the new bit just in time. The original I²C rule already reports a fault.',
-    'Two ticks late. UART starts at 2. SPI reads the previous bit. I²C reports a fault on a line that is already free.',
+    'One tick late. SPI gets the new bit just in time. I²C still sees the low it drove at tick 1. UART starts at 1.',
+    'Two ticks late. SPI and I²C both see the sample from tick 0. UART starts counting at 2. Try one register.',
   ][delay];
 });
 
@@ -72,26 +72,46 @@ choose('transfer',0,i=>{
   get('transfer-result').textContent=intro+' Sent '+t.tx+' and received '+t.rx+' in '+t.clock.length+' core clocks.';
 });
 
-// Both policies need two highs. These five-sample examples all reach
-// a first high and none can exhaust the 16-tick waiting budget.
-choose('disturbance', 0, i => {
-  const samples = ['11111', '01111', '10111', '10101'][i];
-  get('samples').replaceChildren(...Array.from(samples, value => {
-    const sample = document.createElement('span');
-    sample.textContent = value === '1' ? 'High' : 'Low';
-    sample.classList.toggle('low', value === '0');
-    return sample;
-  }));
-  const fault = samples[samples.indexOf('1') + 1] === '0';
-  const settled = samples.includes('11');
-  get('once').textContent = fault ? 'Fault' : 'Success';
-  get('once').classList.toggle('low', fault);
-  get('restart').textContent = settled ? 'Success' : 'Still waiting';
-  get('restart').classList.toggle('waiting', !settled);
-  get('policy-result').textContent = [
-    'Every sample is high. Both rules report success. Try moving one low sample through the sequence.',
-    'The first sample is low. Both rules wait until the line is high and report success.',
-    'High, then low. The first rule reports a fault. The second starts counting again and reports success once the line settles.',
-    'High, low, high, low, high. The first rule reports a fault. The second is still waiting. Keep alternating and it will never finish or time out.',
-  ][i];
+// Five observations cannot exhaust the 16-low wait budget. Each rule stops
+// at its own first verdict, so editing later samples cannot change that verdict.
+const patterns = ['11111', '10101'];
+const switches = [...get('disturbance').querySelectorAll('button')];
+const samples = Array.from(patterns[0], (_, index) => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.addEventListener('click', () => {
+    const next = [...sequence];
+    next[index] = next[index] === '1' ? '0' : '1';
+    showSamples(next.join(''));
+  });
+  get('samples').append(button);
+  return button;
 });
+let sequence;
+function showSamples(bits) {
+  sequence = bits;
+  switches.forEach((button, i) => button.setAttribute('aria-pressed', String(bits === patterns[i])));
+  samples.forEach((button, i) => {
+    const high = bits[i] === '1';
+    button.textContent = high ? 'High' : 'Low';
+    button.classList.toggle('low', !high);
+    button.setAttribute('aria-label', 'Sample ' + (i + 1) + ', ' + button.textContent + '. Toggle level');
+  });
+
+  const first = bits.indexOf('1');
+  const pair = bits.indexOf('11');
+  const fault = first >= 0 && bits[first + 1] === '0';
+  const once = fault ? 'Fault' : pair >= 0 ? 'Success' : 'Still waiting';
+  const restart = pair >= 0 ? 'Success' : 'Still waiting';
+  get('once').textContent = once;
+  get('once').classList.toggle('low', fault);
+  get('restart').textContent = restart;
+  get('restart').classList.toggle('waiting', pair < 0);
+  get('policy-result').textContent = fault
+    ? 'Wait once reports a fault at sample ' + (first + 2) + '. Restart ' +
+      (pair < 0 ? 'is still waiting for two highs.' : 'reports success at sample ' + (pair + 2) + '.')
+    : pair < 0 ? 'Both rules are still waiting. Neither has seen two highs or enough lows to time out.'
+      : 'Both rules report success at sample ' + (pair + 2) + '. Later samples cannot change the result.';
+}
+switches.forEach((button, i) => button.addEventListener('click', () => showSamples(patterns[i])));
+showSamples(patterns[0]);

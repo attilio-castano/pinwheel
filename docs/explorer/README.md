@@ -93,10 +93,11 @@ node scripts/render-pinwheel-layout.cjs /path/to/trial.def
 
 ## Observation
 
-- **Input registers (`#latency`).** Change the delay from zero to two ticks.
+- **Input registers (`#latency`).** Start at two registers and remove one.
   The [figure](observation.js) shifts illustrative UART and SPI signals and
   the recorded I²C data line. It shows one decision for each protocol. Only
-  UART moves its decision with the observed start.
+  UART moves its decision with the observed start. With one register SPI
+  recovers and the original I²C rule still fails.
 - **SPI timing (`#budget`).** The two registers stay in place. The marker
   compares the half period with the device delay plus two ticks, following
   the [mode-0 bound](../../Pinwheel/SPI/Latency.lean#L87-L97).
@@ -112,8 +113,8 @@ node scripts/render-pinwheel-layout.cjs /path/to/trial.def
   0x53 and data 0xA6. The controllers observe the same bus through the first
   check. The old one faults. The revised one waits for two high observations.
   See the [latency study](../input-latency.md).
-- **Two repairs (`#policy`).** The illustration moves a low sample from
-  before to after the first high. It compares the behavior of the two
+- **Two repairs (`#policy`).** Flip any of the five samples. The editor
+  evaluates each history up to each rule’s first verdict. It compares the two
   [proposed rules](../input-latency.md#the-revision) on short sequences
   with a two-tick quiet interval. Select **Alternating** to see five samples
   of a sequence that can keep the revised check waiting. Each low
@@ -121,7 +122,7 @@ node scripts/render-pinwheel-layout.cjs /path/to/trial.def
   high [restores the waiting budget](../../Pinwheel/I2C/Controller.lean#L89-L93).
   The [completion theorem](../../Pinwheel/I2C/Latency.lean#L147-L155)
   requires a quiet interval. Only the revised rule and the original
-  controller in figure 4 have recorded runs.
+  controller in figure 3 have recorded runs.
 
 ## Equivalence
 

@@ -277,8 +277,8 @@ def render(directory, session, cases, clocks, blob):
          RUN_STRIP=strip, RUN_STEPS=steps)
     page("EXPERIMENTS", "Experiments · Pinwheel",
          "Change an assumption in four experiments with Pinwheel. Who supplies the evidence each proof needs?")
-    page("OBSERVATION", "How old is a bit? · Pinwheel",
-         "Change the age of a sample and see what happens to UART reception, SPI speed and the end of an I²C write.",
+    page("OBSERVATION", "Which error disappears? · Pinwheel",
+         "Two input registers, two errors. Remove one register, adjust the SPI clock and look for a signal that separates two I²C rules.",
          dict(stop=clocks["stop"], transfers=spi_transfers(session)))
     page("EQUIVALENCE", "When can you afford an extra clock? · Pinwheel",
          "Move a one-clock delay through three simulations of an I²C read, then compare two queues that agree on every public pin.",

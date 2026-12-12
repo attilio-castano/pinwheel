@@ -122,7 +122,7 @@ async function checkSite(browser, width) {
     const essaySignals = await page.locator('#at-pin, #stage-two').evaluateAll(paths => paths.map(el => el.getAttribute('d')));
     await page.locator('#echo a[href$="/observation/index.html"]').click();
     await page.waitForURL('**/experiments/observation/index.html');
-    assert.equal(await page.locator('#depth [aria-pressed=true]').innerText(), '0');
+    assert.equal(await page.locator('#depth [aria-pressed=true]').innerText(), '2');
     await choose(page, 'depth', 0, /Direct input/);
     await choose(page, 'depth', 1, /One tick late/);
     assert.deepEqual(await page.locator('.signals .missed').evaluateAll(plots => plots.map(p => p.id)), ['i2c']);
@@ -133,6 +133,7 @@ async function checkSite(browser, width) {
     await choose(page, 'response', 2, /Too early/);
     await choose(page, 'period', 2, /Just in time/);
     await choose(page, 'response', 0, /Time to spare/);
+    await page.locator('.recording summary').press('Enter');
     await choose(page, 'transfer', 0, /96A53CC3/);
     const first = await page.locator('#clock').getAttribute('d');
     await choose(page, 'transfer', 1, /12345678/);
@@ -143,13 +144,27 @@ async function checkSite(browser, width) {
     await choose(page, 'rule', 1, /Success/);
     const stopSignals = await page.locator('#stop-data, #stop-seen').evaluateAll(paths => paths.map(el => el.getAttribute('d')));
     assert.deepEqual(stopSignals, essaySignals);
-    for (const [i, message] of [/Both rules report success/, /first sample is low/, /fault.*success/, /fault.*still waiting/].entries()) {
-      await choose(page, 'disturbance', i, message);
-      assert.equal(await page.locator('#once').innerText(), i >= 2 ? 'Fault' : 'Success');
-      assert.equal(await page.locator('#restart').innerText(), i === 3 ? 'Still waiting' : 'Success');
-      const levels = await page.locator('#samples span').allInnerTexts();
-      assert.equal(levels.join(' '), ['High High High High High', 'Low High High High High',
-        'High Low High High High', 'High Low High Low High'][i]);
+    const samples = page.locator('#samples button');
+    await choose(page, 'disturbance', 0, /Both rules report success at sample 2/);
+    await samples.nth(1).press('Enter');
+    assert.match(await page.locator('#policy-result').innerText(), /fault at sample 2.*success at sample 4/);
+    assert.equal(await page.locator('#disturbance [aria-pressed=true]').count(), 0);
+    await samples.nth(0).click();
+    assert.match(await page.locator('#policy-result').innerText(), /Both rules report success at sample 4/);
+    await choose(page, 'disturbance', 1, /fault.*still waiting/);
+    assert.deepEqual(await samples.allInnerTexts(), ['High', 'Low', 'High', 'Low', 'High']);
+    if (width === 375) {
+      // Compare the editor against each rule on all five-sample histories.
+      for (let n = 0; n < 32; n++) {
+        const bits = n.toString(2).padStart(5, '0');
+        const result = await samples.evaluateAll((buttons, bits) => {
+          buttons.forEach((b, i) => { if ((b.textContent === 'High') !== (bits[i] === '1')) b.click(); });
+          return ['once', 'restart'].map(id => document.getElementById(id).textContent);
+        }, bits);
+        const first = bits.replace(/^0+/, '');
+        const once = first.length < 2 ? 'Still waiting' : first.startsWith('11') ? 'Success' : 'Fault';
+        assert.deepEqual(result, [once, bits.includes('11') ? 'Success' : 'Still waiting'], bits);
+      }
     }
     await page.locator('.back').click();
     await page.waitForURL(site + '#equivalence');
