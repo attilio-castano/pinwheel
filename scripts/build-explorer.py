@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the Pinwheel essay and experiment or the archived design explorer from verified recordings."""
+"""Build the Pinwheel website or the archived design explorer from verified recordings."""
 
 from __future__ import annotations
 

@@ -13,8 +13,9 @@ together. A one-clock pulse dictated [how to lay out instructions in memory](doc
 In the other direction, two input registers changed [what it means to finish
 an I²C write](docs/input-latency.md#the-revision).
 
-- **Essay** · [Designing a chip and its specification together](https://attilio-castano.github.io/pinwheel/)
-- **Experiment** · [When can you afford an extra clock?](https://attilio-castano.github.io/pinwheel/experiments/extra-clock/)
+**[Read the illustrated essay](https://attilio-castano.github.io/pinwheel/)** ·
+[Four experiments](https://attilio-castano.github.io/pinwheel/experiments/) ·
+[Technical evidence](https://attilio-castano.github.io/pinwheel/evidence/)
 
 [![Signal and clock routes in the Pinwheel 8×4 streaming design](docs/explorer/routing.webp)](https://attilio-castano.github.io/pinwheel/#one-clock)
 
@@ -40,6 +41,19 @@ The [waveform theorem](Pinwheel/Compile/UART.lean#L75-L77) says the compiled
 program matches the [independent specification](Pinwheel/UART/Spec.lean#L18-L25)
 at every clock, for all 256 bytes and all durations from 1 to 256 clocks.
 
+## Four experiments
+
+At clock 12 the wire is low. Feed that signal through Pinwheel’s two input
+registers and the receiving program still sees high. Both answers are right.
+Which one matters?
+
+| Experiment | What to try |
+| --- | --- |
+| [Observation](https://attilio-castano.github.io/pinwheel/experiments/observation/) | Add two ticks of delay. Why does the same change affect UART, SPI and I²C differently? |
+| [Equivalence](https://attilio-castano.github.io/pinwheel/experiments/extra-clock/) | Move a sample by one clock. Can a circuit return the right byte and still miss a deadline? |
+| [Architecture](https://attilio-castano.github.io/pinwheel/experiments/architecture/) | Keep a pulse exactly one tick long. Which instructions have to sit together in memory? |
+| [Composition](https://attilio-castano.github.io/pinwheel/experiments/composition/) | Switch from I²C to SPI without a reset. Which parts of the old state can safely stay? |
+
 ## How far did it get?
 
 The later **8×4 streaming design** runs up to 64 instructions and exchanges
@@ -60,7 +74,7 @@ translates the circuit description in Lean into SystemVerilog through CIRCT.
 ## Try it locally
 
 With Python 3.12+ and a full Git checkout, print the streaming example
-programs and build both [offline pages](docs/explorer/README.md).
+programs and build the [offline website](docs/explorer/README.md).
 Open `build/explorer-site/index.html`.
 
 ```sh

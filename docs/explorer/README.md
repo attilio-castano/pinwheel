@@ -1,19 +1,30 @@
 # Pinwheel website
 
-The [essay](https://attilio-castano.github.io/pinwheel/) and its companion
-[experiment](https://attilio-castano.github.io/pinwheel/experiments/extra-clock/)
-are static HTML. From the repository root, run `python3 -B scripts/build-explorer.py`.
-Open `build/explorer-site/index.html` and follow **Experiment**, or open
-`build/explorer-site/experiments/extra-clock/index.html` directly. Keep the two
-files in that directory structure for offline navigation. Each embeds its own
-figures, styles, data and controls. Evidence links open GitHub. For the full
-**Program to pins** session, see the [earlier design explorer](#earlier-design-explorer).
+The [essay](https://attilio-castano.github.io/pinwheel/) develops the argument
+for formal co-design. Each of the [four experiments](https://attilio-castano.github.io/pinwheel/experiments/)
+lets you change a decision in the design. [Technical evidence](https://attilio-castano.github.io/pinwheel/evidence/)
+links each result to its assumptions, sources and limits.
 
-[The shell](page.template.html), [typography](site.css) and [plot helpers](site.js)
-are shared. The [essay](essay.template.html) and [experiment](extra-clock.template.html)
-have separate content, styles and controls. The [renderer](../../scripts/explorer_site.py)
-checks the links between pages, the README destinations, and the cited line
-ranges and headings in the checkout or the recording's Git revision.
+Run `python3 -B scripts/build-explorer.py` from the repository root with Python
+3.12 or later and the full Git history. Open `build/explorer-site/index.html`.
+To share the offline version, keep all seven files together under these paths.
+
+| Page | Path under `build/explorer-site/` |
+| --- | --- |
+| [Essay](essay.template.html) | `index.html` |
+| [Experiments](experiments.template.html) | `experiments/index.html` |
+| [Observation](observation.template.html) | `experiments/observation/index.html` |
+| [Equivalence](extra-clock.template.html) | `experiments/extra-clock/index.html` |
+| [Architecture](architecture.template.html) | `experiments/architecture/index.html` |
+| [Composition](composition.template.html) | `experiments/composition/index.html` |
+| [Technical evidence](evidence.template.html) | `evidence/index.html` |
+
+Each file embeds its own figures, styles, data and controls. Links to source
+files and reports open GitHub. The pages share [navigation](page.template.html),
+[typography](site.css) and [plot helpers](site.js). The [renderer](../../scripts/explorer_site.py)
+checks local links, README destinations and cited line ranges and headings
+in the checkout or the recording’s Git revision. For the full **Program to pins**
+session, see the [earlier design explorer](#earlier-design-explorer).
 
 ## Figures and evidence
 
@@ -39,14 +50,13 @@ ranges and headings in the checkout or the recording's Git revision.
    register 1 at clock 1 and register 2 at clock 2. UART and SPI illustrate
    [the timing models](../input-latency.md). The SPI example allows two ticks
    for a one-tick reply plus two ticks of input delay. The I²C example uses
-   the data line from the revised write in figure 5. Both plots show clocks
-   −4 through 5, with the release at clock 2.
-5. **STOP echo (`#stop`).** Switch between the original and revised rules.
-   [The exporter](../../scripts/ExplorerStop.lean) runs two reference controllers
-   in Lean with two-clock input latency, two-clock phases and a 16-clock wait
-   budget. A target acknowledges address 0x53 and data 0xA6. The two controllers
-   observe the same bus through the first check. The old one faults, while the
-   revised one waits for two high observations. See the [latency study](../input-latency.md).
+   the data line from the revised write in the observation experiment. The
+   plot shows clocks −4 through 5, with the release at clock 2.
+5. **One reset, four programs (`#composition`).** The segment lengths come
+   from successive end times in the [four-program replay](../research/streaming-8x4-jane-street-behavior-20261115.md#four-programs-on-one-instance).
+   The 22,323 edges include host activity. This run compares the generated
+   design with the gate implementation. The composition experiment below
+   compares two queue implementations on a different, two-program run.
 6. **Samplers (`#one-clock`).** Toggle the location on the full design. The
    detail covers x = 706–856 µm and y = 452–522 µm, with the two
    [sampler registers and input nets](../research/streaming-8x4-raw-input-capture-20261203.md#routed-path)
@@ -67,7 +77,23 @@ committed WebP plots and require neither Node nor the archived layout.
 node scripts/render-pinwheel-layout.cjs /path/to/trial.def
 ```
 
-## The extra clock experiment
+## Observation
+
+- **Input registers (`#latency`).** Change the delay from zero to two ticks.
+  The [figure](observation.js) shifts illustrative UART and SPI signals and
+  the recorded I²C data line. It shows one decision for each protocol. Only
+  UART moves its decision with the observed start.
+- **SPI timing (`#budget`).** The two registers stay in place. The marker
+  compares the half period with the device delay plus two ticks, following
+  the [mode-0 bound](../../Pinwheel/SPI/Latency.lean#L87-L97).
+- **STOP echo (`#stop`).** [The exporter](../../scripts/ExplorerStop.lean)
+  runs two reference controllers in Lean with two-clock input latency,
+  two-clock phases and a 16-clock wait budget. A target acknowledges address
+  0x53 and data 0xA6. The controllers observe the same bus through the first
+  check. The old one faults. The revised one waits for two high observations.
+  See the [latency study](../input-latency.md).
+
+## Equivalence
 
 - **First acknowledgment (`#ack`).** The upper plot follows the whole read from
   START through termination. The lower plot magnifies 18 core clocks, starting
@@ -83,15 +109,39 @@ node scripts/render-pinwheel-layout.cjs /path/to/trial.def
   SCL and SDA level, then check the two timing bounds. These accept three,
   one and two recordings respectively. The finite comparisons illustrate
   the difference between observations. The theorem also covers other targets.
+- **Two queues (`#queue`).** The [illustration](extra-clock.js) follows three
+  words through two slots as a pointer moves or the words shift. The
+  [public-pin theorem](../../test/StreamingReadyTxShiftProof.lean#L49-L71)
+  applies after initialization to every finite public input history.
+
+## Architecture
+
 - **Paired successors (`#branch`).** This is an illustration of the
   [memory study](../storage/compact-execution-study.md#full-capacity-follow-up).
   The hypothetical waiting machine holds its previous output during a one-clock
   read. The paired machine reads both candidates during the pulse.
+- **Capacity (`#capacity`).** The builder runs the [prototype compiler](../../scripts/compact_execution.py#L91-L123)
+  on linear sequences of 31 and 32 actions. It checks that the first fills
+  all 32 rows and that the second fails because it requires 33.
 - **Placement (`#area`).** Counts, area and slow-corner setup margin come from
   [matched post-clock-tree measurements](../../physical/experiments/physical-target-results.json).
   The [SRAM dimensions](../storage/compact-execution-study.md#full-capacity-follow-up)
   describe the earlier control and revised design. The 26.46% reduction applies
   to placed instances in that comparison. The die allocation stayed the same.
+
+## Composition
+
+- **Program switch (`#handoff`).** The builder uses the [streaming compiler](../../scripts/streaming_ready_compile.py#L242-L281)
+  to obtain the seven I²C and four SPI instruction words. The [five steps](composition.js)
+  summarize key states in a [13,987-edge simulation](../protocols/streaming-ready.md#warm-i²c-to-spi-switch).
+  The diagram draws the actual words and skips the intervening clock edges.
+  The [replay driver](../../scripts/ready_tx_fifo_replay.py#L116-L186) checks
+  both queue implementations, including a stale start after the upload.
+- **Release (`#release`).** Three illustrations of the [release rule](../../Pinwheel/Program/StreamingReadyExecution.lean#L157-L164)
+  vary the receive queue and the requested transfer number. They assume a
+  completed read, an empty transmit path and the correct program generation.
+  The [session proof](../../Pinwheel/Hardware/StreamingReady/SessionProof.lean#L74-L115)
+  describes the state after an accepted release.
 
 ## Reproducing the clock recordings
 
@@ -222,8 +272,8 @@ and [clock](clock-traces.json) JSON files contain the retained recordings.
 [recordings.json](recordings.json) stores their source and semantic-hash receipts.
 The builder verifies the ten earlier runs and the new clock recordings for both builds.
 
-From a checkout with the full Git history, Python can validate the retained recordings or rebuild
-both pages without running Lean.
+With the full Git history, Python can validate the retained recordings and
+rebuild the site without running Lean.
 
 ```sh
 python3 -B scripts/build-explorer.py --check
@@ -236,7 +286,7 @@ Node, then run `node scripts/test-explorer-pages.cjs`. Set
 `CHROMIUM_EXECUTABLE_PATH` to use a separate local Chromium installation.
 The test loads the built files offline at six widths from 320 to 1360 pixels,
 checks the markers against the traces and exercises the controls and links.
-It also follows the article, timing table and return link with scripts disabled.
+It also follows the essay, four experiments, evidence and index with scripts disabled.
 
 Routine builds read the committed JSON files and check all recording digests,
 source hashes and session structure. Source hashes and
@@ -250,7 +300,7 @@ new revision, rerun the corresponding exporter and replay below.
 The [Pages workflow](../../.github/workflows/explorer-pages.yml) publishes the
 site when changes reach `main`. It can also be dispatched manually on `main`.
 GitHub Actions fetches history, validates the retained recordings and source
-inputs, rebuilds both pages and deploys the contents of `build/explorer-site/`.
+inputs, rebuilds the site and deploys the contents of `build/explorer-site/`.
 Keep every verified source tree reachable in the fetched Git history. The
 reference build stays outside the published directory.
 
@@ -301,8 +351,9 @@ changes; excerpt validation alone cannot establish that prose is still accurate.
 in diffs. The template, descriptions, exporters and recording receipts are
 visible for review.
 
-After refresh, test both pages and their navigation, including the STOP rule,
-all three placements of the extra clock and the branch diagram. In the reference build, inspect
+After refresh, check the essay, all four experiments and the evidence links.
+Try the two STOP rules, the three read schedules, the queue substitution,
+the capacity limit and the stale command after reload. In the reference build, inspect
 both targets, source dialogs, all four SPI modes, I²C
 ACK/NACK/timeout outcomes, the buffered loading/reuse/replacement session,
 event jumps and playback controls in a browser. Check

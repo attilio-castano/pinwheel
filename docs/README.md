@@ -1,27 +1,30 @@
 # Technical documentation
 
 The [illustrated essay](https://attilio-castano.github.io/pinwheel/) follows
-the design from one byte on a wire to the two registers in the routed layout.
-The [README](../README.md#from-a-program-to-a-wire) gives the first example in
-Lean. The [streaming examples](jane-street-8x4-entry.md) describe the later
-8×4 design.
+one byte from a specification to a wire. The [four experiments](https://attilio-castano.github.io/pinwheel/experiments/)
+let you change the design. The [evidence guide](https://attilio-castano.github.io/pinwheel/evidence/)
+separates the proofs, simulations and physical measurements behind each result.
+For code, start with the [Lean example](../README.md#from-a-program-to-a-wire)
+or the [streaming programs for the later 8×4 design](jane-street-8x4-entry.md).
 
 | Design question | Evidence | What to inspect |
 | --- | --- | --- |
 | [What should the wire do at clock 12?](https://attilio-castano.github.io/pinwheel/#specification) | [UART frame](../Pinwheel/UART/Spec.lean#L18-L25) | [Compiled waveform theorem](../Pinwheel/Compile/UART.lean#L75-L77) |
-| [Why do two ticks affect three protocols differently?](https://attilio-castano.github.io/pinwheel/#latency) | [Input latency](input-latency.md) | [The two-register circuit](pin-sampler-study.md#what-lean-proves) |
-| [Why did a correct write report a fault?](https://attilio-castano.github.io/pinwheel/#stop) | [Revised I²C specification](input-latency.md#the-revision) | [Old and revised STOP rules](../Pinwheel/I2C/Latency.lean#L24-L48) |
-| [Can a new queue preserve existing proofs?](https://attilio-castano.github.io/pinwheel/#equivalence) | [Agreement at the pins](../test/StreamingReadyTxShiftProof.lean#L49-L71) | [Reusing a protocol theorem](../test/StreamingReadyTxShiftProof.lean#L305-L312) |
+| [Why do two ticks affect three protocols differently?](https://attilio-castano.github.io/pinwheel/experiments/observation/) | [Input latency](input-latency.md) | [The two-register circuit](pin-sampler-study.md#what-lean-proves) |
+| [Why did a correct write report a fault?](https://attilio-castano.github.io/pinwheel/experiments/observation/#stop) | [Revised I²C specification](input-latency.md#the-revision) | [Old STOP rule and counterexample](../Pinwheel/I2C/Latency.lean#L24-L48) |
 | [Where can an extra clock fit?](https://attilio-castano.github.io/pinwheel/experiments/extra-clock/) | [Three fetch schedules](protocols/i2c-register-read.md#fetch-retiming-at-the-first-ack) | [Closed-loop theorem](../Pinwheel/Hardware/Reactive/I2CReadTarget.lean#L139-L160) |
-| [Why fetch both instructions at once?](https://attilio-castano.github.io/pinwheel/#paired-successors) | [Rejected layout and redesign](storage/compact-execution-study.md#resource-accounting-and-rejection) | [Matched physical results](physical-targets.md#matched-placement-and-repair) |
+| [Can a new queue preserve existing proofs?](https://attilio-castano.github.io/pinwheel/experiments/extra-clock/#queue) | [Agreement at the pins](../test/StreamingReadyTxShiftProof.lean#L49-L71) | [Reusing a protocol theorem](../test/StreamingReadyTxShiftProof.lean#L305-L312) |
+| [Why fetch both instructions at once?](https://attilio-castano.github.io/pinwheel/experiments/architecture/#branch) | [Paired execution](storage/compact-execution-study.md#full-capacity-follow-up) | [Schedule proof](../test/PairedSchedule.lean#L34-L66) |
+| [Why did 32 actions need 33 rows?](https://attilio-castano.github.io/pinwheel/experiments/architecture/#capacity) | [Rejected layout and redesign](storage/compact-execution-study.md#resource-accounting-and-rejection) | [Matched physical results](physical-targets.md#matched-placement-and-repair) |
+| [What has to be true before the next program starts?](https://attilio-castano.github.io/pinwheel/experiments/composition/#release) | [Release proof](../Pinwheel/Hardware/StreamingReady/SessionProof.lean#L74-L115) | [One history for both queues](../test/StreamingReadyProtocolSwitchProof.lean#L10-L53) |
+| [What if a command arrives one program late?](https://attilio-castano.github.io/pinwheel/experiments/composition/) | [I²C to SPI replay](protocols/streaming-ready.md#warm-i²c-to-spi-switch) | [Stale command rejection](../test/StreamingReadyProtocolSwitchProof.lean#L54-L78) |
 | [What does the routed chip see?](https://attilio-castano.github.io/pinwheel/#one-clock) | [Two input registers](research/streaming-8x4-raw-input-capture-20261203.md#routed-path) | [Timing experiments](research/streaming-8x4-timing-envelope-20261203.md) |
 | Can a receiver read one byte correctly and miss the next? | [Two consecutive zero bytes](protocols/uart-stream.md#wire-timing-and-automatic-rearm) | [Time to rearm](protocols/uart-stream-clocks.md#timing-contract) |
 
-Use this index to find the record that owns a question. [Research status](research/status.md)
-owns the active decision; [results](research/results.md) records completed conclusions
-and reopening conditions; the [journal](research/journal.md) preserves dated evidence.
-Detailed studies own their assumptions, measurements, and reproduction steps.
-Historical next steps in a study are not the current work queue.
+For current work, see [research status](research/status.md). The [results](research/results.md)
+explain which conclusions would change with new evidence. The [journal](research/journal.md)
+preserves dated observations. Individual studies give assumptions, measurements
+and reproduction steps.
 
 Supporting pages are grouped under `protocols/`, `engine/`, `storage/`,
 `physical/`, and `history/`. The root keeps entry points and studies whose
