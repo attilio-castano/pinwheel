@@ -73,54 +73,61 @@ The left side runs the compiled program. The right side encodes the specified
 bit as pin levels. Lean proves they agree in this model for all 256 bytes,
 all durations from 1 to 256 clocks and every input history.
 
-## Four experiments
+## What the experiments revealed
 
-At clock 12 the wire is low. Feed that signal through [two input registers](Pinwheel/Hardware/InputLatency.lean#L23-L30)
-and the receiving program still sees the high from clock 10. What can a program
-know about the wire? What can the other device tell about the program?
+Feed the waveform through [two input registers](Pinwheel/Hardware/InputLatency.lean#L23-L30).
+At clock 12 the wire is low. The receiving program sees the high from clock 10.
+Which instant matters?
 
-| Experiment | What to try |
+| Experiment | Finding |
 | --- | --- |
-| [Observation](https://attilio-castano.github.io/pinwheel/experiments/observation/) | Add two ticks of delay. Why does the same change affect UART, SPI and I²C differently? |
-| [Equivalence](https://attilio-castano.github.io/pinwheel/experiments/extra-clock/) | Compare the byte, the deadlines and the wires tick by tick. Which circuit would you accept? |
-| [Architecture](https://attilio-castano.github.io/pinwheel/experiments/architecture/) | Keep a pulse exactly one tick long. Which instructions have to sit together in memory? |
-| [Composition](https://attilio-castano.github.io/pinwheel/experiments/composition/) | Switch from I²C to SPI without a reset. Which parts of the old state can safely stay? |
+| [Observation](https://attilio-castano.github.io/pinwheel/experiments/observation/) | Two ticks of delay preserve UART bit spacing, limit SPI speed and break the original I²C completion rule. |
+| [Equivalence](https://attilio-castano.github.io/pinwheel/experiments/extra-clock/) | Both replacement circuits read `0x96`. One meets the timing limits. Neither matches the original tick for tick. |
+| [Architecture](https://attilio-castano.github.io/pinwheel/experiments/architecture/) | To keep a pulse one clock wide, Pinwheel fetches both possible next instructions in one memory read. |
+| [Composition](https://attilio-castano.github.io/pinwheel/experiments/composition/) | After switching to SPI, Pinwheel safely retains three I²C instructions but rejects a late command to start the I²C program. |
 
-## How far did it get?
+## Inside the repository
 
-The later **8×4 streaming design** runs up to 64 instructions and exchanges
-data with a host through two small queues. The [hardware generator](docs/architecture.md#hardware-and-program-paths)
-translates the circuit description in Lean into SystemVerilog through CIRCT.
+[Compare the two I²C revisions](https://attilio-castano.github.io/pinwheel/evidence/#write),
+then follow the [completion rule](Pinwheel/I2C/Controller.lean#L89-L93)
+to [instruction 77](Pinwheel/Compile/I2C.lean#L45) and the
+[unchanged theorem](Pinwheel/Compile/I2CProofs.lean#L83-L88).
 
-- **Simulation.** [Four programs ran in succession](docs/research/streaming-8x4-jane-street-behavior-20261115.md#four-programs-on-one-instance)
-  without a reset. The generated RTL and the gates used for layout agreed at
-  the public pins on all 22,323 edges of that run.
-- **Proof.** For a [64-byte I²C read](docs/protocols/streaming-ready.md#complete-reads-under-service-and-exact-fault-prefixes),
-  the completion theorem states what the host and device must do. A
-  [separate proof](PinwheelWitness/I2CRead.lean#L97-L116) shows one scenario
-  satisfying those conditions from any initial digital package state.
+The later [8×4 streaming design](docs/jane-street-8x4-entry.md) holds 64
+instructions and has two queues for host data.
+
+- **Circuit** · Follow the [signals and registers in Lean](Pinwheel/Hardware/Circuit.lean#L5-L21)
+  through [CIRCT to SystemVerilog](docs/architecture.md#hardware-and-program-paths).
+- **Proof** · A [64-byte I²C read](docs/protocols/streaming-ready.md#complete-reads-under-service-and-exact-fault-prefixes)
+  completes under stated host and device conditions. [One scenario](PinwheelWitness/I2CRead.lean#L97-L116)
+  satisfies them from any initial digital package state.
+- **Simulation** · Across [four programs without a reset](docs/research/streaming-8x4-jane-street-behavior-20261115.md#four-programs-on-one-instance),
+  the generated RTL and the gate netlist agreed at the public pins on all
+  22,323 clock edges.
 
 ## Try it locally
 
-With Python 3.12+ and a full Git checkout, print the streaming example
-programs and build the [offline website](docs/explorer/README.md).
-Open `build/explorer-site/index.html`.
+Print the programs and build the [offline essay and experiments](docs/explorer/README.md)
+with Python 3.12+ and a full Git checkout.
 
 ```sh
 python3 -B scripts/streaming_8x4_bringup.py fixture
 python3 -B scripts/build-explorer.py
 ```
 
-With the [pinned Lean toolchain](docs/development.md), run the original UART
-and SPI examples. The UART trace lands in `build/engine/uart-0x53-4cycles.csv`.
+Open `build/explorer-site/index.html`.
+
+Run the [UART and SPI examples](test/Engine.lean) with the [pinned Lean toolchain](docs/development.md).
 
 ```sh
 lake build
 lake env lean -DwarningAsError=true --run test/Engine.lean
 ```
 
-[Programming guide](docs/jane-street-8x4-entry.md) ·
+The UART trace is in `build/engine/uart-0x53-4cycles.csv`.
+
 [Technical map](docs/README.md) ·
+[Physical design](physical/README.md) ·
 [Research results](docs/research/results.md) ·
 [Journal](docs/research/journal.md) ·
 [Validation](docs/validation.md)
