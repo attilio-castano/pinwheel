@@ -12,9 +12,9 @@
     </figcaption>
   </figure>
   <section class="body lead">
-    <p>In two experiments, a wire was high and Pinwheel still saw it as low. Both programs followed their specifications. Only one specification had to change.</p>
+    <p>Pinwheel reported a fault after a write and timed out during a read. In both simulations a wire was high and Pinwheel still saw it as low. Both programs followed their specifications. Only one specification had to change.</p>
     <p>Pinwheel is a programmable chip design. Change the program and the same pins can speak a different protocol. The device at the other end still expects the right bit at the right instant.</p>
-    <p>Pinwheel’s protocol rules, compiler and circuits are written in Lean, a programming language and proof assistant. In <em>formal co-design</em>, trying to prove that they agree can change any of the three.</p>
+    <p>The protocol rules, compiler and circuits are written in Lean, a programming language and proof assistant. In <em>formal co-design</em>, trying to prove that they agree can change any of the three.</p>
     <p><em>What can a machine know by the time it has to act?</em></p>
   </section>
 
@@ -23,7 +23,7 @@
       <span class="tag">In this essay</span>
       <ol>
         <li><a href="#overview-demo">A machine for time</a></li>
-        <li><a href="#specification">What a proof says</a></li>
+        <li><a href="#specification">Can a program keep time?</a></li>
         <li><a href="#stop">An impossible decision</a></li>
         <li><a href="#choices">Information and time</a>
           <ul>
@@ -40,7 +40,7 @@
   <section id="overview-demo">
     <div class="body">
       <h2>A machine for describing time</h2>
-      <p>To send a byte over a single wire, start with the wire high. Pull it low for one bit to announce the message. Send eight data bits, low for zero and high for one. Finish with a high stop bit. This is a common form of serial communication called UART.</p>
+      <p>UART sends a byte along a single wire. The wire idles high. Pull it low for a start bit, send eight data bits, then finish with a high stop bit. Each zero is low and each one is high.</p>
       <p>The first two data bits below are both ones. The wire stays high. How does the receiver know there were two?</p>
     </div>
     <figure class="figure" id="uart">
@@ -80,25 +80,25 @@
       <figcaption><b>Fig. 2</b> The starting byte, 0x53, travels least significant bit first. Its first two ones make one pulse eight clocks wide. <span class="interactive-tip">Toggle a data bit or change its duration. The scale fits the whole message.</span></figcaption>
     </figure>
     <div class="body">
-      <p>The devices agree in advance on how long a bit lasts. The receiver watches for the start, then counts ticks of its own clock.</p>
-      <p>That suggests a way to program a chip. Give each <a href="__REPO__/docs/engine/shared-engine.md#selected-first-instruction-model">instruction</a> a set of pin levels and a duration. Run “hold this pin high for four clocks” twice in a row and the receiver gets its two ones.</p>
-      <p>Spend one extra tick fetching the second instruction and the pulse lasts nine clocks. To promise eight, the machine must have the next instruction ready the instant the first one ends.</p>
+      <p>The devices agree on a bit duration. The receiver sees the start bit, then counts ticks of its own clock.</p>
+      <p>Give the transmitter one <a href="__REPO__/docs/engine/shared-engine.md#selected-first-instruction-model">instruction</a> for each symbol. Run “hold this pin high for four clocks” twice and the pulse lasts eight clocks.</p>
+      <p>Spend a tick fetching the second instruction and the pulse lasts nine. To promise eight, the machine needs the next instruction ready the instant the first one ends.</p>
     </div>
   </section>
 
   <section class="body" id="specification">
-    <h2>What a proof establishes</h2>
-    <p>Take the initial settings in <a href="#uart">figure&nbsp;2</a>. By clock 12, three symbols have elapsed, including the start bit. The fourth symbol is a zero. The wire should be low.</p>
-    <p>We can make that prediction for any byte <var>b</var> and duration <var>d</var>. Let <var>P</var> be the program compiled from them. At each clock <var>t</var> during transmission, the program’s output should match the corresponding symbol in the message.</p>
+    <h2>Can a program keep time?</h2>
+    <p>At clock 12 in <a href="#uart">figure&nbsp;2</a>, three symbols have elapsed, including the start bit. The fourth is a zero. Can a program bring the wire low at exactly the same instant as a dedicated UART transmitter?</p>
+    <p>Compile a byte <var>b</var> and a bit duration <var>d</var> into a program <var>P</var>. The claim below has to hold at every tick <var>t</var> during the frame.</p>
     <div class="equation" role="math" aria-label="The program output at time t equals the symbol at index floor of t divided by d in the frame for byte b.">
       <span>output(<var>P</var>, <var>t</var>)</span> = <span>frame(<var>b</var>)[⌊<var>t</var> / <var>d</var>⌋]</span>
     </div>
-    <p>On the right, divide the clock count by the duration of a bit and round down. Counting from zero, that gives the symbol to send. This <a href="__REPO__/Pinwheel/UART/Spec.lean#L18-L25">specification</a> knows nothing about instructions or memory.</p>
-    <p>On the left, Pinwheel’s original engine runs ten timed instructions. Lean can execute both sides of the equation and check a proof that they agree.</p>
-    <p>Here is one step of the proof. A <a href="__REPO__/Pinwheel/UART/Tx.lean#L35-L44">reference transmitter</a> counts up through each symbol, 0, 1, 2, 3. The engine counts down through the corresponding instruction, 3, 2, 1, 0. At clock 10 the counters read 2 and 1. At clock 11 they read 3 and 0. At clock 12 both advance to the next symbol.</p>
-    <p>For a symbol lasting <var>d</var> ticks, the <a href="__REPO__/Pinwheel/Compile/UART.lean#L20-L49">two counters</a> always add up to <var>d</var> − 1. The <a href="__REPO__/Pinwheel/Compile/UART.lean#L63-L77">full proof</a> covers all 256 bytes, durations from 1 to 256 clocks and every clock in this model, including the return to idle high.</p>
+    <p>On the left, Pinwheel’s original engine runs ten timed instructions. On the right, an independent <a href="__REPO__/Pinwheel/UART/Spec.lean#L18-L25">specification</a> divides the clock count by the bit duration and rounds down to find the symbol.</p>
+    <p>The <a href="__REPO__/Pinwheel/UART/Tx.lean#L35-L44">dedicated transmitter</a> counts up through each symbol, 0, 1, 2, 3. The engine counts down, 3, 2, 1, 0. Their <a href="__REPO__/Pinwheel/Compile/UART.lean#L20-L49">counters</a> always add up to <var>d</var> − 1 during a symbol, so they advance together.</p>
+    <p>Lean proves <a href="__REPO__/Pinwheel/Compile/UART.lean#L63-L90">clock-for-clock agreement</a> for all 256 bytes and bit durations of 1 to 256 clocks. Load a <a href="__REPO__/Pinwheel/Compile/SPI.lean#L70-L99">different program</a> and the same engine exchanges a byte over SPI. It generates the clock, sends data and samples the eight reply bits on exactly the same edges as a dedicated SPI controller.</p>
+    <p>In this <a href="__REPO__/docs/engine/engine-model.md#proof-structure-and-checked-claims">digital model</a>, neither transfer takes an extra tick. How short a tick can be is a question for the circuit.</p>
     <h3>Follow the same bit into the receiver</h3>
-    <p>Now feed the same waveform into an <a href="__REPO__/docs/architecture.md#hardware-and-program-paths">input circuit described in Lean</a>. A register remembers a value from one tick to the next. Put two in a row and look again at clock 12.</p>
+    <p>Feed the UART waveform into an <a href="__REPO__/docs/architecture.md#hardware-and-program-paths">input circuit</a>. A register remembers a value from one tick to the next. Put two in a row and look again at clock 12.</p>
     <figure class="ladder" id="descriptions">
       <ol>
         <li><span class="tag">Specification</span><div>The fourth symbol is a zero. The wire should be <strong>low</strong>.</div></li>
@@ -108,7 +108,7 @@
       </ol>
       <figcaption>One waveform viewed through two digital models. The thought experiment assumes an ideal wire and a shared clock.</figcaption>
     </figure>
-    <p>Both answers are right. They refer to different instants. From clock 2 onward the program sees the wire as it was two ticks ago.</p>
+    <p>The two readings refer to different instants. From clock 2 onward the registers obey a simple rule.</p>
     <div class="equation" role="math" aria-label="From clock two onwards, the value seen at t is the pin value at t minus two.">
       <span>seen(<var>t</var>)</span> = <span>pin(<var>t</var> − 2)</span>
     </div>
@@ -118,13 +118,13 @@
   <section id="stop">
     <div class="body">
       <h2>A decision the machine cannot make</h2>
-      <p>The two registers solved a real problem. In an <a href="__REPO__/docs/pin-sampler-study.md#physical-comparison">early layout study</a>, a signal arriving at a pin had too much logic to pass through before the next tick. Capturing the signal first gave the circuit time to process it.</p>
-      <p>In the first experiment, Pinwheel used I²C to write a byte to another device. They share two wires, one for the clock and one for data. Either device can hold a wire low. It rises when both let go.</p>
-      <p>In the <a href="__REPO__/scripts/ExplorerStop.lean">simulation</a>, the other device acknowledged the address and the byte. Pinwheel released the data line while the clock line was high. The data line rose. In I²C this signals the end of the write, called STOP.</p>
+      <p>Why accept the delay? In an <a href="__REPO__/docs/pin-sampler-study.md#physical-comparison">early layout study</a>, a signal arriving at a pin had too much logic to pass through before the next tick. Capturing it first gave the circuit time to process it.</p>
+      <p>UART transmission follows a fixed schedule. For I²C, Pinwheel needed to wait for replies and branch on them. The <a href="__REPO__/docs/engine/reactive-engine.md">reactive engine</a> added those instructions.</p>
+      <p>Consider the write that reported a fault. The devices share a clock wire and a data wire. Either device can hold a wire low. It rises when both let go.</p>
+      <p>In the <a href="__REPO__/scripts/ExplorerStop.lean">simulation</a> the other device acknowledged the address and the byte. Pinwheel released the data line while the clock was high. The data line rose, signaling the end of the write, called STOP.</p>
       <p>Both wires were high. Pinwheel reported a fault.</p>
       <h3>What the compiler got right</h3>
-      <p>A byte and a duration determine the entire UART waveform. An I²C write depends on replies from the other device. Its specification is a small controller in Lean that says what to do given the inputs so far.</p>
-      <p>The controller said to report a fault if either line read low on the first check after release. The <a href="__REPO__/docs/protocols/compiled-i2c.md#formal-correspondence">compiler proof</a> covers <em>every</em> sequence of input samples, including samples arriving two ticks late. The controller and the compiled program issue the same commands and report the same result.</p>
+      <p>A small controller in Lean specifies what to do with each reply. It called for a fault if either line <em>read</em> low on the first check after release. The <a href="__REPO__/docs/protocols/compiled-i2c.md#formal-correspondence">compiler proof</a> guarantees agreement with that rule for every sequence of samples, including samples arriving two ticks late.</p>
       <h3>Two indistinguishable histories</h3>
       <p>Call the instant of release tick 2. Imagine a second run, identical until then, in which the other device keeps the line low. When can the program first tell the runs apart?</p>
     </div>
@@ -149,18 +149,17 @@
       <figcaption>Two possible histories with the same two-register delay. Imagine that sampling continues after the first check. The original program stopped at tick 2.</figcaption>
     </figure>
     <div class="body">
-      <p>At tick 2 Pinwheel sees the low it drove at tick 0. While Pinwheel holds the line low, no device can make it high. The <a href="__REPO__/Pinwheel/I2C/Latency.lean#L24-L48">proof of the fault</a> shows that a sample from that interval makes the old check fail for every possible reply.</p>
-      <p>Report success instead and the second run would pass with the wire still held low. <em>Any program deciding at tick 2 from these observations must give the same answer in both runs.</em> The first evidence that separates them arrives at tick 4.</p>
+      <p>The old check <a href="__REPO__/Pinwheel/I2C/Latency.lean#L24-L48">had to fail</a>. It sampled Pinwheel’s own low, which no reply could override. Reporting success would let the second run pass with the line still held low.</p>
+      <p><em>Any program deciding at tick 2 from these observations must give the same answer in both runs.</em> The first evidence that separates them arrives at tick 4.</p>
       <h3>What are we free to change?</h3>
-      <p>Two requirements still stand. An acknowledged write followed by a quiet bus should succeed. A wire that stays low must never count as free.</p>
-      <p>Those requirements leave room for a choice. Suppose the line rises, dips for a tick, then settles. Should the interruption invalidate the write?</p>
-      <p><a href="__OBSERVATION__#policy">Try two repairs.</a> Both look for two consecutive ticks with both lines high. If the line dips after the first high, one rule reports a fault. The other starts counting again. They disagree even with the registers removed.</p>
-      <p>The first repair <a href="__REPO__/docs/input-latency.md#the-revision">needed an extra instruction</a>. Pinwheel adopted the second, accepting brief interruptions and reusing the instruction that checks for a quiet bus before a write. In the <a href="__REPO__/Pinwheel/Compile/I2C.lean#L36-L49">128-slot engine</a>, instruction 77 became a copy of instruction 0.</p>
-      <p><a href="__EVIDENCE__#write">Compare the two revisions.</a> The proof for that instruction changed. The generated hardware description and the file containing the theorem for the whole write stayed byte-for-byte identical. The theorem still says the program agrees with the controller. What changed was the behavior they agree on.</p>
-      <p>In the <a href="__REPO__/docs/input-latency.md#closed-loop-evidence">revised trial</a>, the same 18 clock pulses carried the same bits. Pinwheel saw the first high at tick 4, the second at tick 5, and reported success.</p>
+      <p>An acknowledged write followed by a quiet bus should succeed. A wire that stays low must never count as free. What if it rises, dips for a tick, then settles?</p>
+      <p><a href="__OBSERVATION__#policy">Try two repairs.</a> Both require two consecutive ticks with both lines high. If a line dips after the first high, one reports a fault. The other starts counting again. They disagree even with the registers removed.</p>
+      <p>The first rule <a href="__REPO__/docs/input-latency.md#the-revision">needed an extra instruction</a>. Pinwheel adopted the second. The program already checked for a quiet bus before starting a write. In the <a href="__REPO__/Pinwheel/Compile/I2C.lean#L36-L49">128-slot engine</a>, instruction 77 became a copy of instruction 0.</p>
+      <p><a href="__EVIDENCE__#write">Compare the revisions.</a> The controller, instruction 77 and the proof of that step changed. The generated hardware description and the file proving agreement for the whole write stayed byte-for-byte identical. The theorem still promises agreement. What changed was the behavior they agree on.</p>
+      <p>In the <a href="__REPO__/docs/input-latency.md#closed-loop-evidence">revised trial</a>, the same 18 pulses carried the same bits. Pinwheel saw high at ticks 4 and 5 and reported success.</p>
       <h3>Agreement can last forever</h3>
-      <p>In this trial, 16 consecutive low readings trigger a timeout. Now alternate high and low. Each high renews the waiting budget. Each low resets the count of highs. The controller and the program can agree forever while both keep waiting.</p>
-      <p>To <a href="__REPO__/Pinwheel/I2C/Latency.lean#L147-L155">prove completion</a> we need an assumption about the wire. One sufficient condition here is that fewer than 16 initial low readings are followed by two consecutive highs on both lines.</p>
+      <p>In this trial, 16 consecutive lows trigger a timeout. Each high renews the waiting budget. Each low resets the count of highs. Alternate them and the controller and program agree forever while both keep waiting.</p>
+      <p>To <a href="__REPO__/Pinwheel/I2C/Latency.lean#L147-L155">prove completion</a> we need something from the other device. In this trial, fewer than 16 initial lows followed by two consecutive highs on both lines suffice.</p>
     </div>
   </section>
 
