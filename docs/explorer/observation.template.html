@@ -50,7 +50,7 @@
   </figure>
 
   <section class="body">
-    <h2>Which dots move?</h2>
+    <h2>Which decision moves with the signal?</h2>
     <p>UART starts counting when it sees the start bit. Delay the start and the data together and their spacing survives. The <a href="__REPO__/Pinwheel/UART/LinkPipeline.lean#L32-L61">timing proof</a> requires the registers to start high.</p>
     <p>SPI and I²C both decide at tick 2. With one register they see tick 1. By then the SPI device has already sent the new bit. Pinwheel is still holding the I²C line low.</p>
     <h2>Keep both registers</h2>
@@ -112,7 +112,7 @@
         </div>
         <p class="result" id="transfer-result" role="status"></p>
       </div>
-      <figcaption><b>Recording</b> Three <a href="__REPO__/docs/explorer/README.md#observation">SPI simulations</a> on the same circuit. Each plot spans 260 ticks.</figcaption>
+      <figcaption><b>Recording</b> Three <a href="__REPO__/docs/explorer/README.md#observation">SPI simulations</a> on the same circuit, each shown over 260 ticks. Only the new program changes the clock spacing.</figcaption>
     </figure>
   </details>
 

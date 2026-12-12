@@ -62,7 +62,7 @@
         <div class="schedule-note">The bit arrives at the boundary between clocks 1 and 2.</div>
         <p class="result" id="fetch-result" role="status"></p>
       </div>
-      <figcaption><b>Illustration</b> A and B both lower this pin. They differ on a second pin. In a <a href="__REPO__/test/test_compact_execution.py#L277-L285">deliberately broken model</a>, requesting the previous row went undetected during four-tick UART holds. Two consecutive branches exposed it.</figcaption>
+      <figcaption><b>Illustration</b> A and B both lower this pin and differ on a second pin. Waiting for the choice doubles the pulse. In a <a href="__REPO__/test/test_compact_execution.py#L277-L285">deliberately broken model</a>, four-tick UART holds hid a fetch from the wrong row. Two consecutive branches exposed it.</figcaption>
     </figure>
   </details>
 

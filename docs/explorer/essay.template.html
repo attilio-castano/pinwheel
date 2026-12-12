@@ -88,7 +88,7 @@
 
   <section class="body" id="specification">
     <h2>Can a program keep time?</h2>
-    <p>In <a href="#uart">figure&nbsp;2</a> the second one ends at clock 12 with the initial settings. To match a dedicated UART transmitter, the program must bring the wire low on that tick.</p>
+    <p>At four clocks per bit, the first high pulse in <a href="#uart">figure&nbsp;2</a> ends at clock 12. To match a dedicated UART transmitter, the program must bring the wire low on that tick.</p>
     <p>Compile a byte <var>b</var> and a bit duration <var>d</var> into a program <var>P</var>. The claim below has to hold at every tick <var>t</var> during the frame.</p>
     <div class="equation" role="math" aria-label="The program output at time t equals the symbol at index floor of t divided by d in the frame for byte b.">
       <span>output(<var>P</var>, <var>t</var>)</span> = <span>frame(<var>b</var>)[⌊<var>t</var> / <var>d</var>⌋]</span>
@@ -166,7 +166,7 @@
   <section id="choices">
     <div class="body">
       <h2>Both ends of the wire</h2>
-      <p>Put the same two registers in front of three programs. The cost of the delay depends on who sets the clock.</p>
+      <p>Put the same two registers in front of three programs. The cost of the delay depends on when each program starts counting.</p>
     </div>
     <div id="echo">
       <div class="body">

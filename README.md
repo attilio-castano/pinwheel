@@ -3,8 +3,8 @@
 **Can a programmable chip make the same timing guarantees as a circuit built for one job?**
 
 In [Pinwheel’s original digital model](docs/engine/engine-model.md#proof-structure-and-checked-claims), yes.
-The same engine sends a byte over [UART](Pinwheel/Compile/UART.lean#L63-L90)
-or exchanges one over [mode-0 SPI](Pinwheel/Compile/SPI.lean#L70-L99).
+One program sends a byte over [UART](Pinwheel/Compile/UART.lean#L63-L90).
+Load another and the same engine exchanges a byte over [mode-0 SPI](Pinwheel/Compile/SPI.lean#L70-L99).
 Lean, a programming language and proof assistant, checks that each program
 matches its dedicated controller clock for clock.
 
@@ -72,11 +72,12 @@ all durations from 1 to 256 clocks and every input history.
 
 ## Which differences matter?
 
-At clock 12 the wire is low. Behind [two input registers](Pinwheel/Hardware/InputLatency.lean#L23-L30),
+At clock 12 the wire goes low. Can the chip at the other end tell?
+Behind [two input registers](Pinwheel/Hardware/InputLatency.lean#L23-L30),
 a receiver on the same clock [still sees the high from clock 10](https://attilio-castano.github.io/pinwheel/#descriptions).
 
-How much can you change inside the chip before a device at its pins
-can tell the difference?
+Turn the question around. How much can you change inside the chip
+before a device on the wire can tell?
 
 | Experiment | Finding |
 | --- | --- |
