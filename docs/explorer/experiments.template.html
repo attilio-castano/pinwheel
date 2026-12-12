@@ -1,13 +1,13 @@
   <div class="directory-title">
     <h1>Experiments</h1>
-    <p>What has to be true for a proof to hold? <em>Who makes it true?</em> Test four assumptions behind Pinwheel, a programmable chip design.</p>
+    <p>What can Pinwheel tell about a device? <em>What can the device tell about Pinwheel?</em> Try four changes to a programmable chip design.</p>
   </div>
   <div class="catalog">
     <a class="invitation" href="__OBSERVATION__">
       <span>
         <span class="tag">01 &nbsp; / &nbsp; Observation</span>
         <span class="invite-title">Which error <em>disappears?</em></span>
-        <span class="invite-text">Pinwheel reads the wrong bit in one program and reports a false fault in another. Remove one of the two input registers.</span>
+        <span class="invite-text">Keep three signals fixed at the pins. Change how long they take to reach the program.</span>
       </span>
       <svg viewBox="0 0 248 104" fill="none" aria-hidden="true">
         <path d="M16 5V99M52 5V99M88 5V99M124 5V99M160 5V99M196 5V99M232 5V99" stroke="var(--line)"/>
@@ -22,7 +22,7 @@
       <span>
         <span class="tag">02 &nbsp; / &nbsp; Equivalence</span>
         <span class="invite-title">What can a replay <em>hide?</em></span>
-        <span class="invite-text">One circuit holds a clock line low for eight ticks. Another takes nine. Play back a recorded reply, then let the device answer for itself.</span>
+        <span class="invite-text">Give one circuit an extra tick. Play back a recorded reply, then let the device answer for itself.</span>
       </span>
       <svg viewBox="0 0 248 104" fill="none" aria-hidden="true">
         <path d="M14 5V99M36 5V99M58 5V99M80 5V99M102 5V99M124 5V99M146 5V99M168 5V99M190 5V99M212 5V99M234 5V99" stroke="var(--line)"/>
@@ -37,7 +37,7 @@
       <span>
         <span class="tag">03 &nbsp; / &nbsp; Architecture</span>
         <span class="invite-title">Will 32 steps fit <em>in 32 rows?</em></span>
-        <span class="invite-text">The proof says the next instruction will be ready on time. Can the compiler put it where the proof expects it?</span>
+        <span class="invite-text">The memory can fetch both sides of a branch in one tick. Try fitting a program that never branches.</span>
       </span>
       <svg viewBox="0 0 248 104" fill="none" aria-hidden="true">
         <g fill="none" stroke="var(--teal)" stroke-width="1.5">
@@ -54,7 +54,7 @@
       <span>
         <span class="tag">04 &nbsp; / &nbsp; Composition</span>
         <span class="invite-title">What can the chip <em>forget?</em></span>
-        <span class="invite-text">You’re switching programs. Which could block the switch, 192 bits of old code in memory or nine unread samples in a queue?</span>
+        <span class="invite-text">Try to switch from I²C to SPI. Can you leave 192 bits of old code in memory? Nine unread samples in a queue?</span>
       </span>
       <svg viewBox="0 0 248 104" fill="none" aria-hidden="true">
         <g stroke-width="9">

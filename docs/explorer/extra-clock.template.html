@@ -3,7 +3,7 @@
       <p class="tag">Experiment 02 &nbsp; / &nbsp; Equivalence</p>
       <h1>What can a replay <em>hide?</em></h1>
     </div>
-    <p>Pinwheel holds a clock line low for eight ticks. Circuit B takes nine. Imagine a device that changes its next reply from 1 to 0 if the line stays low long enough. Can you make the replies disagree?</p>
+    <p>The original circuit holds a clock line low for eight ticks. Circuit B takes nine. A device changes its reply from 1 to 0 if the line stays low long enough. Make the replies disagree.</p>
   </div>
 
   <figure class="experiment" id="peer">
@@ -30,20 +30,19 @@
       </div>
       <p class="result" id="peer-result" role="status"></p>
     </div>
-    <figcaption><b>Fig. 1</b> The two low intervals come from the <a href="#comparison">recorded reads</a> below. The device and its one-bit replies are hypothetical. Replay gives B the original circuit’s answer for the selected threshold.</figcaption>
+    <figcaption><b>Fig. 1</b> The two low intervals come from <a href="#comparison">recorded reads</a>. The device that counts low ticks is hypothetical.</figcaption>
   </figure>
 
   <section class="body">
     <h2>Two circuits, two conversations</h2>
-    <p>Let the device answer and set its threshold to nine. The original gets a 1. Circuit B gets a 0. Replay gives both a 1 because it fixes the very reply that the extra tick could change.</p>
-    <p>In Pinwheel’s <a href="__REPO__/Pinwheel/Hardware/Reactive/I2CReadConnected.lean">comparison proof</a>, each circuit talks to its own copy of the same device. Each copy decides how to respond to the signals it actually sees.</p>
-    <p><em>Does one more tick at this low level leave the device in the same state?</em></p>
-    <p>For the <a href="__REPO__/Pinwheel/Hardware/Reactive/I2CReadTarget.lean#L139-L160">devices covered by the proof</a>, it does. The conversations can continue one tick apart. The device that counts to nine falls outside that family.</p>
+    <p>At a threshold of nine, replay gives B a 1. The device would send it a 0. Replay fixes the very reply the extra tick could change.</p>
+    <p>Pinwheel’s <a href="__REPO__/Pinwheel/Hardware/Reactive/I2CReadConnected.lean">comparison proof</a> holds the device’s <em>rule</em> fixed. Each circuit gets its own copy of the device, free to answer the signals it sees.</p>
+    <p>For the <a href="__REPO__/Pinwheel/Hardware/Reactive/I2CReadTarget.lean#L139-L160">devices in the proof</a>, repeating this low leaves the device in the same state, driving the same signals. The conversations continue one tick apart. A device that counts to nine falls outside that family.</p>
   </section>
 
   <section class="body">
     <h2>Where to spend the extra tick</h2>
-    <p>Here’s where those eight and nine ticks came from. Two replacements for an I²C circuit need one tick to fetch an instruction. A pauses before sampling the device’s acknowledgment. B pauses afterward. Which test would you use to choose between them?</p>
+    <p>Two versions of Pinwheel’s reactive engine take an extra tick to fetch an instruction during an I²C register read. A pauses before sampling the first acknowledgment. B pauses afterward. Which test would you trust?</p>
   </section>
 
   <figure class="figure comparison" id="comparison" data-test="timing">
@@ -77,7 +76,7 @@
   </figure>
 
   <div class="body">
-    <p>This experiment allows sampling four or five ticks after the clock rises and up to nine ticks low afterward. A samples at six, one tick late. B samples at five and uses the last permissible tick of the low interval.</p>
+    <p>The original samples at tick five, the last instant this experiment allows. Its next low interval lasts eight ticks out of an allowed nine. All the spare time comes <em>after</em> the sample.</p>
   </div>
   <details class="proof recording">
     <summary>Locate the extra tick in the three recordings</summary>
@@ -125,7 +124,7 @@
   </details>
 
   <div class="body">
-    <p>The timing test tells us where the pause fits. The proof about the device tells us why its next reply stays the same. Replacing the circuit requires both.</p>
+    <p>The timing test tells us where B can pause. The device proof tells us why its next reply stays the same.</p>
     <details class="proof">
       <summary>Read the comparison in Lean</summary>
       <p>In this <a href="__RECORDING__/Pinwheel/Hardware/Reactive/I2CReadTarget.lean#L139-L160">theorem</a>, <code>baseline</code> is the original trace and <code>registered</code> is B. The symbol ∧ means “and.”</p>
@@ -137,7 +136,7 @@
 
   <section class="body" id="queue">
     <h2>Can we leave the device out?</h2>
-    <p>Pinwheel’s later streaming design queues two words at a time. One circuit moves a pointer to the next word. Another shifts the words themselves. Take A, then add C. The two memories disagree. What could a device at the pins detect?</p>
+    <p>Pinwheel’s later streaming design holds two words ready to send. One queue moves a pointer. The other moves the words. Take A, then add C. Which word comes out next?</p>
   </section>
 
   <figure class="figure" id="queues">
@@ -160,13 +159,13 @@
     <figcaption><b>Fig. 2</b> An example of the <a href="__REPO__/Pinwheel/Hardware/StreamingReady/TxQueue.lean">queue operations</a>. The arrow marks the next word to leave. An empty position can still contain old bits.</figcaption>
   </figure>
   <div class="body">
-    <p>Read from the arrow. Both queues deliver B, then C. Even if a word arrives as a full queue gives one up, both <a href="__REPO__/docs/protocols/streaming-ready.md#depth-two-tx-fifo-substitution">use the occupancy before the tick</a> and refuse the new word.</p>
-    <p>In the <a href="__REPO__/test/StreamingReadyTxShiftProof.lean#L49-L71">two digital circuits</a>, the proof covers every finite history of inputs after initialization. Every public pin agrees at every tick. Even a device that counts ticks sees the same thing.</p>
+    <p>Both send B. Now let a new word arrive on the tick a full queue gives one up. Both refuse it because they check <a href="__REPO__/docs/protocols/streaming-ready.md#depth-two-tx-fifo-substitution">how full they were before the tick</a>.</p>
+    <p>Give each circuit an identical copy of the device. For their replies to diverge, there must be a first tick when they see a difference. Lean proves <a href="__REPO__/test/StreamingReadyTxShiftProof.lean#L49-L71">there is no such tick</a>. After initialization every public pin agrees for every finite input history in the digital model.</p>
   </div>
 
   <section class="body closing">
     <h2>What a stronger proof buys</h2>
-    <p>Allowing one extra tick meant proving something about the other device. The queue designs agree so precisely at the pins that a <a href="__REPO__/test/StreamingReadyTxShiftProof.lean#L305-L312">proof about those signals carries over</a> without analyzing the device again.</p>
+    <p>Any <a href="__REPO__/test/StreamingReadyTxShiftProof.lean#L305-L312">proof about the pin signals</a> carries over to the new queue. Pinwheel reuses the I²C proofs for <a href="__REPO__/test/StreamingReadyTxShiftProof.lean#L263-L303">a clock rise on the last possible tick and one tick too late</a>.</p>
     <p class="end">Fetching both possible instructions at once can save a tick. What does it cost in memory?</p>
     <details class="proof reproduce" id="reproduce">
       <summary>Inspect the evidence and reproduce the runs</summary>

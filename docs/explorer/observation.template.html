@@ -3,7 +3,7 @@
       <p class="tag">Experiment 01 &nbsp; / &nbsp; Observation</p>
       <h1>Which error <em>disappears?</em></h1>
     </div>
-    <p>Each input register delays a signal by one tick. With two registers, SPI reads the wrong bit and I²C reports a fault on a free wire. Remove one register. Which program recovers?</p>
+    <p>SPI reads an old bit. I²C reports a fault on a free bus. Each input register costs one tick. Take one out.</p>
   </div>
   <figure class="experiment" id="latency">
     <div class="instrument">
@@ -50,12 +50,11 @@
   </figure>
 
   <section class="body">
-    <h2>Two decisions at tick 2</h2>
-    <p>With one register, both programs see the wire as it was at tick 1. For SPI, that’s exactly when the other device put the new bit on the wire.</p>
-    <p>In I²C, Pinwheel checks whether a line is free the instant it lets go. At tick 1 it was still holding the line low. Even a perfect sample from that instant answers the wrong question.</p>
-    <p>Watch the UART dot. It moves. The receiver counts from the start bit, which arrives just as late as the data. A uniform delay preserves their spacing under the <a href="__REPO__/Pinwheel/UART/LinkPipeline.lean#L32-L61">original timing bounds</a> if the registers start high.</p>
+    <h2>Which dots move?</h2>
+    <p>UART starts counting when it sees the start bit. Delay the start and the data together and their spacing survives. The <a href="__REPO__/Pinwheel/UART/LinkPipeline.lean#L32-L61">timing proof</a> requires the registers to start high.</p>
+    <p>SPI and I²C both decide at tick 2. With one register they see tick 1. By then the SPI device has already sent the new bit. Pinwheel is still holding the I²C line low.</p>
     <h2>Keep both registers</h2>
-    <p>The registers give the circuit <a href="__REPO__/docs/pin-sampler-study.md#physical-comparison">time to process an input</a>. Keep them and try changing the SPI program instead. Pinwheel sends the clock and samples the reply half a period later. Find the shortest half period that works for each device.</p>
+    <p>The registers give the circuit <a href="__REPO__/docs/pin-sampler-study.md#physical-comparison">time to process an input</a>. Can the program buy that time? Pinwheel samples the reply half an SPI clock period after sending the clock edge. Find the shortest half period that works for each device delay.</p>
   </section>
 
   <figure class="figure" id="budget">
@@ -90,11 +89,11 @@
     <figcaption><b>Fig. 2</b> For this <a href="__REPO__/Pinwheel/SPI/Latency.lean#L87-L97">SPI schedule</a>, the device delay and the two register delays must fit before the sample.</figcaption>
   </figure>
   <div class="body">
-    <p>For a one-tick reply, the shortest half period is three ticks. That gives the programmer a <a href="__REPO__/docs/input-latency.md#spi-a-rate-condition">speed limit</a> of one SPI clock for every six Pinwheel ticks.</p>
+    <p>A one-tick reply sets a <a href="__REPO__/docs/input-latency.md#spi-a-rate-condition">speed limit</a> of one SPI clock for every six Pinwheel ticks.</p>
   </div>
 
   <details class="proof recording">
-    <summary>See how a program changes the clock on the same circuit</summary>
+    <summary>Change the data, then change the program</summary>
     <figure id="session">
       <div class="plate">
         <div class="between">
@@ -113,13 +112,13 @@
         </div>
         <p class="result" id="transfer-result" role="status"></p>
       </div>
-      <figcaption><b>Recording</b> In these three <a href="__REPO__/docs/explorer/README.md#observation">earlier SPI simulations</a>, changing the data leaves the clock pulses in place. Changing the program moves them apart. All three plots span 260 ticks.</figcaption>
+      <figcaption><b>Recording</b> Three <a href="__REPO__/docs/explorer/README.md#observation">SPI simulations</a> on the same circuit. Each plot spans 260 ticks.</figcaption>
     </figure>
   </details>
 
   <section class="body">
     <h2>When a slower clock won’t help</h2>
-    <p>Suppose Pinwheel holds the I²C data line low an extra tick before letting go. The old rule still checks immediately. <a href="__REPO__/Pinwheel/I2C/Latency.lean#L24-L48">Any sample from that hold</a> still says low. The check itself has to move.</p>
+    <p>Slowing SPI puts time between the clock edge and the sample. Hold the I²C line low a tick longer and the release and the check move together. The old rule still sees <a href="__REPO__/Pinwheel/I2C/Latency.lean#L24-L48">Pinwheel’s own low</a>.</p>
   </section>
 
   <figure class="figure" id="stop">
@@ -141,11 +140,11 @@
       </div>
       <p class="result" id="stop-result" role="status"></p>
     </div>
-    <figcaption><b>Fig. 3</b> Two <a href="__REPO__/scripts/ExplorerStop.lean">recorded controller runs</a> with two registers. Pinwheel releases the data line at tick 2, signaling STOP. The original rule faults there. The revised rule sees high at ticks 4 and 5 and succeeds.</figcaption>
+    <figcaption><b>Fig. 3</b> In both <a href="__REPO__/scripts/ExplorerStop.lean">recorded runs</a> Pinwheel releases the data line at tick 2. The original rule faults there. The revised rule accepts the highs at ticks 4 and 5.</figcaption>
   </figure>
   <section class="body" id="policy">
     <h2>Which low matters?</h2>
-    <p>Consider two ways to finish a write. Both wait for two consecutive high readings. After the first high, one treats a low as a fault. The other starts counting again. Flip a sample to make the rules disagree.</p>
+    <p>Both rules require two highs in a row. A low after the first high can either trigger a fault or restart the count. Flip a single sample to make one rule succeed and the other fail.</p>
   </section>
   <figure class="figure">
     <div class="plate">
@@ -167,9 +166,9 @@
   </figure>
   <section class="body closing">
     <h2>Who guarantees progress?</h2>
-    <p>A low before the first high costs both rules a tick. A low immediately afterward separates them. Pinwheel restarts the count to tolerate a brief interruption.</p>
-    <p>Try alternating. Every low <a href="__REPO__/Pinwheel/I2C/Controller.lean#L53-L57">clears the count</a>. Every high <a href="__REPO__/Pinwheel/I2C/Controller.lean#L89-L93">restores the waiting budget</a>. After each low and high, both counters return to the same values. The wait can last forever.</p>
-    <p>The program can wait for a quiet interval. Only the devices sharing the bus can supply it. The <a href="__REPO__/Pinwheel/I2C/Latency.lean#L147-L155">completion proof</a> makes that assumption explicit.</p>
+    <p>Make the first sample low and both rules wait. Make only the second low and they disagree. Pinwheel restarts the count to tolerate that interruption.</p>
+    <p>Now try <em>Alternating</em>. Every low <a href="__REPO__/Pinwheel/I2C/Controller.lean#L53-L57">clears the count</a>. Every high <a href="__REPO__/Pinwheel/I2C/Controller.lean#L89-L93">restores the waiting budget</a>. A controller with a timeout can still wait forever.</p>
+    <p>The <a href="__REPO__/Pinwheel/I2C/Latency.lean#L147-L155">completion proof</a> needs a quiet interval while there’s still time. Only the devices sharing the bus can supply it.</p>
     <p class="end">If Pinwheel takes an extra tick, what might the other device do differently?</p>
     <div class="follow">
       <p><a href="__EQUIVALENCE__">Next experiment · What can a replay hide? →</a></p>
