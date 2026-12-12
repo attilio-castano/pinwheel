@@ -148,7 +148,6 @@ footer nav {display:flex; flex-wrap:wrap; gap:20px}
 .lane {grid-column:1; color:var(--muted)}
 .scope > :is(.lane,svg):nth-of-type(1) {grid-row:2}
 .scope > :is(.lane,svg):nth-of-type(2) {grid-row:3}
-.echo-scope > :is(.lane,svg):nth-of-type(3) {grid-row:4}
 .scope > .units,.scope > .axis {grid-row:-2/-1}
 .units {font-size:12px}
 .gridlines,.plot-note {grid-column:2; grid-row:2/-2; align-self:stretch; position:relative; pointer-events:none}
@@ -161,7 +160,6 @@ footer nav {display:flex; flex-wrap:wrap; gap:20px}
 .signal.bright {color:var(--mint)}
 .axis {position:relative; color:var(--muted); font-size:12px; grid-column:2}
 .axis span {position:absolute; transform:translate(-50%,-50%)}
-.echo-scope {--ticks:10; --lanes:3; --marker:60%}
 .echo-scope .plot-note {background:linear-gradient(to right,#ffd89115 50%,transparent 50%)}
 .echo-scope .signal:last-of-type {color:var(--hot)}
 .waited .echo-scope .signal:last-of-type {color:var(--mint)}

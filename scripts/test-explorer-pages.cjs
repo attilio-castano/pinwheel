@@ -75,14 +75,34 @@ async function checkSite(browser, width) {
     assert.equal(await page.locator('#magnify').getAttribute('aria-pressed'), 'true');
     await page.locator('#magnify').click();
     assert.equal(await page.locator('#layout').getAttribute('aria-pressed'), 'false');
+    await page.locator('.contents a[href="#specification"]').click();
+    assert((await page.locator('#specification').boundingBox()).y < 50);
+    await page.locator('.contents a[href="#overview-demo"]').click();
+    assert.equal(await page.locator('#uart-byte').innerText(), '0x53');
+    await page.getByRole('button', {name: 'Data bit 2', exact: true}).press('Enter');
+    assert.equal(await page.locator('#uart-byte').innerText(), '0x57');
+    assert.match(await page.locator('#uart-result').innerText(), /clock 12.*bit 2.*high/);
+    await choose(page, 'duration', 2, /80 clocks/);
+    await page.locator('#uart-time').press('End');
+    assert.match(await page.locator('#uart-result').innerText(), /clock 79.*stop bit.*high/);
+    await choose(page, 'duration', 0, /clock 19.*stop bit.*20 clocks/);
+    await page.locator('#uart-reset').click();
+    assert.equal(await page.locator('#uart-byte').innerText(), '0x53');
+    assert.match(await page.locator('#uart-result').innerText(), /clock 12.*bit 2.*low.*40 clocks/);
     await choose(page, 'transfer', 0, /96A53CC3/);
     const first = await page.locator('#clock').getAttribute('d');
     await choose(page, 'transfer', 1, /12345678/);
     assert.equal(await page.locator('#clock').getAttribute('d'), first);
     await choose(page, 'transfer', 2, /102 core clocks/);
     assert.notEqual(await page.locator('#clock').getAttribute('d'), first);
+    for (const [i, text] of [/starts counting/, /previous bit/, /own signal/].entries()) {
+      await choose(page, 'protocol', i, text);
+    }
     await choose(page, 'rule', 0, /Bus fault/);
     await choose(page, 'rule', 1, /Success/);
+    for (const [shown, recorded] of [['at-pin', 'stop-data'], ['stage-two', 'stop-seen']]) {
+      assert.equal(await page.locator('#' + shown).getAttribute('d'), await page.locator('#' + recorded).getAttribute('d'));
+    }
     await page.locator('#locate').click();
     assert(await page.locator('#locator').isVisible());
     await page.locator('#locate').click();
@@ -128,7 +148,8 @@ async function checkWithoutScripts(browser) {
   const page = await browser.newPage({javaScriptEnabled: false, offline: true, viewport: {width: 375, height: 850}});
   try {
     await page.goto(site);
-    assert(await page.locator('noscript').isVisible());
+    assert(await page.locator('.wrap > noscript').isVisible());
+    assert(await page.locator('.uart-reference').isVisible());
     assert(await page.locator('#echo h2').isVisible());
     assert(await page.locator('#rule').isHidden());
     await page.locator('.invitation').click();

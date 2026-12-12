@@ -39,8 +39,40 @@
       <p>There’s a small puzzle here. If the first two bits are both ones, the wire stays high. How does the receiver know there were two?</p>
     </div>
     <figure class="figure" id="uart">
-      <img class="uart-reference" src="__UART__" width="900" height="146" alt="UART transmission of 0x53. The first two data bits form one continuous high pulse.">
-      <figcaption><b>Fig. 2</b> The byte 0x53 travels least significant bit first. With four clocks per bit, the first two ones make a single pulse eight clocks wide.</figcaption>
+      <div class="plate">
+        <div class="between">
+          <div class="byte-title"><span class="tag">UART</span> <strong id="uart-byte">0x53</strong></div>
+          <div class="bit-duration">
+            <span class="tag">Clocks per bit</span>
+            <div class="controls" id="duration" role="group" aria-label="Clocks per bit">
+              <button type="button" aria-pressed="false">2</button>
+              <button type="button" aria-pressed="true">4</button>
+              <button type="button" aria-pressed="false">8</button>
+            </div>
+          </div>
+        </div>
+        <div class="symbols" id="symbols" role="group" aria-label="Toggle the eight data bits in wire order">
+          <span>Start</span>
+          <button type="button"></button><button type="button"></button>
+          <button type="button"></button><button type="button"></button>
+          <button type="button"></button><button type="button"></button>
+          <button type="button"></button><button type="button"></button>
+          <span>Stop</span>
+        </div>
+        <div class="byte-wave" aria-hidden="true">
+          <svg class="signal"><path id="uart-line"/></svg>
+          <div class="axis" id="uart-axis"></div>
+          <i id="uart-cursor"></i>
+        </div>
+        <div class="scrubber">
+          <label for="uart-time">Clock <b id="uart-clock">12</b></label>
+          <input id="uart-time" type="range" min="0" max="39" value="12" step="1">
+          <button type="button" id="uart-reset">Reset</button>
+        </div>
+        <p id="uart-result" class="result" role="status"></p>
+      </div>
+      <noscript><img class="uart-reference" src="__UART__" width="900" height="146" alt="UART transmission of 0x53. The first two data bits form one continuous high pulse."></noscript>
+      <figcaption><b>Fig. 2</b> The starting byte, 0x53, travels least significant bit first. Its first two ones make one pulse eight clocks wide. <span class="interactive-tip">Toggle a data bit or change its duration. The scale fits the whole message.</span></figcaption>
     </figure>
     <div class="body">
       <p>The devices agree in advance on how long a bit lasts. They each have a clock. The receiver watches for the start, then counts its own ticks to decide when to read each bit.</p>
@@ -75,7 +107,7 @@
   <section class="body" id="specification">
     <h2>What would count as correct?</h2>
     <p>There are two ways to find the voltage level the UART transmitter should produce at clock 12. One is to run the instructions and look at the output. The other is to count along the message.</p>
-    <p>At four clocks per bit, clock 12 starts the fourth symbol, counting the start bit as the first. The fourth symbol of the original message is a zero. The wire should be low.</p>
+    <p>Take the initial settings in figure 2. Divide 12 by four clocks per bit. Three symbols have elapsed, including the start bit. The next symbol is a zero, so the wire should be low.</p>
     <p>Write <var>b</var> for the byte, <var>d</var> for the duration of a bit and <var>P</var> for the program compiled from both. Number the symbols of the message from zero. At every clock <var>t</var> during transmission, the two descriptions should agree.</p>
     <div class="equation" role="math" aria-label="The program output at time t equals the symbol at index floor of t divided by d in the frame for byte b.">
       <span>output(<var>P</var>, <var>t</var>)</span> = <span>frame(<var>b</var>)[⌊<var>t</var> / <var>d</var>⌋]</span>
@@ -92,15 +124,35 @@
       <div class="equation" role="math" aria-label="From clock two onwards, the value seen at t is the pin value at t minus two.">
         <span>seen(<var>t</var>)</span> = <span>pin(<var>t</var> − 2)</span>
       </div>
-      <p>This is the <a href="__REPO__/Pinwheel/Latency.lean#L10-L24">whole digital model of the delay</a> from clock two onward. The first two observations come from the registers’ initial contents.</p>
+      <p>This is the <a href="__REPO__/Pinwheel/Latency.lean#L10-L24">whole digital model of the delay</a> from clock two onward. The first two observations come from the registers’ initial contents. Now hold the delay fixed and change the protocol.</p>
     </div>
     <figure class="figure" id="latency">
-      <div class="pipeline" aria-hidden="true">
-        <span>Pin</span><i></i><span>Register 1</span><i></i><span>Register 2</span><i></i><span>Program</span>
+      <div class="instrument">
+        <div class="between">
+          <span class="tag">The same two registers</span>
+          <div class="controls" id="protocol" role="group" aria-label="Select a protocol">
+            <button type="button" aria-pressed="true">UART</button>
+            <button type="button" aria-pressed="false">SPI</button>
+            <button type="button" aria-pressed="false">I²C</button>
+          </div>
+        </div>
+        <div class="scope pipeline" aria-hidden="true">
+          <div class="gridlines"></div>
+          <div class="plot-note"><span id="decision-label"></span></div>
+          <span class="lane">At pin</span><svg class="signal gold"><path id="at-pin"/></svg>
+          <span class="lane">Register 1</span><svg class="signal"><path id="stage-one"/></svg>
+          <span class="lane">Register 2</span><svg class="signal bright"><path id="stage-two"/></svg>
+          <span class="lane units">Clocks</span><div class="axis" id="latency-axis"></div>
+          <i></i><i></i><i></i>
+        </div>
+        <div class="result" role="status" aria-atomic="true">
+          <strong id="meaning"></strong>
+          <p id="explanation"></p>
+        </div>
       </div>
-      <figcaption><b>Fig. 4</b> A signal passes through two registers in each of the <a href="__REPO__/docs/input-latency.md">three protocol models</a>. The consequences depend on how the program decides when to look.</figcaption>
+      <figcaption><b>Fig. 4</b> Follow the low sample from the pin at clock 0 to the program at clock 2. UART and SPI illustrate the <a href="__REPO__/docs/input-latency.md">timing models</a>. I²C shows the data line from the write below.</figcaption>
     </figure>
-    <div class="body protocols">
+    <div class="body">
       <p><strong>UART.</strong> The receiver starts counting when it sees the start bit. The start and the data arrive equally late. Their spacing survives, so the <a href="__REPO__/Pinwheel/UART/LinkPipeline.lean#L32-L62">same timing argument</a> applies when the registers start at idle high and the original clock bounds hold.</p>
       <p><strong>SPI.</strong> Pinwheel generates the clock itself. The clock goes out on time while the reply comes back two ticks late. For this <a href="__REPO__/Pinwheel/SPI/Latency.lean#L73-L97">sampling schedule</a>, half a clock period must accommodate the device’s response time plus both ticks.</p>
       <p><strong>I²C.</strong> Pinwheel can read a wire it has just released. For two ticks it can hear an echo of its own command.</p>
@@ -129,7 +181,7 @@
         </div>
         <p class="result" id="stop-result" role="status"></p>
       </div>
-      <figcaption><b>Fig. 5</b> The last few clocks of an <a href="__REPO__/scripts/ExplorerStop.lean">I²C write in Lean</a>. The two runs agree through STOP. Each trace ends when that controller finishes.</figcaption>
+      <figcaption><b>Fig. 5</b> The same <a href="__REPO__/scripts/ExplorerStop.lean">I²C write</a> as in figure 4. Both programs produce STOP at clock 2. Each trace ends when its controller finishes.</figcaption>
     </figure>
     <div class="body">
       <p>The old rule made failure <a href="__REPO__/Pinwheel/I2C/Latency.lean#L24-L48">inevitable in this case</a>. Whatever the other device did, Pinwheel itself had held the line low at the instant being observed.</p>

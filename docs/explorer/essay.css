@@ -40,14 +40,61 @@
 }
 .equation span {white-space:nowrap}
 .equation var {color:var(--teal)}
-.pipeline {display:flex; gap:15px; align-items:center; font:14px var(--mono)}
-.pipeline span:nth-of-type(2),.pipeline span:nth-of-type(3) {border:1px solid var(--teal); padding:18px 24px; text-align:center}
-.pipeline i {height:1px; background:currentColor; flex:1; position:relative}
-.pipeline i:after {position:absolute; content:""; right:0; top:-3px; border:solid currentColor; border-width:1px 1px 0 0; width:6px; height:6px; transform:rotate(45deg)}
-@media(max-width:650px) {
-  .pipeline {font-size:11px; gap:6px}
-  .pipeline span:nth-of-type(2),.pipeline span:nth-of-type(3) {padding:12px 5px; max-width:70px}
-}
 .notes {margin-top:4em; border-top:1px solid var(--line); padding-top:2em; font:16px/1.6 var(--sans); color:var(--faint)}
 .notes strong {color:var(--ink)}
 .notes p:last-child {font:italic 21px var(--text); color:var(--ink)}
+
+/* One UART frame, with separate symbol and core-clock divisions. */
+.byte-title,.bit-duration,.scrubber {display:flex; gap:18px; align-items:center}
+.byte-title strong {font:normal 30px var(--mono); color:var(--teal)}
+.bit-duration button {min-width:44px}
+.symbols {display:grid; grid-template-columns:repeat(10,minmax(0,1fr)); align-items:center; text-align:center; margin:28px 0 9px}
+.symbols span {font:13px var(--mono); color:var(--faint)}
+.symbols button {font:18px var(--mono); height:44px; background:#eceee8; margin:0 3px; border-radius:3px}
+.symbols button[aria-pressed=true] {background:#d4e9e2; color:#084b49}
+.symbols button:hover {box-shadow:inset 0 0 0 1px var(--teal)}
+.symbols .current {color:var(--red); font-weight:bold}
+.byte-wave {
+  position:relative; height:90px; border-right:1px solid var(--line);
+  background:linear-gradient(90deg,var(--line) 1px, transparent 1px) 0 0 / 10% 100%,
+    linear-gradient(90deg,#d1d8d265 1px,transparent 1px) 0 0 / calc(100% / var(--clocks)) 100%;
+}
+.byte-wave svg {color:var(--teal); height:100%}
+.byte-wave .axis {top:15px; margin-left:4px}
+#uart-cursor {position:absolute; top:0; bottom:0; border-left:1px dashed var(--red)}
+#uart-cursor:after,.pipeline i {
+  content:""; position:absolute; width:10px; height:10px; border-radius:50%;
+  transform:translate(-50%,-50%); top:84%; background:var(--red); box-shadow:0 0 0 2px var(--paper);
+}
+#uart-cursor.high:after {top:16%}
+.scrubber {margin:35px 0 8px; font:14px var(--mono)}
+.scrubber label {min-width:8ch}
+.scrubber b {color:var(--red)}
+.scrubber input {accent-color:var(--red); flex:1; min-width:0; height:40px; cursor:ew-resize}
+.scrubber button {font:14px var(--sans); min-height:44px; text-decoration:underline; text-underline-offset:.2em}
+#uart-result {min-height:1.55em}
+@media(max-width:580px) {
+  .byte-title,.bit-duration,.scrubber {gap:8px}
+  .byte-title strong {font-size:21px}
+  .bit-duration .tag {font-size:10px; width:7ch}
+  .bit-duration button {min-width:35px}
+  .symbols button {font-size:16px; margin:0 1px}
+  .symbols span {font-size:10px; letter-spacing:-.05em}
+  .byte-wave .axis {font-size:11px}
+  .byte-wave {height:68px}
+}
+@media(scripting:none) {.interactive-tip {display:none}}
+
+/* One low at the pin, then the same sample at each of two registers. */
+.pipeline,.echo-scope {--ticks:10; --lanes:3; --marker:60%}
+.pipeline > :is(.lane,svg):nth-of-type(3),.echo-scope > :is(.lane,svg):nth-of-type(3) {grid-row:4}
+.pipeline .plot-note {background:linear-gradient(90deg,#ffd89112 25%,transparent 25%)}
+.pipeline i {
+  position:relative; grid-column:2; left:45%; top:27.2%; align-self:center;
+  transform:translateX(-50%); background:var(--gold); box-shadow:0 0 0 2px var(--dark);
+}
+.pipeline i:nth-of-type(1) {grid-row:2}
+.pipeline i:nth-of-type(2) {grid-row:3; left:55%}
+.pipeline i:nth-of-type(3) {grid-row:4; left:65%}
+#meaning {color:var(--gold); font-size:1.07em}
+#explanation {margin-top:4px; min-height:3.1em}
