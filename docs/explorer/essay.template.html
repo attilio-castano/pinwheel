@@ -14,9 +14,9 @@
   <section class="body lead">
     <p>Pinwheel is a programmable chip design. Change the program and the same pins can speak a different protocol.</p>
     <p>Two registers in the layout above put the program two ticks behind the wire. At clock 12 it sees what was there at clock 10. What difference can two ticks make?</p>
-    <p>In one experiment, Pinwheel sent every bit correctly. The other device acknowledged the message. Pinwheel reported a fault. There was a proof that the program followed its specification, and the proof was right.</p>
+    <p>In one simulation, Pinwheel sent every bit correctly. The other device acknowledged the message. Pinwheel reported a fault. There was a proof that the program followed its specification, and the proof was right.</p>
     <p>Which would you change — the circuit, the program or the specification?</p>
-    <p>Pinwheel explores that question through <em>formal co-design</em>. The rules for a conversation, the programs that carry it out and the circuits that run them can all be described in the same mathematical language, Lean. That makes it possible to trace a design decision from a line in a specification to a pair of registers, and back again.</p>
+    <p>Pinwheel explores that question through <em>formal co-design</em>. The rules for a conversation, the programs that carry it out and the circuits that run them can all be described in Lean, a programming language and proof assistant. We can follow a requirement from a specification into the circuit. We can also start with the circuit and discover that the specification needs to change.</p>
   </section>
 
   <div class="chapters">
@@ -84,7 +84,7 @@
     <div class="body">
       <p>The devices agree in advance on how long a bit lasts. They each have a clock. The receiver watches for the start, then counts its own ticks to decide when to read each bit.</p>
       <p>That suggests a way to program a chip. Give each <a href="__REPO__/docs/engine/shared-engine.md#selected-first-instruction-model">instruction</a> a set of pin levels and a duration. “Hold this pin high for four clocks” is one instruction. Follow it with another just like it and the receiver gets its two ones.</p>
-      <p>There’s an important promise hidden in that description. When one instruction ends, the next begins on that very tick. Allow an extra tick to look up the next instruction and you just changed the message on the wire.</p>
+      <p>There’s a promise hidden in that description. When one instruction ends, the next begins on that very tick. Spend an extra tick looking up the next instruction and the eight-clock pulse lasts nine.</p>
       <p>With several pins the same idea can express SPI, a protocol in which one device sends a clock signal alongside its data. Try changing the data below, then change the program. Watch the spacing of the clock pulses.</p>
     </div>
     <figure class="figure" id="session">
@@ -122,7 +122,8 @@
     </div>
     <p>The brackets ⌊ ⌋ mean round down. The right side is a <a href="__REPO__/Pinwheel/UART/Spec.lean#L18-L25">specification</a>. It says nothing about instructions, counters or memory. That independence makes the comparison useful.</p>
     <p>On the left, a compiler turns the byte and duration into ten timed instructions. A model of the machine runs them. Lean can execute both sides of this equation. It can also check a proof that they agree.</p>
-    <p>The <a href="__REPO__/Pinwheel/Compile/UART.lean#L63-L77">proof</a> covers all 256 bytes, every bit duration from 1 to 256 clocks and every clock of the original machine model. After the last bit the output returns to idle high.</p>
+    <p>One step in the proof is easy to see. A <a href="__REPO__/Pinwheel/UART/Tx.lean#L35-L44">reference transmitter</a> counts up through each symbol, 0, 1, 2, 3. The machine counts down through the corresponding instruction, 3, 2, 1, 0. At clock 10 their counters read 2 and 1. At clock 11 they read 3 and 0. At clock 12 both move to the next symbol.</p>
+    <p>The <a href="__REPO__/Pinwheel/Compile/UART.lean#L20-L49">relationship between the counters</a> is what survives each step. For a symbol lasting <var>d</var> ticks, they add up to <var>d</var> − 1. The <a href="__REPO__/Pinwheel/Compile/UART.lean#L63-L77">full proof</a> covers all 256 bytes, durations from 1 to 256 clocks and every clock of the original machine model, including the return to idle high.</p>
     <h3>Follow the same bit into the receiver</h3>
     <p>Lean also serves as a <a href="__REPO__/docs/architecture.md#hardware-and-program-paths">circuit design language</a> in Pinwheel. It can describe individual registers and the logic between them. A register remembers a value from one tick to the next. Put two in a row and a sample takes two ticks to reach the program.</p>
     <p>Imagine feeding the waveform from figure&nbsp;2 straight into that input circuit. Ask about clock 12 again.</p>
@@ -135,7 +136,7 @@
       </ol>
       <figcaption>One waveform viewed through two digital models. The thought experiment assumes an ideal wire and a shared clock.</figcaption>
     </figure>
-    <p>Both answers are right. They refer to different instants. A useful way to connect the proofs is to write down the relationship between those instants.</p>
+    <p>Both answers are right. They refer to different instants. Write <em>pin</em> for the value on the wire and <em>seen</em> for the value available to the program.</p>
     <div class="equation" role="math" aria-label="From clock two onwards, the value seen at t is the pin value at t minus two.">
       <span>seen(<var>t</var>)</span> = <span>pin(<var>t</var> − 2)</span>
     </div>
@@ -178,7 +179,7 @@
       <p>The specification for the compiler was a small controller written in Lean. It described how to carry out a write, one step at a time. The compiler produced instructions for a different machine, the programmable one.</p>
       <p>The key word in the <a href="__REPO__/docs/protocols/compiled-i2c.md#formal-correspondence">proof of agreement</a> is <em>every</em>. For every sequence of input samples, the controller and the compiled program issue the same commands and report the same result.</p>
       <p>That includes a sequence arriving two ticks late. Substitute the delayed samples into the theorem and it tells us exactly where to look. The reference controller will report the fault too.</p>
-      <p>Both descriptions took a low sample to mean that someone was holding the wire <em>now</em>. Neither had asked when that sample was taken.</p>
+      <p>Both descriptions took a low sample to mean that someone was holding the wire <em>now</em>. They agreed on the wrong answer.</p>
       <h3>Two ways to finish a write</h3>
       <p>A repair should let this acknowledged write finish. It should also withhold success if the wire really does stay low. Those requirements leave a choice.</p>
       <p>One option was to wait for the first high reading on both lines, then treat any new low during the check as a fault. This preserves the old rule once the echo has passed.</p>
@@ -186,7 +187,7 @@
       <p>The difference matters even with <em>no</em> input delay. Suppose the line rises, dips for a tick, then settles. The first rule reports a fault. The second can still report success. Should a brief interruption invalidate a write the other device already acknowledged?</p>
       <p>The machine helped settle the question. The first repair <a href="__REPO__/docs/input-latency.md#the-revision">needed an extra instruction</a>. The second could reuse the instruction that checks for a free bus <em>before</em> a write. Pinwheel adopted the second rule, accepting brief interruptions while waiting for a quiet interval.</p>
       <p>In the expanded program, the instruction at address 77 became a copy of the one at address 0. The generated hardware description stayed byte-for-byte identical.</p>
-      <p>Now <a href="__EVIDENCE__#write">compare the two proofs</a>. The argument for instruction 77 gained a case. Has the waiting time run out? The file containing the theorem for the whole write stayed exactly the same. It still says the program agrees with the controller. What changed was the behavior they agree on.</p>
+      <p>Now <a href="__EVIDENCE__#write">compare the two proofs</a>. The argument for instruction 77 had to account for the possibility of running out of time. The file containing the theorem for the whole write stayed exactly the same. It still says the program agrees with the controller. What changed was the behavior they agree on.</p>
       <p>How do we know that behavior is any better? In the <a href="__REPO__/docs/input-latency.md#closed-loop-evidence">write trials</a>, the same 18 clock pulses carried the same bits. The revised program reported success on the acknowledged write and still distinguished a refusal of the address from a refusal of the data.</p>
     </div>
   </section>
@@ -229,7 +230,7 @@
       </figure>
       <div class="body">
         <p><strong>UART.</strong> The receiver starts counting when it sees the start bit. The start and the data arrive equally late. Their spacing survives, so the <a href="__REPO__/Pinwheel/UART/LinkPipeline.lean#L32-L62">same timing argument</a> applies when the registers start at idle high and the original clock bounds hold.</p>
-        <p><strong>SPI.</strong> Pinwheel generates the clock itself. The clock goes out on time while the reply comes back two ticks late. With this <a href="__REPO__/Pinwheel/SPI/Latency.lean#L73-L97">sampling schedule</a>, a device that takes one tick to reply needs at least three ticks per half period. The example gives it two.</p>
+        <p><strong>SPI.</strong> Pinwheel sends out a clock and samples the reply half a clock period later. A device that takes one tick to reply needs <a href="__REPO__/Pinwheel/SPI/Latency.lean#L73-L97">three ticks in that half period</a>, one for the device and two for the registers. The example gives it two.</p>
         <p><strong>I²C.</strong> The program asks whether a wire it just released is now free. The answer has to come from a sample taken <em>after</em> the release takes effect.</p>
         <p>The same delay preserves an interval, sets a speed limit and forces a new rule for finishing a write. The difference is the event each protocol measures time from.</p>
         <a class="experiment-link" href="__OBSERVATION__"><span class="tag">Observation</span>How old is a bit? <span aria-hidden="true">→</span></a>
@@ -242,7 +243,7 @@
       <p>In a <a href="__REPO__/docs/protocols/i2c-register-read.md#fetch-retiming-at-the-first-ack">separate I²C study</a>, two replacements for a circuit each needed one extra clock to fetch an instruction. Both returned the same byte as the original. Would you accept either replacement?</p>
       <p>One took the extra tick before sampling the device’s reply. It missed the deadline. The device happened to hold its reply long enough for the late sample to be correct.</p>
       <p>Comparing every tick would catch the mistake. It would also reject the second replacement, which paused <em>after</em> the sample. For the devices in the <a href="__REPO__/Pinwheel/Hardware/Reactive/I2CReadTarget.lean#L139-L160">comparison proof</a>, that pause fit within the limits and left the device in the same state. The conversation could continue one tick later.</p>
-      <p>Elsewhere it paid to demand agreement on every tick. Pinwheel holds outgoing data in a queue. One design moves a pointer to the next word. Another moves the word itself. A <a href="__REPO__/test/StreamingReadyTxShiftProof.lean#L49-L71">proof of agreement at every public pin</a> lets a proof about those signals carry over to the new queue without examining how any particular device responds.</p>
+      <p>Elsewhere it paid to demand agreement on every tick. Pinwheel holds outgoing data in a queue. One design moves a pointer to the next word. Another moves the word itself. The two circuits <a href="__REPO__/test/StreamingReadyTxShiftProof.lean#L49-L71">agree at every public pin on every tick</a>. A protocol proof about those signals carries over to the new queue without examining any particular device again.</p>
       <a class="experiment-link" href="__EQUIVALENCE__"><span class="tag">Equivalence</span>When can you afford an extra clock? <span aria-hidden="true">→</span></a>
     </div>
 
@@ -284,7 +285,7 @@
   <section id="one-clock">
     <div class="body">
       <h2>Back to the wires</h2>
-      <p>One assumption has been with us since clock 12. The program gets a faithful copy of the pin value two ticks later. How far can we follow that claim toward a physical chip?</p>
+      <p>The digital model delivers a faithful copy of a pin sample two ticks later. How far can we follow that claim toward a physical chip?</p>
       <p>The layout at the top of the page belongs to the later streaming design in figure 5. Its circuit description in Lean went through a compiler called CIRCT to produce SystemVerilog. Chip design tools turned that into gates and wires. Here are the two registers.</p>
     </div>
     <figure class="figure">
