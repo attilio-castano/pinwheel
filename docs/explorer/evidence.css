@@ -32,14 +32,25 @@ section a {text-decoration-color:#bb775a}
 details {margin-top:18px; border-top:1px solid var(--line)}
 summary {cursor:pointer; font:500 15px/1.5 var(--sans); color:var(--teal); padding:14px 0}
 summary:hover {color:var(--red)}
-.revision table {width:100%; margin:24px 0 32px; border-collapse:collapse; font:15px/1.45 var(--sans); text-align:left}
-.revision :is(th,td) {padding:14px 12px 14px 0; vertical-align:top; border-bottom:1px solid var(--line)}
+.instructions details {margin:0}
+.instructions details:first-child {border-top:none}
+.instructions details[open] {padding-bottom:20px}
+table {width:100%; margin:24px 0; border-collapse:collapse; font:15px/1.45 var(--sans); text-align:left}
+th,td {padding:14px 12px 14px 0; vertical-align:top; border-bottom:1px solid var(--line)}
+thead {border-top:1px solid var(--ink); color:var(--teal)}
+tr>:last-child {padding-right:0}
 .revision th {width:32%}
-.revision thead {border-top:1px solid var(--ink); color:var(--teal)}
-.revision tr>:last-child {padding-right:0}
 .revision td code {font-size:.9em}
+.margin caption {text-align:left; color:var(--faint); font-size:14px; padding-bottom:10px}
+.margin tr>:last-child {text-align:right}
+.margin tbody :is(th,td) {font:16px/1.3 var(--mono)}
+.margin td {color:var(--teal)}
+.margin tr:last-child td {color:var(--red)}
+ul {padding-left:1.15em; margin:14px 0 0}
+li+li {margin-top:.5em}
+li::marker {color:var(--red)}
 code {font-size:.8em; overflow-wrap:anywhere}
-pre {margin:22px 0; padding:16px 20px; background:#eef0e9; white-space:pre-wrap}
+pre {margin:16px 0 0; padding:16px 20px; background:#eef0e9; white-space:pre-wrap; overflow-wrap:anywhere}
 @media(max-width:760px) {
   .directory-title h1 {font-size:min(15vw,82px)}
   .directory-title em {display:inline}
@@ -53,6 +64,7 @@ pre {margin:22px 0; padding:16px 20px; background:#eef0e9; white-space:pre-wrap}
   .counts {font-size:11px; padding:12px 6px}
   .counts div {padding-right:6px}
   .counts span::after {width:8px; height:8px; margin-block:12px}
-  .revision table {font-size:13px; table-layout:fixed}
-  .revision :is(th,td) {padding-right:6px}
+  table {font-size:13px}
+  .revision table {table-layout:fixed}
+  th,td {padding-right:6px}
 }

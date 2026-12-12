@@ -1,6 +1,6 @@
   <div class="directory-title">
     <h1>Technical <em>evidence</em></h1>
-    <p>Pinwheel has a routed layout. <a href="#layout">Fabrication is on hold.</a> <em>How much can we know about a chip before we build it?</em></p>
+    <p>Pinwheel has a routed layout. <a href="#layout">Timing and power still need qualification.</a> <em>What can we know about a chip before fabrication?</em></p>
   </div>
   <nav class="evidence-nav" aria-label="Find a claim">
     <a href="#read">The read</a>
@@ -140,30 +140,56 @@
 
   <section id="layout">
     <div>
-      <span class="tag">Physical design · 8×4 streaming</span>
-      <h2>From gates to a layout</h2>
+      <span class="tag">Open questions · 8×4 streaming design</span>
+      <h2>Who guarantees tick 28?</h2>
       <a class="see" href="__HOME__#one-clock">Locate the two registers →</a>
     </div>
-    <dl>
-      <dt>Timing study</dt>
-      <dd>The <a href="__REPO__/docs/research/streaming-8x4-raw-input-capture-20261203.md#routed-path">input path</a> is visible in the routing data. In the <a href="__REPO__/docs/research/streaming-8x4-timing-envelope-20261203.md#uart-and-i²c">4 MHz study</a>, a high at tick 28 met the last check. At 29, the engine timed out and preserved the first 11 samples.</dd>
-      <dt>Still open</dt>
-      <dd>The frozen layout passed <a href="__REPO__/docs/research/streaming-8x4-jane-street-release-20261114.md#executed-checks">ten local Tiny Tapeout prechecks</a>. <a href="__REPO__/docs/research/status.md#fabrication-blockers">Submission and allocation, qualified timing and qualified power</a> remain open. Pinwheel has yet to be tested in silicon.</dd>
-    </dl>
+    <div class="argument">
+      <p>In the <a href="#read">read proof</a>, a high at tick 28 is a hypothesis. On a board it becomes a deadline.</p>
+      <p>Allow one tick of uncertainty and the line must be high by tick 27. At 4&nbsp;MHz the device must release the line and the voltage must rise within <a href="__REPO__/docs/research/streaming-8x4-timing-envelope-20261203.md#uart-and-i²c">6.75&nbsp;µs of the first check</a>, before electrical margins.</p>
+      <p>At the <a href="__REPO__/docs/research/streaming-8x4-raw-input-capture-20261203.md#routed-path">first input register</a> there’s a second question. Could the signal change <em>too soon</em> after a clock edge for the register to hold its sample?</p>
+      <table class="margin">
+        <caption>Draft timing analysis · Falling edge at <code>ui_in[3]</code></caption>
+        <thead><tr><th scope="col">Assumed earliest arrival</th><th scope="col">Hold margin</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">200 ps</th><td>+38.855 ps</td></tr>
+          <tr><th scope="row">160 ps</th><td>−1.145 ps</td></tr>
+        </tbody>
+      </table>
+      <p>The layout stayed fixed. Moving one assumed arrival <a href="__REPO__/docs/research/streaming-8x4-hold-cap-timing-intake-20261114.md#native-host-hold-sensitivity">40 picoseconds earlier</a> turned the margin negative. Both figures are calculations. Pinwheel has yet to be tested in silicon.</p>
+      <h3><a href="__REPO__/docs/research/status.md#fabrication-blockers">What still blocks fabrication?</a></h3>
+      <p>The frozen layout passed <a href="__REPO__/docs/research/streaming-8x4-hold-cap-physical-20261107.md">geometry and connectivity checks</a> and <a href="__REPO__/docs/research/streaming-8x4-jane-street-release-20261114.md#executed-checks">ten local Tiny Tapeout prechecks</a>. Three steps remain.</p>
+      <ul>
+        <li>Pass the hosted precheck and secure an 8×4 slot.</li>
+        <li>Qualify timing with accepted wire models and the shuttle’s actual clock and pin budgets.</li>
+        <li>Verify power delivery under load with the assigned supply connections and electrical limits.</li>
+      </ul>
+    </div>
   </section>
 
   <section id="reproduce">
     <div>
       <span class="tag">Reproduction</span>
-      <h2>Inspect the work</h2>
+      <h2>Check a claim</h2>
       <a class="see" href="__REPO__/docs/README.md">Technical map ↗</a>
     </div>
     <div class="instructions">
-      <p>From a full Git checkout with Python 3.12 or later, check the retained recordings and rebuild the pages locally.</p>
-      <pre><code>python3 -B scripts/build-explorer.py --check
+      <details>
+        <summary>Check the timeout and successful read in Lean</summary>
+        <p>With the <a href="__REPO__/docs/development.md">pinned toolchain</a>, check the <a href="__REPO__/Pinwheel/Hardware/StreamingReady/I2CReadTimeout.lean#L79-L120">fault theorem</a> and audit the <a href="__REPO__/scripts/check-witness.py">successful read witness</a>. Run from the repository root with a fresh tag.</p>
+        <pre><code>lake build Pinwheel.Hardware.<wbr>StreamingReady.<wbr>I2CReadTimeout
+python3 -B scripts/check-witness.py --tag read</code></pre>
+      </details>
+      <details>
+        <summary>Replay the gate simulation and the wiring error</summary>
+        <p>Follow the <a href="__REPO__/docs/research/streaming-8x4-jane-street-behavior-20261115.md#run-from-a-release-checkout">release instructions</a> with the frozen release files, vendor models and Icarus Verilog. Choose <code>--suite all</code> to include the wiring error.</p>
+      </details>
+      <details>
+        <summary>Check the recordings and rebuild the website</summary>
+        <p>Use Python 3.12+ and full Git history. The builder checks <a href="__REPO__/docs/explorer/README.md#figures-and-evidence">recordings and references</a> and reuses existing proof and simulation results.</p>
+        <pre><code>python3 -B scripts/build-explorer.py --check
 python3 -B scripts/build-explorer.py</code></pre>
-      <p>Open <code>build/explorer-site/index.html</code>. The <a href="__REPO__/docs/explorer/README.md">figure guide</a> identifies which views are illustrations and which use recorded data.</p>
-      <p>To repeat the underlying work, follow the <a href="__REPO__/docs/development.md">toolchain setup</a>, <a href="__REPO__/docs/validation.md">validation guide</a> and <a href="__REPO__/docs/research/streaming-8x4-jane-street-behavior-20261115.md#run-from-a-release-checkout">release replay instructions</a>. Rebuilding the website uses existing proof and simulation results.</p>
+      </details>
     </div>
   </section>
   <div class="directory-end"><a href="__HOME__">← Read the essay</a><a href="__EXPERIMENTS__">Explore the experiments →</a></div>
