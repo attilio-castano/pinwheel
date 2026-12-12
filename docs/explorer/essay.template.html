@@ -117,17 +117,16 @@
 
   <section id="stop">
     <div class="body">
-      <h2>A fault on a free wire</h2>
-      <p>Why accept a two-tick delay? In an <a href="__REPO__/docs/pin-sampler-study.md#physical-comparison">early layout study</a>, an incoming signal had too much logic to pass through before the next tick. Capturing the input first and using it later gave the circuit time to do that work.</p>
-      <p>Now put the two registers on an I²C connection. Two devices share a clock line and a data line. Either device can hold a line low. When both let go, it rises.</p>
-      <p>In the <a href="__REPO__/scripts/ExplorerStop.lean">simulation that raised the alarm</a>, Pinwheel sent an address and a byte. The other device acknowledged both. To end the write, Pinwheel released the data line while the clock line was high. The data line rose. That rise is the signal called STOP.</p>
-      <p>Pinwheel’s rule was to check immediately that both lines were high, then check that they stayed high for a full interval. The very first check failed.</p>
-      <h3>Did the compiler make a mistake?</h3>
-      <p>For the UART transmitter we could write down the whole waveform in advance. An I²C write depends on how the other device responds. Its specification is a small controller in Lean that says what to do at each step, given the inputs so far.</p>
-      <p>The <a href="__REPO__/docs/protocols/compiled-i2c.md#formal-correspondence">compiler proof</a> says that for <em>every</em> sequence of input samples, this controller and the compiled program issue the same commands and report the same result. That includes samples arriving two ticks late.</p>
-      <p>So the fault has to be there in the reference controller too. Any compiler that faithfully implements that rule will reproduce it.</p>
-      <h3>Could the other device have helped?</h3>
-      <p>Call the instant of release tick 2. Imagine a second run, identical up to that instant, in which the other device keeps the data line low. How soon can the program distinguish the two runs?</p>
+      <h2>A decision the machine cannot make</h2>
+      <p>The two registers solved a real problem. In an <a href="__REPO__/docs/pin-sampler-study.md#physical-comparison">early layout study</a>, a signal arriving at a pin had too much logic to pass through before the next tick. Capturing the signal first gave the circuit time to process it.</p>
+      <p>In the first experiment, Pinwheel used I²C to write a byte to another device. The devices share two wires, one for the clock and one for data. Either device can hold a wire low. It rises when both let go.</p>
+      <p>In the <a href="__REPO__/scripts/ExplorerStop.lean">simulation</a>, the other device acknowledged the address and the byte. Pinwheel released the data line while the clock line was high. The rising data line signaled the end of the write, called STOP. Both wires were high.</p>
+      <p>Pinwheel’s rule was to report a fault if either line read low on the first check after release. It reported a fault.</p>
+      <h3>What the compiler got right</h3>
+      <p>The byte and its timing determine the entire UART waveform. An I²C write depends on the replies. Its specification is a small controller in Lean that says what to do given the inputs so far.</p>
+      <p>The <a href="__REPO__/docs/protocols/compiled-i2c.md#formal-correspondence">compiler proof</a> covers <em>every</em> sequence of input samples, including samples arriving two ticks late. The controller and the compiled program issue the same commands and report the same result. Any faithful translation of this rule will reproduce the fault.</p>
+      <h3>Two indistinguishable histories</h3>
+      <p>Call the instant of release tick 2. Imagine a second run, identical until then, in which the other device keeps the line low. When can the program first tell the runs apart?</p>
     </div>
     <figure class="figure histories" id="two-wires">
       <div class="between">
@@ -150,19 +149,18 @@
       <figcaption>Two possible histories with the same two-register delay. Imagine that sampling continues after the first check. The original program stopped at tick 2.</figcaption>
     </figure>
     <div class="body">
-      <p>At tick 2 Pinwheel sees its <em>own</em> low from tick 0. At tick 3 it still sees its own low. The first sample that distinguishes the two runs arrives at tick 4.</p>
-      <p>The simulation gave us one false alarm. A <a href="__REPO__/Pinwheel/I2C/Latency.lean#L24-L48">second proof</a> explains why it was inevitable. While Pinwheel holds the line low in preparation for STOP, the other device cannot make it high. Given a sample from that interval, the old check fails for <em>every possible reply</em>.</p>
-      <p>Even a different program would have to give the same answer in both runs at tick 2. It has received exactly the same information.</p>
-      <h3>Two ways to finish a write</h3>
-      <p>Pinwheel can postpone its decision until tick 4. But suppose the line rises, dips for a tick, then settles. Should that interruption invalidate a write the other device already acknowledged?</p>
-      <p>One repair would wait for the first high reading on both lines, then report a fault on any low during the check. Another would count consecutive high readings, starting over after each low. <a href="__OBSERVATION__#policy">Try both rules</a> on the same sequence. They disagree even with the registers removed.</p>
-      <p>The first repair <a href="__REPO__/docs/input-latency.md#the-revision">needed an extra instruction</a>. The second reused the instruction that checks for a quiet bus before a write. Pinwheel adopted the second rule, allowing brief interruptions while it waits.</p>
-      <p>In the <a href="__REPO__/Pinwheel/Compile/I2C.lean#L36-L49">128-slot engine</a> used for this experiment, instruction 77 became a copy of instruction 0.</p>
-      <p><a href="__EVIDENCE__#write">Compare the two revisions.</a> The proof for instruction 77 changed to account for running out of time. Both the generated hardware description and the file containing the theorem for the whole write stayed byte-for-byte unchanged. The theorem still says the program agrees with the controller. What changed was the behavior they agree on.</p>
-      <p>In the <a href="__REPO__/docs/input-latency.md#closed-loop-evidence">write trials</a>, the same 18 clock pulses carried the same bits. The revised program reported success and still distinguished a refusal of the address from a refusal of the data.</p>
-      <h3>Will the write always finish?</h3>
-      <p>Suppose the rule requires two high readings in a row. A steady low eventually times out. Now alternate high and low. Each high renews the time available to wait. Each low erases the progress toward two highs. The controller and the program can agree forever while both keep waiting.</p>
-      <p>A <a href="__REPO__/Pinwheel/I2C/Latency.lean#L147-L155">proof of completion</a> needs an assumption about the wire. If the old low readings leave some waiting time and a full quiet interval follows, the controller reports the outcome of the write.</p>
+      <p>At tick 2 Pinwheel sees its own low from tick 0. The <a href="__REPO__/Pinwheel/I2C/Latency.lean#L24-L48">proof of the fault</a> goes further than this pair of runs. While Pinwheel itself holds the line low, no device can make it high. Feed a sample from that interval to the old check and it fails for every possible reply.</p>
+      <p>Changing the program alone cannot give it better information. <em>Any program deciding at tick 2 from these observations must give the same answer in both runs.</em> The first evidence that separates them arrives at tick 4.</p>
+      <h3>What are we free to change?</h3>
+      <p>Two requirements still stand. An acknowledged write followed by a quiet bus should succeed. A wire that stays low must never count as free.</p>
+      <p>They leave one case open. Suppose the line rises, dips for a tick, then settles. Should that interruption invalidate the write?</p>
+      <p><a href="__OBSERVATION__#policy">Try two repairs.</a> Both wait for the first high reading on both lines. One treats a subsequent low during the check as a fault. The other restarts the count of consecutive highs. They disagree even with the registers removed.</p>
+      <p>The first repair <a href="__REPO__/docs/input-latency.md#the-revision">needed an extra instruction</a>. Pinwheel adopted the second, accepting brief interruptions and reusing the instruction that checks for a quiet bus before a write. In the <a href="__REPO__/Pinwheel/Compile/I2C.lean#L36-L49">128-slot engine</a>, instruction 77 became a copy of instruction 0.</p>
+      <p><a href="__EVIDENCE__#write">Compare the two revisions.</a> The proof for that instruction changed. The generated hardware description and the file containing the theorem for the whole write stayed byte-for-byte identical. The theorem still says the program agrees with the controller. What changed was the behavior they agree on.</p>
+      <p>In the <a href="__REPO__/docs/input-latency.md#closed-loop-evidence">revised trial</a>, the same 18 clock pulses carried the same bits. Pinwheel saw the first high at tick 4, the second at tick 5, and reported success.</p>
+      <h3>Agreement can last forever</h3>
+      <p>Now alternate high and low. Each high renews the waiting budget. Each low restarts the count before it reaches two. The controller and the program can agree forever while both keep waiting.</p>
+      <p>To <a href="__REPO__/Pinwheel/I2C/Latency.lean#L147-L155">prove completion</a> we need an assumption about the wire. It suffices that the initial low readings fit within the waiting budget and both lines then read high for the full interval.</p>
     </div>
   </section>
 
