@@ -1,13 +1,13 @@
   <div class="directory-title">
     <h1>Experiments</h1>
-    <p>If you know what must happen on the wires, <em>what can you deduce about the machine inside?</em></p>
+    <p>What can Pinwheel know <em>by the time it has to act?</em> Try four decisions about timing, from sampling a wire to starting a new program.</p>
   </div>
   <div class="catalog">
     <a class="invitation" href="__OBSERVATION__">
       <span>
         <span class="tag">01 &nbsp; / &nbsp; Observation</span>
         <span class="invite-title">How old is <em>a bit?</em></span>
-        <span class="invite-text">Delay the input by one tick, then two. Which of three conversations runs into trouble first?</span>
+        <span class="invite-text">Delay the input one tick at a time. Which of three programs makes a decision before the evidence arrives?</span>
       </span>
       <svg viewBox="0 0 248 104" fill="none" aria-hidden="true">
         <path d="M16 5V99M52 5V99M88 5V99M124 5V99M160 5V99M196 5V99M232 5V99" stroke="var(--line)"/>
@@ -22,7 +22,7 @@
       <span>
         <span class="tag">02 &nbsp; / &nbsp; Equivalence</span>
         <span class="invite-title">When can you afford <em>an extra clock?</em></span>
-        <span class="invite-text">Two circuits could replace a third. Change what you compare and decide which you would accept.</span>
+        <span class="invite-text">Three circuits read the same byte. Can you find a test that accepts just one of the two replacements?</span>
       </span>
       <svg viewBox="0 0 248 104" fill="none" aria-hidden="true">
         <path d="M16 5V99M52 5V99M88 5V99M124 5V99M160 5V99M196 5V99M232 5V99" stroke="var(--line)"/>
@@ -37,7 +37,7 @@
       <span>
         <span class="tag">03 &nbsp; / &nbsp; Architecture</span>
         <span class="invite-title">Can memory keep up <em>with a wire?</em></span>
-        <span class="invite-text">Hold a pulse to one tick. What must be in memory before the deciding bit arrives?</span>
+        <span class="invite-text">A pulse has to end on the next tick. Can you fetch the right instruction before you know which one it is?</span>
       </span>
       <svg viewBox="0 0 248 104" fill="none" aria-hidden="true">
         <path d="M4 4H126V100H4ZM4 28H126M4 76H126M65 4V100" stroke="#9cafaa"/>
@@ -55,7 +55,7 @@
       <span>
         <span class="tag">04 &nbsp; / &nbsp; Composition</span>
         <span class="invite-title">Can the next program <em>start here?</em></span>
-        <span class="invite-text">Switch from I²C to SPI without a reset. What should the chip forget, and what must it remember?</span>
+        <span class="invite-text">Load an SPI program after an I²C read. Send a command meant for the old program. How can the chip tell?</span>
       </span>
       <svg viewBox="0 0 248 104" fill="none" aria-hidden="true">
         <g stroke-width="9">

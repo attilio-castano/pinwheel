@@ -3,7 +3,7 @@
       <p class="tag">Experiment 01 &nbsp; / &nbsp; Observation</p>
       <h1>How old is <em>a bit?</em></h1>
     </div>
-    <p>Each register delays an input by one tick. Start with a direct connection. Add one register at a time. Which conversation runs into trouble first?</p>
+    <p>Each input register makes Pinwheel’s view of the wire one tick older. Add a register and watch the dots. Which program moves its decision along with the signal?</p>
   </div>
   <figure class="experiment" id="latency">
     <div class="instrument">
@@ -132,7 +132,7 @@
   <section class="body">
     <h2>Which lows should count?</h2>
     <p>The echo explains why Pinwheel has to wait for the first high. It says nothing about what to do if the wire goes low <em>again</em>.</p>
-    <p>Both repairs require two highs in a row. One waits for the first high, then treats a low on the next tick as a fault. The other restarts the count. Move a low sample across the first high. Now try alternating. Can a rule with a timeout still wait forever?</p>
+    <p>Compare two possible repairs. Both require two highs in a row. The first waits for a high, then treats a low on the next tick as a fault. The second restarts the count. Can a rule with a timeout still wait forever?</p>
   </section>
   <figure class="figure" id="policy">
     <div class="plate">
@@ -160,7 +160,7 @@
     <p>The proof that the program <a href="__REPO__/docs/protocols/compiled-i2c.md#formal-correspondence">follows the rule</a> covers every one of those ticks. A <a href="__REPO__/Pinwheel/I2C/Latency.lean#L147-L155">proof that the check finishes</a> has to say which signals the program can count on seeing.</p>
     <details class="proof">
       <summary>What changed in the program and the proof?</summary>
-      <p>The explicit write program changed its instruction at address 77. The counted write and the register read made the same change. The <a href="__REPO__/docs/input-latency.md#the-revision">revised controller and program proofs</a> still cover every sampled input history. The hardware description stayed byte-for-byte identical.</p>
+      <p>The <a href="__EVIDENCE__#write">expanded write on the 128-slot engine</a> changed its instruction at address 77. The counted write and the register read made the same change. The <a href="__REPO__/docs/input-latency.md#the-revision">revised controller and program proofs</a> still cover every sampled input history. The hardware description stayed byte-for-byte identical.</p>
       <p>Delay also spends time at each rising clock edge. In this model the low phase must cover the input delay, and the wait budget must exceed that delay even if the other device never asks for extra time.</p>
     </details>
   </div>
@@ -168,7 +168,7 @@
   <section class="body closing">
     <h2>One delay, three decisions</h2>
     <p>UART measures from an event that arrives with the data. SPI measures from a clock it sent out itself. I²C asks about a wire the program has just changed. The same two registers preserve a relative interval, impose a speed limit and expose a mistake in a specification.</p>
-    <p class="end">A sample tells you what the wire was doing. Now take the other end of the wire. Which changes inside Pinwheel could you detect?</p>
+    <p class="end">Now take the other end of the wire. If Pinwheel spends an extra tick waiting, can your device tell? Would it change its reply?</p>
     <div class="follow">
       <p><a href="__EQUIVALENCE__">Next experiment · When can you afford an extra clock? →</a></p>
       <div>

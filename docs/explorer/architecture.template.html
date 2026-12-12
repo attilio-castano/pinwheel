@@ -29,7 +29,7 @@
 
   <section class="body">
     <h2>What the machine knows in advance</h2>
-    <p>In the <a href="__EQUIVALENCE__#ack">I²C read</a> a pause could fit between two events. Here Pinwheel has made a stricter promise. An instruction sets a pin level and says exactly how many clocks it should last. The next instruction takes over the instant the previous one ends.</p>
+    <p>In the <a href="__EQUIVALENCE__#ack">I²C read</a> a pause could fit between two events. Here the next instruction must take over the instant the pulse ends. The input that selects it arrives at that very instant.</p>
     <p>Suppose either instruction A or instruction B will bring the pin low. They might differ in what they do on another pin. If the machine waits for the input bit before asking memory for the right instruction, it has to hold the old output for one more clock. A one-clock pulse becomes a two-clock pulse.</p>
     <p>There is one clock available for the read. It’s the clock the machine is already spending on the pulse.</p>
     <p>Store A and B side by side in a single row and read that row during the pulse. The input arrives too late to decide what to <em>fetch</em>, but just in time to decide what to <em>use</em>.</p>
@@ -62,7 +62,7 @@
   </figure>
   <div class="body">
     <p>The starting instruction occupied a row of its own. With 31 actions everything fit. With 32, the compiler rejected a program that the old machine ran for 8,192 clocks.</p>
-    <p>The <a href="__REPO__/test/CompactSchedule.lean#L28-L57">first schedule proof</a> answers one question. Given a valid layout, will the right instruction be ready for every choice? The rejection answers another. Can this compiler produce such a layout for every program the old machine accepts?</p>
+    <p>The <a href="__REPO__/test/CompactSchedule.lean#L28-L57">first schedule proof</a> still holds. Give the machine a valid layout and it will have the right instruction ready for every choice. The 32-action program exposes the assumption. For this program the compiler cannot supply such a layout.</p>
     <p>The <a href="__REPO__/docs/storage/compact-execution-study.md#full-capacity-follow-up">revised design</a> kept the first instruction in a separate register and assigned a row to each program position in a larger memory. That restored room for 256 positions per program and eliminated a table of pointers.</p>
   </div>
 
@@ -86,8 +86,8 @@
   <section class="body closing">
     <h2>What belongs in a word?</h2>
     <p>The two instructions in a pair might be far apart in the program. What made them neighbors in memory was the instant at which the machine had to choose between them.</p>
-    <p>A deadline visible on one wire determined the contents of a memory word. The schedule proof still needs the machine to start with the right instruction ready.</p>
-    <p class="end">What guarantees that starting condition if another program was using the same memory a moment ago?</p>
+    <p>The schedule proof has one more assumption. The very first instruction must already be waiting when the program starts.</p>
+    <p class="end">Whose job is it to make that true if another program was using the same memory a moment ago?</p>
     <div class="follow">
       <p><a href="__COMPOSITION__">Next experiment · Can the next program start here? →</a></p>
       <div>

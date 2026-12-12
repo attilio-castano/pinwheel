@@ -3,7 +3,7 @@
       <p class="tag">Experiment 02 &nbsp; / &nbsp; Equivalence</p>
       <h1>When can you afford <em>an extra clock?</em></h1>
     </div>
-    <p>Three versions of Pinwheel read one byte from the same device. A and B each need an extra tick. Which would you accept in place of the original?</p>
+    <p>Three versions of Pinwheel read one byte from the same device. A and B each need an extra tick. Look first at the byte, then at the wires. Does your choice of a replacement change?</p>
   </div>
 
   <figure class="experiment comparison" id="comparison" data-test="timing">
@@ -89,7 +89,7 @@
     <p>A took the extra tick to fetch an instruction before sampling the reply. It sampled at tick 6 and got lucky. The data line was still low. B sampled at tick 5 and spent the extra tick afterwards, stretching the low interval from eight ticks to nine.</p>
     <p>The timing test lets B through. That leaves a harder question. If the extra tick is visible on the wires, could it change what the other device does next?</p>
     <h2>Two circuits, two conversations</h2>
-    <p>Imagine recording the original device’s replies and playing them back to circuit B. That test would decide in advance how the device responds to the pause.</p>
+    <p>Imagine recording the device’s replies to the original circuit and playing them back to B. Even if the extra tick would have caused the device to change its mind, the recording would still supply the old answer.</p>
     <p>In the <a href="__REPO__/Pinwheel/Hardware/Reactive/I2CReadConnected.lean">proof</a>, each circuit communicates with its own copy of the same digital device. Each copy watches its own wires and decides how to respond. The crucial step is local. At the point where Pinwheel inserts the extra clock after the sample, seeing the same low level twice leaves the device in exactly the state it would reach after seeing it once.</p>
     <p>From there the two conversations can proceed in step, one clock apart. The wires change in the same order. Pinwheel captures the same bits. Both reads reach the same outcome within the timing limits. For this family of devices, B can replace the original.</p>
     <details class="proof">
@@ -103,7 +103,7 @@
 
   <section class="body" id="queue">
     <h2>What if every tick matters?</h2>
-    <p>In a later version of Pinwheel the host can supply two words of data in advance. The chip takes them in order. One implementation of this queue keeps the words in place and moves a pointer to the first one. A second shifts the words so that the first one always sits on the left.</p>
+    <p>In Pinwheel’s later streaming design the host computer can supply two words of data in advance. The chip takes them in order. One implementation of this queue keeps the words in place and moves a pointer to the first one. A second shifts the words so that the first one always sits on the left.</p>
     <p>Start with words A and B waiting. Take A, then add C. Can a device outside the chip tell which queue is inside?</p>
   </section>
 
@@ -134,8 +134,8 @@
 
   <section class="body closing">
     <h2>Choose what to preserve</h2>
-    <p>In the read experiment, a device could count the extra tick. The proof had to explain why that difference was harmless for the devices under study. In the queue experiment even a device counting every tick would see the same signals.</p>
-    <p class="end">What if there is no room for an extra tick anywhere in the conversation?</p>
+    <p>To allow one extra tick in the read, we had to prove something about the device on the other end of the wire. The two queues agree on every tick. That lets us <a href="__REPO__/test/StreamingReadyTxShiftProof.lean#L305-L312">reuse a protocol proof</a> about the public signals without analyzing the device again.</p>
+    <p class="end">Suppose the next instruction must start on this very tick. How early would we have to ask memory for it?</p>
     <details class="proof reproduce" id="reproduce">
       <summary>Inspect the evidence and reproduce the runs</summary>
       <p>For the first figure, follow the <a href="__RECORDING__/docs/protocols/i2c-register-read.md#fetch-retiming-at-the-first-ack">read experiment</a> and its <a href="__RECORDING__/scripts/reactive_fetch_replay.py#L159-L228">independent wire checks</a>. With the <a href="__REPO__/docs/development.md">pinned Lean and hardware tools</a> installed, run this from the repository root with a fresh tag.</p>
