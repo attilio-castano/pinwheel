@@ -24,7 +24,7 @@ function showMemory() {
     rows.append(cell);
   }
   get('used').textContent = count + ' / ' + data.capacity + ' rows';
-  get('register').textContent = separate ? 'Register holds 1' : 'First row holds 1';
+  get('register').textContent = separate ? 'Hold 1 in register' : 'Hold 1 in memory';
   get('overflow').hidden = fits;
   get('capacity').classList.toggle('overfull', !fits);
   const verdict = !fits ? 'Rejected. ' : count === data.capacity ? 'Fits exactly. ' : 'One row free. ';

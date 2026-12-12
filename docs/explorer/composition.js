@@ -41,19 +41,22 @@ choose('stage', 2, i => {
 const groups = Array.from({length:65}, () => document.createElement('i'));
 get('chunks').append(...groups);
 let pending = true;
-let transfer = 1;
+let transfer = null;
 function requestRelease() {
-  const owned = transfer === 1;
-  const accepted = owned && !pending;
   groups.at(-1).classList.toggle('queued', pending);
   get('count').textContent = (pending ? 576 : 585) + ' of 585 collected';
-  get('release').classList.toggle('rejected', !accepted);
+  const result = get('drain-result');
+  if (transfer === null) {
+    result.textContent = 'Transfer 1 has finished. Choose which transfer to release. Will the chip accept the request?';
+    return;
+  }
   const reasons = [];
   if (pending) reasons.push('Nine samples still belong to transfer 1.');
-  if (!owned) reasons.push('A request for transfer 0 cannot release transfer 1.');
-  get('drain-result').textContent = accepted
-    ? 'Accepted. All 585 samples collected, transfer 1 named. The host can now load the next program.'
-    : 'Refused. ' + reasons.join(' ');
+  if (transfer !== 1) reasons.push('A request for transfer 0 cannot release transfer 1.');
+  get('release').classList.toggle('rejected', reasons.length !== 0);
+  result.textContent = reasons.length
+    ? 'Refused. ' + reasons.join(' ')
+    : 'Accepted. The host collected all 585 samples and named transfer 1. It can now load the next program.';
 }
 choose('drain', 0, i => { pending = i === 0; requestRelease(); });
-choose('owner', 0, i => { transfer = 1 - i; requestRelease(); });
+choose('owner', -1, i => { transfer = i < 0 ? null : 1 - i; requestRelease(); });

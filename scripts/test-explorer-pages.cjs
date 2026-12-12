@@ -20,6 +20,10 @@ async function checkLayout(page) {
       const depth = Number(document.querySelector('#depth [aria-pressed=true]').textContent);
       const tick = panel.id === 'uart' ? depth : 2;
       const high = panel.id === 'spi' ? depth < 2 : panel.id === 'i2c' && depth === 0;
+      const tickLabel = rect(panel.querySelectorAll('.axis span')[tick + 1]);
+      if (Math.abs(tickLabel.left + tickLabel.width / 2 - marker.left - marker.width / 2) > 1) {
+        errors.push('time label off the marker for ' + panel.id);
+      }
       if (Math.abs(marker.left + marker.width / 2 - signal.left - (tick + 1.5) * signal.width / 7) > 1 ||
           Math.abs(marker.top + marker.height / 2 - signal.top - (high ? .16 : .84) * signal.height) > 1) {
         errors.push('sample marker off the signal for ' + panel.id);
@@ -239,7 +243,9 @@ async function checkSite(browser, width) {
     await choose(page, 'fetch', 1, /on time/);
     await page.locator('a[href$="/composition/index.html"]').last().click();
     await page.waitForURL('**/experiments/composition/index.html');
-    await choose(page, 'drain', 0, /Refused.*Nine/);
+    assert.equal(await page.locator('#owner [aria-pressed=true]').count(), 0);
+    await choose(page, 'drain', 0, /Choose which transfer/);
+    await choose(page, 'owner', 0, /Refused.*Nine/);
     assert.equal(await page.locator('#chunks i').count(), 65);
     assert.equal(await page.locator('#count').innerText(), '576 of 585 collected');
     await choose(page, 'owner', 1, /Refused.*Nine.*transfer 0/);
@@ -334,7 +340,7 @@ async function checkWithoutScripts(browser) {
 (async () => {
   const browser = await chromium.launch({executablePath: process.env.CHROMIUM_EXECUTABLE_PATH});
   try {
-    for (const width of [320, 375, 390, 768, 1024, 1360]) await checkSite(browser, width);
+    for (const width of [320, 375, 390, 470, 768, 1024, 1360]) await checkSite(browser, width);
     await checkWithoutScripts(browser);
   } finally {
     await browser.close();

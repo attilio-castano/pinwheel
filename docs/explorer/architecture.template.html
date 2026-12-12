@@ -3,7 +3,7 @@
       <p class="tag">Experiment 03 &nbsp; / &nbsp; Architecture</p>
       <h1>Will 32 steps fit <em>in 32 rows?</em></h1>
     </div>
-    <p>Repeat “hold this pin high for 256 ticks” 32 times, then halt. Pinwheel’s old design ran this program for 8,192 ticks. Try adding the last repetition in a new memory layout.</p>
+    <p>A program repeats a single instruction 32 times, then halts. Each repetition holds a pin high for 256 ticks. The old machine ran for 8,192 ticks. Can the new one fit the final hold?</p>
   </div>
 
   <figure class="experiment" id="capacity">
@@ -32,12 +32,12 @@
       </div>
       <p class="result" id="capacity-result" role="status"></p>
     </div>
-    <figcaption><b>Fig. 1</b> Each cell is a memory row. Numbers identify holds in execution order. Keeping the first hold in memory uses row counts from the <a href="__REPO__/scripts/compact_execution.py#L91-L123">prototype compiler</a>. Moving the first hold to a register is a thought experiment with the same 32 rows.</figcaption>
+    <figcaption><b>Fig. 1</b> Each cell is a row. Numbers show the order of the holds. <em>First row</em> uses counts from the <a href="__REPO__/scripts/compact_execution.py#L91-L123">prototype compiler</a>. <em>Separate register</em> is a thought experiment with the same 32 rows.</figcaption>
   </figure>
 
   <section class="body">
-    <h2>Why repeat an instruction in memory?</h2>
-    <p>The old machine could point to the same instruction 32 times. In the new design, each instruction tells the machine where to find its two possible successors. A single read brings back both choices before the bit that selects one arrives.</p>
+    <h2>Why does a repeated instruction take up space?</h2>
+    <p>The old machine could reuse one copy of the hold instruction. In the new layout each instruction names the row containing both possible next instructions. One memory read brings back both choices before an input bit selects one.</p>
     <p>Even when both choices are identical, the position matters. Hold 31 leads to hold 32. Hold 32 leads to Halt. Follow the chain backward and every hold needs a different address for what comes next.</p>
     <p>That accounts for 32 rows. The <a href="__REPO__/docs/storage/compact-execution-study.md#resource-accounting-and-rejection">first compiler</a> also put the starting instruction in a row of its own. With 31 holds the layout fits exactly. With 32 it needs a 33rd row.</p>
   </section>
@@ -68,14 +68,14 @@
 
   <section class="body">
     <h2>The proof still holds</h2>
-    <p>The <a href="__REPO__/test/CompactSchedule.lean#L28-L57">schedule proof</a> starts with a condition. For each instruction, the row it names must supply the correct successor for either choice. Given that layout and the right starting state, the next instruction is ready on time for any sequence of choices.</p>
+    <p>The <a href="__REPO__/test/CompactSchedule.lean#L28-L57">schedule proof</a> assumes that each instruction points to a row containing the right pair. Given that layout and the right starting state, the next instruction is ready on time for any sequence of choices.</p>
     <p>It falls to the compiler to produce that layout. Try <a href="#capacity">moving the first instruction</a> out of the array. The remaining 31 holds and Halt fit in the 32 rows.</p>
     <p>The <a href="__REPO__/docs/storage/compact-execution-study.md#full-capacity-follow-up">revised design</a> put the first instruction in a register and expanded the memory to 256 rows per program. It eliminated a table of pointers and used four times as many memory bits as the original working design.</p>
   </section>
 
   <section class="body">
     <h2>Would you expect a larger circuit?</h2>
-    <p>Count the space occupied by every component, including the memory, the registers and the buffers that distribute signals.</p>
+    <p>The memory grew. The pointer table disappeared. What would you predict for the total area of the components?</p>
   </section>
   <figure class="figure comparison" id="area">
     <table>
@@ -92,7 +92,7 @@
 
   <section class="body closing">
     <h2>One tick, two obligations</h2>
-    <p>The compiler has to put the right instructions side by side. The circuit has to deliver them before the next edge. A <a href="__REPO__/test/PairedSchedule.lean#L34-L64">proof that counts ticks</a> still leaves the designer to establish how short a tick can be.</p>
+    <p>The compiler has to put the right instructions side by side. The circuit has to deliver them before the next edge. The <a href="__REPO__/test/PairedSchedule.lean#L34-L64">proof counts ticks</a>. The designer still has to establish how short a tick can be.</p>
     <p class="end">The proof also assumes the first instruction is ready. Who makes that true when another program just finished?</p>
     <div class="follow">
       <p><a href="__COMPOSITION__">Next experiment · What can the chip forget? →</a></p>

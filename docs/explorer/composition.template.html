@@ -3,7 +3,7 @@
       <p class="tag">Experiment 04 &nbsp; / &nbsp; Composition</p>
       <h1>What can the chip <em>forget?</em></h1>
     </div>
-    <p>Pinwheel has finished a 64-byte read. The next program will leave 192 bits of old code in memory. The host computer has yet to collect nine samples. Which can it safely leave behind?</p>
+    <p>Pinwheel has finished a 64-byte I²C read. The host still has nine samples to collect. The next program will leave 192 bits of old code in memory. Which bits can safely stay behind?</p>
   </div>
 
   <figure class="experiment" id="release">
@@ -22,7 +22,7 @@
       <div class="between">
         <span class="tag">Ask to release</span>
         <div class="controls" id="owner" role="group" aria-label="Transfer named in the release request">
-          <button type="button" aria-pressed="true">Transfer 1</button>
+          <button type="button" aria-pressed="false">Transfer 1</button>
           <button type="button" aria-pressed="false">Transfer 0</button>
         </div>
       </div>
@@ -33,8 +33,8 @@
 
   <section class="body">
     <h2>Finished for whom?</h2>
-    <p>The I²C read ends on the wire before the computer has collected the result. The address and 64 bytes each contribute nine samples. Leave the last nine in the queue and releasing the engine would discard the final byte.</p>
-    <p>Empty the queue and try naming transfer 0. Pinwheel still refuses. The request has to name the transfer that owns the result. An <a href="__REPO__/Pinwheel/Hardware/StreamingReady/SessionProof.lean#L74-L115">accepted release</a> leaves the engine free and its queues empty.</p>
+    <p>The read has ended on the wire. The host still has to account for 585 samples, nine for the address and nine for each of the 64 bytes. Releasing the engine with nine samples left in the queue would discard the last byte.</p>
+    <p>Collect them all and try releasing transfer 0. Pinwheel still refuses. The host has to name the transfer that owns the result. An <a href="__REPO__/Pinwheel/Hardware/StreamingReady/SessionProof.lean#L74-L115">accepted release</a> leaves the engine free and its queues empty.</p>
   </section>
 
   <section class="body">
@@ -89,15 +89,15 @@
     <p>The chip needs two numbers. Installing a program advances its <em>generation</em>. Accepting a start advances the <em>transfer</em> number. Look just after reload. Generation 2 is installed, but transfer 1 was the last to run.</p>
     <p>Compare <a href="#handoff">the two starts</a>. Both request 33 bits. Only the one naming generation 2 can begin the exchange. Rejecting the old request leaves even the idle levels on the pins undisturbed.</p>
     <details class="proof">
-      <summary>Where the proofs join</summary>
+      <summary>Which claims did Lean check?</summary>
       <p>The <a href="__REPO__/Pinwheel/Hardware/StreamingReady/ProtocolSwitch.lean#L56-L65">switch proof</a> begins with a successful read and release. Given room in the generation counter, a certified upload and the required SPI inputs and service, it establishes the exchange on that same machine. A <a href="__REPO__/test/StreamingReadyProtocolSwitchProof.lean#L54-L78">separate proof</a> covers rejection of a stale start.</p>
       <p>The <a href="__REPO__/test/StreamingReadyProtocolSwitchProof.lean#L10-L53">switch theorem for both queue layouts</a> uses the same history. In the <a href="__REPO__/docs/protocols/streaming-ready.md#warm-i²c-to-spi-switch">simulation</a>, the <a href="__EQUIVALENCE__#queue">two implementations</a> agreed at every public pin for 13,987 edges, including the rejected start.</p>
     </details>
   </section>
 
   <section class="body closing">
-    <h2>Where one proof hands off to the next</h2>
-    <p>The upload needs a free engine. The release proof supplies it. The exchange needs the new program installed. The upload proof supplies that. A reset between programs would hide the work of establishing those conditions.</p>
+    <h2>What a reset would hide</h2>
+    <p>Reset the chip between programs and the SPI proof can start with an empty queue. Leave it running and someone has to establish that fact. Here the host collects all 585 samples, the release proof gives the loader a free engine, and the upload proof gives SPI its installed program.</p>
     <p class="end">Read the assumptions of the next proof. They tell you what the previous operation owes it.</p>
     <div class="follow">
       <p><a href="__EVIDENCE__#composition">Technical evidence · Inspect the handoff →</a></p>

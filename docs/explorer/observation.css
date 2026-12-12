@@ -23,7 +23,7 @@
   background:linear-gradient(90deg,transparent calc(100% - 1px),#29434d 0) 0 0 / calc(100% / 7) 100%;
   border-left:1px solid #29434d
 }
-.window .axis {left:calc(50% / 7)}
+.window .axis span {margin-left:calc(50% / 7)}
 .window i {
   position:absolute; grid-area:2/2/3/3; color:var(--mint); width:10px; height:10px;
   border-radius:50%; background:currentColor; box-shadow:0 0 0 2px var(--dark); transform:translate(-50%,-50%)

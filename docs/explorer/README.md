@@ -157,8 +157,8 @@ node scripts/render-pinwheel-layout.cjs /path/to/trial.def
 
 - **Capacity (`#capacity`).** The builder runs the [prototype compiler](../../scripts/compact_execution.py#L91-L123)
   on linear sequences of 31 and 32 holds. It checks that the first fills all
-  32 rows and that the second fails because it requires 33. With **Separate
-  register**, the browser subtracts one row for these linear programs. The
+  32 rows and that the second fails because it requires 33. Selecting
+  **Separate register** subtracts one row for these linear programs. The
   [actual revision](../storage/compact-execution-study.md#full-capacity-follow-up)
   also increased the size of the memory.
 - **Paired successors (`#branch`).** Open the explanation of a single read

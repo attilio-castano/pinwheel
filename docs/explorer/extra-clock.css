@@ -11,13 +11,13 @@
 .peer-grid .low {border-color:#47998f; background:#2b6d68}
 .peer-grid .extra {background:repeating-linear-gradient(120deg,#af7741 0 3px,#724c2f 3px 6px)}
 .peer-grid i.selected {border:2px solid var(--gold)}
-.peer-grid div:not(#peer-scale) span:last-child {font:30px/1 var(--mono); color:var(--mint)}
+.peer-grid div+div span:last-child {font:30px/1 var(--mono); color:var(--mint)}
 .peer-grid div.differs span:last-child {color:var(--hot)}
 #peer-result {margin-top:22px; max-width:none}
 #threshold button {min-width:44px}
 @media(max-width:680px) {
   .peer-grid {font-size:12px; margin-block:20px}
-  .peer-grid>div {grid-template-columns:64px repeat(10,minmax(0,1fr)) 43px; gap:2px}
+  .peer-grid>div {grid-template-columns:72px repeat(10,minmax(0,1fr)) 43px; gap:2px}
   .peer-grid i {height:36px}
   #peer-scale {font-size:11px}
   #peer .between {gap:9px}

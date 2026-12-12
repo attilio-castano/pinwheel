@@ -3,7 +3,7 @@
       <p class="tag">Experiment 02 &nbsp; / &nbsp; Equivalence</p>
       <h1>What can a replay <em>hide?</em></h1>
     </div>
-    <p>Pinwheel holds a clock line low for eight ticks. A replacement circuit takes nine. Imagine a device that changes its next reply from 1 to 0 if the line stays low long enough. Can you make the replies disagree?</p>
+    <p>Pinwheel holds a clock line low for eight ticks. Circuit B takes nine. Imagine a device that changes its next reply from 1 to 0 if the line stays low long enough. Can you make the replies disagree?</p>
   </div>
 
   <figure class="experiment" id="peer">
@@ -35,15 +35,15 @@
 
   <section class="body">
     <h2>Two circuits, two conversations</h2>
-    <p>Set the threshold to nine. The original gets a 1. Circuit B gets a 0. Replay gives both a 1 because it fixes the very reply that the extra tick could change.</p>
+    <p>Let the device answer and set its threshold to nine. The original gets a 1. Circuit B gets a 0. Replay gives both a 1 because it fixes the very reply that the extra tick could change.</p>
     <p>In Pinwheel’s <a href="__REPO__/Pinwheel/Hardware/Reactive/I2CReadConnected.lean">comparison proof</a>, each circuit talks to its own copy of the same device. Each copy decides how to respond to the signals it actually sees.</p>
-    <p>The crucial question is local. <em>Does one more tick at this low level leave the device in the same state?</em></p>
+    <p><em>Does one more tick at this low level leave the device in the same state?</em></p>
     <p>For the <a href="__REPO__/Pinwheel/Hardware/Reactive/I2CReadTarget.lean#L139-L160">devices covered by the proof</a>, it does. The conversations can continue one tick apart. The device that counts to nine falls outside that family.</p>
   </section>
 
   <section class="body">
     <h2>Where to spend the extra tick</h2>
-    <p>Two replacements for an I²C circuit need one tick to fetch an instruction. A pauses before sampling the device’s acknowledgment. B pauses afterward. All three simulations return the byte <code>0x96</code>. Which test would you use to choose a replacement?</p>
+    <p>Here’s where those eight and nine ticks came from. Two replacements for an I²C circuit need one tick to fetch an instruction. A pauses before sampling the device’s acknowledgment. B pauses afterward. Which test would you use to choose between them?</p>
   </section>
 
   <figure class="figure comparison" id="comparison" data-test="timing">
@@ -161,13 +161,13 @@
   </figure>
   <div class="body">
     <p>Read from the arrow. Both queues deliver B, then C. Even if a word arrives as a full queue gives one up, both <a href="__REPO__/docs/protocols/streaming-ready.md#depth-two-tx-fifo-substitution">use the occupancy before the tick</a> and refuse the new word.</p>
-    <p>The <a href="__REPO__/test/StreamingReadyTxShiftProof.lean#L49-L71">proof for the two digital circuits</a> goes much further. After initialization every public pin agrees at every tick, for every finite history of inputs. Even a device that counts ticks sees the same thing.</p>
+    <p>In the <a href="__REPO__/test/StreamingReadyTxShiftProof.lean#L49-L71">two digital circuits</a>, the proof covers every finite history of inputs after initialization. Every public pin agrees at every tick. Even a device that counts ticks sees the same thing.</p>
   </div>
 
   <section class="body closing">
     <h2>What a stronger proof buys</h2>
     <p>Allowing one extra tick meant proving something about the other device. The queue designs agree so precisely at the pins that a <a href="__REPO__/test/StreamingReadyTxShiftProof.lean#L305-L312">proof about those signals carries over</a> without analyzing the device again.</p>
-    <p class="end">If the pins must agree on every tick, where can memory find time for a read?</p>
+    <p class="end">Fetching both possible instructions at once can save a tick. What does it cost in memory?</p>
     <details class="proof reproduce" id="reproduce">
       <summary>Inspect the evidence and reproduce the runs</summary>
       <p>For the three recorded reads, follow the <a href="__RECORDING__/docs/protocols/i2c-register-read.md#fetch-retiming-at-the-first-ack">read experiment</a> and its <a href="__RECORDING__/scripts/reactive_fetch_replay.py#L159-L228">independent wire checks</a>. With the <a href="__REPO__/docs/development.md">pinned Lean and hardware tools</a> installed, run this from the repository root with a fresh tag.</p>
