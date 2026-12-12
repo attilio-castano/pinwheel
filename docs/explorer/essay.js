@@ -24,7 +24,7 @@ get('locate').addEventListener('click',()=>{
   get('locate').textContent=full?'Show the two registers':'Show location on chip';
 });
 
-choose('arrival',1,i=>{
+choose('arrival',2,i=>{
   const {firstHigh,visible,capturedBits}=data.cases[i];
   const late=visible>30;
   const grid=get('timing');

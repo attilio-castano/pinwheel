@@ -141,7 +141,7 @@
     </div>
     <dl>
       <dt>Release simulation</dt>
-      <dd>In a <a href="__REPO__/docs/research/streaming-8x4-jane-street-behavior-20261115.md#four-programs-on-one-instance">separate four-program run</a>, the generated hardware description and the gate netlist agreed on every public observation across 22,323 edges. A <a href="__REPO__/docs/research/streaming-8x4-jane-street-behavior-20261115.md#regression-and-fault-detection">deliberately miswired copy</a> finished UART reception one tick early, and the check caught it.</dd>
+      <dd>In a <a href="__REPO__/docs/research/streaming-8x4-jane-street-behavior-20261115.md#four-programs-on-one-instance">separate four-program run</a>, the generated hardware description and the gate netlist agreed on every public observation across 22,323 edges. In a <a href="__REPO__/docs/research/streaming-8x4-jane-street-behavior-20261115.md#regression-and-fault-detection">deliberately miswired copy</a>, both registers sampled the same input. The check caught UART reception finishing at clock 2,867 instead of 2,868.</dd>
       <dt>Timing study</dt>
       <dd>The <a href="__REPO__/docs/research/streaming-8x4-raw-input-capture-20261203.md#routed-path">input path</a> is visible in the routing data. In the <a href="__REPO__/docs/research/streaming-8x4-timing-envelope-20261203.md#uart-and-i²c">4 MHz study</a>, a high at tick 28 met the last check. At 29, the engine timed out and preserved the first 11 samples.</dd>
       <dt>Still open</dt>

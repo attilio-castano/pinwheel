@@ -157,6 +157,8 @@ async function checkSite(browser, width) {
     assert(await page.locator('#locator').isVisible());
     await page.locator('#locate').click();
     assert(await page.locator('.callout.first').isVisible());
+    assert.equal(await page.locator('#arrival [aria-pressed=true]').innerText(), '29');
+    assert.match(await page.locator('#deadline-result').innerText(), /Timeout.*29.*31.*11 bits/);
     for (const [i, text] of [/spare/, /Just in time/, /Timeout.*11 bits/].entries()) {
       await choose(page, 'arrival', i, text);
     }

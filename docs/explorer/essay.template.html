@@ -249,8 +249,7 @@
   <section id="one-clock">
     <div class="body">
       <h2>Back to the wires</h2>
-      <p>We can now point to a memory row that keeps a pulse on time and a counter that tells one program from the next. Can we find the two registers that put the program two ticks behind the wire?</p>
-      <p>The layout in figure 1 belongs to the streaming design from figure 4. Pinwheel translates the circuit from Lean into a hardware description that <a href="__REPO__/docs/architecture.md#hardware-and-program-paths">CIRCT converts to SystemVerilog</a>. Chip design tools turn that into gates and wires. Here are the two registers.</p>
+      <p>Look again at the layout in figure 1. The gold wires below connect the two input registers in Pinwheel’s <a href="__REPO__/docs/architecture.md#hardware-and-program-paths">streaming design</a>. In the second experiment from the opening, these registers carried the clock signal for a 64-byte I²C read.</p>
     </div>
     <figure class="figure">
       <div class="detail">
@@ -261,8 +260,7 @@
       <figcaption><b>Fig. 5</b> A 150 × 70 µm window into figure 1. The gold wires carry the signal into and between the two registers. <a href="__REPO__/docs/research/streaming-8x4-raw-input-capture-20261203.md#routed-path">Follow the route</a> <button type="button" id="locate" aria-pressed="false">Show location on chip</button></figcaption>
     </figure>
     <div class="body">
-      <p>To test the connection, a copy of the circuit was deliberately miswired. Both registers took their input from the same signal. In simulation, the serial receiver finished on <a href="__REPO__/docs/research/streaming-8x4-jane-street-behavior-20261115.md#regression-and-fault-detection">clock 2,867 instead of 2,868</a>. The test caught the missing tick.</p>
-      <p>With both registers in place, consider an I²C device that holds the clock line low to ask for more time. One read program gives it 31 checks, numbered 0 through 30. If the wire goes high at clock 29, is that early enough?</p>
+      <p>The other device can hold the clock line low to ask for more time. Pinwheel gives it 31 checks, numbered 0 through 30. In one simulation the line went high at clock 29.</p>
     </div>
     <figure class="figure" id="deadline">
       <div class="plate">
@@ -270,8 +268,8 @@
           <span class="tag">First high at the pin</span>
           <div id="arrival" class="controls" role="group" aria-label="First high sample, in core clocks">
             <button type="button" aria-pressed="false">27</button>
-            <button type="button" aria-pressed="true">28</button>
-            <button type="button" aria-pressed="false">29</button>
+            <button type="button" aria-pressed="false">28</button>
+            <button type="button" aria-pressed="true">29</button>
           </div>
         </div>
         <div class="timing" id="timing" aria-hidden="true"></div>
@@ -280,18 +278,18 @@
       <figcaption><b>Fig. 6</b> Follow one sample through both registers. The shaded column marks the last check. These cases illustrate <a href="__REPO__/docs/research/streaming-8x4-timing-envelope-20261203.md">three gate-level tests</a> at 4 MHz.</figcaption>
     </figure>
     <div class="body">
-      <p>At clock 30 the program sees the low from clock 28. The wire is high and Pinwheel still sees low, just as it did at the end of the write. This time the timeout is <a href="__REPO__/Pinwheel/Hardware/StreamingReady/I2CReadSession.lean#L201-L229">the intended result</a>. The read promised to wait for 31 observations. It has spent them all.</p>
-      <p>Work backwards from that promise. To reach the program by clock 30, the high must be captured by clock 28. Allow one clock of uncertainty in capture and the line needs to be high by clock 27. At 4 MHz that leaves <a href="__REPO__/docs/research/streaming-8x4-timing-envelope-20261203.md#uart-and-i²c">6.75 microseconds</a> from the first check, before electrical margins.</p>
+      <p>At clock 30 the wire was high. Pinwheel still saw the low from clock 28. It <a href="__REPO__/Pinwheel/Hardware/StreamingReady/I2CReadSession.lean#L201-L229">timed out</a>.</p>
+      <p>At the <a href="#two-wires">end of the write</a>, the question was <em>Is the bus free now?</em> Pinwheel answered with a sample taken while it was holding the line low itself. The fault was a false alarm.</p>
+      <p>The read put a limit on how long one stalled clock could keep the host waiting. Its question was <em>Have I seen the clock line go high in 31 checks?</em> The answer was no. The timeout made no claim about the present state of the wire.</p>
     </div>
   </section>
 
   <div class="body closing" id="co-design">
-    <h3>Who keeps the promise?</h3>
-    <p>In the UART example the first high pulse lasts exactly eight clocks. A ninth would break the specification. In the <a href="#equivalence">comparison of I²C circuits</a> we found a place where an extra clock was harmless for a whole family of devices. What matters is which timing guarantees the other device relies on.</p>
-    <p>A useful way to design with a proof is to take each assumption in turn and ask who can make it true. If the next instruction must be ready, the memory can supply both choices in advance. If the next program needs empty queues, the host must drain the last result before the chip accepts a release.</p>
-    <p>Sometimes the machine cannot know what a rule asks it to decide. Two registers made us reconsider what it means to finish a write. That is the point of formal co-design. <em>The specification is itself an object of design.</em></p>
-    <p>Follow those same two ticks in the other direction. A rule for a read becomes a deadline at a pin. The next question belongs on a workbench.</p>
-    <p class="end">With a real device attached, how long does the line take to rise and settle? How much of the 6.75-microsecond window remains?</p>
+    <h3>A test for a specification</h3>
+    <p>Try to find two histories the specification allows that require different answers yet look identical to the machine when it has to act. A single pair proves that no program using those observations can always get it right.</p>
+    <p>The designer can change what the machine observes, change when it must act, or reconsider what it has promised. A proof of agreement alone cannot make that choice. In formal co-design, <em>the specification is itself an object of design.</em></p>
+    <p>Keep the 31 checks and work backwards. To reach the program by clock 30, the high must be captured by clock 28. Allow one clock of uncertainty in capture and the line needs to be high by clock 27. At 4 MHz that leaves <a href="__REPO__/docs/research/streaming-8x4-timing-envelope-20261203.md#uart-and-i²c">6.75 microseconds</a> from the first check, before electrical margins.</p>
+    <p class="end">With a real device attached, how much of that 6.75-microsecond window does the clock line need to rise and settle?</p>
     <a class="experiment-link" href="__EVIDENCE__"><span class="tag">Evidence</span>Inspect the proofs, measurements and open questions <span aria-hidden="true">→</span></a>
     <aside class="notes" aria-label="Project and author">
       <p><strong>Design status.</strong> Pinwheel has a routed layout and passed all ten local Tiny Tapeout prechecks. <a href="__REPO__/docs/research/status.md#fabrication-blockers">Fabrication, timing and power qualification</a> remain open. These results describe digital models and design studies.</p>
