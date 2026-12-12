@@ -1,19 +1,21 @@
 # Technical documentation
 
-Start with the [illustrated essay](https://attilio-castano.github.io/pinwheel/)
-for the design story or [the README](../README.md) for an executable example.
-The [clock experiment](https://attilio-castano.github.io/pinwheel/experiments/extra-clock/)
-connects two earlier design studies. The [streaming examples](jane-street-8x4-entry.md)
-describe the later 8×4 design.
+The [illustrated essay](https://attilio-castano.github.io/pinwheel/) follows
+the design from one byte on a wire to the two registers in the routed layout.
+The [README](../README.md#from-a-program-to-a-wire) gives the first example in
+Lean. The [streaming examples](jane-street-8x4-entry.md) describe the later
+8×4 design.
 
 | Design question | Evidence | What to inspect |
 | --- | --- | --- |
-| Why did a correct write report a fault? | [Input latency](input-latency.md#the-revision) | [Old and revised STOP rules](../Pinwheel/I2C/Latency.lean#L24-L48) |
-| Where can an extra clock fit? | [Three fetch schedules](protocols/i2c-register-read.md#fetch-retiming-at-the-first-ack) | [Closed-loop theorem](../Pinwheel/Hardware/Reactive/I2CReadTarget.lean#L139-L160) |
-| Why fetch both instructions at once? | [Rejected layout and redesign](storage/compact-execution-study.md#full-capacity-follow-up) | [Matched physical results](physical-targets.md#matched-placement-and-repair) |
-| What does the routed chip see? | [Two input registers](research/streaming-8x4-raw-input-capture-20261203.md#routed-path) | [Timing experiments](research/streaming-8x4-timing-envelope-20261203.md) |
+| [What should the wire do at clock 12?](https://attilio-castano.github.io/pinwheel/#specification) | [UART frame](../Pinwheel/UART/Spec.lean#L18-L25) | [Compiled waveform theorem](../Pinwheel/Compile/UART.lean#L75-L77) |
+| [Why do two ticks affect three protocols differently?](https://attilio-castano.github.io/pinwheel/#latency) | [Input latency](input-latency.md) | [The two-register circuit](pin-sampler-study.md#what-lean-proves) |
+| [Why did a correct write report a fault?](https://attilio-castano.github.io/pinwheel/#stop) | [Revised I²C specification](input-latency.md#the-revision) | [Old and revised STOP rules](../Pinwheel/I2C/Latency.lean#L24-L48) |
+| [Can a new queue preserve existing proofs?](https://attilio-castano.github.io/pinwheel/#equivalence) | [Agreement at the pins](../test/StreamingReadyTxShiftProof.lean#L49-L71) | [Reusing a protocol theorem](../test/StreamingReadyTxShiftProof.lean#L305-L312) |
+| [Where can an extra clock fit?](https://attilio-castano.github.io/pinwheel/experiments/extra-clock/) | [Three fetch schedules](protocols/i2c-register-read.md#fetch-retiming-at-the-first-ack) | [Closed-loop theorem](../Pinwheel/Hardware/Reactive/I2CReadTarget.lean#L139-L160) |
+| [Why fetch both instructions at once?](https://attilio-castano.github.io/pinwheel/#paired-successors) | [Rejected layout and redesign](storage/compact-execution-study.md#resource-accounting-and-rejection) | [Matched physical results](physical-targets.md#matched-placement-and-repair) |
+| [What does the routed chip see?](https://attilio-castano.github.io/pinwheel/#one-clock) | [Two input registers](research/streaming-8x4-raw-input-capture-20261203.md#routed-path) | [Timing experiments](research/streaming-8x4-timing-envelope-20261203.md) |
 | Can a receiver read one byte correctly and miss the next? | [Two consecutive zero bytes](protocols/uart-stream.md#wire-timing-and-automatic-rearm) | [Time to rearm](protocols/uart-stream-clocks.md#timing-contract) |
-| Can I replace the queue and keep the proofs? | [Agreement at the pins](../test/StreamingReadyTxShiftProof.lean#L49-L71) | [Reusing a protocol theorem](../test/StreamingReadyTxShiftProof.lean#L305-L312) |
 
 Use this index to find the record that owns a question. [Research status](research/status.md)
 owns the active decision; [results](research/results.md) records completed conclusions

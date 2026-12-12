@@ -11,7 +11,7 @@ figures, styles, data and controls. Evidence links open GitHub. For the full
 
 [The shell](page.template.html), [typography](site.css) and [plot helpers](site.js)
 are shared. The [essay](essay.template.html) and [experiment](extra-clock.template.html)
-have separate content and controls. The [renderer](../../scripts/explorer_site.py)
+have separate content, styles and controls. The [renderer](../../scripts/explorer_site.py)
 checks the links between pages, the README destinations, and the cited line
 ranges and headings in the checkout or the recording's Git revision.
 
@@ -21,30 +21,44 @@ ranges and headings in the checkout or the recording's Git revision.
    design. This plot shows route centerlines with colors by metal layer and a
    separate clock overlay. Line widths are exaggerated. Power grids, vias, metal
    patches and cell internals are omitted.
-2. **SPI (`#overview-demo`, `#session`).** Compare three recorded transfers on
+2. **UART (`#uart`).** Change the byte, set the duration and inspect a clock.
+   The [interactive figure](essay.js) computes the start bit, eight data bits
+   in wire order and stop bit using the [frame definition](../../Pinwheel/UART/Spec.lean#L18-L25).
+   The cursor selects the symbol at the clock divided by the duration, rounded
+   down. The initial settings match the [recording](uart-trace.json) and
+   [static waveform](uart.svg) used in the README and the script-free page.
+   The [theorem](../../Pinwheel/Compile/UART.lean#L75-L77) is about the compiled
+   program in Lean. The browser illustrates its specification.
+3. **SPI (`#session`).** Compare three recorded transfers on
    the earlier buffered digital SRAM model. The builder extracts post-edge clock
    and data commands and raw reply inputs from [the checked session](buffered-session.json).
    Each plot starts at START and stops before the completion frame. All three
    have the same 260-clock time axis. The [later proof](../protocols/buffered-spi-refinement.md)
    concerns a single admitted transfer under its stated assumptions.
-3. **STOP echo (`#echo`).** Switch between the original and revised rules.
+4. **Input delay (`#latency`).** Follow the same low sample at clock 0 into
+   register 1 at clock 1 and register 2 at clock 2. UART and SPI illustrate
+   [the timing models](../input-latency.md). The SPI example allows two ticks
+   for a one-tick reply plus two ticks of input delay. The I²C example uses
+   the data line from the revised write in figure 5. Both plots show clocks
+   −4 through 5, with the release at clock 2.
+5. **STOP echo (`#stop`).** Switch between the original and revised rules.
    [The exporter](../../scripts/ExplorerStop.lean) runs two reference controllers
    in Lean with two-clock input latency, two-clock phases and a 16-clock wait
    budget. A target acknowledges address 0x53 and data 0xA6. The two controllers
    observe the same bus through the first check. The old one faults, while the
    revised one waits for two high observations. See the [latency study](../input-latency.md).
-4. **Samplers (`#one-clock`).** Toggle the location on the full design. The
+6. **Samplers (`#one-clock`).** Toggle the location on the full design. The
    detail covers x = 706–856 µm and y = 452–522 µm, with the two
    [sampler registers and input nets](../research/streaming-8x4-raw-input-capture-20261203.md#routed-path)
    highlighted.
-5. **Deadline (`#deadline`).** Choose 27, 28 and 29. The builder illustrates
+7. **Deadline (`#deadline`).** Choose 27, 28 and 29. The builder illustrates
    the [4 MHz trials](../research/streaming-8x4-timing-envelope-20261203.md#uart-and-i²c)
    with three cases in `deadline_cases()`. The first two reads captured all
    585 bits including overhead. The third retained 11 bits. See the
    [theorems](../../Pinwheel/Hardware/StreamingReady/I2CReadSession.lean#L201-L229)
    and [test driver](../../scripts/streaming_8x4_timing_boundaries.py#L213-L260).
 
-To regenerate figures 1 and 4 only, use Node with `sharp` and the archived
+To regenerate figures 1 and 6 only, use Node with `sharp` and the archived
 [November 7 DEF](../research/streaming-8x4-hold-cap-trial-20261107.md#reproduction-and-custody).
 The renderer verifies the full SHA-256 before plotting. Routine builds use the
 committed WebP plots and require neither Node nor the archived layout.

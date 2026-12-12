@@ -6,20 +6,22 @@ A Pinwheel program says which pins to drive, how long to hold them and when to
 listen. Load a different program and the same circuit can receive UART, exchange
 data over SPI, read an I²C device or run a JTAG scan.
 
-I came to chip design from mathematics. I used AI to explore circuit designs
-and Lean to check my proofs about them. In one design, a promise to keep a
-pulse exactly one clock long led me to store both possible next instructions
-in the same row of memory.
+Pinwheel uses [Lean](docs/architecture.md#three-connected-layers) to specify
+what another device should see on the wires, describe the circuit and prove
+properties of its digital behavior. The design and the specification evolved
+together. A one-clock pulse dictated [how to lay out instructions in memory](docs/storage/compact-execution-study.md#full-capacity-follow-up).
+In the other direction, two input registers changed [what it means to finish
+an I²C write](docs/input-latency.md#the-revision).
 
-**[Read the illustrated essay](https://attilio-castano.github.io/pinwheel/)** ·
-**[Try the experiment — When can you afford an extra clock?](https://attilio-castano.github.io/pinwheel/experiments/extra-clock/)**
+- **Essay** · [Designing a chip and its specification together](https://attilio-castano.github.io/pinwheel/)
+- **Experiment** · [When can you afford an extra clock?](https://attilio-castano.github.io/pinwheel/experiments/extra-clock/)
 
 [![Signal and clock routes in the Pinwheel 8×4 streaming design](docs/explorer/routing.webp)](https://attilio-castano.github.io/pinwheel/#one-clock)
 
 ## From a program to a wire
 
-My first engine could send a byte over UART. This Lean program sends `0x53`
-with four clocks per bit. The duration field stores the number of clocks minus one.
+This Lean program sends `0x53` over UART on the original Pinwheel machine
+model. Each bit lasts four clocks. The duration field stores that count minus one.
 
 ```lean
 import Pinwheel.Compile.UART
@@ -30,15 +32,19 @@ def send : Engine.Program := Compile.UART.program ⟨3⟩ 0x53
 
 ![UART transmission of 0x53. A low start bit, data bits 1 1 0 0 1 0 1 0 in wire order, and a high stop bit.](docs/explorer/uart.svg)
 
-The [recording](docs/explorer/uart-trace.json) shows one byte over 40 clocks.
-The [waveform theorem](Pinwheel/Compile/UART.lean#L75-L77) covers every byte,
-every supported duration and every cycle of this model.
+The first two data bits are both ones. In the [recording](docs/explorer/uart-trace.json)
+they form one high pulse lasting eight clocks. [Change a bit or its duration](https://attilio-castano.github.io/pinwheel/#uart)
+and follow the wire one clock at a time.
+
+The [waveform theorem](Pinwheel/Compile/UART.lean#L75-L77) says the compiled
+program matches the [independent specification](Pinwheel/UART/Spec.lean#L18-L25)
+at every clock, for all 256 bytes and all durations from 1 to 256 clocks.
 
 ## How far did it get?
 
 The later **8×4 streaming design** runs up to 64 instructions and exchanges
-data with a host through two small queues. Lean describes the circuit,
-generates hardware through CIRCT and checks proofs about the digital models.
+data with a host through two small queues. The [hardware generator](docs/architecture.md#hardware-and-program-paths)
+translates the circuit description in Lean into SystemVerilog through CIRCT.
 
 - **Simulation.** [Four programs ran in succession](docs/research/streaming-8x4-jane-street-behavior-20261115.md#four-programs-on-one-instance)
   without a reset. The generated RTL and the gates used for layout agreed at
