@@ -1,0 +1,90 @@
+  <div class="experiment-title" id="paired-successors">
+    <div>
+      <p class="tag">Experiment 03 &nbsp; / &nbsp; Architecture</p>
+      <h1>Can memory keep up <em>with a wire?</em></h1>
+    </div>
+    <p>Pinwheel must hold a pin high for exactly one tick. At the end of that tick, an input bit selects the next instruction. How soon can it start?</p>
+  </div>
+
+  <figure class="experiment" id="branch">
+    <div class="instrument">
+      <div class="between">
+        <span class="tag">One tick to read memory</span>
+        <div class="controls" id="fetch" role="group" aria-label="Compare memory strategies">
+          <button type="button" aria-pressed="true">Wait for the bit</button>
+          <button type="button" aria-pressed="false">Fetch both</button>
+        </div>
+      </div>
+      <div class="schedule" aria-hidden="true">
+        <span></span><span class="tag">Clock 1</span><span class="tag">Clock 2</span><span class="tag">Clock 3</span>
+        <span class="label">Memory</span><span class="cell" id="fetch-first"></span><span class="cell" id="fetch-next"></span><span class="cell" id="fetch-last"></span>
+        <span class="label">Promised</span><svg class="pin" viewBox="0 0 300 40" preserveAspectRatio="none"><path d="M0 7 H100 V33 H300"/></svg>
+        <span class="label">Actual</span><svg class="pin" viewBox="0 0 300 40" preserveAspectRatio="none"><path id="actual"/></svg>
+      </div>
+      <div class="schedule-note">The bit arrives at the boundary between clocks 1 and 2.</div>
+      <p class="result" id="fetch-result" role="status"></p>
+    </div>
+    <figcaption><b>Fig. 1</b> An illustrative branch with a one-clock memory read. The waiting version holds its last output until the instruction arrives. <a href="__REPO__/docs/storage/compact-execution-study.md#full-capacity-follow-up">Memory study</a></figcaption>
+  </figure>
+
+  <section class="body">
+    <h2>The bit comes too late</h2>
+    <p>Pinwheel is a programmable chip design. An instruction can set the voltage on a pin and say exactly how many clocks it should stay there. The next instruction takes over at the instant the previous one ends.</p>
+    <p>Suppose either instruction A or instruction B will bring the pin low. They might differ in what they do on another pin. If the machine waits for the input bit before asking memory for the right instruction, it has to hold the old output for one more clock. A one-clock pulse becomes a two-clock pulse.</p>
+    <p>There is one clock available for the read. It’s the clock the machine is already spending on the pulse.</p>
+    <p>Store A and B side by side in a single row and read that row during the pulse. The input arrives too late to decide what to <em>fetch</em>, but just in time to decide what to <em>use</em>.</p>
+    <details class="proof">
+      <summary>What the schedule proof assumes</summary>
+      <p>Every instruction identifies the row holding its two possible successors. The <a href="__REPO__/test/PairedSchedule.lean#L34-L48">layout condition</a> says selecting either half of that row yields the instruction the program calls for. The machine starts with the right row available.</p>
+      <p>One step selects an instruction and requests the row for the next choice. The <a href="__REPO__/test/PairedSchedule.lean#L50-L64">induction</a> repeats that argument for any finite sequence of choices. It assumes a valid layout. Can the compiler always make one?</p>
+    </details>
+  </section>
+
+  <section class="body">
+    <h2>The program that didn’t fit</h2>
+    <p>Try a program with just two distinct instructions. Hold a pin high for 256 clocks, repeat that action several times, then halt. The original machine could point to the same action again and again.</p>
+    <p>The first paired design had 32 rows available for a program. Each action needed a row for its successors, even when both choices were identical. Where should the machine look for the very first instruction?</p>
+  </section>
+  <figure class="figure" id="capacity">
+    <div class="plate">
+      <div class="between">
+        <span class="tag">First paired design · 32 rows</span>
+        <div class="controls" id="repetitions" role="group" aria-label="Number of 256-clock actions">
+          <button type="button" aria-pressed="true">31 actions</button>
+          <button type="button" aria-pressed="false">32 actions</button>
+        </div>
+      </div>
+      <div class="rows" id="rows" aria-hidden="true"></div>
+      <div class="legend" aria-hidden="true"><span>First instruction</span><span>Successor pairs</span><span id="overflow">No room for row 33</span></div>
+      <p class="result" id="capacity-result" role="status"></p>
+    </div>
+    <figcaption><b>Fig. 2</b> Row counts for the <a href="__REPO__/docs/storage/compact-execution-study.md#resource-accounting-and-rejection">first compiler’s layout</a>. The first row starts the program. Each following row supplies the next instruction, with the halt in the last pair.</figcaption>
+  </figure>
+  <div class="body">
+    <p>The starting instruction occupied a row of its own. With 31 actions everything fit. With 32, the compiler rejected a program that the old machine ran for 8,192 clocks. The <a href="__REPO__/test/CompactSchedule.lean">first schedule proof</a> still held. Its premise had failed.</p>
+    <p>The <a href="__REPO__/docs/storage/compact-execution-study.md#full-capacity-follow-up">revised design</a> kept the first instruction in a separate register and assigned a row to each program position in a larger memory. That restored room for 256 positions per program and eliminated a table of pointers.</p>
+  </div>
+
+  <section class="body">
+    <h2>More memory, less area</h2>
+    <p>The original working design used two copies of a small static memory, or SRAM, to read two instructions at once. The revised design read both halves of a row from a single larger SRAM. Count the bits and the new design has four times as many. What happens if you count the space taken up by <em>all</em> the components?</p>
+  </section>
+  <figure class="figure comparison" id="area">
+    <table>
+      <caption class="tag">Two designs at the same stage of placement</caption>
+      <thead><tr><th scope="col">Resource</th><th scope="col">Control</th><th scope="col">Paired</th></tr></thead>
+      <tbody>__AREA_ROWS__</tbody>
+    </table>
+    <figcaption><b>Table 1</b> <a href="__REPO__/docs/physical-targets.md#matched-placement-and-repair">Matched measurements</a> after clock construction and timing repair, including the memories. The die allocation stayed fixed. Both designs still had clock fanout violations.</figcaption>
+  </figure>
+  <div class="body">
+    <p>Removing the pointer table saved registers. Fewer registers also meant fewer buffers to distribute signals. Together those savings more than paid for the larger memory. At the same stage of placement, the combined component area fell by <strong>__SAVING__%</strong>.</p>
+    <p>Time showed up again in the last row. The slowest path went from more than six nanoseconds to spare to barely three tenths. This was an <a href="__REPO__/docs/physical-targets.md#matched-placement-and-repair">earlier design comparison</a>. The <a href="__HOME__#one-clock">routed layout in the essay</a> belongs to a later streaming design.</p>
+  </div>
+
+  <section class="body closing">
+    <h2>What belongs in a word?</h2>
+    <p>The two instructions in a pair might be far apart in the program. What made them neighbors in memory was the instant at which the machine had to choose between them.</p>
+    <p class="end">A deadline visible on one wire determined the contents of a memory word.</p>
+    <a class="back" href="__HOME__#one-clock">← Return to the essay <span>Back to the wires</span></a>
+  </section>

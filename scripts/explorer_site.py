@@ -1,4 +1,4 @@
-"""Render the Pinwheel essay and its companion experiment as offline HTML."""
+"""Render the Pinwheel essay and experiments as offline HTML."""
 
 import base64
 from html import escape
@@ -9,9 +9,14 @@ import posixpath
 import re
 from urllib.parse import unquote, urlsplit
 
+import compact_execution
+
 
 ROOT = Path(__file__).resolve().parents[1]
-EXPERIMENT = "experiments/extra-clock/index.html"
+EXPERIMENTS = {
+    "EQUIVALENCE": "experiments/extra-clock/index.html",
+    "ARCHITECTURE": "experiments/architecture/index.html",
+}
 GITHUB = "https://github.com/attilio-castano/pinwheel/blob/"
 WEBSITE = "https://attilio-castano.github.io/pinwheel/"
 PROOF = "Pinwheel/Hardware/Reactive/I2CReadTarget.lean"
@@ -44,6 +49,23 @@ def timing_rows(clocks):
                     f'<td>0x{run["payload"]:02X}</td><td>{len(run["scl"])}</td><td>{offset}</td><td>{low}</td>'
                     f'<td>{"Pass" if fits else "Fail"}</td></tr>')
     return "\n".join(rows)
+
+
+def memory_programs():
+    """Run the paired prototype's actual layout algorithm at its capacity boundary."""
+    action = compact_execution.Op(levels=1, enabled=1, duration=255)
+    full = compact_execution.linear([action] * 31)
+    if full.used_rows != compact_execution.ROWS or full.used_rows != 32:
+        raise ValueError("Revisit the 31-action layout.")
+    try:
+        compact_execution.linear([action] * 32)
+    except ValueError as error:
+        if str(error) != "capacity: 33 successor rows exceed 32":
+            raise
+    else:
+        raise ValueError("Revisit the 32-action counterexample.")
+    return dict(capacity=compact_execution.ROWS, programs=[
+        dict(actions=31, required=full.used_rows), dict(actions=32, required=33)])
 
 
 def placement():
@@ -140,7 +162,7 @@ def validate_links(pages, blob):
 
 
 def render(directory, session, cases, clocks, blob):
-    """Both pages inline their own data, styles and scripts for file:// use."""
+    """Pages inline their own data, styles and scripts for file:// use."""
     shell = (directory / "page.template.html").read_text()
     css = (directory / "site.css").read_text()
     common = (directory / "site.js").read_text()
@@ -155,7 +177,7 @@ def render(directory, session, cases, clocks, blob):
         current = ' aria-current="page"'
         values.update(
             TITLE=escape(title), DESCRIPTION=escape(description),
-            HOME=prefix + "index.html", EXPERIMENT=prefix + EXPERIMENT,
+            HOME=prefix + "index.html", **{key: prefix + path for key, path in EXPERIMENTS.items()},
             ESSAY_CURRENT=current if essay else "", EXPERIMENT_CURRENT="" if essay else current,
             REPO=GITHUB + "main", RECORDING=GITHUB + revision,
             STYLE=css + ("" if essay else (directory / "experiment.css").read_text())
@@ -180,11 +202,14 @@ def render(directory, session, cases, clocks, blob):
             "How two registers changed three protocols, and how a promise about one pulse shaped the memory of a programmable chip. An interactive essay on formal co-design.",
             dict(transfers=spi_transfers(session), cases=cases, stop=clocks["stop"]),
             ROUTING=image("routing"), SAMPLERS=image("samplers"), UART=image("uart", "svg"), SAVING=saving),
-        EXPERIMENT: page("extra-clock", "When can you afford an extra clock? · Pinwheel",
-            "Move a one-clock delay through three simulations of an I²C read, compare their timing and see how a promise about a pulse changed a memory design.",
+        EXPERIMENTS["EQUIVALENCE"]: page("extra-clock", "When can you afford an extra clock? · Pinwheel",
+            "Move a one-clock delay through three simulations of an I²C read, then compare two queues that agree on every public pin.",
             dict(reads=clocks["reads"], window=clocks["window"]),
-            TIMING_ROWS=timing_rows(clocks), AREA_ROWS=area, SAVING=saving,
+            TIMING_ROWS=timing_rows(clocks),
             THEOREM=escape("\n".join(line.strip() for line in proof))),
+        EXPERIMENTS["ARCHITECTURE"]: page("architecture", "Can memory keep up with a wire? · Pinwheel",
+            "Fit a memory read inside one pulse, find the program that broke the layout and compare placed areas.",
+            memory_programs(), AREA_ROWS=area, SAVING=saving),
     }
     validate_links(pages, blob)
     return pages

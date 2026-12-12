@@ -1,16 +1,3 @@
-choose('fetch',0,i=>{
-  const both=i===1;
-  get('fetch-first').textContent=both?'Read A and B':'Wait for bit';
-  get('fetch-next').textContent=both?'Use B':'Read B';
-  get('fetch-next').className='cell '+(both?'hit':'miss');
-  get('fetch-last').textContent=both?'Continue':'Use B';
-  get('actual').setAttribute('d','M0 7 H'+(both?100:200)+' V33 H300');
-  get('actual').classList.toggle('stretched',!both);
-  get('fetch-result').textContent=both
-    ? 'The bit selects B. Both choices are ready, so the pin drops on time.'
-    : 'The bit selects B. Fetching it takes another clock. The pin stays high twice as long as promised.';
-});
-
 // The same time window around the resolved ACK rise in all three RTL traces.
 const plot = get('ack-plot');
 const lead = 2, span = 18;
@@ -70,5 +57,28 @@ choose('criterion', 2, i => {
     'All three pass. Comparing the byte alone misses the late sample.',
     'Both changes fail. Neither delayed recording matches the original clock and data lines on every tick.',
     'Only the delay before the sample fails. The other delay uses the last available clock in the low interval.',
+  ][i];
+});
+
+// Visible queue contents, in physical slot order. Inactive positions are blank.
+function showSlots(id, slots, head) {
+  get(id).replaceChildren(...slots.map((word, i) => {
+    const slot = document.createElement('span');
+    slot.className = word === null ? 'empty' : i === head ? 'head' : '';
+    slot.textContent = word ?? '–';
+    return slot;
+  }));
+}
+choose('queue-step', 0, i => {
+  const words = [['A', 'B'], ['B'], ['B', 'C'], ['C']][i];
+  const head = i === 1 || i === 2 ? 1 : 0;
+  const shift = [words[0], words[1] ?? null];
+  showSlots('ring', [shift[head], shift[1 - head]], head);
+  showSlots('shift', shift, 0);
+  get('queue-result').textContent = [
+    'Both queues hold A, then B. The next word is A.',
+    'Both sent A. The pointer moved right in the first queue. B moved left in the second.',
+    'The new word C fills the vacancy. The slots disagree, but both queues will send B, then C.',
+    'Both sent B. The pointer wraps around. C is next in both queues.',
   ][i];
 });

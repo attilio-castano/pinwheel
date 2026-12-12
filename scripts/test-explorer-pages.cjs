@@ -127,11 +127,20 @@ async function checkSite(browser, width) {
       const verdicts = await page.locator('#comparison tbody td:last-child').allInnerTexts();
       assert.deepEqual(verdicts, [['Pass','Pass','Pass'], ['Pass','Fail','Fail'], ['Pass','Fail','Pass']][i]);
     }
-    await choose(page, 'fetch', 0, /twice as long/);
-    await choose(page, 'fetch', 1, /on time/);
+    await choose(page, 'queue-step', 1, /Both sent A/);
+    await choose(page, 'queue-step', 2, /both queues will send B, then C/);
+    assert.deepEqual(await page.locator('#ring span').allInnerTexts(), ['C', 'B']);
+    assert.deepEqual(await page.locator('#shift span').allInnerTexts(), ['B', 'C']);
+    await choose(page, 'queue-step', 3, /Both sent B/);
     for (const summary of await page.locator('summary').all()) await summary.press('Enter');
     assert.equal(await page.locator('details[open]').count(), 2);
     await checkLayout(page);
+    await page.locator('#branch').click();
+    await page.waitForURL('**/experiments/architecture/index.html');
+    await choose(page, 'fetch', 0, /twice as long/);
+    await choose(page, 'fetch', 1, /on time/);
+    await choose(page, 'repetitions', 0, /Fits exactly/);
+    await choose(page, 'repetitions', 1, /Rejected.*33 rows/);
     await page.locator('.back').click();
     await page.waitForURL(site + '#one-clock');
     assert((await page.locator('#one-clock').boundingBox()).y < 50);
@@ -160,7 +169,7 @@ async function checkWithoutScripts(browser) {
     const verdicts = await page.locator('#comparison tbody td:last-child').allInnerTexts();
     assert.deepEqual(verdicts, ['Pass', 'Fail', 'Pass']);
     await page.locator('.back').click();
-    await page.waitForURL(site + '#one-clock');
+    await page.waitForURL(site + '#paired-successors');
     console.log('Passed the offline reading path with JavaScript disabled');
   } finally {
     await page.close();

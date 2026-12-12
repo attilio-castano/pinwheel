@@ -21,8 +21,6 @@
 .comparison td:last-child {font-weight:500; color:var(--teal)}
 .comparison .miss td:last-child {color:var(--red)}
 .comparison .miss {background:#f8ece3}
-#area th span {color:var(--faint)}
-#area td:last-child {color:var(--ink)}
 .body p+h2 {margin-top:2em}
 .proof {margin-top:32px; border-block:1px solid #aebab5; padding:1px 0; font:16px/1.58 var(--sans)}
 .proof summary {cursor:pointer; font-weight:500; padding:17px 0; color:var(--teal)}
@@ -48,5 +46,4 @@
 }
 @media(max-width:380px) {
   .comparison table {font-size:12px}
-  #area tr:first-child td {white-space:nowrap; letter-spacing:-.04em}
 }

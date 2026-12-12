@@ -44,12 +44,12 @@ class ExplorerRecordings(unittest.TestCase):
         builder.OUTPUT = base / "site" / "index.html"
         builder.EXPLORER.mkdir()
         builder.CACHE.mkdir()
-        for name in ("content.json", "explorer.template.html", "page.template.html", "site.css", "site.js",
-                     "essay.template.html", "essay.js", "essay.css", "uart.svg", "experiment.css",
-                     "extra-clock.css", "extra-clock.js",
-                     "extra-clock.template.html", "routing.webp", "samplers.webp", "recordings.json",
+        for name in ("content.json", "uart.svg", "routing.webp", "samplers.webp", "recordings.json",
                      *builder.RECORDING_FILES):
             shutil.copyfile(self.explorer / name, builder.EXPLORER / name)
+        for pattern in ("*.template.html", "*.css", "*.js"):
+            for path in self.explorer.glob(pattern):
+                shutil.copyfile(path, builder.EXPLORER / path.name)
 
     def tearDown(self):
         builder.EXPLORER, builder.CACHE, builder.OUTPUT = self.explorer, self.cache, self.output
@@ -79,18 +79,21 @@ class ExplorerRecordings(unittest.TestCase):
         self.assertEqual(page.count("data:image/webp;base64,"), 2)
         self.assertNotIn("explorer-data", page)
         content = page_payload(page, "page-data")
-        experiment_path = builder.OUTPUT.parent / builder.explorer_site.EXPERIMENT
+        experiment_path = builder.OUTPUT.parent / builder.explorer_site.EXPERIMENTS["EQUIVALENCE"]
         experiment = experiment_path.read_text()
         clocks = self.recordings["clock-traces.json"]
         self.assertEqual(content["stop"], clocks["stop"])
         self.assertEqual(page_payload(experiment, "page-data")["reads"], clocks["reads"])
         self.assertIn("registered.length = clocks + 1", experiment)
-        self.assertIn("26.46%", experiment)
-        self.assertIn("348,206", experiment)
-        self.assertIn("473,520", experiment)
+        architecture = (builder.OUTPUT.parent / builder.explorer_site.EXPERIMENTS["ARCHITECTURE"]).read_text()
+        self.assertEqual(page_payload(architecture, "page-data")["programs"],
+                         [{"actions": 31, "required": 32}, {"actions": 32, "required": 33}])
+        self.assertIn("26.46%", architecture)
+        self.assertIn("348,206", architecture)
+        self.assertIn("473,520", architecture)
         self.assertIn("experiments/extra-clock/index.html", page)
-        self.assertIn("../../index.html#one-clock", experiment)
-        for html in (page, experiment):
+        self.assertIn("../../index.html#paired-successors", experiment)
+        for html in (page, experiment, architecture):
             self.assertNotRegex(html, r"__[A-Z_]+__")
             self.assertNotRegex(html, r'<(script|img) [^>]*src="(?!data:)')
         self.assertEqual(content["cases"], builder.deadline_cases())
@@ -163,9 +166,9 @@ class ExplorerRecordings(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Missing repository target"):
                 check("a" * 40, "old.md", fragment, historical)
 
-    def test_broken_navigation_fails_before_either_page_is_written(self):
+    def test_broken_navigation_fails_before_any_page_is_written(self):
         path = builder.EXPLORER / "extra-clock.template.html"
-        path.write_text(path.read_text().replace("__HOME__#one-clock", "__HOME__#missing-section"))
+        path.write_text(path.read_text().replace("__HOME__#paired-successors", "__HOME__#missing-section"))
         with patch.object(sys, "argv", ["build-explorer.py"]):
             with self.assertRaisesRegex(ValueError, "Broken link"):
                 builder.main()

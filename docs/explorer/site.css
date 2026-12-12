@@ -68,16 +68,6 @@ h2 {font-size:clamp(37px,4vw,53px); letter-spacing:-.036em; margin:0 0 26px}
 .out {color:var(--red)}
 .reply {color:var(--teal)}
 .result {min-height:3.1em; font:16px/1.55 var(--sans); max-width:76ch; text-wrap:pretty}
-.schedule {display:grid; grid-template-columns:115px repeat(3,minmax(0,1fr)); text-align:center; gap:4px; align-items:stretch; margin:26px 0 14px; font:14px/1.4 var(--sans)}
-.schedule .tag {padding:6px 0}
-.schedule .label {text-align:left; align-self:center}
-.cell {padding:15px 6px; background:#eceee8; display:grid; align-content:center}
-.cell.hit {background:#d4e9e2; color:#084b49}
-.cell.miss {background:#f8dfcf; color:#893318}
-.pin {display:block; width:100%; height:40px; grid-column:2/5; background:linear-gradient(90deg,transparent 33.33%,var(--line) 33.33% calc(33.33% + 1px),transparent 0 66.66%,var(--line) 66.66% calc(66.66% + 1px),transparent 0)}
-.pin path {fill:none; stroke-width:2.5; vector-effect:non-scaling-stroke; stroke:var(--teal)}
-.pin .stretched {stroke:var(--red)}
-.schedule-note {margin-bottom:20px; font:13px/1.5 var(--sans); color:var(--faint); text-align:center}
 .detail {position:relative; background:var(--dark); color:#fff7d8}
 .detail.overview .callout,.detail.overview img:first-child {display:none}
 .detail.overview {padding:2.73% 0}
@@ -115,9 +105,6 @@ footer nav {display:flex; flex-wrap:wrap; gap:20px}
   .controls button {padding:9px 10px}
   .plot {grid-template-columns:68px 1fr; font-size:12px}
   .plot svg {height:38px}
-  .schedule {grid-template-columns:63px repeat(3,minmax(0,1fr)); font-size:12px; gap:2px}
-  .schedule .tag {font-size:10px; letter-spacing:0}
-  .cell {padding:10px 3px}
   .timing {grid-template-columns:92px repeat(5,1fr)}
   .timing .row {font-size:12px}
   header {padding:18px 0; font-size:13px}

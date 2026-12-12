@@ -1,6 +1,6 @@
   <div class="experiment-title">
     <div>
-      <p class="tag">Experiment 01 &nbsp; / &nbsp; I²C timing</p>
+      <p class="tag">Experiment 02 &nbsp; / &nbsp; Equivalence</p>
       <h1>When can you afford <em>an extra clock?</em></h1>
     </div>
     <p>Pinwheel needs one more tick to fetch an instruction. Try adding it just before the circuit samples a reply, then just after. Watch the sample time and the byte.</p>
@@ -89,65 +89,49 @@
     </details>
   </section>
 
-  <section id="paired-successors">
-    <div class="body">
-      <h2>What if there is no time to wait?</h2>
-      <p>In an earlier Pinwheel design, every instruction had to begin exactly on time. Suppose a pin must stay high for one clock. At the end of that clock an input bit selects the next instruction, A or B. Either one must bring the pin low immediately.</p>
-      <p>Reading memory takes a clock. Try waiting for the bit before starting the read. What happens to the pulse?</p>
-    </div>
-    <figure class="figure" id="branch">
-      <div class="plate">
-        <div class="between">
-          <span class="tag">When to read memory</span>
-          <div class="controls" id="fetch" role="group" aria-label="Compare memory strategies">
-            <button type="button" aria-pressed="true">Wait for the bit</button>
-            <button type="button" aria-pressed="false">Fetch both</button>
-          </div>
-        </div>
-        <div class="schedule" aria-hidden="true">
-          <span></span><span class="tag">Clock 1</span><span class="tag">Clock 2</span><span class="tag">Clock 3</span>
-          <span class="label">Memory</span><span class="cell" id="fetch-first"></span><span class="cell" id="fetch-next"></span><span class="cell" id="fetch-last"></span>
-          <span class="label">Promised</span><svg class="pin" viewBox="0 0 300 40" preserveAspectRatio="none"><path d="M0 7 H100 V33 H300"/></svg>
-          <span class="label">Actual</span><svg class="pin" viewBox="0 0 300 40" preserveAspectRatio="none"><path id="actual"/></svg>
-        </div>
-        <div class="schedule-note">The bit arrives at the boundary between clocks 1 and 2.</div>
-        <p class="result" id="fetch-result" role="status"></p>
-      </div>
-      <figcaption><b>Fig. 2</b> An illustrative branch with a one-clock memory read. The waiting version holds its last output until the instruction arrives. <a href="__REPO__/docs/storage/compact-execution-study.md#full-capacity-follow-up">Memory study</a></figcaption>
-    </figure>
-    <div class="body">
-      <p>Store A and B side by side in one row and read the row during the pulse. The bit arrives too late to decide what to <em>fetch</em>, but just in time to decide what to <em>use</em>.</p>
-      <h2>The program that didn’t fit</h2>
-      <p>The <a href="__REPO__/test/CompactSchedule.lean">schedule proof</a> assumes the program has a valid layout in memory. Can every program that ran on the original machine be laid out this way?</p>
-      <p>Consider the same 256-clock action repeated 32 times, followed by a halt. The old machine ran for 8,192 clocks. All 32 positions could point to the same entry in its table of instructions.</p>
-      <p>The first compiler that paired instructions <a href="__REPO__/docs/storage/compact-execution-study.md#resource-accounting-and-rejection">rejected this program</a>. Each position needed a row for what came next. One more row held the starting instruction. That made 33 rows in a memory with room for 32.</p>
-      <p>The revised design kept the starting instruction separately. A larger memory gave each program position a row of its own. That made it possible to remove the table of pointers. The next question was how much space the new arrangement would take on a chip.</p>
-    </div>
-    <figure class="figure comparison" id="area">
-      <table>
-        <caption class="tag">Two designs at the same stage of placement</caption>
-        <thead><tr><th scope="col">Resource</th><th scope="col">Original</th><th scope="col">Paired</th></tr></thead>
-        <tbody>__AREA_ROWS__</tbody>
-      </table>
-      <figcaption><b>Table 2</b> <a href="__REPO__/docs/physical-targets.md#matched-placement-and-repair">Matched measurements</a> after clock construction and timing repair, including the memories. The die allocation stayed fixed. Both designs still had clock fanout violations.</figcaption>
-    </figure>
-    <div class="body">
-      <p>The new design had four times as much SRAM. Yet the combined area of all the placed components fell by <strong>__SAVING__%</strong>. The savings in registers and buffers more than paid for the larger memory. The cost showed up in timing. The slowest path had barely three tenths of a nanosecond to spare.</p>
-      <p>This was an earlier design study. The <a href="__HOME__#one-clock">layout in the essay</a> belongs to a later streaming design.</p>
-    </div>
+  <section class="body" id="queue">
+    <h2>What if every tick matters?</h2>
+    <p>In a later version of Pinwheel the host can supply two words of data in advance. The chip takes them in order. One implementation of this queue keeps the words in place and moves a pointer to the first one. A second shifts the words so that the first one always sits on the left.</p>
+    <p>Start with words A and B waiting. Take A, then add C. Can a device outside the chip tell which queue is inside?</p>
   </section>
 
+  <figure class="figure" id="queues">
+    <div class="plate">
+      <div class="between">
+        <span class="tag">Two ways to store two words</span>
+        <div class="controls" id="queue-step" role="group" aria-label="Queue operation">
+          <button type="button" aria-pressed="true">A and B</button>
+          <button type="button" aria-pressed="false">Take A</button>
+          <button type="button" aria-pressed="false">Add C</button>
+          <button type="button" aria-pressed="false">Take B</button>
+        </div>
+      </div>
+      <div class="queue-pair" aria-hidden="true">
+        <div class="queue-layout"><span>Moving pointer</span><div id="ring"></div></div>
+        <div class="queue-layout"><span>Shifting words</span><div id="shift"></div></div>
+      </div>
+      <p class="result" id="queue-result" role="status"></p>
+    </div>
+    <figcaption><b>Fig. 2</b> An example of the <a href="__REPO__/Pinwheel/Hardware/StreamingReady/TxQueue.lean">queue operations</a>. The arrow marks the next word to leave. An empty position can still contain old bits.</figcaption>
+  </figure>
+  <div class="body">
+    <p>After C arrives the slots read C, B in one circuit and B, C in the other. Read from the arrow and wrap around at the end. Both queues promise B, then C.</p>
+    <p>To extend that argument to the entire chip, the two designs also have to agree when requests collide. Suppose a word arrives on the very tick that a full queue gives one up. Both designs decide whether to accept a word using the occupancy <a href="__REPO__/docs/protocols/streaming-ready.md#depth-two-tx-fifo-substitution">before the tick</a>. Both send the old head and refuse the new word.</p>
+    <p>In the two <a href="__REPO__/test/StreamingReadyTxShiftProof.lean#L49-L71">digital circuit models</a>, one initialization edge establishes the correspondence. After that, every public pin agrees at every tick after any finite sequence of public inputs. A proof about the signals at those pins can travel from one design to the other.</p>
+  </div>
+
   <section class="body closing">
-    <h2>Where the extra clock went</h2>
-    <p>In the I²C read, the other device could observe one more low tick without changing its response. In the branch, the promised pulse left no such room. Fetching both instructions let the machine use the clock it was already spending on the pulse.</p>
-    <p class="end">In one case the proof identified a safe place to wait. In the other, the deadline determined what had to be ready in advance.</p>
+    <h2>Choose what to preserve</h2>
+    <p>In the read experiment, a device could count the extra tick. The proof had to explain why that difference was harmless for the devices under study. In the queue experiment even a device counting every tick would see the same signals.</p>
+    <p class="end">The question to ask of an optimization is which observations it promises to preserve.</p>
     <details class="proof reproduce" id="reproduce">
       <summary>Inspect the evidence and reproduce the runs</summary>
       <p>For the first figure, follow the <a href="__RECORDING__/docs/protocols/i2c-register-read.md#fetch-retiming-at-the-first-ack">read experiment</a> and its <a href="__RECORDING__/scripts/reactive_fetch_replay.py#L159-L228">independent wire checks</a>. With the <a href="__REPO__/docs/development.md">pinned Lean and hardware tools</a> installed, run this from the repository root with a fresh tag.</p>
       <pre><code>lake build
 python3 -B scripts/check-i2c-fetch-retiming.py --tag extra-clock</code></pre>
       <p>The replay generates all three hardware descriptions, simulates them and checks the recorded acknowledgment windows in Lean. The <a href="__REPO__/docs/explorer/README.md#reproducing-the-clock-recordings">recording guide</a> describes how to compare the output with this page.</p>
-      <p>For the branch illustration, see the <a href="__REPO__/docs/storage/compact-execution-study.md#full-capacity-follow-up">capacity study</a> and <a href="__REPO__/test/PairedSchedule.lean">schedule proof</a>. The <a href="__REPO__/physical/experiments/physical-target-results.json">placement report</a> supplies the measured areas, register counts and timing margins.</p>
+      <p>For the second figure, follow the <a href="__REPO__/docs/protocols/streaming-ready.md#depth-two-tx-fifo-substitution">queue comparison</a> from the two-slot rule to the package proof and independent replays.</p>
     </details>
-    <a class="back" href="__HOME__#one-clock">← Return to the essay <span>Back to the wires</span></a>
+    <p id="paired-successors"><a id="branch" href="__ARCHITECTURE__"><span id="area">Next experiment · Can memory keep up with a wire? →</span></a></p>
+    <a class="back" href="__HOME__#paired-successors">← Return to the essay <span>How a pulse shaped a memory</span></a>
   </section>

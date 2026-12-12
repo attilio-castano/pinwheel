@@ -56,3 +56,16 @@
   #comparison .controls button {padding-inline:7px}
 }
 @media(scripting:none){.test-choice {display:none}}
+.queue-pair {display:grid; grid-template-columns:1fr 1fr; gap:6%; margin:30px auto 24px}
+.queue-layout {text-align:center; font:15px var(--sans)}
+.queue-layout div {display:grid; grid-template-columns:1fr 1fr; gap:5px; margin-top:38px}
+.queue-layout div span {position:relative; padding:14px 0; background:#e9eee9; font:26px var(--mono)}
+.queue-layout .empty {background:transparent; border:1px dashed #b6c6c2; color:var(--faint)}
+.queue-layout .head {background:#d4e9e2; color:var(--teal)}
+.queue-layout .head:before {content:"↓"; position:absolute; left:50%; transform:translateX(-50%); top:-34px; color:var(--red)}
+#paired-successors {margin-top:28px}
+@media(max-width:530px) {
+  .queue-layout {font-size:13px}
+  #queue-step {font-size:12px; gap:4px}
+  #queue-step button {padding-inline:7px}
+}
