@@ -36,10 +36,12 @@ negative result remains useful even if its implementation is never adopted.
    cumulative resource use or authorize external work.
 4. Implement and verify within that scope using the existing domain runners. For
    a replacement backend, establish the relevant correspondence before advancing
-   to expensive measurements. Preserve unsuccessful and interrupted attempts.
+   to expensive measurements. Record unsuccessful and interrupted attempts
+   and keep the observations needed to interpret them.
 5. Interpret what the result supports and what remains unresolved. Separate a
    broken tool or invalid comparison from evidence against a hardware hypothesis.
 6. Write back the result, evidence location, changed belief, and next allocation.
+   [Account for the working material](#artifacts-and-closeout) before closing the task.
    Continue within the approved bounds when there is a useful next question.
    Stop when the scope, budget, or evidence prevents valid continuation.
 
@@ -92,6 +94,10 @@ Observed result and exact receipt identity:
 Evidence verdict: supported / unsupported / inconclusive / invalid:
 Allocation: continue / revise / defer / retire / await authority:
 Limitations, reopening condition, and next discriminator:
+Recovery requirement:
+Durable source and evidence:
+Remaining local-only dependencies or preservation gaps:
+Disposition of working material:
 ```
 
 These are descriptive fields, not a new schema or runner. A semantic proof can
@@ -129,21 +135,80 @@ rechecked online during a documentation consolidation.
 
 ## Artifacts and closeout
 
-Keep generated logs, traces, MLIR, RTL, netlists, reports, and intermediate state
-under their existing ignored `build/` owners. Source, tests, concise conclusions,
-and selected compact manifests such as [fetch-results.json](../../physical/experiments/fetch-results.json)
-belong in Git. This workflow adds no archive service or retention/deletion policy.
-Ignored local artifacts are not a durable backup; a digest identifies evidence
-but cannot recover a missing file. Report missing evidence rather than recreate
-it under the old run identity.
+Design for a fresh clone. Record the conclusion in its owning study and keep
+the smallest set of inputs and observations that lets someone recover the
+work to the standard the claim requires. Use the [experiment record](#experiment-record)
+and existing receipts. Routine development needs no separate inventory.
 
-Separate retention from publication. New generators keep raw outputs under
-`build/<owner>/<attempt>/`; publishing a conclusion or compact catalog is a
-separate, bounded step. Do not recursively copy a run into a documentation tree
-or force-add ignored output. Preserve original source, receipts and failed runs
-in their evidence owner or an authenticated bundle. Historical exporters keep
-their exact baseline contracts and run on their preserved source branch; do not
-edit old certificates merely to fit a new storage layout.
+### Decide what must survive
+
+| Class | What to keep | Default lifetime |
+| --- | --- | --- |
+| Durable source and knowledge | Definitions, proofs, executable specifications, hardware, generators, tests, procedures and conclusions in Git | Project lifetime |
+| Essential evidence | Selected measurements, witnesses, receipts or exact hardware views in independently recoverable storage | While a claim, comparison, release or continuation depends on them |
+| Reconstructible dependencies | Pin versions, acquisition instructions and integrity checks in Git. Reuse verified installations | Cache while useful |
+| Working material | Isolated build products, temporary checkouts, intermediate calculations and routine logs | Review at task closeout and retire when authorized |
+
+Classify by use. A generated netlist may be routine output in one experiment
+and the exact input to a release in another. Protect unique source even when
+found under an ignored directory. If a dependency cannot be obtained again,
+record that gap and protect the available copy.
+
+### Choose the recovery requirement
+
+Start with **recomputation**. Keep the source revision, procedure, configuration,
+tool and input identities, and the check that establishes an equivalent result.
+For example, a theorem can be checked again from Lean source and its pinned
+toolchain. Ordinary compiled modules can be regenerated.
+
+Add either or both of the following when the claim needs them.
+
+- **Historical recovery** requires the original bytes. Record their digest
+  and retrieval location, then recover and verify them without the original
+  workspace. Preserve the exact frozen GDS even if a generator is available.
+- **Independent validation** requires enough original inputs, observations
+  and checking instructions to reassess the claim. For a timing margin this
+  may include the matching netlist, parasitics, libraries, constraints, corner
+  pairings and raw reports. A summary of slack alone is insufficient.
+
+For unsuccessful work, record the hypothesis, baseline, intervention,
+decisive observation and reopening condition. Retain a minimal counterexample
+with its inputs when one exists. Distinguish a falsified hypothesis from an
+invalid comparison, tool failure or interrupted run. Keep retries distinct.
+Preserve a checkpoint if a planned continuation needs it.
+
+### Close the task
+
+1. Link the conclusion to its source and selected evidence. Identify any
+   dependencies another person would need outside Git. Keep historical
+   receipts and producer identities intact when locations change.
+2. Verify the required recovery. A digest identifies missing bytes but cannot
+   restore them. An [index-only evidence pack](../../tools/pinwheel-evidence-pack/README.md)
+   still depends on its origins. A second copy on the same machine protects
+   against worktree loss but leaves machine loss unresolved. Record gaps
+   explicitly and give any new run a fresh identity.
+3. [Inspect the workspace](../development.md#workspace-lifecycle). Identify
+   what remains active, what needs protection and why, and what is eligible
+   for retirement. If ownership or recoverability is unclear, hold the
+   affected material and name the check that would resolve the uncertainty.
+4. Consider an item eligible only when its purpose is known, it is idle,
+   unique work is accounted for, required recovery has been demonstrated,
+   and no research reference, dependent run or retention obligation still
+   needs that copy. Eligibility grants no permission to delete, archive or
+   publish. Report outstanding work when authority or evidence is missing.
+
+Use [whole-build retention](../../tools/pinwheel-evidence-pack/WHOLE_BUILD_RETENTION.md)
+only as an exceptional safeguard when a valuable workspace is at risk and
+selection cannot be completed in time. Record what remains to be reviewed.
+
+### Publish selectively
+
+Keep new raw outputs under `build/<owner>/<attempt>/`. Publish concise
+conclusions and selected compact manifests such as [fetch-results.json](../../physical/experiments/fetch-results.json)
+separately. Do not recursively copy a run into documentation or force-add
+ignored output. Run historical exporters on their preserved source branch
+with their original baseline contracts. Never edit an old certificate to fit
+a new storage layout.
 
 Before a commit, stage the intended source/documentation and check the actual
 Git index. Before a PR, also check all introduced commit versions:
