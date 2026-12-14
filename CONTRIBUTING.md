@@ -14,12 +14,24 @@ go through pull requests, and contributions require his code-owner approval.
 Maintainer-authored pull requests use an owner-only review bypass at merge time;
 they still go through a pull request. New commits dismiss earlier approvals.
 
-The design explorer workflow validates recordings and source references on pull
-requests and publishes the website from `main`. Broader hardware and proof CI
-is not configured. Report the local checks you ran, skipped tests and remaining
-assumptions. Follow the [validation guide](docs/validation.md) and,
-for experiments, the [research workflow](docs/research/README.md). Keep model,
-RTL and physical evidence distinct, and preserve historical experiment records.
+Pull requests check the design explorer, artifact publication, clean-source
+admission and portable physical-tool host tests. The explorer publishes from
+`main`. Follow the [validation guide](docs/validation.md) and report local
+checks, skipped tests and remaining assumptions. Keep model, RTL and physical
+evidence distinct.
+
+## Research and artifact closeout
+
+Follow the [workspace conventions](docs/development.md#workspace-lifecycle)
+and [research workflow](docs/research/README.md#artifacts-and-closeout).
+Commit the sources, procedures and conclusions needed to continue the work.
+For experiments, explain what changed your understanding, including useful
+negative results. Link the evidence needed to check the claim and identify
+external inputs, local-only material and unresolved recovery gaps.
+
+Leave routine outputs out of Git. Report what can be regenerated and what
+still needs protection. PR approval alone does not authorize publication of
+evidence or removal of local material.
 
 ## License
 
