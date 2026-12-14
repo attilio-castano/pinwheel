@@ -53,6 +53,24 @@ The first batch retired **3.799 GiB** (4,079,230,976 private bytes).
   [runner](../../../scripts/architecture_test_check.py) can extract them
   again. Historical reports retain their original paths.
 
+The second batch retired **1.381 GiB**.
+
+- Removed three idle detached worktrees through Git without force.
+  Every file matched `origin/main` ancestry, with single-entry reflogs
+  and no ignored or untracked files. The exact revisions were `b2ca675d`
+  (1873), `31eafb4a` (d16c) and `dd4576a5` (ios-59aa47ee).
+- Retired five temporary exports after matching all source files to
+  published commits. Lanes matched `4148ac20eb`, typed hierarchy
+  `5de1a363e8`, typed module `92ab6a22f2`, Ready `b48aaf418d` and SPI
+  `22ca15c453`. Their seven top-level reports recorded passes. Generated
+  proofs and controls were inspected, and all 20 Ready image certificates
+  regenerated identically. The cited SPI trace was verified in
+  `legacy-and-probes` by digest `1637829b…`. Recompute these development
+  runs from source if needed. Their exact scratch logs were disposable.
+- Keep the interrupted Ready TX export with incoming links, the failed
+  and retried cold-boot export, and the Ethernet export referenced by
+  replay reports. Each needs a separate dependency or failure review.
+
 ## How much space was at stake?
 
 Mac snapshot before the new 0.338 GiB supplement, including the 0.197 GiB
