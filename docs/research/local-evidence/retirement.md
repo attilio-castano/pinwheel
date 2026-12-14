@@ -31,7 +31,29 @@ commits and the [lifecycle policy](../README.md#artifacts-and-closeout).
 For a new material result, update its owning study and transfer only the
 new source or evidence needed for that result.
 
-## How much space is at stake?
+## Cleanup record
+
+December 14, 2026, starting at `e72a7d0a`. The inventory below is the
+pre-cleanup plan. The new baseline including the recovery supplement was
+51.761 GiB private. All 126 selected recovery files passed their pins
+or the pinned emergency inventory before retirement.
+
+The first batch retired **3.799 GiB** (4,079,230,976 private bytes).
+
+- Removed only top-level `.lake/build` in 2afe, 8dce, 14fc and
+  ios-a0f56c06. The module sources remain and Lean 4.33.1 is installed.
+  Keep primary and Claude caches. Both contain compiled modules with
+  missing source, including Readback Bitblast and KernelBV. Two primary
+  preflight directories also link into that cache.
+- Removed the two extracted architecture dependencies. Fresh extractions
+  matched all 10,445 packaged files and links, including executable modes.
+  The sole extra was Python bytecode. Fresh GCC reported 15.2.0. Both
+  [pinned archives](../../../tools/architecture_tests.json) remain in
+  `build/architecture-tests/dependencies`. The
+  [runner](../../../scripts/architecture_test_check.py) can extract them
+  again. Historical reports retain their original paths.
+
+## How much space was at stake?
 
 Mac snapshot before the new 0.338 GiB supplement, including the 0.197 GiB
 emergency copy. Across 54 registered worktrees, the extra residue and
