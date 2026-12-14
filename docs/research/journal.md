@@ -6692,3 +6692,14 @@ final 8×4 HOST suite passes 354 tests; 25 artifact-policy controls also pass.
 The figure is stored as documentation with exact historical-byte exceptions;
 global artifact limits and raw-evidence classification remain unchanged.
 All changes are incremental local commits; no external publication occurs.
+
+## 2026-12-14 — Local recovery drill
+
+From the [selected private set](local-evidence/recovery.md), a fresh
+restore recovered the source baseline through `b8a21c3f`, the switch
+counterexample and the frozen 8×4 deliveries. Direct tar extraction
+failed on the zstd window. Explicit decompression and all file checks
+passed. Nine native STA logs matched exactly. The rail exports and
+host timing boundary passed separate checks. This leaves fabrication
+gates unchanged. [Separate custody and historical gaps](local-evidence/retirement.md)
+remain open. No original material was retired.

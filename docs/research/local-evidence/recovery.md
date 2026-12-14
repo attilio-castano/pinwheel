@@ -3,7 +3,8 @@
 December 14, 2026. The source baseline is `b8a21c3f`. Use a current clone for
 new work and this procedure to recover historical identities. These private
 files were tested locally. A clone alone lacks the release and older evidence.
-For current fabrication decisions see [status](../status.md).
+For current fabrication decisions see [status](../status.md). For separate
+custody, missing records and cleanup gates see the [retirement plan](retirement.md).
 
 The selected set is **750,905,530 bytes (716.12 MiB) in 126 files**.
 Keep both December directories below in full and just the two named
@@ -15,7 +16,8 @@ its Git revision. It postdates the historical baseline.
 
 Set `ARCHIVES` to the absolute path of the recovered archive collection. Run
 in a fresh, empty directory, outside any checkout. Use Bash, Git, Python 3.12+
-and shasum. Check pins against a trusted copy of this guide before opening
+and shasum. The evidence steps also use tar, unzip and zstd. Check pins
+against a trusted copy of this guide before opening
 the bundles. Import in order. The last three bundles have prerequisites.
 
 ```bash
