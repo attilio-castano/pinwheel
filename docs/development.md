@@ -12,6 +12,49 @@ emitted RTL; independent validation of that RTL, host result readback, and
 whole-chip physical closure remain open. The [submission plan](submission-plan.md)
 records the remaining gates. No editor extension is required for this workflow.
 
+## Workspace lifecycle
+
+Start with a checkout that can be replaced. Follow the
+[artifact lifecycle](research/README.md#artifacts-and-closeout) for decisions
+about what must survive the task.
+
+- Keep editable source, generators, tests and studies in tracked locations.
+  Put new experiments under `build/<owner>/<attempt>/`. Use existing runner
+  layouts such as `build/validation/<tag>/` and fresh tags where supported.
+  Check for earlier receipts before using a runner that overwrites output.
+- Create temporary Git worktrees outside the checkout and its output trees.
+  When a test only needs committed files, a temporary source export may
+  suffice. Use a real checkout when the test checks Git history or identity.
+- Reuse verified downloads and compatible installations where the runner
+  permits it. Honor pinned tool versions, paths and isolation requirements.
+  Check fresh-clone claims without inherited `.lake/`, `build/` or access to
+  earlier worktrees. Record any dependency that cannot be obtained again.
+
+Before proposing retirement, start in the checkout under review.
+
+```sh
+git worktree list --porcelain
+git --no-optional-locks status --short --untracked-files=all
+git --no-optional-locks status --short --ignored=matching
+git branch -avv
+```
+
+Compare registered paths with the entire proposed removal scope. Inspect
+ignored directories for nested repositories, handwritten files and evidence.
+Git may summarize a whole ignored directory in one line. Check running jobs,
+leases and references from studies or other runs separately.
+
+Check detached heads and local edits as well as branches. Compare with
+current published history, allowing for stale tracking refs, rebases and
+squash merges. Matching patches may recover the change while a receipt
+still needs the original commit. Protect that identity before retiring
+its last reference.
+
+Report the paths, unresolved dependencies and proposed disposition. When
+retirement is authorized, remove registered worktrees through Git and
+verify the remaining registrations. Never treat an ignored parent directory
+as a single disposable unit.
+
 ## Merge validation
 
 Use the [validation guide](validation.md) for the local pre-push commands,
