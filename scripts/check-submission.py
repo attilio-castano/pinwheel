@@ -108,17 +108,18 @@ def verify_demo(directory):
 
 
 class Rehearsal:
-    def __init__(self, tag, deps):
+    def __init__(self, tag, deps, trial=None):
         self.out = destination(tag)
         self.tag = tag
         self.deps = deps.resolve(strict=True)
+        self.trial = trial.resolve(strict=True) if trial else None
         self.python = self.deps / "venv/bin/python"
         self.candidate = self.out / "candidate"
         self.precheck = self.out / "precheck"
         self.report = dict(schema="pinwheel.local-submission.v1", commit=snapshot(), tag=tag,
                            status="running", hosted=False, submitted=False, board_exercised=False,
                            fabrication_qualified=False, custom_gds_eligibility="unconfirmed",
-                           gates={}, logs={})
+                           gates={}, logs={}, diagnostics={"requested": trial is not None})
         self.out.mkdir(parents=True)
 
     def save(self, phase):
@@ -217,6 +218,29 @@ class Rehearsal:
         gates["demo"] = verify_demo(demo)
         require(gates["demo"]["trace"] == gates["behavior"]["demo"], "Packaged demo differs from source run")
 
+    def diagnostics(self):
+        if self.trial is None:
+            return
+        reports = self.report["diagnostics"]
+        for name, args in (("power", []), ("timing", ["--deps", self.deps])):
+            directory = self.out / name
+            self.script(name, f"submission_{name}.py", "--trial", self.trial, "--out", directory,
+                        *args, timeout=2400)
+            path = directory / "readback.json"
+            result = read_json(path)
+            require(result["target_gds_sha256"] == tt.release.GDS, "Physical candidate mismatch")
+            if name == "power":
+                reports[name] = dict(report_sha256=digest(path), cases=len(result["cases"]),
+                                     max_drop_mv=result["max_drop_mv"], peak_ratio=result["peak_ratio"],
+                                     outside_table=sum(r["outside_table"] for r in result["cases"]),
+                                     solver_rerun=result["solver_rerun"])
+            else:
+                rows = result["scenarios"]
+                reports[name] = dict(report_sha256=digest(path), matching_archive_logs=result["matching_archive_logs"],
+                                     scenarios={s: {k: v for k, v in r.items() if k != "cases"}
+                                                for s, r in rows.items()})
+                print("Draft extraction, stock SDC, worst hold (ns)", rows["stock"]["hold_ns"], flush=True)
+
     def run(self):
         started = time.monotonic()
         try:
@@ -225,6 +249,7 @@ class Rehearsal:
             self.source()
             self.simulate(models)
             self.physical(models)
+            self.diagnostics()
             require(snapshot() == self.report["commit"], "Source commit changed during rehearsal")
             self.report.update(status="local-pass", phase="complete")
         except BaseException as error:
@@ -239,15 +264,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--tag", required=True)
     parser.add_argument("--resources", type=Path, required=True, help="prepared dependencies and frozen views")
+    parser.add_argument("--trial", type=Path, help="also audit the restored trial's DC data and replay OpenSTA")
     args = parser.parse_args()
     if sys.version_info < (3, 12) or not __debug__:
         parser.error("Use Python 3.12+ with assertions enabled")
     os.environ["PINWHEEL_TOOLS"] = str((args.resources / "tools").resolve(strict=True))
     os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
     os.environ.setdefault("LEAN_NUM_THREADS", "4")
-    rehearsal = Rehearsal(args.tag, args.resources)
+    rehearsal = Rehearsal(args.tag, args.resources, args.trial)
     rehearsal.run()
-    print("Local rehearsal passed. Hosted checks, eligibility and submission remain separate.")
+    print("Local competition rehearsal passed. No hosted result, eligibility decision or fabrication approval.")
     print(rehearsal.out / "package" / package.ASSET)
 
 

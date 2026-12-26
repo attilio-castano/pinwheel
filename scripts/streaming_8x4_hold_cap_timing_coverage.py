@@ -217,7 +217,7 @@ def native():
     write(OUT / "tool.json", dict(executable=str(executable), sha256=digest, completed_cases=len(request["cases"])))
 
 
-def parse_coverage(log, row, expected):
+def parse_coverage(log, row, expected, *, long_period=False):
     checks = electrical.parse_log(log, row)
     setup_report = electrical.one(log, r"^PINWHEEL_COVERAGE_SETUP_BEGIN\n([\s\S]*?)^PINWHEEL_COVERAGE_SETUP_END$", "setup diagnostics")
     registers = {}
@@ -274,7 +274,14 @@ def parse_coverage(log, row, expected):
     require(len(pulse_rows) == len(re.findall(r"\((?:MET|VIOLATED)\)", pulse)), "Unparsed full pulse width check")
     for pin, side, required, actual, slack, label in pulse_rows:
         value = float(slack)
-        require(math.isfinite(value) and abs(float(actual) - float(required) - value) <= 5e-6
+        # The original 20 ns audit retains its exact 5 fs arithmetic check.
+        # At 250 ns the 125 ns pulse and slack are single-precision values
+        # printed to six decimals. Allow two float steps plus display rounding.
+        tolerance = 5e-6
+        if long_period:
+            require(120 <= float(actual) <= 130, "Unexpected 250 ns pulse duration")
+            tolerance = 2 * 2 ** (math.frexp(float(actual))[1] - 24) + 1.5e-6
+        require(math.isfinite(value) and abs(float(actual) - float(required) - value) <= tolerance
                 and (value == 0 or (value < 0) == (label == "VIOLATED")), "Invalid pulse width slack")
         pulse_pins.append((pin, side))
         pulse_slacks.append(value)
