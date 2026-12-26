@@ -2,8 +2,8 @@
 
 **How do you tell whether a programmable pin engine can handle a protocol its designer forgot?**
 
-I froze the 8×4 layout, then tried to read a load-cell converter with it.
-My first program read the right 24-bit value and silently selected the wrong gain for the next reading.
+After freezing the 8×4 layout, I tried to read a load-cell converter with it.
+One four-word program read the right 24-bit value and silently selected the wrong gain for the next reading.
 One extra rising edge was enough. Fixing it took a change to the uploaded program.
 The four [SystemVerilog files](../src/) and the gates stayed the same.
 
@@ -106,9 +106,16 @@ intervals are 0.75–2 µs and the intervening lows are 1 µs. A real hookup
 needs a defined low clock while the pin is released, compatible voltages
 and a checked timing budget.
 
-The tests include both signed limits, −123456 and an already-ready zero.
-In the deliberately wrong program the sample is still −123456, but the
-peer counts 26 clocks. In a second control, a 32-poll ready timeout retains
+I ran the same sample twice, changing only word 3. Both programs returned
+−123456 and matched on the first 24 clocks. The upper trace shows a
+250 ns pulse that selects the wrong channel. The lower trace ends with
+the intended 25th pulse. The demo generates this plot from the high and
+low intervals observed by the sensor model.
+
+![Simulated PD_SCK. A pulse instruction generates 26 rising edges and selects B at gain 32. A wait ends the frame at 25 and selects A at gain 128.](images/hx711-gain.svg)
+
+The tests also cover both signed limits and an already-ready zero.
+In a second control, a 32-poll ready timeout retains
 an empty fault and emits no clock. The normal program waits indefinitely
 for its first ready indication.
 

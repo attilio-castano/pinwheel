@@ -8,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from pad_io import PadObservation
 from streaming_ready_compile import WaitLimit, decode
 from streaming_ready_hx711 import Sensor, hx711_image, signed_conversion
+from submission_waveform import waveform
 
 
 def clock(level, enabled=4):
@@ -19,6 +20,23 @@ class ConversionTests(unittest.TestCase):
         entry = Path(__file__).resolve().parents[1] / "docs/jane-street-8x4-entry.md"
         words = re.findall(r"^\| `([0-9a-f]{16})` \|", entry.read_text(), re.M)
         self.assertEqual([int(word, 16) for word in words], list(hx711_image().words))
+
+    def test_plot_requires_same_data_and_measured_clock_intervals(self):
+        common = dict(sample=-123456, ready_to_first=4, final_low_observed=50)
+        corrected = dict(**common, words=list(hx711_image().words), next_conversion="A128",
+                         pulses=25, high_cycles=[6] * 24 + [5], low_cycles=[4] * 24)
+        control = dict(**common, words=[*hx711_image("B32").words[:3], 2], next_conversion="B32",
+                       pulses=26, high_cycles=[6] * 24 + [8, 1], low_cycles=[4] * 25)
+        plot = waveform(dict(corrected=corrected, control=control))
+        figure = Path(__file__).resolve().parents[1] / "docs/images/hx711-gain.svg"
+        self.assertEqual(plot, figure.read_text(encoding="utf-8"))
+        for edit in (dict(sample=-1), dict(ready_to_first=5), dict(final_low_observed=1),
+                     dict(high_cycles=[5] + control["high_cycles"][1:]),
+                     dict(low_cycles=[4] * 24), dict(words=corrected["words"])):
+            with self.assertRaises(RuntimeError):
+                waveform(dict(corrected=corrected, control={**control, **edit}))
+        shifted = dict(control, high_cycles=control["high_cycles"][:-1] + [2])
+        self.assertNotEqual(plot, waveform(dict(corrected=corrected, control=shifted)))
 
     def test_program_geometry_and_timeout(self):
         for channel, extra in (("A128", 0), ("B32", 1), ("A64", 2)):

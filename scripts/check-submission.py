@@ -15,6 +15,7 @@ from streaming_tt_signoff import write
 import submission_equivalence as equivalence
 import submission_package as package
 import submission_precheck as tt
+from submission_waveform import waveform
 
 ROOT = tt.ROOT
 BUILD = ROOT / "build"
@@ -120,6 +121,8 @@ def verify_demo(directory):
     trace = runs["rtl"]["result"]["trace"]
     for name in runs:
         file_record(directory, name + ".bin", trace["sha256"])
+    require((directory / "gain.svg").read_bytes() == waveform(sensor["gain_pair"]).encode("utf-8")
+            == (ROOT / "docs/images/hx711-gain.svg").read_bytes(), "Published gain waveform changed")
     return dict(report_sha256=digest(directory / "report.json"), trace=trace, sensor=sensor)
 
 

@@ -58,6 +58,7 @@ class Sensor:
         self.rises, self.falls = [], []
         self.clock = 0
         self.data = 1
+        self.last_driven = None
 
     def drive(self, cycle, pads, ui=0):
         if cycle >= self.ready_edge and not self.rises:
@@ -68,6 +69,7 @@ class Sensor:
             # a low idle at the receiver and never count an undriven edge.
             return PadDrive(levels=self.data, enabled=1, pullups=0xfb)
         require(pads.enabled == 4, "Expected only PD_SCK to be driven")
+        self.last_driven = cycle
         clock = pads.bit(2)
         if self.clock:
             require(cycle - self.rises[-1] <= 200, "PD_SCK remained high too long")
@@ -95,8 +97,44 @@ class Sensor:
                 "Wrong total PD_SCK count for the next conversion")
         require(len(self.falls) == count and self.data == 1 and self.clock == 0, "Incomplete frame")
         return dict(pulses=count, ready_to_first=self.rises[0] - self.ready_edge,
+                    final_low_observed=self.last_driven - self.falls[-1],
                     high_cycles=[b - a for a, b in zip(self.rises, self.falls)],
                     low_cycles=[b - a for a, b in zip(self.falls, self.rises[1:])])
+
+
+def read_sample(host, rtl, image, setting, value, delay):
+    loaded = host.load(image)
+    peer = Sensor(value, rtl.cycle + delay)
+    rtl.device = peer
+    pending = loaded.submit(bit_count=24)
+    terminal = pending.wait(max_exchanges=32)
+    sample = signed_conversion(pending.rx_bits)
+    require(not terminal.fault and sample == value, "HX711 sample mismatch")
+    release = pending.release()
+    require(not release.busy and not release.retained and release.tag == pending.tag, "Owner not released")
+    rtl.device = None
+    return dict(next_conversion=setting, sample=sample, generation=loaded.generation,
+                ready_at_submit=delay == 0, words=list(loaded.image.words), **peer.check(setting))
+
+
+def check_pair(pair):
+    """Isolate the third instruction. The same stimulus must give the same 24 data clocks."""
+    good, bad = pair["corrected"], pair["control"]
+    require(good["sample"] == bad["sample"] == -123456 and
+            good["ready_to_first"] == bad["ready_to_first"], "Different gain experiment input")
+    require(good["words"] == list(hx711_image().words) and len(bad["words"]) == 4 and
+            bad["words"][2] == hx711_image("B32").words[2] and
+            [i for i in range(4) if good["words"][i] != bad["words"][i]] == [2],
+            "Expected just the third instruction to differ")
+    for row, count, gain in ((good, 25, "A128"), (bad, 26, "B32")):
+        require(row["pulses"] == len(row["high_cycles"]) == len(row["low_cycles"]) + 1 == count
+                and row["next_conversion"] == gain, "Wrong final pulse count or gain")
+        require(all(type(t) is int and 1 <= t <= 200 for t in row["high_cycles"] + row["low_cycles"]),
+                "Invalid observed clock width")
+        elapsed = sum(row["low_cycles"][21:]) + sum(row["high_cycles"][22:])
+        require(elapsed < 40 <= elapsed + row["final_low_observed"], "Incomplete clock comparison window")
+    for field in ("high_cycles", "low_cycles"):
+        require(good[field][:24] == bad[field][:24], "The programs changed the data clocks")
 
 
 def demonstrate(vvp, executable):
@@ -106,17 +144,7 @@ def demonstrate(vvp, executable):
         host.initialize()
         for setting, value, delay in (("A128", -8388608, 600), ("B32", 8388607, 740),
                                       ("A64", -123456, 905), ("A128", 0, 0)):
-            loaded = host.load(hx711_image(setting))
-            peer = Sensor(value, rtl.cycle + delay)
-            rtl.device = peer
-            pending = loaded.submit(bit_count=24)
-            terminal = pending.wait(max_exchanges=32)
-            require(not terminal.fault and signed_conversion(pending.rx_bits) == value, "HX711 sample mismatch")
-            release = pending.release()
-            require(not release.busy and not release.retained and release.tag == pending.tag, "Owner not released")
-            rows.append(dict(next_conversion=setting, sample=value, generation=loaded.generation,
-                             ready_at_submit=delay == 0, words=list(loaded.image.words), **peer.check(setting)))
-            rtl.device = None
+            rows.append(read_sample(host, rtl, hx711_image(setting), setting, value, delay))
 
         # Regression: a plausible pulse prefix returns the correct data but
         # its parked pin adds a 26th edge, silently selecting B32 instead.
@@ -124,16 +152,9 @@ def demonstrate(vvp, executable):
         pulse = Instruction("pulse", Cell(low_cycles=6, high_cycles=4, low_levels=1,
                                           low_enabled=1, high_enabled=1))
         bad = lower([*image.source.instructions[:2], pulse, Instruction("halt")], idle_enabled=1)
-        loaded = host.load(bad)
-        peer = Sensor(-123456, rtl.cycle + 600)
-        rtl.device = peer
-        pending = loaded.submit(bit_count=24)
-        terminal = pending.wait(max_exchanges=32)
-        require(not terminal.fault and signed_conversion(pending.rx_bits) == -123456, "Control data changed")
-        pending.release()
-        peer.check("B32")
-        wrong_count = len(peer.rises)
-        rtl.device = None
+        pair = dict(corrected=read_sample(host, rtl, image, "A128", -123456, 600),
+                    control=read_sample(host, rtl, bad, "B32", -123456, 600))
+        check_pair(pair)
 
         # With no sensor ready, a bounded image must fault before the first pulse.
         loaded = host.load(hx711_image(wait_limit=WaitLimit.misses(32)))
@@ -145,4 +166,5 @@ def demonstrate(vvp, executable):
                 "Ready timeout did not retain an empty fault with the clock low")
         rtl.device = None
         pending.cancel()
-    return dict(conversions=rows, wrong_gain_control_pulses=wrong_count, absent_sensor_fault=True)
+    return dict(conversions=rows, gain_pair=pair, wrong_gain_control_pulses=pair["control"]["pulses"],
+                absent_sensor_fault=True)

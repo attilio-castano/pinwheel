@@ -12,6 +12,7 @@ from streaming_8x4_tt_rehearsal import file_record, require
 from streaming_ready_hx711 import demonstrate
 from streaming_tt_signoff import write
 from submission_package import ROOT, prepare
+from submission_waveform import waveform
 
 TRACE = "a4cacb076ff79221228d60c5ccda0a867a902944a64121c33a3a1c036ecd151c"
 
@@ -47,6 +48,8 @@ def run(out, asset=None, models=None, sensor=False):
         runs[label] = dict(compilation=compilation, result=result)
         if sensor:
             runs[label]["sensor"] = demonstrate(vvp, executable)
+            if label == "rtl":
+                (out / "gain.svg").write_text(waveform(runs[label]["sensor"]["gain_pair"]), encoding="utf-8")
         if label == "gates":
             require(result == runs["rtl"]["result"], "Gate and RTL observations differ")
             require(runs[label].get("sensor") == runs["rtl"].get("sensor"), "Sensor results differ")
@@ -83,7 +86,9 @@ def main():
         print("HX711  Separate run on the same design, protocol output 0 and input 0")
         for row in runs["rtl"]["sensor"]["conversions"]:
             print(f"  {row['sample']:9d}  {row['pulses']} pulses   next {row['next_conversion']}")
-        print("PASS  Wrong-gain pulse and absent-sensor timeout detected")
+        print("PASS  Both programs read -123456. Word 3 changes 26 pulses (B32) to 25 (A128).")
+        print("PASS  Absent sensor timed out without a pulse")
+        print("Clock comparison", out / "gain.svg")
 
 
 if __name__ == "__main__":

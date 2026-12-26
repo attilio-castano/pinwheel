@@ -20,6 +20,9 @@ python3 -B scripts/demo-entry.py --sensor
 
 This is the shortest path for a reviewer. It compiles the checked-in RTL,
 exercises four programs in succession, and runs a separate HX711 peer.
+Open `gain.svg` in the printed directory to compare the observed clock
+edges when a single instruction changes. The full rehearsal compares
+this output to the [published figure](images/hx711-gain.svg).
 For an optional functional gate comparison, add `--asset "$ASSET" --models
 "$MODELS"`. Use the release ZIP and the directory
 `$D/pdk/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog` from the
