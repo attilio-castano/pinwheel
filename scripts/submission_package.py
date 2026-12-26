@@ -1,12 +1,14 @@
 """Prepare the local custom-GDS inputs and independently read back a TT artifact."""
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import re
 import shutil
+import tarfile
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
-from streaming_8x4_jane_street_release import RTL, convert_staged_gds, layouts_equal
+from streaming_8x4_jane_street_release import BUNDLE_ARCHIVE_SHA, RTL, convert_staged_gds, layouts_equal
 from streaming_8x4_tt_rehearsal import digest, file_record, read_json, require
 from submission_precheck import METADATA, PDK, ROOT, TOP, VIEWS, read_reports, staged_files
 import streaming_tt_signoff as signoff
@@ -79,6 +81,38 @@ def prepare(archive, directory):
     return inputs(directory)
 
 
+def restore_views(directory, *, bundle=None, asset=None):
+    """Recover just the three immutable views without installing any archived code."""
+    require((bundle is None) != (asset is None), "Select one physical source")
+    files = {}
+    if bundle is not None:
+        require(digest(bundle) == BUNDLE_ARCHIVE_SHA, "Unexpected rehearsal archive")
+        paths = {f"bundle/package/{kind}/{TOP}.{suffix}": f"{TOP}.{suffix}"
+                 for kind, suffix in (("gds", "gds"), ("lef", "lef"), ("verilog", "v"))}
+        with tarfile.open(bundle, "r|gz") as src:
+            for item in src:
+                if item.name in paths:
+                    name = paths[item.name]
+                    require(item.isfile() and name not in files and item.size <= 40 * 1024 * 1024,
+                            "Unexpected rehearsal member")
+                    files[name] = src.extractfile(item).read()
+    else:
+        with ZipFile(asset) as src:
+            require(sorted(src.namelist()) == sorted(INPUTS), "Unexpected asset inventory")
+            for path, expected in INPUTS.items():
+                require(src.getinfo(path).file_size <= 40 * 1024 * 1024, "Unexpected release member")
+                data = src.read(path)
+                require(hashlib.sha256(data).hexdigest() == expected, "Release input changed: " + path)
+                if path.startswith("release/"):
+                    files[Path(path).name] = data
+    require({k: hashlib.sha256(v).hexdigest() for k, v in files.items()} == VIEWS, "Wrong physical views")
+    directory.mkdir(parents=True, exist_ok=False)
+    for name, data in files.items():
+        with (directory / name).open("xb") as dest:
+            dest.write(data)
+    return [file_record(directory, k, v) for k, v in sorted(VIEWS.items())]
+
+
 def hosted_identity(repository, commit, run):
     require(re.fullmatch(r"[\w.-]+/[\w.-]+", repository) and re.fullmatch(r"[a-f0-9]{40}", commit)
             and re.fullmatch(r"[1-9][0-9]*", run), "Expected GitHub repository, commit SHA and run ID")
@@ -124,6 +158,11 @@ def main():
     stage = commands.add_parser("prepare")
     stage.add_argument("archive", type=Path)
     stage.add_argument("directory", type=Path)
+    restore = commands.add_parser("restore-views")
+    restore.add_argument("directory", type=Path)
+    source = restore.add_mutually_exclusive_group(required=True)
+    source.add_argument("--bundle", type=Path)
+    source.add_argument("--asset", type=Path)
     pack = commands.add_parser("pack")
     for name in ("out", "candidate", "precheck", "deb"):
         pack.add_argument(name, type=Path)
@@ -136,6 +175,8 @@ def main():
     source_inputs()
     if args.command == "prepare":
         result = prepare(args.archive, args.directory)
+    elif args.command == "restore-views":
+        result = restore_views(args.directory, bundle=args.bundle, asset=args.asset)
     elif args.command == "pack":
         from submission_precheck import verify
         precheck = args.precheck.resolve(strict=True)

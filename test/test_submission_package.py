@@ -43,6 +43,27 @@ class PackageTests(unittest.TestCase):
                     pkg.prepare(archive, self.root / f"trial{i}")
         self.assertFalse((self.root / "outside").exists())
 
+    def test_recovery_checks_the_whole_asset_before_writing(self):
+        inputs = {"release/NOTICE": pkg.INPUTS["NOTICE"], "LICENSE": pkg.INPUTS["LICENSE"]}
+        with mock.patch.object(pkg, "VIEWS", {"NOTICE": inputs["release/NOTICE"]}), \
+                mock.patch.object(pkg, "INPUTS", inputs):
+            for name, valid in (("good", True), ("bad", False)):
+                archive = self.root / (name + ".zip")
+                with ZipFile(archive, "x") as z:
+                    z.write(tt.ROOT / "NOTICE", "release/NOTICE")
+                    z.write(tt.ROOT / ("LICENSE" if valid else "NOTICE"), "LICENSE")
+                if valid:
+                    pkg.restore_views(self.target, asset=archive)
+                    self.assertEqual((self.target / "NOTICE").read_bytes(), (tt.ROOT / "NOTICE").read_bytes())
+                    with self.assertRaises(FileExistsError):
+                        pkg.restore_views(self.target, asset=archive)
+                else:
+                    with self.assertRaisesRegex(ValueError, "input changed"):
+                        pkg.restore_views(self.root / "bad", asset=archive)
+                    self.assertFalse((self.root / "bad").exists())
+                    with self.assertRaisesRegex(ValueError, "Unexpected rehearsal archive"):
+                        pkg.restore_views(self.root / "bad", bundle=archive)
+
     def test_hosted_provenance_is_bound_to_run_and_revision(self):
         self.assertEqual(self.id, dict(app="custom_gds action", commit="a" * 40,
                                       repo="https://github.com/project/pinwheel",
