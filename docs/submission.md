@@ -64,6 +64,23 @@ is retained in the diagnostic results. Inspect it separately from the
 competition checks. A local competition pass cannot establish fabrication
 readiness.
 
+For the full local review, the original bundle also supplies the private
+transistor schematic, often called the CDL. This needs the same retained
+CAD image as the timing replay. Use a fresh `T` for each attempt.
+
+```sh
+python3 -B scripts/check-submission.py --tag "$T" --resources "$D" \
+  --layout-bundle "$BUNDLE" --trial "$TRIAL"
+python3 -B scripts/check-submission.py --tag "$T" --verify
+```
+
+The two options are independent. `--layout-bundle` checks the archive digest
+and extracts only the complete schematic into the private attempt directory.
+It runs the current IHP antenna and transistor LVS decks on the exact GDS,
+then compares the logical netlist used in the proof against each instance
+and pin of that schematic. None of these private inputs goes in the ZIP.
+The release ZIP is sufficient as the physical input to the competition checks.
+
 The runner performs the following checks in order.
 
 1. Verify the release inputs, tools, PDK, workflow and Git revision.
@@ -86,7 +103,8 @@ The runner performs the following checks in order.
    test XML, rule categories and markers. Convert GDS to OASIS and compare
    geometry and labels, then reopen both ZIPs.
 8. Run the peer demo using the netlist inside the ZIP. Recheck the clean
-   commit and the saved evidence before writing `local-pass`.
+   commit and the saved evidence, including any selected diagnostics,
+   before writing `local-pass`.
 
 The runner never publishes or contacts the organizers. It preserves each
 attempt on failure. Inspect `build/submission/$T/report.json` for the
@@ -104,6 +122,7 @@ the solvers. It does not authenticate a report received from someone else.
 | `precheck/precheck-run/tt/precheck/reports/` | Raw local check results and three native deck reports. |
 | `equivalence/` | Register mapping, combinational networks, ABC verdicts, reset proofs and six negative controls. |
 | `behavior/` and `demo/` | Public-pin simulation receipts and traces. |
+| `layout/readback.json` and `reference.cdl` | Optional transistor and antenna results and their exact schematic. `report.json` also records the independent Verilog comparison. |
 | `timing/readback.json` and `power/readback.json` | Optional diagnostics, with the exact GDS identity and explicit scope limits. |
 
 With diagnostics enabled, `--verify` reopens the timing plan, hashes all

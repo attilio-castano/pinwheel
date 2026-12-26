@@ -93,7 +93,7 @@ class RehearsalTests(unittest.TestCase):
         report = dict(schema=run.SCHEMA, tag="demo", status="local-pass",
                       phase="complete", commit="base", hosted=False, submitted=False, board_exercised=False,
                       fabrication_qualified=False, custom_gds_eligibility="unconfirmed", gates={}, logs={},
-                      diagnostics={"requested": False})
+                      diagnostics={"requested": False}, layout=None)
         for changes in (dict(schema="pinwheel.local-submission.v1"), dict(commit="other"),
                         dict(tag="wrong"), dict(status="running"),
                         dict(phase="package"), dict(submitted=True), dict(hosted=True),

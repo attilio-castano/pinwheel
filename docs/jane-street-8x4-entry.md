@@ -164,8 +164,14 @@ and physical reports are the evidence for the corresponding claims.
 
 The Tiny Tapeout top is `tt_um_pinwheel_streaming_ready_d2`. The frozen
 CMOS5L layout passed ten local Tiny Tapeout checks, including main DRC
-and Verilog syntax. [Separate physical checks](research/streaming-8x4-hold-cap-physical-20261107.md)
-cover transistor LVS, enclosure and antenna rules.
+and Verilog syntax. I also [compared the gate netlist](../scripts/submission_connectivity.py)
+used in the equivalence proof with the schematic used for layout verification.
+All 98,904 instances agreed, including their signal and supply connections
+and 78 intentionally open outputs. The [December IHP checks](../scripts/submission_layout.py)
+matched all 39 circuit pairs in transistor-level LVS with strict port
+checking and found no violations in 23 antenna categories. The
+[earlier physical checks](research/streaming-8x4-hold-cap-physical-20261107.md)
+also cover enclosure.
 
 The 20 ns period is a design target. Re-extracting the frozen wiring with
 the current tools and provisional rules gives +31.6 ps worst hold slack

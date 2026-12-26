@@ -179,6 +179,20 @@ def diagnostic_summary(name, directory):
                 scenarios={s: {k: v for k, v in r.items() if k != "cases"} for s, r in rows.items()})
 
 
+def layout_summary(out):
+    import submission_connectivity as connectivity
+    import submission_layout as layout
+
+    run = out / "layout"
+    physical = layout.verify(run)
+    require(physical == read_json(run / "readback.json"), "Layout readback changed")
+    graph = connectivity.bind(out / "equivalence", out / "candidate/release" / (tt.TOP + ".v"),
+                              out / "reference.cdl")
+    require(graph["cdl_sha256"] == physical["cdl"], "LVS and proof use different schematics")
+    return dict(report_sha256=digest(run / "readback.json"), circuit_pairs=physical["circuit_pairs"],
+                antenna_categories=physical["antenna_categories"], connectivity=graph)
+
+
 def verify_local(tag, report, commit):
     """Reopen a completed attempt in place. No tools, network or private PDK required."""
     check_tag(tag)
@@ -191,6 +205,10 @@ def verify_local(tag, report, commit):
     gates, logs, diagnostics = report["gates"], report["logs"], report["diagnostics"]
     expected = {"workflow", "foundation", "witness", "chip", "rtl", "equivalence",
                 "behavior", *BOUNDARIES, "package", "demo"}
+    require("layout" in report, "Missing layout selection")
+    if report["layout"] is not None:
+        expected.add("layout")
+        require(report["layout"] == layout_summary(out), "Layout evidence changed")
     require(type(diagnostics["requested"]) is bool, "Missing diagnostic selection")
     require(diagnostics.keys() == ({"requested", "power", "timing"} if diagnostics["requested"] else {"requested"}),
             "Unexpected diagnostics")
@@ -227,18 +245,19 @@ def verify_local(tag, report, commit):
 
 
 class Rehearsal:
-    def __init__(self, tag, deps, trial=None):
+    def __init__(self, tag, deps, trial=None, layout_bundle=None):
         self.out = destination(tag)
         self.tag = tag
         self.deps = deps.resolve(strict=True)
         self.trial = trial.resolve(strict=True) if trial else None
+        self.layout_bundle = layout_bundle.resolve(strict=True) if layout_bundle else None
         self.python = self.deps / "venv/bin/python"
         self.candidate = self.out / "candidate"
         self.precheck = self.out / "precheck"
         self.report = dict(schema=SCHEMA, commit=snapshot(), tag=tag,
                            status="running", hosted=False, submitted=False, board_exercised=False,
                            fabrication_qualified=False, custom_gds_eligibility="unconfirmed",
-                           gates={}, logs={}, diagnostics={"requested": trial is not None})
+                           gates={}, logs={}, layout=None, diagnostics={"requested": trial is not None})
         self.out.mkdir(parents=True)
 
     def save(self, phase):
@@ -273,10 +292,15 @@ class Rehearsal:
         for image in (tt.release.PRECHECK_IMAGE, tt.release.CONVERTER_IMAGE):
             subprocess.run(["docker", "image", "inspect", image], check=True, stdout=subprocess.DEVNULL, timeout=30)
         if self.trial:
-            from submission_timing import BASE_SDC, authority, coverage
+            from submission_timing import BASE_SDC, authority
             file_record(self.deps, "librelane-base.sdc", BASE_SDC)
             authority(self.trial)
-            subprocess.run(["docker", "image", "inspect", coverage.IMAGE],
+        if self.layout_bundle:
+            import submission_connectivity as connectivity
+            connectivity.restore(self.layout_bundle, self.out / "reference.cdl")
+        if self.trial or self.layout_bundle:
+            from streaming_8x4_e982_native import IMAGE
+            subprocess.run(["docker", "image", "inspect", IMAGE],
                            check=True, stdout=subprocess.DEVNULL, timeout=30)
         tt.check_pdk(self.deps / "pdk")
         models = self.deps / "pdk" / tt.PDK / "libs.ref/sg13cmos5l_stdcell/verilog"
@@ -346,6 +370,10 @@ class Rehearsal:
         require(gates["demo"]["trace"] == gates["behavior"]["demo"], "Packaged demo differs from source run")
 
     def diagnostics(self):
+        if self.layout_bundle:
+            self.script("layout", "submission_layout.py", "--deps", self.deps,
+                        "--out", self.out / "layout", "--cdl", self.out / "reference.cdl", timeout=2400)
+            self.report["layout"] = layout_summary(self.out)
         if self.trial is None:
             return
         reports = self.report["diagnostics"]
@@ -390,11 +418,12 @@ def main():
     mode.add_argument("--resources", type=Path, help="prepared dependencies and frozen views")
     mode.add_argument("--verify", action="store_true", help="reopen a completed rehearsal without running CAD")
     parser.add_argument("--trial", type=Path, help="also audit the restored trial's DC data and replay OpenSTA")
+    parser.add_argument("--layout-bundle", type=Path, help="also compare every gate terminal and rerun LVS and antenna")
     args = parser.parse_args()
     if sys.version_info < (3, 12) or not __debug__:
         parser.error("Use Python 3.12+ with assertions enabled")
     if args.verify:
-        if args.trial:
+        if args.trial or args.layout_bundle:
             parser.error("--verify uses the diagnostic selection in the completed report")
         check_tag(args.tag)
         report = read_json(BUILD / "submission" / args.tag / "report.json")
@@ -408,7 +437,7 @@ def main():
     os.environ["PINWHEEL_TOOLS"] = str((args.resources / "tools").resolve(strict=True))
     os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
     os.environ.setdefault("LEAN_NUM_THREADS", "4")
-    rehearsal = Rehearsal(args.tag, args.resources, args.trial)
+    rehearsal = Rehearsal(args.tag, args.resources, args.trial, args.layout_bundle)
     rehearsal.run()
     print("Local competition rehearsal passed. No hosted result, eligibility decision or fabrication approval.")
     print(rehearsal.out / "review.md")

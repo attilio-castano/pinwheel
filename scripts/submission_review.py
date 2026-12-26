@@ -6,7 +6,7 @@ from submission_precheck import TOP, VIEWS
 
 def physical(diagnostics):
     if not diagnostics["requested"]:
-        return ("Physical diagnostics were skipped for this attempt. "
+        return ("Timing and power diagnostics were skipped for this attempt. "
                 "Use the [physical study](../../../docs/research/status.md) for the open decisions.")
     power = diagnostics["power"]
     timing = diagnostics["timing"]
@@ -55,6 +55,11 @@ def render(report):
     geometry = g["package"]["readback"]["geometry"]
     warning = ("The Ethernet SNI experiment requires 60 MHz and stays outside the 50 MHz demo target."
                if g["chip"]["warnings"] else "The chip manifest reported no warnings.")
+    layout = report.get("layout")
+    comparison = ("LVS and antenna were skipped in this attempt." if layout is None else
+                  f"[Transistor LVS and antenna](layout/readback.json) matched {layout['circuit_pairs']} "
+                  f"circuit pairs and cleared {layout['antenna_categories']} antenna categories. The proof "
+                  f"netlist and reference schematic agreed across {layout['connectivity']['instances']:,} instances.")
     return f"""# Pinwheel 8×4 · local review
 
 **Local checks passed.** Hosted GDS and precheck, custom-GDS eligibility and filing remain open.
@@ -83,6 +88,7 @@ There is no board result or fabrication approval.
 - [Tiny Tapeout precheck](precheck/precheck.json) passed {checks['executed_checks']} local checks with {markers} layout markers.
   [Package readback](package/receipt.json) compared {geometry['cells']} cells, {geometry['layers']} layers
   and {geometry['labels']} labels after GDS to OASIS conversion.
+- {comparison}
 
 ![Two runs of the same simulated sensor with different clock counts](demo/gain.svg)
 
