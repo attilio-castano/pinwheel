@@ -37,6 +37,8 @@ or interrupted work.
 | 2026-09-26 | [SRAM distribution and write timing](#2026-09-26--sram-distribution-and-write-timing), [competing read paths](#2026-09-26--control-distribution-and-competing-read-paths), [coordinated placement](#2026-09-26--coordinated-status-and-decode-placement) | Complete watchlist, matched coarse routes, rejected regional placement and clock/hold diagnosis |
 | 2026-09-29 | [Portable continuation](#2026-09-29--portable-a-fresh-source-interpretation-and-power-request), [four-mode SPI](#2026-09-29--four-mode-spi-and-a-resolved-package-interface), [bounded I²C](#2026-09-29--bounded-i2c-writes-and-bus-clear) | Replay portability, power-request boundary and established-protocol capabilities |
 | 2026-10-16 | [Buffered TT overnight campaign](#2026-10-16--buffered-tt-overnight-routing-and-observed-restart-failure) | Matched routing gains, failed physical qualification, live access-point diagnosis and sealed evidence |
+| 2026-12-14 | [Local recovery drill](#2026-12-14--local-recovery-drill) | Restoration and custody limits |
+| 2026-12-26 | [Submission rehearsal](#2026-12-26--submission-rehearsal) | RTL, physical evidence, release asset and timing assumptions |
 
 ## Future receipt shape
 
@@ -6703,3 +6705,14 @@ passed. Nine native STA logs matched exactly. The rail exports and
 host timing boundary passed separate checks. This leaves fabrication
 gates unchanged. [Separate custody and historical gaps](local-evidence/retirement.md)
 remain open. No original material was retired.
+
+## 2026-12-26 — Submission rehearsal
+
+The [submission study](streaming-8x4-submission-20261226.md) keeps
+GDS `d4cd48f0…` fixed. Fresh prep, restored inputs, the two independent
+equivalence checks, layout reports and constraint comparison are under
+`build/readiness/20261226/`. Reopening the ZIP recovered the three
+byte-identical views. The reference precheck passed, and a fresh extraction
+with stock timing assumptions still failed hold. The study records
+[individual receipts and failed controls](streaming-8x4-submission-20261226.md#receipts).
+This is local work. No hosted receipt, entry, or fabrication approval.

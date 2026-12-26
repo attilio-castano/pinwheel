@@ -1,5 +1,10 @@
 # Clean Tiny Tapeout CMOS5L hardening, November 15, 2026
 
+See the [December comparison](streaming-8x4-submission-20261226.md#stock-synthesis)
+for the current template, LibreLane 3.1.0 and the independent proof of the
+smaller synthesis result. The routing counts below belong to the November
+template and toolchain.
+
 The [clean build runner](../../scripts/streaming_8x4_tt_clean_harden.py)
 stages the four byte-matched release RTL files, project metadata, and
 the 8×4 stock CMOS5L template in a fresh directory. The frozen custom

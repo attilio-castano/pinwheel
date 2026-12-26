@@ -1,0 +1,262 @@
+# Pinwheel 8×4 submission rehearsal, December 26, 2026
+
+[Entry](../jane-street-8x4-entry.md) · [How to reproduce](../submission.md) ·
+[Fabrication decision](status.md#fabrication-blockers)
+
+## Decision
+
+Keep the [November reference](streaming-8x4-ttihp27a-acceptance-20261115.md).
+The filled GDS has SHA-256
+`d4cd48f0919ac47ec4b2ceb061bc5dc6a217ce730b02b819a6b7e09d9e73c832`.
+The four RTL files, LEF, netlist and GDS are unchanged. Develop and
+review the submission workflow in Pinwheel. A later release can use a tag
+in this repository. Only the small RTL, source and instructions belong in
+Git. The [release asset](../submission.md#release-day) supplies the
+physical views to the official custom-GDS action.
+
+[Jane Street’s rules](https://blog.janestreet.com/protocol-emulator-asic-competition/#submission-and-judging)
+describe custom GDS for designs that exceed the hosted hardening limit.
+The reference came from a local flow with additional physical repairs.
+Confirm that route with the organizers or use a separately verified
+standard result. No local timer establishes the outcome of a GitHub run.
+A successful hosted GDS and precheck for the public revision, the entry
+and organizer selection each need their own evidence. The competition
+does not require a separate shuttle purchase. See [competition](../competition.md).
+
+## Comparisons and bounds
+
+* Could a fresh checkout reproduce the entry without the old worktree?
+  Recover three pinned physical views from the [verified recovery set](local-evidence/recovery.md).
+  Independently rebuild RTL, compare gates, run the public examples,
+  exercise the current checker, and reopen every ZIP member.
+* Could the original proofs have missed the actual synthesis or a wiring
+  difference between the released netlist and the final layout? Check
+  every register boundary, initialization, schematic pin, circuit pair
+  and official precheck. Require deliberate errors to fail.
+* Could a change in extraction explain the timing reversal? Cross the
+  old and new parasitics with the same two constraint sets. Compare the
+  two data directions on the request and CRC shifts seen in the demo.
+  Switches in a functional model alone cannot establish hold slack.
+* Can an unmodified current Tiny Tapeout build finish from these sources?
+  The [November stock run](streaming-8x4-tt-clean-harden-20261115.md)
+  stopped at detailed route. Use the December support files, stock template
+  and default seed and settings from the resolved configuration. Allow one
+  offline 4-CPU, 6 GiB job up to 23,400 s including a half hour beyond the
+  hosted limit. Stop on completion, failure or timeout. Preserve the last
+  complete routing iteration and terminal status. Never substitute a new
+  layout for the checked reference.
+
+All native layout and timing runs share one exclusive lock. The isolated
+precheck uses at most one CPU and 6 GiB per KLayout process. The separate
+antenna and LVS passes have 900 s each. The shift and electrical probe
+covers two sets of nine cases, each single-threaded with a 120 s limit
+and 1,800 s total. The final
+rehearsal requires a clean commit, fresh output directories and independent
+receipt verification. [Local instructions](../submission.md#rehearse-a-clean-commit)
+
+## Frozen release
+
+The [manual workflow](../../.github/workflows/ttihp27a.yml) pins the
+[TTIHP27a action](https://github.com/TinyTapeout/tt-gds-action/tree/cb8b42247b1281559588339aa31dc0229e10a273),
+[support tools](https://github.com/TinyTapeout/tt-support-tools/tree/18d837117bb87eb958fb0bd8702b498aed1652f7)
+and the [IHP revision](https://github.com/IHP-GmbH/IHP-Open-PDK/tree/e73adb4045731ddec21634146d536380057f6a26).
+The outline, public interface and two functional cell models match the
+release. Local rehearsal uses upstream Python, the reviewed decks and
+bounded native invocations. The hosted workflow will use its own Ubuntu
+and Nix runtime.
+
+The local precheck passed ten checks. The pin-label, main and zero-area
+reports contained zero markers. All 332 main categories were present.
+Conversion with KLayout 0.30.12 preserved the 48-cell inventory, geometry
+across 19 layers and 243 labels at zero coordinate tolerance. The ZIP
+`pinwheel-ttihp27a.zip` reproduced with SHA-256
+`db054c6679ba4e47a9af8f673c5080c2bf5a96955ca3a3a80a94898e7c6b0f70`.
+It also recovered the same three views as the original rehearsal bundle.
+A separate preview has no GitHub identity. Offline controls rejected the
+preview as hosted evidence, mismatched commit and run, and a missing deck.
+
+### Which circuit did we check?
+
+1. The Lean audits cover the foundation and the overlapping Witness
+   library. The four generated files match the original release bytes.
+   This is a regeneration check, with no general theorem about CIRCT.
+2. [Yosys and ABC](../../scripts/submission_equivalence.py) check 6,039
+   present-state pairs, next-state functions, clocks, resets and 24
+   outputs for arbitrary binary values. Both designs converge after an
+   inactive rising edge. The correct default instruction, empty-slot
+   widths and sampled CSn/SCK matter. Four inversions and two incorrect
+   all-zero reset expectations were detected.
+3. [Pin comparison](../../scripts/submission_connectivity.py) connects the
+   proof netlist to the private LVS schematic. It checked 98,904 instances,
+   124,098 signal terminals, 197,808 supply terminals and 78 individually
+   isolated outputs. Swapping clock/data, reset/data or supply/return on
+   the worst hold register was detected. The eight unused `uio_in`
+   ports are preserved. [Strict-port transistor LVS](../../scripts/submission_layout.py)
+   matched all 39 circuit pairs and the current foundry antenna deck
+   cleared all 23 categories.
+4. The [behavior replay](streaming-8x4-jane-street-behavior-20261115.md)
+   matched 509,678 positive edges in 35 cases and caught the one-clock
+   sampler change. Four separate suites covered 41 host and protocol
+   boundaries. The four successive programs matched over 22,323 edges.
+   The new [HX711 example](../jane-street-8x4-entry.md#a-protocol-added-after-layout)
+   changes one instruction to correct the next gain while leaving the
+   measured value unchanged. These are functional simulations.
+
+### Stock synthesis
+
+The current [standard template](https://github.com/TinyTapeout/ttihp-verilog-template/tree/3b87b05b738e62103995470f655c4d218d6407fb)
+and LibreLane 3.1.0 produced 42,493 cells including 5,799 flip-flops.
+Two builds matched netlist SHA-256
+`65ac1d746b98d5232edb7b00bb4f89ab9d3eb77b82e48defc0dad4f8a7309dc3`.
+All positive public traces, four uploads and sensor checks passed.
+The [separate proof](../../scripts/submission_projection.py) pairs 5,794
+bits directly and relates three phase bits to five one-hot bits.
+Of the remaining RTL bits, 33 are unconstrained, 197 remain zero and 12
+repeat other state bits. The proof checks initialization and preservation
+of this relation. Removing the low transmit-shift invariant breaks the
+next projected bit. No conclusion about a new route follows from this
+synthesis check.
+
+## What changed in the timing result?
+
+[Regenerating the three parasitic networks](../../scripts/submission_extract.py)
+with the earlier OpenROAD and December LEFs reproduced every SPEF byte
+except its date. The newer OpenROAD changed total capacitance on
+25, 25 and 26 of 41,787 networks in MIN, TYP and MAX respectively.
+The largest change was 0.3962 fF. Holding the new analyzer and stock
+constraints fixed, changing just the SPEFs moved three individual
+hold checks across zero. It did not explain the larger timing reversal.
+
+The [OpenSTA replay](../../scripts/submission_timing.py) covers 6,051
+endpoints for setup and hold plus 12,078 clock pulse checks per case.
+The first six rows use the archived timing tools and parasitics. All
+nine baseline logs matched their original hashes. The last two rows
+use the current tools and fresh extraction. Each figure is the worst
+margin or largest violation count across nine cases of the **frozen**
+layout. All extraction uses provisional five-layer rules.
+
+| Assumptions | Setup (ns) | Hold (ps) | Maximum failing hold endpoints in one case |
+| --- | ---: | ---: | ---: |
+| Original at 50 MHz | +1.555 | +31.572 | 0 |
+| Original at 4 MHz | +231.555 | +31.572 | 0 |
+| Increase uncertainty from 200 to 250 ps at 50 MHz | +1.505 | −18.428 | 84 |
+| The same increase at 4 MHz | +231.505 | −18.428 | 84 |
+| Apply only the stock 5% derating to the original | +0.564 | −17.099 | 5 |
+| Full stock LibreLane 3.1.0 constraints | +0.514 | −56.681 | 4,292 |
+| Current tools and original constraints | +1.534 | +31.644 | 0 |
+| Current tools and full stock constraints | +0.493 | −56.632 | 4,290 |
+
+The clock period change left every hold slack unchanged. Under the
+archived analyzer and stock constraints, varying only the hold uncertainty
+to 200 ps left three failing endpoints and −6.681 ps worst slack.
+At 180 ps all three passed. These are sensitivity experiments. There is
+no authority for relaxing the clock budget. See the [timing intake](streaming-8x4-hold-cap-timing-intake-20261114.md).
+
+### Reply controls
+
+Across all nine current stock cases, 4,293 distinct endpoints have a
+negative minimum. The corresponding worst paths give 4,298 distinct
+pairs of launch and capture registers, including 4,000 self-feedback
+pairs. Other paths into the same endpoints could also fail. This
+enumeration records the worst path per endpoint and case.
+
+The [reply analysis](../../scripts/submission_reply_hold.py) traced the
+actual data mux, enable clamp and controlling pins for two groups,
+including the three largest deficits. It checks the functions against
+the Liberty file used in the gate proof. Yosys proved the following
+invariant from an inactive rising edge and showed that the register
+equations preserve it for arbitrary subsequent binary inputs.
+
+* An active host transaction implies phase 0.
+* An odd reply CRC count implies phase 4.
+
+When the chip is enabled and out of reset, a change to any logical
+reply bit leaves the low CRC count bit at zero both before and after
+the edge. That input blocks the mux on 51 paths into the cached reply.
+A change to any cached reply bit likewise leaves the host active bit
+at zero, blocking 193 direct paths into the response register. When
+inactive, a separate gate clamps these destinations. Removing the
+invariant breaks both implications. The two representative source
+bits can change in states admitted by the invariant.
+
+This argument assumes settled logic, stable external enables and clean
+register transitions. It covers only the checked branches. It does not
+establish physical delay, freedom from glitches or a safe timing exception.
+
+## Power evidence
+
+The [DC reader](../../scripts/submission_power.py) recomputed the joint
+supply and return loss at each of 98,904 instances for each of twelve
+archived cases. The largest loss at one cell was 42.369 mV at
+`clkbuf_0_clk` in the UART case. The highest current on covered edges was
+85.72% of the corresponding table value. Of 8,745,816 edge observations,
+1,140,396 fell outside the tabulated widths. This reads preserved DC
+exports. There was no new power solve. The [parent contacts, shared
+impedance and transient limits](streaming-8x4-hold-cap-parent-attachment-20261115.md)
+remain open.
+
+## Receipts
+
+Selected private reference runs below use paths relative to
+`build/readiness/20261226/`. The [reproduction guide](../submission.md)
+uses fresh names. Its combined runner records the Git commit, command
+durations, outputs and a separate check of the completed attempt. These
+individual studies span several commits and do not certify a future tag.
+
+| File | SHA-256 |
+| --- | --- |
+| `prepared-01/prepared.json` | `8f5851ace2792b7bd659d132d883a5a7499246e90390bfa49386848f5c664311` |
+| `precheck-02/precheck.json` | `7545af86c6941db75d034c1a395f776bbeaf33e0e91956698f65b1ae3e887ee0` |
+| `package-01/receipt.json` | `815c2188a2fb69bc061ba987dde78e749932008f06158c136402120574cfd7e4` |
+| `equivalence-05/report.json` | `2cec97e49342c62b3b41271073760ba5c1a10e65fcbbdaa5b2f140dedc4e925d` |
+| `layout-bind-01/readback.json` | `c100a975415ff79a1b920e8fcf30705fcb89b4b6ead1390feec64a083f0e192f` |
+| `layout-current-01/verified-after-reader-review.json` | `122b2681b817504bd0379a4b2487d2b022cf19c83ef7ddb7d723e2e87b791b97` |
+| `hx-pair-03/report.json` | `8f9682d41870aebcdccbf849bb929fb84459b42cc5fadb23b98d24f5b2f3a633` |
+| `ubuntu24-entry-02/build/entry-demo/hosted/report.json` | `3d136c6befe91c43e2e4bfb5c1502b915e2b72edd8530433b7af76f0bf6f4f4c` |
+| `stock-synth-02/execution.json` | `7e9d9948e93f49daab58abffda9c570809a3a64e9a38ca3ad7827027232e6d3b` |
+| `stock-synth-02/wire-synthesis/comparison.json` | `5805f20b847eaacf940047002b0e55512c8552d09c49052b5fd2a2cd548002b2` |
+| `stock-proof-02/report.json` | `b459b611de04a61eacbb81e4e3c21772df57aa36dda33b574c027843c668714c` |
+| `power-01/readback.json` | `bc99f09a2416781cec1cd4b456a6f77eb566a878af4d90fead296c61d3339ca5` |
+| `timing-03/verified-after-reader-review.json` | `1d9ba8efaa0d569ab870775f0831fdcc198eb621cf4ce13009ed545f7806cda5` |
+| `extract-ref-01/readback.json` | `af8159f22977fffcb7ebd492b8a84596d20689a060b48c451b7fe1d487e045c2` |
+| `extract-current-02/readback.json` | `66a8e2222f983db8a41b8473eb0684f0fdbbff64ed141e5a538095982f9a529b` |
+| `extract-current-02/timing/readback.json` | `4532bbd8b09f0138b3bdcd303bb4ce95a664c2d6ac227773892a21c8d59b3632` |
+| `reply-guard-02/report.json` | `40d705b8aaa248f89952bff2643a132af49e02bd6f5cf1b00bd3c6c796dd5abe` |
+
+### Failed attempts and controls
+
+* The first gate corpus attempt stopped on a model revision mismatch
+  during development. The rerun used the actual Ciel revision and
+  checked both model hashes. Ubuntu 24.04 Icarus 12 passed the RTL demo
+  but left the IHP delayed state pins undriven. The second Ubuntu attempt
+  used the pinned OSS CAD Suite. It passed with unmodified models,
+  matching the macOS results. The Linux tests were offline.
+* Early equivalence attempts exposed an unused library clock gate and
+  wrong all-zero reset expectations. The checked Boolean networks require
+  every used input and output to resolve. The first stock projection
+  overestimated the unconstrained bits. The final control removes the
+  same low shift constraint at both ends and detects the next-bit failure.
+* The first current extraction attempt encountered a removed OpenSTA
+  command. The replacement checks pulse coverage via `report_check_types`.
+  Early archived timing readbacks flagged period-dependent single-precision
+  rounding and an extra launch field. The long-period arithmetic tolerance
+  changed by half a float step. The sign checks did not change. The reader
+  now compares every raw hold slack across periods.
+* The first native layout job completed both decks. The host reader
+  expected a JSON object for an array of calls. The corrected readback
+  verified the ordered invocation list and the original raw report hashes.
+  The first stock staging attempt lacked a Cairo lookup path. That path
+  now stays local to the stock command.
+
+### Custody
+
+Keep the verified originals, the separate recovery volume and the old
+physical worktree protected. The local inputs, private CDL, tool installs,
+pinned CAD images, scratch clones and full logs are outside Git. A release
+ZIP can recover the logical and physical views. It cannot recover the
+private schematic or replay the timing and DC audit without the original
+evidence. A new machine still needs a tested CAD installation. Keep the
+new receipts, failed controls and diagnostic reports through review.
+After evidence preservation, the isolated build trees, repeated staging
+directories and compiled simulators are cleanup candidates. No cleanup
+or off-machine backup was performed.

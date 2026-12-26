@@ -1,9 +1,13 @@
 # Research results
 
-This index records conclusions through 2026-10-27 and what could justify
-reopening them. Start with [status](status.md) for the active decision, then
-choose a topic below. Each linked study owns measurements, assumptions,
-commands, and proof boundaries; the [journal](journal.md) keeps dated receipts.
+Start with [status](status.md) for the active decision. The
+[December entry rehearsal](streaming-8x4-submission-20261226.md) connects
+the RTL, the netlist and the exact frozen layout. It also shows why
+changing the timing assumptions can reverse the hold result.
+
+The topic index records conclusions through 2026-10-27 and what could
+justify reopening them. Each linked study owns measurements, assumptions,
+commands and proof boundaries. The [journal](journal.md) keeps dated receipts.
 These results do not themselves promote a candidate or establish silicon fit.
 
 | Research question | What the evidence currently says |
