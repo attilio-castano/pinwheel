@@ -1,0 +1,81 @@
+name: Pinwheel TTIHP27a release precheck
+
+# Manual only. Choose a published tag with the locally checked input ZIP.
+# The action creates GitHub artifacts and never submits to a shuttle.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gds:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Require the exact release tag
+        run: |
+          if [[ "$GITHUB_REF_TYPE" != tag || ! "$GITHUB_REF_NAME" =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*$ ]]; then
+            echo "Dispatch on a published release tag, using a simple tag name."
+            exit 1
+          fi
+      # Keep the research docs away from the official action's docs/* glob.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          path: pinwheel
+          persist-credentials: false
+      - name: Download and verify the reviewed RTL, physical views and metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --pattern pinwheel-ttihp27a.zip
+          python3 -B pinwheel/scripts/submission_package.py prepare pinwheel-ttihp27a.zip .
+      - uses: TinyTapeout/tt-gds-action/custom_gds@cb8b42247b1281559588339aa31dc0229e10a273 # ttihp27a
+        with:
+          pdk: ihp-sg13cmos5l
+          top_module: tt_um_pinwheel_streaming_ready_d2
+          gds_path: release/tt_um_pinwheel_streaming_ready_d2.gds
+          lef_path: release/tt_um_pinwheel_streaming_ready_d2.lef
+          verilog_path: release/tt_um_pinwheel_streaming_ready_d2.v
+          tools-ref: 18d837117bb87eb958fb0bd8702b498aed1652f7
+
+  precheck:
+    needs: gds
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: TinyTapeout/tt-gds-action/precheck@cb8b42247b1281559588339aa31dc0229e10a273 # ttihp27a
+        with:
+          tools-ref: 18d837117bb87eb958fb0bd8702b498aed1652f7
+
+  verify:
+    needs: precheck
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: tt_submission
+          path: candidate
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: precheck_reports
+          path: reports
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - name: Verify run identity, layout, metadata and full precheck results
+        run: |
+          python -m pip install klayout==0.30.8
+          python -B scripts/submission_package.py verify-hosted candidate reports \
+            --repository "$GITHUB_REPOSITORY" --commit "$GITHUB_SHA" --run "$GITHUB_RUN_ID" \
+            | tee verified-submission.json
+        shell: bash
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: pinwheel-verification
+          path: verified-submission.json
+          if-no-files-found: error

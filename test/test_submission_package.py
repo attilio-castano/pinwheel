@@ -1,0 +1,102 @@
+"""Check the release transport without a PDK, an account or a real layout."""
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest import mock
+import warnings
+from zipfile import ZipFile
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import submission_package as pkg
+import submission_precheck as tt
+
+
+class PackageTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.archive = self.root / "input.zip"
+        self.target = self.root / "workspace"
+        self.id = pkg.hosted_identity("project/pinwheel", "a" * 40, "104")
+
+    def test_input_manifest_and_reproducible_archive(self):
+        with mock.patch.object(pkg, "INPUTS", tt.METADATA):
+            other = self.root / "copy.zip"
+            for path in (self.archive, other):
+                pkg.write_zip(path, tt.ROOT, pkg.INPUTS)
+            self.assertEqual(self.archive.read_bytes(), other.read_bytes())
+            pkg.prepare(self.archive, self.target)
+            with self.assertRaises(FileExistsError):
+                pkg.prepare(self.archive, self.target)
+
+    def test_reject_archive_change_and_noncanonical_contents(self):
+        for i, names in enumerate([["LICENSE"], ["LICENSE", "LICENSE"], ["LICENSE", "../outside"], []]):
+            archive = self.root / str(i)
+            with warnings.catch_warnings(), ZipFile(archive, "x") as z:
+                warnings.simplefilter("ignore", UserWarning)
+                for name in names:
+                    z.writestr(name, b"substituted")
+            with mock.patch.object(pkg, "INPUTS", {"LICENSE": tt.METADATA["LICENSE"]}):
+                with self.assertRaises(ValueError):
+                    pkg.prepare(archive, self.root / f"trial{i}")
+        self.assertFalse((self.root / "outside").exists())
+
+    def test_hosted_provenance_is_bound_to_run_and_revision(self):
+        self.assertEqual(self.id, dict(app="custom_gds action", commit="a" * 40,
+                                      repo="https://github.com/project/pinwheel",
+                                      workflow_url="https://github.com/project/pinwheel/actions/runs/104"))
+        for repo, commit, run in [("project", "a" * 40, "104"), ("o/r", "main", "104"),
+                                  ("o/r", "a" * 40, "0")]:
+            with self.assertRaises(ValueError):
+                pkg.hosted_identity(repo, commit, run)
+
+    def test_preview_cannot_satisfy_hosted_verifier(self):
+        for name in pkg.ARTIFACT:
+            path = self.root / name
+            path.parent.mkdir(exist_ok=True)
+            path.write_bytes(b"example")
+        with mock.patch.object(pkg, "staged_files"), mock.patch.object(pkg, "layouts_equal") as compare:
+            for identity in (pkg.PREVIEW, dict(self.id, commit="b" * 40),
+                             dict(self.id, workflow_url="https://github.com/project/pinwheel/actions/runs/11")):
+                pkg.signoff.write(self.root / pkg.COMMIT, identity)
+                with self.assertRaisesRegex(ValueError, "provenance"):
+                    pkg.artifact(self.root, self.id)
+            compare.assert_not_called()
+            pkg.signoff.write(self.root / pkg.COMMIT, self.id)
+            self.assertEqual(pkg.artifact(self.root, self.id)["identity"], self.id)
+            compare.assert_called_once()
+            (self.root / "extra").touch()
+            with self.assertRaisesRegex(ValueError, "contents"):
+                pkg.artifact(self.root, self.id)
+
+    def test_staged_views_bound_to_reviewed_bytes(self):
+        views = self.root / "views"
+        views.mkdir()
+        path = views / "example.gds"
+        path.write_bytes(b"correct")
+        with mock.patch.object(tt, "VIEWS", {path.name: tt.digest(path)}):
+            tt.stage(self.target, views)
+            path.write_bytes(b"changed")
+            with self.assertRaisesRegex(ValueError, "SHA-256"):
+                tt.stage(self.root / "bad", views)
+            (self.target / "tt_submission" / path.name).write_bytes(b"modified")
+            with self.assertRaisesRegex(ValueError, "SHA-256"):
+                tt.staged_files(self.target)
+
+    def test_manual_workflow_tracks_pins_and_paths(self):
+        workflow = (tt.ROOT / ".github/workflows/ttihp27a.yml").read_text()
+        self.assertIn("on:\n  workflow_dispatch:\n", workflow)
+        self.assertNotIn("  push:", workflow)
+        for job in ("custom_gds", "precheck"):
+            self.assertIn(f"TinyTapeout/tt-gds-action/{job}@{tt.CURRENT.action}", workflow)
+        self.assertEqual(workflow.count("tools-ref: " + tt.CURRENT.support), 2)
+        for name in tt.VIEWS:
+            self.assertIn("release/" + name, workflow)
+        self.assertIn(pkg.ASSET, workflow)
+        self.assertIn("verify-hosted candidate reports", workflow)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -163,6 +163,12 @@ def layouts_equal(gds, oasis):
 
 def convert(out, bundle, deb):
     checked_stage(out, bundle)
+    convert_staged_gds(out, deb)
+
+
+def convert_staged_gds(out, deb):
+    """Run the action's converter on the reviewed GDS, independent of the bundle layout."""
+    file_spec(out, {"path": ASSETS["gds"], "sha256": GDS})
     require(digest(deb) == UPSTREAM_DEB_SHA, "Wrong upstream Tiny Tapeout converter package")
     path = out / "tt_submission"
     oasis = path / f"{TOP}.oas"
