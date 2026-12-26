@@ -79,14 +79,18 @@ def monitor(out, deps, corpus):
     executable, meta = behavior.compile_model(suite / "iverilog", out, "observed", files)
     require(behavior.replay_rtl(suite / "vvp", executable, trace) == TRACE, "Public trace differed")
     path = out / "activity.txt"
+    return dict(samples=observations(path), activity=digest(path), monitor=digest(bridge), public_trace=TRACE,
+                compilation=meta, netlist=behavior.NETLIST, models=behavior.PDK_MODELS)
+
+
+def observations(path):
     rows = [s.split() for s in path.read_text().splitlines()]
     require(len(rows) == 22323 and all(len(r) == 4 and all(len(x) == 6 for x in r) for r in rows),
             "Lost probe observation")
     samples = {name: count(rows, i) for i, name in enumerate(PINS)}
     require([(o["launches"], o["still_selected"]) for x in samples.values() for o in x.values()]
             == [(428, 0), (387, 0), (0, 0), (2, 2)], "Unexpected shift activity")
-    return dict(samples=samples, activity=digest(path), monitor=digest(bridge), public_trace=TRACE,
-                compilation=meta, netlist=behavior.NETLIST, models=behavior.PDK_MODELS)
+    return samples
 
 
 def probe():
@@ -186,8 +190,14 @@ def read_paths(text, corner):
 
 def readback(out, previous, plan):
     file_record(out, "inputs/plan.json", plan)
+    staged = read_json(out / "inputs/plan.json")
+    source = read_json(previous / "inputs/plan.json")
+    require(staged["inputs"] == {**source["inputs"], "/work/shifts.tcl": digest(out / "inputs/shifts.tcl")}
+            and (out / "inputs/shifts.tcl").read_text() == probe() and staged["sta_sha256"] == extraction.STA
+            and staged["tasks"] == [dict(r, probe="shifts.tcl") for r in source["tasks"]
+                                    if not r["name"].startswith("archive-")], "Shift assumptions changed")
     cases = {}
-    for task in read_json(out / "inputs/plan.json")["tasks"]:
+    for task in staged["tasks"]:
         name = task["name"]
         log = out / "results" / (name + ".log")
         text = log.read_text()
@@ -200,7 +210,29 @@ def readback(out, previous, plan):
         limits = read_limits(text)
         require(all(r["reported"] for r in limits.values()), "Missing electrical limit")
         cases[name] = dict(slack_ns=rows, electrical=limits, log_sha256=digest(log))
+    require(len(cases) == 18, "Incomplete shift sweep")
     return cases
+
+
+def verify(out, previous, corpus):
+    result = read_json(out / "readback.json")
+    activity = read_json(out / "activity.json")
+    require(result["schema"] == "pinwheel.shift-hold.v2" and result["activity"] == activity
+            and result["timing_sha256"] == digest(previous / "readback.json")
+            and all(result[k] is False for k in ("constraints_changed", "timed_simulation", "qualified_timing")),
+            "Wrong hold evidence or claim")
+    file_record(corpus, "exact-succession.bin", TRACE)
+    file_record(out, "observed.sv", activity["monitor"])
+    file_record(out, "activity.txt", activity["activity"])
+    require(activity["netlist"] == behavior.NETLIST and activity["public_trace"] == TRACE
+            and activity["models"] == behavior.PDK_MODELS and activity["compilation"]["exit_code"] == 0
+            and observations(out / "activity.txt") == activity["samples"], "Changed monitor results")
+    cases = readback(out, previous, result["plan_sha256"])
+    require(cases == result["cases"], "Changed shift timing")
+    stock = [v for k, v in cases.items() if k.startswith("stock-")]
+    return dict(report_sha256=digest(out / "readback.json"), samples=activity["samples"],
+                fall_ns={name: min(c["slack_ns"][name]["fall"] for c in stock) for name in PINS},
+                max_violations={k: max(c["electrical"][k]["violations"] for c in cases.values()) for k in LIMITS})
 
 
 def run(out, deps, corpus, previous):
@@ -211,7 +243,8 @@ def run(out, deps, corpus, previous):
     plan = stage(out, previous)
     timing.execute(out, (deps / "heavy.lock").resolve(strict=True), image=extraction.STOCK.image)
     cases = readback(out, previous, plan)
-    write(out / "readback.json", dict(schema="pinwheel.shift-hold.v1", plan_sha256=plan, cases=cases,
+    write(out / "readback.json", dict(schema="pinwheel.shift-hold.v2", plan_sha256=plan, cases=cases,
+          timing_sha256=digest(previous / "readback.json"),
           activity=activity, constraints_changed=False, timed_simulation=False, qualified_timing=False))
     print(activity["samples"], cases)
 

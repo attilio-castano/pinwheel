@@ -143,6 +143,12 @@ def diagnostic_summary(name, directory):
     if name == "current":
         from submission_extract import verify_current
         return verify_current(directory)
+    if name == "reply":
+        from submission_reply_hold import verify
+        return verify(directory.parent / "equivalence", directory.parent / "current/timing", directory)
+    if name == "shift":
+        from submission_shift_hold import verify
+        return verify(directory, directory.parent / "current/timing", directory.parent / "behavior")
     path = directory / "readback.json"
     result = read_json(path)
     require(result["target_gds_sha256"] == tt.release.GDS, "Physical candidate mismatch")
@@ -213,13 +219,12 @@ def verify_local(tag, report, commit):
         expected.add("layout")
         require(report["layout"] == layout_summary(out), "Layout evidence changed")
     require(type(diagnostics["requested"]) is bool, "Missing diagnostic selection")
-    require(diagnostics.keys() == ({"requested", "power", "timing", "current"}
-                                   if diagnostics["requested"] else {"requested"}),
+    selected = ("power", "timing", "current", "reply", "shift") if diagnostics["requested"] else ()
+    require(diagnostics.keys() == {"requested", *selected},
             "Unexpected diagnostics")
-    if diagnostics["requested"]:
-        for name in ("power", "timing", "current"):
-            expected.add(name)
-            require(diagnostics[name] == diagnostic_summary(name, out / name), "Diagnostic evidence changed")
+    for name in selected:
+        expected.add(name)
+        require(diagnostics[name] == diagnostic_summary(name, out / name), "Diagnostic evidence changed")
     require(logs.keys() == expected, "Missing or unexpected command receipts")
     for name, result in logs.items():
         require(result["exit_code"] == 0, f"{name} did not exit successfully")
@@ -391,6 +396,11 @@ class Rehearsal:
             if name in ("timing", "current"):
                 rows = reports[name]["scenarios"]
                 print(name, "draft extraction, stock SDC, worst hold (ns)", rows["stock"]["hold_ns"], flush=True)
+        for name, flag, source in (("reply", "--proof", "equivalence"), ("shift", "--corpus", "behavior")):
+            directory = self.out / name
+            self.script(name, f"submission_{name}_hold.py", "--deps", self.deps, flag, self.out / source,
+                        "--timing", self.out / "current/timing", "--out", directory, timeout=2400)
+            reports[name] = diagnostic_summary(name, directory)
 
     def run(self):
         started = time.monotonic()

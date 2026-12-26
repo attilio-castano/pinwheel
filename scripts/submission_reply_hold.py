@@ -19,6 +19,7 @@ from streaming_tt_signoff import write
 FRONT = "engine.frontend."
 FAMILIES = {("r_reply_logical", "r_last_reply"): "r_crc_count",
             ("r_last_reply", "r_response"): "r_active"}
+CONTROLS = ["raw_first", "raw_second", "no_reply", "no_cache"]
 FUNCTIONS = dict(buf_1="A", nand2_1="!(A*B)", and2_1="(A*B)", nand3_1="!(A*B*C)",
                  nor3_1="!(A+B+C)", mux2_1="(!S*A0)+(S*A1)", nor2b_1="!(A+!B_N)")
 
@@ -139,36 +140,59 @@ endmodule
 """
 
 
-def prove(proof, timing, deps, out):
-    reference = eq.verify(proof)
+def analysis(proof, timing):
     state = read_json(proof / "state.json")["pairs"]
     gates = read_json(proof / "netlist.json")["modules"][TOP]
-    suite = deps / "tools/oss-cad-suite"
-    lib = deps / "pdk" / PDK / "libs.ref/sg13cmos5l_stdcell/lib" / eq.LIBERTY
-    file_record(lib.parent, lib.name, eq.LIB_SHA)
-    check_functions(lib.read_text())
     bad = paths(timing)
     found = connections(gates, state, bad)
     require(Counter(r["blocker"] for r in found) == {"r_crc_count": 51, "r_active": 193}
             and [(r["start"], r["end"]) for r in found[:3]] == list(bad)[:3], "Reply path coverage changed")
+    return state, bad, found
+
+
+def verdict(log):
+    verdicts = re.findall(r"^SAT proof finished - (.*)$", log, re.M)
+    require(verdicts == ["no model found: SUCCESS!"] + ["model found: FAIL!"] * len(CONTROLS),
+            "Missing proof or control witness")
+
+
+def verify(proof, timing, out):
+    record = read_json(out / "report.json")
+    require(record["schema"] == "pinwheel.reply-hold.v1" and record["timing_qualified"] is False
+            and record["timing_exceptions"] == [] and record["controls"] == CONTROLS
+            and record["reference"] == digest(proof / "report.json")
+            and record["timing_sha256"] == digest(timing / "readback.json")
+            and record["receipts"].keys() == {"guard.log", "guard.ys", "guards.sv"}, "Wrong guard evidence")
+    for name, sha in record["receipts"].items():
+        file_record(out, name, sha)
+    verdict((out / "guard.log").read_text())
+    state, bad, found = analysis(proof, timing)
+    require((out / "guards.sv").read_text() == wrapper(state)
+            and record["pairs"] == found and record["negative_pairs"] == len(bad), "Changed guard coverage")
+    return dict(report_sha256=digest(out / "report.json"), observed_pairs=len(bad), guarded_pairs=len(found))
+
+
+def prove(proof, timing, deps, out):
+    reference = eq.verify(proof)
+    suite = deps / "tools/oss-cad-suite"
+    lib = deps / "pdk" / PDK / "libs.ref/sg13cmos5l_stdcell/lib" / eq.LIBERTY
+    file_record(lib.parent, lib.name, eq.LIB_SHA)
+    check_functions(lib.read_text())
+    state, bad, found = analysis(proof, timing)
     require(out.is_relative_to(ROOT / "build"), "Keep diagnostics under build/")
     out.mkdir(parents=True)
     (out / "guards.sv").write_text(wrapper(state))
     # Removing the inductive invariant must break each implication. The two
     # additional controls check that representative bits can change in the model.
-    controls = ["raw_first", "raw_second", "no_reply", "no_cache"]
     script = ["read_liberty -ignore_miss_func " + eq.quoted(lib), "read_json " + eq.quoted(proof / "gate.json"),
               "read_verilog -sv guards.sv", "hierarchy -check -top guards", "proc", "flatten", "check -assert",
               "opt", "check -assert", "sat -timeout 120 -verify -prove valid 1"]
-    script.extend("sat -timeout 120 -falsify -prove " + p + " 1 -show ena,rst_n" for p in controls)
+    script.extend("sat -timeout 120 -falsify -prove " + p + " 1 -show ena,rst_n" for p in CONTROLS)
     eq.yosys(out, suite, "guard", script)
-    log = (out / "guard.log").read_text()
-    verdicts = re.findall(r"^SAT proof finished - (.*)$", log, re.M)
-    require(verdicts == ["no model found: SUCCESS!"] + ["model found: FAIL!"] * len(controls),
-            "Missing proof or control witness")
+    verdict((out / "guard.log").read_text())
     require(eq.verify(proof) == reference and paths(timing) == bad, "Inputs changed")
     write(out / "report.json", dict(schema="pinwheel.reply-hold.v1", reference=reference["report_sha256"],
-          timing_sha256=digest(timing / "readback.json"), tools=eq.tools(suite), controls=controls,
+          timing_sha256=digest(timing / "readback.json"), tools=eq.tools(suite), controls=CONTROLS,
           receipts={p.name: digest(p) for p in out.iterdir()}, negative_pairs=len(bad),
           pairs=found, timing_exceptions=[], timing_qualified=False))
     print(len(found), "direct mux paths checked,", len(bad), "negative pairs retained")

@@ -14,6 +14,14 @@ def gate(kind, out, **pins):
 
 
 class ReplyHoldTests(unittest.TestCase):
+    def test_guard_proof_requires_all_four_distinguishing_witnesses(self):
+        success = "SAT proof finished - no model found: SUCCESS!\n"
+        counterexample = "SAT proof finished - model found: FAIL!\n"
+        hold.verdict(success + counterexample * 4)
+        for invalid in (counterexample * 5, success + counterexample * 3, success * 2 + counterexample * 3):
+            with self.assertRaises(ValueError):
+                hold.verdict(invalid)
+
     def setUp(self):
         self.cells = {
             "source": gate("dfrbpq", 10, D=4),

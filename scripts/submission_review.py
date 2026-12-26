@@ -18,6 +18,9 @@ def physical(diagnostics):
         ("hold200", "Stock with 200 ps hold"), ("hold180", "Stock with 180 ps hold"),
     ]
     current = diagnostics["current"]["scenarios"]
+    reply, shift = diagnostics["reply"], diagnostics["shift"]
+    crc = shift["samples"]["crc"]["fall"]
+    limits = shift["max_violations"]
     entries = [(name, rows[key]) for key, name in labels]
     entries.extend([("Current tools, provisional constraints", current["frozen"]),
                     ("Current tools, stock LibreLane constraints", current["stock"])])
@@ -36,6 +39,15 @@ the largest single-corner hold failure count across nine corners.
 A negative number is a timing failure under those assumptions. The two hold-only changes
 are sensitivity tests. A slower clock does not repair a same-edge hold failure.
 The actual parent clock budget and accepted extraction remain open.
+
+[Reply controls](reply/report.json) blocked {reply['guarded_pairs']} direct mux paths in the settled
+Boolean model. All {reply['observed_pairs']:,} negative launch and capture pairs remain in the timing results.
+[Shift probes](shift/readback.json) observed {crc['still_selected']} falling CRC transitions with the path
+selected on both sides of the edge. The stock hold margin for that direction reached
+{shift['fall_ns']['crc']*1000:+.3f} ps. The falling request path reached {shift['fall_ns']['request']*1000:+.3f} ps,
+but the select changed on the same edge. The functional replay cannot resolve that race.
+Across 18 cases the largest violation counts for slew, capacitance and fanout were
+{limits['max_slew']}, {limits['max_capacitance']} and {limits['max_fanout']} respectively.
 
 [DC readback](power/readback.json) covered {power['cases']} archived workloads.
 The largest combined drop at one cell was {power['max_drop_mv']:.3f} mV.

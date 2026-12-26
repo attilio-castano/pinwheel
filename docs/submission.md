@@ -104,9 +104,11 @@ The runner performs the following checks in order.
    selected by the pinned Tiny Tapeout checker. Inspect the native journal,
    test XML, rule categories and markers. Convert GDS to OASIS and compare
    geometry and labels, then reopen both ZIPs.
-8. Run the peer demo using the netlist inside the ZIP. Recheck the clean
-   commit and the saved evidence, including any selected diagnostics,
-   before writing `local-pass`.
+8. Run the peer demo using the netlist inside the ZIP. With the private
+   inputs, compare the transistor schematic, read the DC reports, rerun
+   timing and trace the short reply, request and CRC paths.
+9. Recheck the clean commit and the saved evidence, including any
+   selected diagnostics, before writing `local-pass`.
 
 The runner never publishes or contacts the organizers. It preserves each
 attempt on failure. Inspect `build/submission/$T/report.json` for the
@@ -127,11 +129,14 @@ the solvers. It does not authenticate a report received from someone else.
 | `layout/readback.json` and `reference.cdl` | Optional transistor and antenna results and their exact schematic. `report.json` also records the independent Verilog comparison. |
 | `timing/readback.json` and `power/readback.json` | Optional timing replay and DC readback for the exact GDS. |
 | `current/readback.json` and `current/timing/readback.json` | Fresh parasitics and current-tool results paired with the archived parasitics. |
+| `reply/report.json` and `shift/readback.json` | Mux control proof, observed data directions, hold margins and electrical checks. |
 
 With diagnostics enabled, `--verify` reopens the plans and parasitic files,
 hashes all 72 archived-tool and 36 current-tool corner logs and checks
-the timing and DC extrema against the individual results. It compares
-the displayed review against the saved evidence.
+the timing and DC extrema against the individual results. It checks the
+reply guard proof log and its four controls and reconstructs the data
+directions and electrical limits from the 18 additional shift logs.
+It compares the displayed review against the saved evidence.
 
 ## Prepare the local environment
 
@@ -218,8 +223,10 @@ Inspect `readback.json` for the full SPEF comparison and
 `timing/readback.json` for the second run’s timing margins. The draft
 rules and parent interface assumptions still need independent confirmation.
 
-To understand the three largest hold deficits, combine the current
-re-extraction above with the gate proof in the rehearsal.
+The combined rehearsal also runs the next two diagnostics with
+`--trial`. To reproduce the analysis of the three largest hold deficits
+separately, combine the current re-extraction above with the gate proof
+in the rehearsal.
 
 ```sh
 python3 -B scripts/submission_reply_hold.py --deps "$D" \

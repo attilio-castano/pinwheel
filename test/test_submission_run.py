@@ -52,9 +52,15 @@ class RehearsalTests(unittest.TestCase):
             power = dict(cases=12, max_drop_mv=40, peak_ratio=0.8, outside_table=37)
             current = dict(scenarios=dict(frozen=saved["scenarios"]["frozen"],
                                           stock=dict(saved["scenarios"]["stock"], hold_ns=-0.057)))
-            review = run.review.physical(dict(requested=True, timing=saved, power=power, current=current))
+            reply = dict(guarded_pairs=244, observed_pairs=4298)
+            shift = dict(samples=dict(crc=dict(fall=dict(still_selected=2))), fall_ns=dict(crc=-0.001, request=-0.03),
+                         max_violations=dict(max_slew=0, max_capacitance=1, max_fanout=0))
+            review = run.review.physical(dict(requested=True, timing=saved, power=power, current=current,
+                                              reply=reply, shift=shift))
             self.assertIn("Stock LibreLane constraints | +0.500 | -50.000 | 1", review)
             self.assertIn("Current tools, stock LibreLane constraints | +0.500 | -57.000 | 1", review)
+            self.assertIn("-1.000 ps", review)
+            self.assertIn("0, 1 and 0 respectively", review)
             self.assertIn("37 observations outside", review)
             rows["stock"]["hold_ns"] = 0.0
             run.write(root / "readback.json", receipt)
