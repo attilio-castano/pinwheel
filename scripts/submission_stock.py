@@ -7,7 +7,9 @@ from pathlib import Path
 import re
 
 import streaming_8x4_tt_clean_harden as harden
+import streaming_8x4_jane_street_behavior as behavior
 from streaming_8x4_tt_rehearsal import digest, file_record, read_json, require
+from streaming_ready_hx711 import demonstrate
 from streaming_tt_signoff import write
 from submission_package import INPUTS
 from submission_precheck import CURRENT, ROOT, release
@@ -56,6 +58,38 @@ def stage(out, deps, rtl):
     print("Standard TT inputs", digest(merged), flush=True)
 
 
+def exercise_synthesis(out, deps, corpus):
+    """Drive the newly synthesized gates with inputs observed on the frozen layout."""
+    record = read_json(out / "execution.json")
+    require(record["mode"] == "synthesis-only" and record["status"] == "pass"
+            and record["image"] == STOCK.image and record["stage_sha256"] == digest(out / "stage.json")
+            and record["inputs_unchanged"] and record["cleanup"]["status"] == "absent",
+            "Missing stock synthesis receipt")
+    suite = deps / "tools/oss-cad-suite/bin"
+    models = deps / "pdk" / harden.PDK / "libs.ref/sg13cmos5l_stdcell/verilog"
+    require(behavior.model_revision(models) == STOCK.pdk, "Wrong synthesis model revision")
+    vvp = suite / "vvp"
+    harden.exercise_candidate(out, "synthesis", models, suite / "iverilog", vvp)
+    directory = out / "wire-synthesis"
+    wire = read_json(directory / "receipt.json")
+    model = directory / "stock.vvp"
+    require(wire["passed"] and digest(model) == wire["compiles"]["stock"]["output"]["sha256"],
+            "Newly synthesized model changed")
+    result = dict(netlist_sha256=wire["target_netlist_sha256"], wire_sha256=digest(directory / "receipt.json"),
+                  sensor=demonstrate(vvp, model), traces={}, edges=0, routed=False)
+    for name, sha in behavior.HISTORICAL.items():
+        if name == behavior.MUTANT_TRACE:
+            continue
+        file_record(corpus, name, sha)
+        require(behavior.replay_rtl(vvp, model, corpus / name) == sha, "Stock synthesis changed the trace")
+        result["traces"][name] = sha
+        result["edges"] += (corpus / name).stat().st_size // behavior.EDGE.size
+        write(directory / "progress.json", result)
+    require(result["edges"] == 509678 and digest(model) == wire["compiles"]["stock"]["output"]["sha256"],
+            "Incomplete synthesis replay")
+    write(directory / "comparison.json", result)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rtl", type=Path, required=True, help="fresh check-release-rtl.py output directory")
@@ -64,10 +98,12 @@ def main():
     limit = parser.add_mutually_exclusive_group()
     limit.add_argument("--stage-only", action="store_true")
     limit.add_argument("--synthesis-only", action="store_true", help="stop after stock Yosys synthesis")
+    parser.add_argument("--corpus", type=Path, help="with --synthesis-only, replay a frozen behavior directory")
     parser.add_argument("--timeout", type=int, default=21600, help="local wall-time limit in seconds")
     args = parser.parse_args()
     out, deps = args.out.resolve(), args.deps.resolve(strict=True)
     require(args.timeout > 0, "Supply a positive local time limit")
+    require(not args.corpus or args.synthesis_only, "Only compare a separate synthesis run")
     require(out.is_relative_to(ROOT / "build") and re.fullmatch("[A-Za-z0-9_-]+", out.name),
             "Use a fresh build directory with a plain name")
     # Only this process and its children need the Homebrew Cairo library.
@@ -77,7 +113,9 @@ def main():
     if not args.stage_only:
         harden.run(out, deps / "pdk", deps / "heavy.lock", args.timeout, 4, "6g", flow=STOCK,
                    synthesis_only=args.synthesis_only)
-        if not args.synthesis_only:
+        if args.corpus:
+            exercise_synthesis(out, deps, args.corpus.resolve(strict=True))
+        elif not args.synthesis_only:
             write(out / "candidate.json", harden.review_candidate(out, flow=STOCK)[1])
 
 

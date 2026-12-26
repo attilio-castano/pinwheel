@@ -33,6 +33,42 @@ class TimingTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 check(path, value)
 
+    def test_identify_register_feedback_without_waiving_it(self):
+        lines = []
+        for i in range(6051):
+            slack = -0.01 if i < 3 else 0.02
+            start = ("u1/Q", "u1/Q", "ui_in[0]")[i] if i < 3 else f"u{i}/Q"
+            lines.extend((f"PINWHEEL_COVERAGE_PATH\tmin\tu{i}/D\t{slack}",
+                          f"PINWHEEL_HOLD_START\tu{i}/D\t{start}"))
+        text = "\n".join(lines)
+        self.assertEqual(timing.hold_paths(text, "u0/D"), dict(start="u1/Q", feedback=1,
+                         register_to_register=2, worst_feedback_ns=-0.01))
+        self.assertEqual(timing.path_stats(text, "min", -0.01)["violations"], 3)
+        with self.assertRaisesRegex(ValueError, "launch pins"):
+            timing.hold_paths(text + "\n" + lines[-1], "u0/D")
+
+    def test_hold_only_probe_cannot_change_setup(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            for scenario, budget in {"stock": "0.25", **timing.HOLD_PROBES}.items():
+                log = out / f"{scenario}-test.log"
+                log.write_text("".join(f"PINWHEEL_COVERAGE_PATH\tmin\tu{i}\t{0.24-float(budget)}\n"
+                                       f"PINWHEEL_COVERAGE_PATH\tmax\tu{i}\t1.1\n" for i in range(6051)))
+            stats = timing.compare_budgets(out, ["test"])
+            self.assertEqual(stats["distinct_hold_failures"], 6051)
+            self.assertAlmostEqual(stats["inferred_zero_slack_uncertainty_ns"], 0.24)
+            log.write_text(log.read_text().replace("\t1.1\n", "\t1.2\n", 1))
+            with self.assertRaisesRegex(ValueError, "changed setup"):
+                timing.compare_budgets(out, ["test"])
+
+    def test_incomplete_synthesis_cannot_start_a_corpus_replay(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            stock.write(root / "execution.json", dict(mode="synthesis-only", status="incomplete"))
+            with patch.object(stock.harden, "exercise_candidate") as sim, self.assertRaises(ValueError):
+                stock.exercise_synthesis(root, root, root)
+            sim.assert_not_called()
+
     def test_stock_and_frozen_roles_are_distinct(self):
         self.assertNotEqual(stock.STOCK, stock.harden.NOVEMBER)
         self.assertEqual(stock.STOCK.pdk, stock.CURRENT.pdk)

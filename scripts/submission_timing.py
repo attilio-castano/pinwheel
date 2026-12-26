@@ -31,10 +31,33 @@ SCENARIOS = {
     "slow_uncertainty": ("uncertainty.sdc", "250.0"),
     "derate": ("derate.sdc", "20.0"),
     "stock": ("librelane-base.sdc", "20.0"),
-    # A sensitivity probe for a potential parent clock budget. This is
-    # explicitly a deviation from the stock 250 ps, never a signoff waiver.
-    "budget180": ("librelane-base.sdc", "20.0"),
+    # Hypothetical same-edge clock budgets. Leave setup at the stock 250 ps.
+    "hold200": ("librelane-base.sdc", "20.0"),
+    "hold180": ("librelane-base.sdc", "20.0"),
 }
+HOLD_PROBES = {"hold200": "0.20", "hold180": "0.18"}
+
+
+def alternate_probe():
+    """Preserve the byte-reproducible baseline. Instrument the sensitivity runs only."""
+    tcl = coverage.TCL
+    for before, after in (
+        ("period] - 20.0", "period] - $::env(CLOCK_PERIOD)"),
+        ("    set clocks [all_clocks]", """    set clocks [all_clocks]
+    if {[info exists ::env(PINWHEEL_HOLD)]} {
+        set_clock_uncertainty -hold $::env(PINWHEEL_HOLD) $clocks
+    }"""),
+        ('            puts "PINWHEEL_COVERAGE_PATH\\t', r'''            if {$mode eq "min"} {
+                set start [get_full_name [get_property $path startpoint]]
+                puts "PINWHEEL_HOLD_START\t$endpoint\t$start"
+            }
+            puts "PINWHEEL_COVERAGE_PATH\t'''),
+        ('    puts "PINWHEEL_COVERAGE_PULSE_END"', '''    puts "PINWHEEL_COVERAGE_PULSE_END"
+    report_checks -corner $corner -path_delay min -format full_clock_expanded -digits 6 -no_line_splits'''),
+    ):
+        require(tcl.count(before) == 1, "Coverage script changed")
+        tcl = tcl.replace(before, after)
+    return tcl
 
 
 def identity(row):
@@ -95,8 +118,7 @@ def stage(out, trial, deps, request, receipt):
     (root / "inputs/derate.sdc").write_text(core + "\nset_timing_derate -early 0.95\nset_timing_derate -late 1.05\n")
     shutil.copyfile(deps / "librelane-base.sdc", root / "inputs/librelane-base.sdc")
     (root / "probe.tcl").write_text(coverage.TCL)
-    require(coverage.TCL.count("period] - 20.0") == 1, "Coverage clock check changed")
-    (root / "alternate.tcl").write_text(coverage.TCL.replace("period] - 20.0", "period] - $::env(CLOCK_PERIOD)"))
+    (root / "alternate.tcl").write_text(alternate_probe())
     shutil.copyfile(Path(__file__).with_name("submission_sta_native.py"), root / "worker.py")
     for path in root.rglob("*"):
         if path.is_file():
@@ -109,8 +131,8 @@ def stage(out, trial, deps, request, receipt):
             env = dict(row["env"])
             if sdc == "librelane-base.sdc":
                 env.update(STOCK)
-            if scenario == "budget180":
-                env.update(CLOCK_UNCERTAINTY_CONSTRAINT="0.18")
+            if scenario in HOLD_PROBES:
+                env.update(PINWHEEL_HOLD=HOLD_PROBES[scenario])
             env.update(CLOCK_PERIOD=period, _SDC_IN="/work/inputs/" + sdc)
             tasks.append(dict(name=scenario + "-" + identity(row), env=env,
                               probe="probe.tcl" if scenario == "frozen" else "alternate.tcl"))
@@ -136,18 +158,35 @@ def execute(out, lease):
             and result["container_termination"]["status"] == "absent", "OpenSTA execution failed")
 
 
-def path_stats(log, mode, worst, long_period=False):
+def endpoints(log, mode):
     paths = re.findall(rf"^PINWHEEL_COVERAGE_PATH\t{mode}\t(\S+)\t(\S+)$", log, re.M)
     values = {name: float(slack) for name, slack in paths}
     require(len(paths) == len(values) == 6051 and all(math.isfinite(v) for v in values.values()),
             "Expected 6051 distinct finite endpoint slacks per mode")
+    return values
+
+
+def path_stats(log, mode, worst, long_period=False):
+    values = endpoints(log, mode)
     endpoint = min(values, key=values.get)
     tolerance = 1e-6
     if long_period and mode == "max":
         require(220 < worst < 250, "Unexpected 250 ns setup range")
         tolerance += 2 ** (math.frexp(worst)[1] - 25)  # half a float step
     require(abs(values[endpoint] - worst) < tolerance, "Worst constrained path does not match global result")
-    return dict(paths=len(paths), worst_ns=worst, endpoint=endpoint, violations=sum(v < 0 for v in values.values()))
+    return dict(paths=len(values), worst_ns=worst, endpoint=endpoint, violations=sum(v < 0 for v in values.values()))
+
+
+def hold_paths(text, endpoint):
+    pairs = re.findall(r"^PINWHEEL_HOLD_START\t(\S+)\t(\S+)$", text, re.M)
+    starts = dict(pairs)
+    values = endpoints(text, "min")
+    require(len(pairs) == len(starts) and starts.keys() == values.keys(), "Missing or duplicate launch pins")
+    bad = {end: start for end, start in starts.items() if values[end] < 0}
+    feedback = [end for end, start in bad.items() if end.endswith("/D") and start == end[:-1] + "Q"]
+    return dict(start=starts[endpoint], feedback=len(feedback),
+                register_to_register=sum(a.endswith("/Q") and b.endswith("/D") for b, a in bad.items()),
+                worst_feedback_ns=min((values[end] for end in feedback), default=None))
 
 
 def measure(path, row, expected, reference=None, *, long_period=False):
@@ -172,9 +211,37 @@ def measure(path, row, expected, reference=None, *, long_period=False):
     require(pulse["clock_pin_edges_checked"] == 12078 and not pulse["missing_clock_pin_edges"]
             and not pulse["violations"], "Clock pulse coverage failure")
     inputs = data["min"]["input_paths"]
-    return dict(corner=identity(row), log_sha256=digest(path), hold=path_stats(text, "min", worst["min"]),
+    hold = path_stats(text, "min", worst["min"])
+    if not reference:
+        hold.update(hold_paths(text, hold["endpoint"]))
+    return dict(corner=identity(row), log_sha256=digest(path), hold=hold,
                 setup=path_stats(text, "max", worst["max"], long_period), pulse_ns=pulse["worst_slack_ns"],
                 input_hold_ns={k: r["slack_ns"] for k, r in inputs.items() if r is not None})
+
+
+def compare_budgets(directory, corners):
+    """Check every endpoint, separating the union of failures from the worst single corner."""
+    margins = {"min": {}, "max": {}}
+    for key in corners:
+        text = (directory / f"stock-{key}.log").read_text()
+        baseline = {mode: endpoints(text, mode) for mode in margins}
+        for mode, values in baseline.items():
+            require(not margins[mode] or values.keys() == margins[mode].keys(), "Endpoint set changed")
+            for name, slack in values.items():
+                margins[mode][name] = min(margins[mode].get(name, slack), slack)
+        for probe, budget in HOLD_PROBES.items():
+            log = (directory / f"{probe}-{key}.log").read_text()
+            for mode, values in baseline.items():
+                shift = 0.25 - float(budget) if mode == "min" else 0
+                trial = endpoints(log, mode)
+                require(trial.keys() == values.keys() and all(
+                    abs(trial[k] - v - shift) <= 5e-6 for k, v in values.items()),
+                    "A hold-only sensitivity probe changed setup or shifted hold inconsistently")
+    require(margins["min"].keys() == margins["max"].keys(), "Setup and hold endpoint sets differ")
+    bad = {k: v for k, v in margins["min"].items() if v < 0}
+    return dict(distinct_hold_failures=len(bad), misses_below_10ps=sum(v > -0.01 for v in bad.values()),
+                setup_at_failing_endpoints_ns=min((margins["max"][k] for k in bad), default=None),
+                inferred_zero_slack_uncertainty_ns=0.25 + min(margins["min"].values()))
 
 
 def readback(out, request, receipt):
@@ -192,13 +259,16 @@ def readback(out, request, receipt):
                                 max_setup_violations=max(r["setup"]["violations"] for r in rows))
     for a, b in (("frozen", "slow_clock"), ("uncertainty", "slow_uncertainty")):
         for fast, slow in zip(result[a]["cases"], result[b]["cases"], strict=True):
-            require(fast["hold"] == slow["hold"] and abs(
+            # The archived baseline intentionally omits the new launch-pin
+            # diagnostics. Compare all actual slacks, including noncritical paths.
+            key = fast["corner"]
+            paths = [endpoints((out / "results" / f"{name}-{key}.log").read_text(), "min")
+                     for name in (a, b)]
+            require(key == slow["corner"] and paths[0] == paths[1]
+                    and fast["hold"]["worst_ns"] == slow["hold"]["worst_ns"] and abs(
                 slow["setup"]["worst_ns"] - fast["setup"]["worst_ns"] - 230.0) < 1e-4,
                 "Unexpected response to a longer period")
-    for default, probe in zip(result["stock"]["cases"], result["budget180"]["cases"], strict=True):
-        for key in ("hold", "setup"):
-            shift = probe[key]["worst_ns"] - default[key]["worst_ns"]
-            require(abs(shift - 0.070) <= 5e-6, "Unexpected sensitivity to clock uncertainty")
+    result["stock"]["all_corners"] = compare_budgets(out / "results", [identity(r) for r in request["cases"]])
     return result
 
 
