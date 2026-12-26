@@ -123,10 +123,16 @@ The [proof boundary](protocols/streaming-ready.md#verification-boundaries)
 and [implemented-netlist checks](research/streaming-8x4-hold-cap-digital-precheck-20261107.md)
 describe the separate links between models, register equations and gates.
 
-* The frozen implementation has a correspondence check for 6,039 state
-  bits and 24 output bits. Its functional gate simulation passed 35
-  public-pin cases. A deliberate sampler wiring change moved the UART
-  result one clock early, which the independent check caught.
+* The [direct equivalence check](../scripts/submission_equivalence.py)
+  pairs each RTL register bit with one flip-flop in the release netlist.
+  Yosys exposes the register boundaries. ABC compares the 6,039 next-state
+  bits, 24 public output bits and every clock and reset pin for arbitrary
+  binary state and inputs. This assumes the same starting state under the
+  pairing, Boolean cell functions and ideal clock edges. Four deliberate
+  inversions test the comparator.
+* Functional gate simulation passed 35 public-pin cases. A deliberate
+  sampler wiring change moved the UART result one clock early, which the
+  independent check caught.
 * In the four-upload demo, RTL and gates agreed on every recorded
   observation across 22,323 core edges. Both also passed the HX711
   peer and controls. The HX711 result is a simulation experiment.
@@ -148,9 +154,10 @@ CMOS5L layout passed ten local Tiny Tapeout checks, including main DRC
 and Verilog syntax. [Separate physical checks](research/streaming-8x4-hold-cap-physical-20261107.md)
 cover transistor LVS, enclosure and antenna rules.
 
-The 20 ns period is a design target. With provisional extraction the layout
-has +31.6 ps worst hold slack under the original constraints and −56.7 ps
-when stressed with the stock LibreLane 3.1.0 settings. A slower clock alone
+The 20 ns period is a design target. Re-extracting the frozen wiring with
+the current tools and provisional rules gives +31.6 ps worst hold slack
+under the original constraints and −56.6 ps under the stock LibreLane
+3.1.0 settings. A slower clock alone
 does not fix a same-edge hold failure. Board operation, the parent clock and
 power budgets, and fabrication approval remain open.
 The experimental Ethernet SNI transmitter needs 60 MHz, above the 50 MHz

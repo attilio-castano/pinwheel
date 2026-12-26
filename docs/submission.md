@@ -56,13 +56,17 @@ The runner performs the following checks in order.
    Fail on a mismatch or an unfamiliar warning.
 4. Regenerate the four RTL files. Check all four against their SHA-256 pins,
    compile the top and run twelve bring-up cases over the three I²C settings.
-5. Replay the exact logical gate netlist, the sampler mutation, RTL traces,
+5. Compare the RTL directly to the released logical netlist. Pair all
+   6,039 register bits, check clocks and resets, and compare next state
+   and outputs with ABC. Require all four comparator controls to fail
+   at the intended bit.
+6. Replay the exact logical gate netlist, the sampler mutation, RTL traces,
    the four-program session and 41 host, serial, UART and I²C boundary cases.
-6. Stage the reviewed GDS, LEF, netlist and metadata. Run the ten checks
+7. Stage the reviewed GDS, LEF, netlist and metadata. Run the ten checks
    selected by the pinned Tiny Tapeout checker. Inspect the native journal,
    test XML, rule categories and markers. Convert GDS to OASIS and compare
    geometry and labels, then reopen both ZIPs.
-7. Run the peer demo using the netlist inside the ZIP. Recheck the clean
+8. Run the peer demo using the netlist inside the ZIP. Recheck the clean
    commit and the saved evidence before writing `local-pass`.
 
 The runner never publishes or contacts the organizers. It preserves each
@@ -78,6 +82,7 @@ the solvers. It does not authenticate a report received from someone else.
 | `package/pinwheel-ttihp27a.zip` | Only this release asset is consumed by the manual workflow. |
 | `package/tt_submission-local-preview.zip` | Local geometry and packaging exercise. Its commit, repository and run fields are empty. |
 | `precheck/precheck-run/tt/precheck/reports/` | Raw local check results and three native deck reports. |
+| `equivalence/` | Register mapping, combinational networks, ABC verdicts and four negative controls. |
 | `behavior/` and `demo/` | Public-pin simulation receipts and traces. |
 | `timing/readback.json` and `power/readback.json` | Optional diagnostics, with the exact GDS identity and explicit scope limits. |
 

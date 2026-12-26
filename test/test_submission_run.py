@@ -25,11 +25,12 @@ class RehearsalTests(unittest.TestCase):
                 run.chip_summary(path, rows)
 
     def test_readback_requires_complete_local_receipts_for_this_commit(self):
-        report = dict(schema="pinwheel.local-submission.v1", tag="demo", status="local-pass",
+        report = dict(schema=run.SCHEMA, tag="demo", status="local-pass",
                       phase="complete", commit="base", hosted=False, submitted=False, board_exercised=False,
                       fabrication_qualified=False, custom_gds_eligibility="unconfirmed", gates={}, logs={},
                       diagnostics={"requested": False})
-        for changes in (dict(commit="other"), dict(tag="wrong"), dict(status="running"),
+        for changes in (dict(schema="pinwheel.local-submission.v1"), dict(commit="other"),
+                        dict(tag="wrong"), dict(status="running"),
                         dict(phase="package"), dict(submitted=True), dict(hosted=True),
                         dict(custom_gds_eligibility="approved"), dict()):
             with self.subTest(changes=changes), self.assertRaises(ValueError):

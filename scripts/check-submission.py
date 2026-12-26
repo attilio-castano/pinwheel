@@ -12,6 +12,7 @@ from process_group import run_captured
 import streaming_8x4_jane_street_behavior as behavior
 from streaming_8x4_tt_rehearsal import digest, file_record, read_json, require
 from streaming_tt_signoff import write
+import submission_equivalence as equivalence
 import submission_package as package
 import submission_precheck as tt
 
@@ -21,6 +22,7 @@ DEB = "klayout_0.30.12-1_ubuntu24.04_amd64.deb"
 BOUNDARIES = {"host": 8, "serial": 6, "uart": 15, "i2c": 12}
 BRINGUP = ["i2c_read", "i2c_write", "spi_duplex", "uart_rx"]
 WORKFLOW = ".github/workflows/ttihp27a.yml"
+SCHEMA = "pinwheel.local-submission.v2"
 
 
 def snapshot():
@@ -125,13 +127,14 @@ def verify_local(tag, report, commit):
     """Reopen a completed attempt in place. No tools, network or private PDK required."""
     check_tag(tag)
     out = BUILD / "submission" / tag
-    require(report["schema"] == "pinwheel.local-submission.v1" and report["tag"] == tag
+    require(report["schema"] == SCHEMA and report["tag"] == tag
             and report["status"] == "local-pass" and report["phase"] == "complete"
             and report["commit"] == commit, "Use a complete rehearsal of the current clean commit")
     require(all(report[k] is False for k in ("hosted", "submitted", "board_exercised", "fabrication_qualified"))
             and report["custom_gds_eligibility"] == "unconfirmed", "Unexpected scope of local report")
     gates, logs, diagnostics = report["gates"], report["logs"], report["diagnostics"]
-    expected = {"workflow", "foundation", "witness", "chip", "rtl", "behavior", *BOUNDARIES, "package", "demo"}
+    expected = {"workflow", "foundation", "witness", "chip", "rtl", "equivalence",
+                "behavior", *BOUNDARIES, "package", "demo"}
     require(type(diagnostics["requested"]) is bool, "Missing diagnostic selection")
     if diagnostics["requested"]:
         for name in ("power", "timing"):
@@ -152,6 +155,7 @@ def verify_local(tag, report, commit):
     for name, sha in package.RTL.items():
         file_record(rtl / "src", name, sha)
     require(gates["inputs"] == package.inputs(out / "candidate"), "Release inputs changed")
+    require(gates["equivalence"] == equivalence.verify(out / "equivalence"), "Equivalence evidence changed")
     require(gates["behavior"] == verify_behavior(out / "behavior") and gates["boundaries"] == BOUNDARIES,
             "Gate evidence changed")
     require(gates["precheck"] == tt.verify(out / "precheck"), "Precheck evidence changed")
@@ -170,7 +174,7 @@ class Rehearsal:
         self.python = self.deps / "venv/bin/python"
         self.candidate = self.out / "candidate"
         self.precheck = self.out / "precheck"
-        self.report = dict(schema="pinwheel.local-submission.v1", commit=snapshot(), tag=tag,
+        self.report = dict(schema=SCHEMA, commit=snapshot(), tag=tag,
                            status="running", hosted=False, submitted=False, board_exercised=False,
                            fabrication_qualified=False, custom_gds_eligibility="unconfirmed",
                            gates={}, logs={}, diagnostics={"requested": trial is not None})
@@ -215,6 +219,8 @@ class Rehearsal:
                            check=True, stdout=subprocess.DEVNULL, timeout=30)
         tt.check_pdk(self.deps / "pdk")
         models = self.deps / "pdk" / tt.PDK / "libs.ref/sg13cmos5l_stdcell/verilog"
+        equivalence.tools(self.deps / "tools/oss-cad-suite")
+        file_record(models.parent / "lib", equivalence.LIBERTY, equivalence.LIB_SHA)
         require(behavior.model_revision(models) == tt.CURRENT.pdk, "Wrong PDK installation")
         for name, sha in behavior.PDK_MODELS.items():
             file_record(models, name, sha)
@@ -243,6 +249,10 @@ class Rehearsal:
         rtl = BUILD / "release-rtl" / self.tag
         gates["rtl"] = verify_rtl(read_json(rtl / "report.json"), self.report["commit"])
         gates["inputs"] = package.copy_inputs(self.candidate, self.deps / "views", rtl / "src")
+        directory = self.out / "equivalence"
+        self.script("equivalence", "submission_equivalence.py", "--candidate", self.candidate,
+                    "--deps", self.deps, "--out", directory, timeout=1500)
+        gates["equivalence"] = equivalence.verify(directory)
         tt.stage(self.precheck, self.candidate / "release")
 
     def simulate(self, models):
