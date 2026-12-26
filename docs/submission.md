@@ -213,6 +213,23 @@ Inspect `readback.json` for the full SPEF comparison and
 `timing/readback.json` for the second run’s timing margins. The draft
 rules and parent interface assumptions still need independent confirmation.
 
+To understand the three largest hold deficits, combine the current
+re-extraction above with the gate proof in the rehearsal.
+
+```sh
+python3 -B scripts/submission_reply_hold.py --deps "$D" \
+  --proof "build/submission/$T/equivalence" \
+  --timing "build/extraction/$T-current/timing" --out "build/reply-hold/$T"
+```
+
+This checks the direct mux connections and proves two properties of
+the reply controller after initialization. For 244 launch and capture
+pairs, the input selecting that path stays blocked when the data changes,
+assuming settled gates, clean register transitions and stable external
+enables. Removing the state conditions breaks both proofs. This diagnostic
+leaves every negative timing result in place. It supplies no timing
+exceptions or guarantee about physical switching.
+
 ## Separate standard-flow build
 
 The frozen design uses a routed and repaired layout. For an independent
