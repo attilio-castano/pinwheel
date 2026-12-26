@@ -2,10 +2,12 @@
 import copy
 import importlib.util
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
+from historical_evidence import ENVIRONMENT, historical_evidence
 
 ROOT = Path(__file__).resolve().parents[1]
 def module(name):
@@ -13,10 +15,22 @@ def module(name):
     value = importlib.util.module_from_spec(spec); spec.loader.exec_module(value); return value
 X = module('streaming_8x4_rc_uniform_extra'); R = module('streaming_8x4_rc_uniform_extra_readback')
 B = X.B
-RAW = (B / 'rc-native-outputs/rc-uniform-incore-full-01/job-049/native.log').read_text()
-FULL = json.loads((B / 'rc-uniform-incore-full-preparation-02/plan.json').read_text())
-CASE = next(c for c in FULL['cases'] if c['name'] == X.CASE)
-PLAN = dict(original_solver_policy=FULL['original_uniform_plan']['policy'], case=CASE)
+HISTORICAL = os.environ.get(ENVIRONMENT) == '1'
+if HISTORICAL:
+    RAW = (B / 'rc-native-outputs/rc-uniform-incore-full-01/job-049/native.log').read_text()
+    FULL = json.loads((B / 'rc-uniform-incore-full-preparation-02/plan.json').read_text())
+    CASE = next(c for c in FULL['cases'] if c['name'] == X.CASE)
+    PLAN = dict(original_solver_policy=FULL['original_uniform_plan']['policy'], case=CASE)
+else:
+    # Parser stimulus only. Adapt the tracked coarse case, never a solver result.
+    profile = X.U.W.PROFILES[1]
+    CASE = dict(name=X.CASE, coordinate_unit_m=X.U.W.case_unit(profile, X.CASE),
+                matrix_names=['g1_GND_SUB', 'g2_SIGNAL'])
+    PLAN = dict(original_solver_policy=X.U.W.policy(profile), case=CASE)
+    RAW = (ROOT / 'test/fixtures/streaming-8x4-rc-wire-coarse-20261022.log').read_text()
+    RAW = RAW.replace('(-f): 5', '(-f): 0').replace('(-d): 1', '(-d): 0.25')
+    RAW = RAW.replace('(-m): 0.000383703', '(-m): 4.31745e-05')
+    RAW = RAW.replace('Jacobi', 'Two-levels, two-levels preconditioner dimension (-ps): 128')
 
 
 def count_raw():
@@ -45,19 +59,23 @@ class ExtraControls(unittest.TestCase):
         self.assertFalse(p['full55_limited_pilot_passed']); self.assertFalse(p['model_qualified']); self.assertTrue(p['no_retry_or_fallback'])
         with self.assertRaises(ValueError): X.solver_argv(PLAN, 'retry')
 
-    def test_new_mesh_adapter_rejects_wrong_or_duplicate_token_and_foreign_geometry(self):
+    def test_new_mesh_adapter_rejects_wrong_or_duplicate_token(self):
         bad = copy.deepcopy(PLAN); bad['original_solver_policy']['mesh_ladder'][-1] = '0.000086349'
         with self.assertRaisesRegex(ValueError, 'original finest mesh'): X.solver_argv(bad, 'solve')
         old = X.U.W.solver_argv(PLAN['original_solver_policy'], '0.0000431745')
         for command in ([t for t in old if t != '-m0.0000431745'], old + ['-m0.0000431745']):
             with patch.object(X.U.W, 'solver_argv', return_value=command):
                 with self.assertRaisesRegex(ValueError, 'mesh command token'): X.solver_argv(PLAN, 'solve')
+    @historical_evidence
+    def test_foreign_geometry_rejected_by_original_plan(self):
         with patch.object(X, 'CASE', 'wire_w0p16_L20_M30'):
             with self.assertRaisesRegex(ValueError, 'Original55 must remain'):
                 X.original(B / 'rc-uniform-extra-preparation-01')
 
-    def test_actual_count97_branch_preconditioner_and_extra_errors(self):
-        raw = count_raw(); self.assertEqual(X.parse_count(raw), dict(panels=61073, links=69117022))
+    def test_count97_branch_preconditioner_and_extra_errors(self):
+        expected = dict(panels=61073, links=69117022) if HISTORICAL else dict(panels=6892, links=155024)
+        raw = count_raw()
+        self.assertEqual(X.parse_count(raw), expected)
         for bad in (raw + '\nRuntimeWarning: bad\n', raw.replace('(-f): 1e+12', '(-f): 5'),
             raw.replace('(-m): 2.158725e-05', '(-m): 4.31745e-05'), raw.replace('/uniform-extra-scratch/count97', '/tmp'),
             raw.replace('Two-levels, two-levels preconditioner dimension (-ps): 128', 'Jacobi'),
@@ -142,8 +160,13 @@ class ExtraControls(unittest.TestCase):
             self.assertIs(result['resource_feasible'], work <= 270); self.assertIs(result['passed'], work <= 270)
 
     def test_point_continuity_cannot_change_old55_or_create_extended_authority(self):
-        r = json.loads((B / 'rc-uniform-incore-full-independent-readback-01.json').read_text())
-        prior = r['raw_readback']['leaves'][48:50]; new = copy.deepcopy(prior[1])
+        if HISTORICAL:
+            r = json.loads((B / 'rc-uniform-incore-full-independent-readback-01.json').read_text())
+            prior = r['raw_readback']['leaves'][48:50]
+        else:
+            prior = [dict(numeric=dict(names=CASE['matrix_names'], matrix=[['2', '-1'], ['-1', v]]))
+                     for v in ('2', '2.01')]
+        new = copy.deepcopy(prior[1])
         result = R.continuity(prior, new); self.assertTrue(result['both_consecutive_pairs_at_most_two_percent'])
         self.assertFalse(result['old55_limited_pilot_passed']); self.assertFalse(result['new_extended_universe_authority'])
         new['numeric']['matrix'][1][1] = str(X.P.number(new['numeric']['matrix'][1][1]) * X.P.number('1.03'))
@@ -152,21 +175,34 @@ class ExtraControls(unittest.TestCase):
     def test_exact_six_command_identity_changes_and_json_roundtrip(self):
         with tempfile.TemporaryDirectory() as temporary:
             owner = Path(temporary); scratch = owner / 'scratch'; scratch.mkdir(); (scratch / 'owner.json').write_text('{}')
-            old = json.loads((B / 'rc-ooc-command-proposal-03.json').read_text()); (owner / 'base-command.json').write_text(json.dumps(old))
+            parent = B / 'rc-native-outputs' if HISTORICAL else owner.resolve()
+            if HISTORICAL:
+                old = json.loads((B / 'rc-ooc-command-proposal-03.json').read_text())
+            else:
+                old = dict(runtime_path=str(parent), container_name='previous', plan_path='/inputs/plan.json',
+                           plan_sha256='oldpin', scratch_host_path='/old', argv=[
+                               'docker', 'run', '--name', 'previous', '--memory', '6g',
+                               'type=bind,src=/inputs,dst=/rc-inputs,readonly', 'type=bind,src=/old,dst=/ooc-scratch',
+                               f'type=bind,src={parent},dst=/rc-output-parent', '/rc-source/streaming_8x4_rc_ooc.py',
+                               'oldpin', '/rc-output-parent/' + X.C.OUTPUT])
+            (owner / 'base-command.json').write_text(json.dumps(old))
             plan = dict(runtime={}, scratch_host_path=str(scratch))
             with patch.object(X, 'verify', return_value=plan), patch.object(X, 'verify_owner'), patch.object(X.E, 'tree', return_value={}):
-                new = X.proposal(owner, 'newpin', Path(old['runtime_path']), B / 'rc-native-outputs', require_fresh=False)
+                new = X.proposal(owner, 'newpin', Path(old['runtime_path']), parent, require_fresh=False)
             self.assertEqual(len(new['argv']), len(old['argv'])); self.assertEqual(sum(a != b for a, b in zip(old['argv'], new['argv'])), 6)
             self.assertEqual(new['argv'][new['argv'].index('--memory') + 1], '6g')
             path = owner / 'proposal.json'
             self.assertEqual(X.launch_reopen(path, new), X.launch_reopen(path, json.loads(json.dumps(new, sort_keys=True))))
 
-    def test_actual_old55_failed_authority_and_transitive_source_seals(self):
+    @historical_evidence
+    def test_actual_old55_failed_authority(self):
         owner = B / 'rc-uniform-extra-preparation-01'
         plan, case, prior = X.original(owner)
         self.assertEqual(case['name'], X.CASE); self.assertEqual(len(prior), 2)
         with patch.object(X, 'FULL_READBACK', '0' * 64):
             with self.assertRaisesRegex(ValueError, 'failed readback differs'): X.original(owner)
+
+    def test_transitive_source_seals(self):
         sources = X.sources()
         for name in X.NEW + ('streaming_8x4_rc_uniform_incore_readback.py', 'streaming_8x4_rc_ooc_readback.py', 'streaming_tt_resources.py'):
             self.assertEqual(sources[name], X.E.sha(ROOT / 'scripts' / name))

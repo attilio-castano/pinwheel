@@ -107,7 +107,12 @@ class PythonSnapshotTests(unittest.TestCase):
                           '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null',
                           'commit', '-qm', 'fixture')]:
                 subprocess.run(['git', *args], cwd=root, env=environment, check=True, timeout=30)
-            with patch.object(gate, 'ROOT', root), patch.object(sys, 'argv', ['check', '--tag', 'qualified']):
+            # Exercise the missing-producer branch in the fixture's own Git context.
+            # CI runners may inject Git configuration rejected at the earlier guard.
+            clean = dict(PATH=os.environ['PATH'], HOME=str(root), GIT_CONFIG_NOSYSTEM='1',
+                         GIT_CONFIG_GLOBAL='/dev/null')
+            with patch.dict(os.environ, clean, clear=True), patch.object(gate, 'ROOT', root), \
+                    patch.object(sys, 'argv', ['check', '--tag', 'qualified']):
                 with self.assertRaisesRegex(RuntimeError, 'Commit the producer'):
                     gate.main()
             self.assertFalse((root / 'build').exists())
