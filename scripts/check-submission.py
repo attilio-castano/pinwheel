@@ -122,6 +122,7 @@ class Rehearsal:
         return self.command(name, [python, "-B", ROOT / "scripts" / script, *args], timeout)
 
     def resources(self):
+        package.source_inputs()
         for path in (self.python, self.deps / "actionlint", self.deps / "heavy.lock"):
             require(path.is_file(), f"Missing local dependency {path}")
         file_record(self.deps, DEB, tt.release.UPSTREAM_DEB_SHA)

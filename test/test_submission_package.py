@@ -86,6 +86,8 @@ class PackageTests(unittest.TestCase):
                 tt.staged_files(self.target)
 
     def test_manual_workflow_tracks_pins_and_paths(self):
+        self.assertEqual({item["path"] for item in pkg.source_inputs()},
+                         {*tt.METADATA, "NOTICE", *("src/" + k for k in pkg.RTL)})
         workflow = (tt.ROOT / ".github/workflows/ttihp27a.yml").read_text()
         self.assertIn("on:\n  workflow_dispatch:\n", workflow)
         self.assertNotIn("  push:", workflow)

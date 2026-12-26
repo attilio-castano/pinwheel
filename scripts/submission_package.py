@@ -29,6 +29,11 @@ def inputs(directory):
     return [file_record(directory, name, sha) for name, sha in sorted(INPUTS.items())]
 
 
+def source_inputs():
+    """The public tag must itself contain the reviewed RTL, metadata and notices."""
+    return [file_record(ROOT, k, v) for k, v in INPUTS.items() if not k.startswith("release/")]
+
+
 def copy_inputs(out, views, rtl):
     """Use regenerated RTL and only the physical views from the frozen handoff."""
     out.mkdir(parents=True, exist_ok=False)
@@ -128,6 +133,7 @@ def main():
     for name in ("repository", "commit", "run"):
         check.add_argument("--" + name, required=True)
     args = parser.parse_args()
+    source_inputs()
     if args.command == "prepare":
         result = prepare(args.archive, args.directory)
     elif args.command == "pack":
