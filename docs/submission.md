@@ -212,6 +212,43 @@ For the optional archived timing audit, also retain the arm64 base image
 from the first recipe. Its exact image and OpenSTA executable are checked.
 A rebuilt image with different bytes needs a separate review.
 
+### Check placement on the December 27a project list
+
+This optional experiment uses the [December 25 snapshot](https://github.com/TinyTapeout/tinytapeout-ihp-27a/tree/3c66f7c4593b62ca7990b1f4016b801352a6e5d4).
+It tests whether the published tools can ingest the preview, place the
+8×4 macro and select the right gates. It cannot reserve a slot. The
+submission and release workflows do not depend on this experiment.
+
+Use the prepared release tools in `D` and the preview from the local
+rehearsal named `T`. The first command fetches three public repositories
+and their Python dependencies. Use a new `S` for a fresh installation.
+The second command runs offline. Set the Cairo library path to the
+installation used by the Tiny Tapeout tools.
+
+```sh
+S="$PWD/build/parent-resources"
+python3 -B scripts/prepare-submission.py --parent-only --out "$S"
+DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib "$S/parent-venv/bin/python" -B \
+  scripts/submission_parent.py --snapshot "$S" --resources "$D" \
+  --preview "build/submission/$T/package/tt_submission-local-preview.zip" \
+  --out build/parent-check-01
+```
+
+The runner compares GDS with the OASIS round trip, then runs the
+upstream configuration with and without one local project. The fixture
+has an invalid example URL and an all-zero commit. A second placement
+holds every original macro fixed. For the default placement, Yosys checks
+each packed signal and the switch enable. Icarus runs all four example
+programs through the generated user wrapper and released gate netlist.
+This covers the selected wrapper in digital simulation. The full
+selection tree, analog switches and board are outside the test.
+
+Review `report.json` and `geometry.json` under the new output directory.
+`scratch.json` identifies two isolated shuttle copies retained in the
+temporary directory. Keep these with the logs until the review is done.
+The [December study](research/streaming-8x4-submission-20261226.md#local-shuttle-configuration)
+records what changed when the local project was added.
+
 ### Check the extraction after a tool update
 
 The combined rehearsal with `--trial` includes the second job below at

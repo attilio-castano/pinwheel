@@ -13,6 +13,11 @@ Regeneration, gate equivalence, functional replay, transistor LVS, antenna
 and all ten current local prechecks passed. The HDL and gates also ran
 a new load-cell converter program after the layout was frozen.
 
+On the [December 25 project list](streaming-8x4-submission-20261226.md#local-shuttle-configuration),
+the upstream placer could add Pinwheel even with all 51 existing macros
+fixed. The automatically generated user wrapper reproduced the full
+four-upload trace. Both placements were local experiments.
+
 The [competition](../competition.md) still needs a confirmed submission
 route and a public revision with a passing hosted GDS and precheck.
 The custom-GDS option is described for long Tiny Tapeout builds.

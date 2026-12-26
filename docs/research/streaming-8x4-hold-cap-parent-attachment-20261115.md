@@ -12,6 +12,11 @@ open.
 
 ## Published placement controls
 
+**December 26 follow-up.** The [local 27a check](streaming-8x4-submission-20261226.md#local-shuttle-configuration)
+now exercises the current multiplexer and two feasible placements, each
+with a `tt_pg_1v5_hp_4` switch. The TT0004 rail projections below use
+the earlier geometry. Keep them separate from a 27a parent power model.
+
 The reader uses the TT0004 release OASIS hierarchy and separate project
 OASIS/LEF files from the public shuttle source. The source and placed leaf
 Metal4 drawing, pin polygons and named labels agree. It transforms each

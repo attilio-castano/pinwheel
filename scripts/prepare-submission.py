@@ -59,6 +59,25 @@ def install_utilities(out):
     run(out / "actionlint", "-version")
 
 
+def prepare_parent(out):
+    """Optional shuttle configuration dependencies, separate from the release tools."""
+    from submission_parent import SOURCES
+
+    require(out.is_relative_to(ROOT / "build") and not os.path.lexists(out),
+            "Use a fresh directory under build/")
+    out.mkdir(parents=True)
+    os.environ.update(UV_CACHE_DIR=str(out / "uv-cache"), UV_PYTHON_INSTALL_DIR=str(out / "python"),
+                      PYTHONDONTWRITEBYTECODE="1", GIT_LFS_SKIP_SMUDGE="1")
+    for name, (repo, commit) in SOURCES.items():
+        checkout(out / name, repo, commit)
+    env = out / "parent-venv"
+    run("uv", "venv", "--python", "3.11", env)
+    run("uv", "pip", "install", "--python", env / "bin/python", "-r", out / "support/requirements.txt",
+        "-r", out / "multiplexer/py/requirements.txt")
+    run("uv", "pip", "check", "--python", env / "bin/python")
+    write(out / "prepared.json", dict(schema="pinwheel.local-parent-resources.v1", sources=SOURCES))
+
+
 def prepare(out, tools, lease, bundle, asset):
     source_inputs()
     require(platform.system() == "Darwin" and platform.machine() == "arm64",
@@ -117,11 +136,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--tools", type=Path, default=ROOT / "build/tools")
-    parser.add_argument("--lease", type=Path, required=True, help="existing shared local CAD lock file")
+    parser.add_argument("--lease", type=Path, help="existing shared local CAD lock file for the release tools")
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--bundle", type=Path)
     source.add_argument("--asset", type=Path)
+    source.add_argument("--parent-only", action="store_true", help="prepare the optional offline placement check")
     args = parser.parse_args()
+    if args.parent_only:
+        return prepare_parent(args.out.resolve())
+    if args.lease is None:
+        parser.error("The release tools require --lease")
     prepare(args.out.resolve(), args.tools.resolve(strict=True), args.lease.resolve(strict=True), args.bundle, args.asset)
 
 

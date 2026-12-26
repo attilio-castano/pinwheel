@@ -247,6 +247,50 @@ The tightest margins were 0.556478 ns for slew and 3.607 fF for
 capacitance. A clock buffer drives eight loads at its limit of eight.
 These are library and constraint checks under provisional extraction.
 
+## Local shuttle configuration
+
+The [public December 25 shuttle](https://github.com/TinyTapeout/tinytapeout-ihp-27a/tree/3c66f7c4593b62ca7990b1f4016b801352a6e5d4)
+now supplies a placement experiment that was unavailable in November.
+The [submission check](https://github.com/TinyTapeout/tinytapeout-ihp-27a/blob/3c66f7c4593b62ca7990b1f4016b801352a6e5d4/.github/workflows/project_submission.yaml)
+runs the configuration tool on `ihp-sg13cmos5l-36.yaml` and checks
+changed OASIS files. Its support commit `a329b99e` and PDK `04d45a14`
+differ from the action's. The precheck and CMOS5L support trees match
+by Git tree ID. The KLayout DRC tree and layer file also matched. The
+technology LEF differs on a Metal1 rectangle for `Via1_DC2L`. Both
+describe the same `viaTop1Array` rule. KLayout 0.30.8 converted the
+staged OASIS back to GDS. Its 48 cells, 19 layers and 243 labels matched
+the frozen geometry at zero coordinate tolerance. The round trip ignores
+duplicate shapes and format properties. It does not run the hosted job.
+
+The [offline check](../../scripts/submission_parent.py) configured two
+isolated copies of the shuttle. The control placed 51 macros and produced
+164 index records including the individual microtile projects. Adding
+only a local Pinwheel fixture produced 52 macros and 165 index records.
+Four existing projects moved. None was lost or replaced. A second test
+pinned the original placements and invoked the same placer on the extra
+module. All 51 original placements stayed intact.
+
+| Placement | Grid position | Mux, block | Orientation | Leaf lower left (µm) |
+| --- | --- | --- | --- | --- |
+| Automatic | 17, 14 | 3, 14 | FN | 2750.88, 2668.68 |
+| Existing positions fixed | 1, 15 | 1, 17 | FS | 707.52, 3462.48 |
+
+In both placements the [multiplexer](https://github.com/TinyTapeout/tt-multiplexer/tree/7c96bba11fcc9f0926e276c397cb2293961ed35d)
+uses the 1724.16 × 710.64 µm outline and a neighbouring
+`tt_pg_1v5_hp_4` power switch. The generated wrapper on the automatic
+placement selected Pinwheel at local address 110. Yosys read the actual
+staged gate interface. All 43 connections and the power switch control
+matched. The [negative controls](../../test/test_submission_parent.py)
+detected all 946 pairwise wire swaps. Simulation through that wrapper
+matched the 446,460-byte public trace over 22,323 edges.
+
+The upstream tool warns that the fixture has zero cells because the
+custom action omits its synthesis statistics. This check uses the actual
+netlist for ports and simulation. It never infers area from that warning.
+These addresses have no standing outside the experiment. The selection
+tree, power-up behaviour, routed parent and board were not simulated.
+[Reproduction](../submission.md#check-placement-on-the-december-27a-project-list)
+
 ## Power evidence
 
 The [DC reader](../../scripts/submission_power.py) recomputed the joint
@@ -294,6 +338,13 @@ individual studies span several commits and do not certify a future tag.
 | `extract-current-02/timing/readback.json` | `4532bbd8b09f0138b3bdcd303bb4ce95a664c2d6ac227773892a21c8d59b3632` |
 | `reply-guard-02/report.json` | `40d705b8aaa248f89952bff2643a132af49e02bd6f5cf1b00bd3c6c796dd5abe` |
 | `shift-hold-01/readback.json` | `60fc6cce6d32a14efbde56ff85bd86df7072e692fa4cce3a958056884b2f347b` |
+| `parent-deps-01/prepared.json` | `a153d3e7b51be010a4775e4bc4fca7914587c352207c5f6718fc2fffd441a2ea` |
+| `parent-check-02/report.json` | `7c7fbcad722e34835f23aac5352cec8a729c3f6373d562b6007adbab6af90f5a` |
+| `parent-check-02/geometry.json` | `375402084b010fb9516b7bbdd0ce29f7545d3d61f432c318116e16c34f0a7e29` |
+| `parent-check-02/packed.json` | `c538031a2bafa749c264a7125e181ef8b5f64b4863517ec978ccdcc0d732a79b` |
+| `parent-check-02/control.json` | `a2fb724131fd288e18042b4072691767a4540b6956654fd9cfa32437c8055c38` |
+| `parent-check-02/added.json` | `2b7d15b9e751ec5c0f69306fd3c61c7384d4c6efed3a14dc08dde644194ab7ff` |
+| `parent-check-02/fixed.yaml` | `d8dfd6424239fd43632de9d706402b1feeeaeea1dfb3e7afb30b2b3bb4769fa9` |
 
 ### Failed attempts and controls
 
