@@ -311,6 +311,61 @@ exports. There was no new power solve. The [parent contacts, shared
 impedance and transient limits](streaming-8x4-hold-cap-parent-attachment-20261115.md)
 remain open.
 
+### Power connections in the December shuttle
+
+[Tiny Tapeout run 98](https://github.com/TinyTapeout/tinytapeout-ihp-27a/actions/runs/51764353844)
+built the December 25 parent **without Pinwheel**. The control
+`modules_placed.yaml` matched that job byte for byte. Its 164 index
+rows matched after replacing the local repository URL on the generated
+microtile groups. The four public ZIPs matched GitHub's SHA-256 digests.
+The job is evidence for this control. It does not give Pinwheel a
+successful hosted build. [Reader and inputs](../submission.md#compare-power-connections-to-a-built-shuttle)
+
+The [parent power script](https://github.com/TinyTapeout/tt-multiplexer/blob/7c96bba11fcc9f0926e276c397cb2293961ed35d/ol2/tt_top/odb_power.py)
+connects each switch's VPWR input to the shared supply. Its GPWR output
+feeds the leaf VPWR. The return is common. The digital test covers 48
+existing macros with the same VPWR convention. The other three name
+their supply VDPWR and remain outside this comparison.
+
+The [reader](../../scripts/submission_parent_power.py) transformed the
+macro and switch LEF pads using their placed orientations and the actual
+horizontal grid. The predicted array centers and via types matched the
+DEF on all 1,590 contacts, including 492 switched leaf contacts and
+828 leaf returns. Each corresponding instance occurred once in the
+filled TT2701 OASIS. The named via cells had the expected TopVia1 cut
+positions, sizes and rectangular landing shapes. All 58 switched
+straps and 210 central global segments matched the OASIS.
+
+For the local **fixed** placement, the four-row case of the
+[upstream routing rule](https://github.com/TinyTapeout/tt-multiplexer/blob/7c96bba11fcc9f0926e276c397cb2293961ed35d/ol2/tt_top/odb_route.py#L879-L922)
+uses eight switched straps. Each is 27 µm high, with 79.38 µm pitch.
+They would span X = 700.470–2421.310 µm. The frozen GDS contains
+the named Metal4 LEF rectangles in both pin and drawing geometry.
+Each rail has 35 continuous vertical stripes after merging redundant
+rectangles.
+
+| Proposed contact | Arrays | TopVia1 cuts |
+| --- | ---: | ---: |
+| Leaf VPWR | 280 | 17,360 |
+| Leaf VGND | 315 | 8,190 |
+| Switch GPWR output | 8 | 992 |
+| Switch supply | 9 | 351 |
+| Switch return | 9 | 117 |
+
+Each proposed strap could grow by 5.190 µm on every side before
+overlapping existing TopMetal1 in the filled control. A 6 µm vertical
+shift of the first strap produced an overlap as expected. The reader
+uses square expansion on the 5 nm grid. This is a geometric clearance
+measurement, with no DRC or electrical inference.
+
+All observed switches were one or two rows high. The four-row result is
+a projection onto the existing parent. It assumes unchanged global
+straps and reuse of observed via cells. It does not route the enlarged
+shuttle or establish switch resistance, current capacity, supply loss
+or timing. In particular, the control's final SDC applies 250 ps
+uncertainty to a 10 ns **virtual** clock on the wrapper. It provides no
+same-edge hold budget for Pinwheel's internal clocks.
+
 ## Receipts
 
 Selected private reference runs below use paths relative to
@@ -355,6 +410,12 @@ individual studies span several commits and do not certify a future tag.
 | `parent-check-02/control.json` | `a2fb724131fd288e18042b4072691767a4540b6956654fd9cfa32437c8055c38` |
 | `parent-check-02/added.json` | `2b7d15b9e751ec5c0f69306fd3c61c7384d4c6efed3a14dc08dde644194ab7ff` |
 | `parent-check-02/fixed.yaml` | `d8dfd6424239fd43632de9d706402b1feeeaeea1dfb3e7afb30b2b3bb4769fa9` |
+| `ubuntu24-entry-05/build/entry-demo/hosted/report.json` | `de6a534626831ffe0981c99233be6975fabbf327017e01ac2e121aced8b909e5` |
+| `parent-power-03/report.json` | `d0cc909dbce8f08fea1bb11aa83155cd0035e4ba3b085158e6f53d99655c3c5f` |
+| `parent-run-98/macros.zip` | `820ec68a174790d3a0ddb687e306e3cd07a13c456b03f198961803e66cda112b` |
+| `parent-run-98/foundry_submission.zip` | `9815e36c9c0193d74107e62fc0c95f3d4048cb132d9a4e77c13e375da0275c50` |
+| `parent-run-98/GDS.zip` | `5af059cecc9722977398d02201c63ae31373754823e7748bdd122285aecc4c82` |
+| `parent-run-98/shuttle_index.zip` | `d52a3bc39ed8d9c49f511e1eb16a53e582879d377e94bcbffbc4d5703d10d653` |
 
 ### Failed attempts and controls
 

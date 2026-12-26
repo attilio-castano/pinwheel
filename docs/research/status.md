@@ -16,7 +16,10 @@ a new load-cell converter program after the layout was frozen.
 On the [December 25 project list](streaming-8x4-submission-20261226.md#local-shuttle-configuration),
 the upstream placer could add Pinwheel even with all 51 existing macros
 fixed. The automatically generated user wrapper reproduced the full
-four-upload trace. Both placements were local experiments.
+four-upload trace. Both placements were local experiments. The
+[assembled control](streaming-8x4-submission-20261226.md#power-connections-in-the-december-shuttle)
+confirmed 1,590 contact locations. The switch and rail contacts for
+Pinwheel remain projected until the parent includes this macro.
 
 The [competition](../competition.md) still needs a confirmed submission
 route and a public revision with a passing hosted GDS and precheck.

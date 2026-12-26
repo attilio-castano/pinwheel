@@ -252,6 +252,42 @@ temporary directory. Keep these with the logs until the review is done.
 The [December study](research/streaming-8x4-submission-20261226.md#local-shuttle-configuration)
 records what changed when the local project was added.
 
+### Compare power connections to a built shuttle
+
+[Run 98](https://github.com/TinyTapeout/tinytapeout-ihp-27a/actions/runs/51764353844)
+contains the actual layout of the December 25 control. The optional
+[reader](../scripts/submission_parent_power.py) compares the DEF, LEF and
+filled OASIS against the locally configured control before making a
+geometric projection for the fixed slot. It reads four public ZIPs by
+digest. They total about 325 MB. GitHub lists expiry in March 2027.
+Use retained, unchanged copies if these artifacts expire.
+
+With GitHub CLI read access, fetch them once into a new directory.
+
+```sh
+A="$PWD/build/shuttle-98"
+mkdir "$A" && (
+  set -e
+  cd "$A"
+  base=/repos/TinyTapeout/tinytapeout-ihp-27a/actions/artifacts
+  gh api "$base/17842811252/zip" > macros.zip
+  gh api "$base/17842706256/zip" > foundry_submission.zip
+  gh api "$base/17842562601/zip" > GDS.zip
+  gh api "$base/17842117890/zip" > shuttle_index.zip
+)
+```
+
+Then use the precheck Python environment and the local placement output.
+
+```sh
+"$D/venv/bin/python" -B scripts/submission_parent_power.py \
+  --assets "$A" --check build/parent-check-01 --out build/parent-power-01
+```
+
+`report.json` separates observed contacts from projected ones. This
+[diagnostic](research/streaming-8x4-submission-20261226.md#power-connections-in-the-december-shuttle)
+reads existing files and leaves the parent and leaf layouts unchanged.
+
 ### Check the extraction after a tool update
 
 The combined rehearsal with `--trial` includes the second job below at

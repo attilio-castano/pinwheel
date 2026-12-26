@@ -7,9 +7,33 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import submission_parent as parent
+import submission_parent_power as power
 
 
 class ParentTests(unittest.TestCase):
+    def test_mirror_and_merge_only_touching_power_pads(self):
+        lef = """SIZE 10 BY 5 ;
+        PIN VPWR
+          LAYER Metal4 ;
+          RECT 1 0 3 1 ;
+          RECT 1 0 3 3 ;
+          RECT 1 3 3 4 ;
+        END VPWR"""
+        for orient, x, y in (("N", 1, 0), ("S", 7, 1), ("FN", 7, 0), ("FS", 1, 1)):
+            expected = [(20 + x * 1000, 30 + y * 1000, 2020 + x * 1000, 4030 + y * 1000)]
+            self.assertEqual(power.pads(lef, (20, 30, orient), "VPWR"), expected)
+        for broken in (lef.replace("1 3 3 4", "1 3.005 3 4"), lef.replace("Metal4", "Metal3"),
+                       lef.replace("1 0 3 1", "1 0 11 1")):
+            with self.assertRaises(ValueError):
+                power.pads(broken, (0, 0, "FS"), "VPWR")
+
+    def test_four_row_switch_uses_eight_offset_straps(self):
+        ys = power.rows(3462480, 710640, 4)
+        self.assertEqual(ys, list(range(3539970, 4095631, 79380)))
+        # An incomplete global grid cannot predict contact locations.
+        with self.assertRaisesRegex(ValueError, "Unexpected parent grid"):
+            power.global_stripes("TopMetal1 12000 + SHAPE STRIPE ( 358440 483840 ) ( 5041560 483840 )")
+
     def test_record_relocation_and_reject_changes_to_the_existing_list(self):
         old = dict(macro="existing", repo="upstream", commit="1" * 40, address=12, tiles="1x1")
         moved = dict(old, address=17)
