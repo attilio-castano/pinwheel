@@ -4,6 +4,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from xml.etree import ElementTree as ET
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
@@ -74,6 +75,24 @@ class PrecheckTests(unittest.TestCase):
             self.assertIn(f"{value}  release/{name}", workflow)
         self.assertIn(tt.release.NOVEMBER.action, workflow)
         self.assertNotEqual(tt.CURRENT.action, tt.release.NOVEMBER.action)
+
+    def test_native_limits_match_all_ten_checks_and_run_budget(self):
+        limits = tt.release.entry_policy(4800, len(tt.CHECKS))
+        self.assertEqual(limits["memory_bytes"], 6 * 1024 ** 3)
+        self.assertEqual(limits["cpus"], 1)
+        self.assertEqual(limits["supervisor_seconds"], 4800)
+        self.assertEqual(limits["complete_native_calls"], len(tt.DECKS))
+        with self.assertRaises(ValueError):
+            tt.release.entry_policy(4800, 9)
+        with tempfile.TemporaryDirectory() as d, patch.object(tt.release.native, "native_function") as worker:
+            path = Path(d) / "config.json"
+            tt.signoff.write(path, dict(schema="pinwheel.entry-precheck-native.v1", resource_policy=limits))
+            with self.assertRaises(ValueError):
+                tt.release.entry_klayout(path, [], 300)
+            worker.assert_not_called()
+            tt.release.entry_klayout(path, ["-b"], 4800)
+            worker.assert_called_once_with("native_klayout")
+            worker.return_value.assert_called_once_with(path, ["-b"])
 
 
 if __name__ == "__main__":

@@ -345,6 +345,23 @@ def precheck(out, bundle, support, action, pdk, python, lease, timeout):
                         lambda: checked_stage(out, bundle), GDS)
 
 
+def entry_policy(timeout, check_count):
+    """Record this run's checks and supervisor separately from the archived nine-check run."""
+    require(isinstance(timeout, int) and timeout > 0 and check_count == 10, "Unexpected precheck plan")
+    limits = native.policy()
+    return dict(schema="pinwheel.entry-precheck-resources.v1", supervisor_seconds=timeout,
+                complete_selected_checks=check_count, complete_native_calls=3,
+                cpus=limits["cpus"], memory_bytes=limits["memory_bytes"],
+                memory_plus_swap_bytes=limits["memory_plus_swap_bytes"], tmpfs_bytes=limits["tmpfs_bytes"])
+
+
+def entry_klayout(config_path, arguments, timeout):
+    config = read_json(Path(config_path))
+    require(config["schema"] == "pinwheel.entry-precheck-native.v1"
+            and config["resource_policy"] == entry_policy(timeout, 10), "Unexpected native precheck limits")
+    return native.native_function("native_klayout")(config_path, arguments)
+
+
 def run_precheck(out, support, action, pdk, python, lease, timeout, checked_inputs, gds_sha256,
                  *, revision=NOVEMBER, inventory=None):
     files = checked_inputs()
@@ -371,20 +388,27 @@ def run_precheck(out, support, action, pdk, python, lease, timeout, checked_inpu
     # Mount the release root for staged inputs and the official report directory.
     owner = str(uuid.uuid4())
     config = out / "native-config.json"
-    write(config, dict(out=str(out), pdk=str(pdk), owner=owner, image_id=image,
-        container_name=signoff.container_name(out), schema="pinwheel.closure24-official-budget-native-config.v1",
-        resource_policy=native.policy()))
-    binary = attempt / "bin"
-    binary.mkdir()
-    wrapper = binary / "klayout"
-    wrapper.write_text(f"#!{python}\nimport sys\nsys.path.insert(0, {str(ROOT / 'scripts')!r})\n"
-                       "from streaming_8x4_closure24_official_budget import native_klayout\n"
-                       f"raise SystemExit(native_klayout({str(config)!r}, sys.argv[1:]))\n")
-    wrapper.chmod(0o755)
-    environment["PATH"] = str(binary) + os.pathsep + environment["PATH"]
     precheck_dir = tools / "precheck"
     expected = (inventory(precheck_dir) if inventory else
                 signoff.selected_checks((precheck_dir / "precheck.py").read_text(), PDK))
+    if revision.pin_label:
+        schema = "pinwheel.entry-precheck-native.v1"
+        limits = entry_policy(timeout, len(expected))
+        adapter = ("from streaming_8x4_jane_street_release import entry_klayout\n"
+                   f"raise SystemExit(entry_klayout({str(config)!r}, sys.argv[1:], {timeout}))\n")
+    else:
+        schema = "pinwheel.closure24-official-budget-native-config.v1"
+        limits = native.policy()
+        adapter = ("from streaming_8x4_closure24_official_budget import native_klayout\n"
+                   f"raise SystemExit(native_klayout({str(config)!r}, sys.argv[1:]))\n")
+    write(config, dict(out=str(out), pdk=str(pdk), owner=owner, image_id=image,
+        container_name=signoff.container_name(out), schema=schema, resource_policy=limits))
+    binary = attempt / "bin"
+    binary.mkdir()
+    wrapper = binary / "klayout"
+    wrapper.write_text(f"#!{python}\nimport sys\nsys.path.insert(0, {str(ROOT / 'scripts')!r})\n" + adapter)
+    wrapper.chmod(0o755)
+    environment["PATH"] = str(binary) + os.pathsep + environment["PATH"]
     runtime = subprocess.check_output([str(python), "-B", "-c", "import sys,importlib.metadata as m;"
         "print(sys.version);print({n:m.version(n) for n in ('klayout','gdstk','yowasp-yosys','numpy','pyyaml')})"],
         env=environment, text=True, timeout=10)
@@ -407,6 +431,8 @@ def run_precheck(out, support, action, pdk, python, lease, timeout, checked_inpu
         pdk_revision=revision.pdk,
         template_sha256=TEMPLATE_SHA, expected_checks=expected, runtime=runtime, klayout_image=image,
         klayout=version, checked_project_docs=True, github_artifact_created=False, argv=command)
+    if revision.pin_label:
+        receipt["supervisor_seconds"] = timeout
     started = time.monotonic()
 
     def interrupt(_signum, _frame):

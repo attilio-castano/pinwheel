@@ -150,6 +150,14 @@ def verify(out):
     require({"native-klayout.jsonl", "native-config.json", "precheck-run/precheck.log"} <= names
             and all((reports / f).relative_to(out).as_posix() in names for f in expected),
             "Missing precheck evidence")
+    config = read_json(out / "native-config.json")
+    require(config["schema"] == "pinwheel.entry-precheck-native.v1"
+            and config["resource_policy"] == release.entry_policy(report["supervisor_seconds"], len(CHECKS))
+            and report["klayout_image"] == config["image_id"], "Unexpected precheck runtime or resource plan")
+    calls = release.checked_native(out, directory, Path(config["pdk"]), out / release.ASSETS["gds"],
+                                   out / "native-klayout.jsonl", out / "native-config.json", pin_label=True)
+    require(report["checks"] == calls and all(c["exit_code"] == 0 and c["report"] for c in calls),
+            "Incomplete native KLayout calls")
     result = read_reports(reports)
     require(report["result"] == {k: v for k, v in result.items() if k != "decks"},
             "Precheck result differs from XML")
