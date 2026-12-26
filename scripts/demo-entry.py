@@ -9,6 +9,7 @@ from streaming_8x4_jane_street_behavior import (
     DEPTH, PDK_MODELS, RTL, TOP, bridge_source, compile_model, succession,
 )
 from streaming_8x4_tt_rehearsal import file_record, require
+from streaming_ready_hx711 import demonstrate
 from streaming_tt_signoff import write
 from submission_package import ROOT, prepare
 
@@ -24,7 +25,7 @@ def tool(name):
     return path.resolve()
 
 
-def run(out, asset=None, models=None):
+def run(out, asset=None, models=None, sensor=False):
     compiler, vvp = tool("iverilog"), tool("vvp")
     bridge = out / "bridge.sv"
     bridge.write_text(bridge_source(DEPTH))
@@ -44,29 +45,45 @@ def run(out, asset=None, models=None):
         require(result["trace"]["sha256"] == TRACE and result["trace"]["edges"] == 22323
                 and result["exit_code"] == 0, f"{label} public observations changed")
         runs[label] = dict(compilation=compilation, result=result)
+        if sensor:
+            runs[label]["sensor"] = demonstrate(vvp, executable)
         if label == "gates":
             require(result == runs["rtl"]["result"], "Gate and RTL observations differ")
+            require(runs[label].get("sensor") == runs["rtl"].get("sensor"), "Sensor results differ")
         write(out / "report.json", dict(runs=runs, complete=len(runs) == len(sources), board_exercised=False))
     return runs
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--sensor", action="store_true", help="also read the HX711 peer and test its gain selection")
     parser.add_argument("--asset", type=Path, help="also run the frozen gate netlist from the release input ZIP")
     parser.add_argument("--models", type=Path, help="directory containing the two IHP functional Verilog models")
+    parser.add_argument("--out", type=Path, help="fresh directory below build/ for logs and traces")
     args = parser.parse_args()
     if bool(args.asset) != bool(args.models):
         parser.error("Use --asset and --models together for the optional gate replay")
-    parent = ROOT / "build/entry-demo"
-    parent.mkdir(exist_ok=True, parents=True)
-    out = Path(tempfile.mkdtemp(prefix="run-", dir=parent))
+    if args.out is None:
+        parent = ROOT / "build/entry-demo"
+        parent.mkdir(exist_ok=True, parents=True)
+        out = Path(tempfile.mkdtemp(prefix="run-", dir=parent))
+    else:
+        out = args.out.resolve()
+        if not out.is_relative_to(ROOT / "build") or out.exists():
+            parser.error("Use a fresh directory below build/")
+        out.mkdir(parents=True)
     print("Demo files", out, flush=True)
-    runs = run(out, args.asset, args.models.resolve(strict=True) if args.models else None)
+    runs = run(out, args.asset, args.models.resolve(strict=True) if args.models else None, args.sensor)
     result = runs["rtl"]["result"]
     print("One cold reset, four different instruction images, no warm reset")
     for row in result["cases"]:
         print(f"  {row['generation']}   {row['case']:9s}  end edge {row['end_edge']:5d}   RX {row['rx_hex']}")
     print(f"PASS  {' and '.join(runs)} matched all {result['trace']['edges']:,} recorded edges")
+    if args.sensor:
+        print("HX711  Separate run on the same design, protocol output 0 and input 0")
+        for row in runs["rtl"]["sensor"]["conversions"]:
+            print(f"  {row['sample']:9d}  {row['pulses']} pulses   next {row['next_conversion']}")
+        print("PASS  Wrong-gain pulse and absent-sensor timeout detected")
 
 
 if __name__ == "__main__":

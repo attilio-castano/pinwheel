@@ -1,0 +1,82 @@
+"""Check the HX711 example independently of the RTL simulator."""
+from pathlib import Path
+import sys
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from pad_io import PadObservation
+from streaming_ready_compile import WaitLimit, decode
+from streaming_ready_hx711 import Sensor, hx711_image, signed_conversion
+
+
+def clock(level, enabled=4):
+    return PadObservation(0, level << 2, enabled, level << 2, 0xff)
+
+
+class ConversionTests(unittest.TestCase):
+    def test_program_geometry_and_timeout(self):
+        for channel, extra in (("A128", 0), ("B32", 1), ("A64", 2)):
+            image = hx711_image(channel)
+            rows = [decode(word) for word in image.words]
+            self.assertEqual(tuple(rows), tuple(image.source.instructions))
+            self.assertEqual([r.operation for r in rows], ["drive_wait", "stream"]
+                             + ["pulse"] * extra + ["drive_wait", "halt"])
+            self.assertEqual(rows[0].guard.limit, WaitLimit.unbounded())
+            self.assertEqual(rows[-2].guard.limit, WaitLimit.misses(12))
+            self.assertTrue(rows[1].cell.receive)
+        self.assertEqual(decode(hx711_image(wait_limit=WaitLimit.misses(32)).words[0]).guard.limit.budget, 32)
+        with self.assertRaises(ValueError):
+            hx711_image("B64")
+        with self.assertRaises(ValueError):
+            hx711_image(wait_limit=0)
+
+    def test_signed_msb_first(self):
+        for raw, expected in ((0x800000, -8388608), (0x7fffff, 8388607), (0xffffff, -1),
+                              (0xfe1dc0, -123456), (0, 0), (1, 1)):
+            self.assertEqual(signed_conversion([digit == "1" for digit in f"{raw:024b}"]), expected)
+        for bits in ([False] * 23, [True] * 25, [0] * 24):
+            with self.assertRaises(ValueError):
+                signed_conversion(bits)
+        for value in (-8388609, 8388608, True):
+            with self.assertRaises(ValueError):
+                Sensor(value, 0)
+        with self.assertRaises(ValueError):
+            Sensor(0, -1)
+
+    def test_peer_counts_clocks_instead_of_trusting_image(self):
+        for count, gain in ((25, "A128"), (26, "B32"), (27, "A64")):
+            peer = Sensor(-123456, 2)
+            self.assertEqual(peer.drive(0, clock(0, 0)).levels, 1)
+            self.assertEqual(peer.drive(2, clock(0, 0)).levels, 0)
+            self.assertEqual(peer.drive(3, clock(0)).levels, 0)
+            data = []
+            for i in range(count):
+                tick = 4 + i * 3
+                peer.drive(tick, clock(1))
+                data.append(bool(peer.drive(tick + 1, clock(1)).levels))
+                peer.drive(tick + 2, clock(0))
+            self.assertEqual(signed_conversion(data[:24]), -123456)
+            self.assertTrue(all(data[24:]))
+            self.assertEqual(peer.check(gain)["pulses"], count)
+            with self.assertRaisesRegex(RuntimeError, "Wrong total"):
+                peer.check("A64" if count == 25 else "A128")
+        with self.assertRaisesRegex(RuntimeError, "Extra clock"):
+            peer.drive(4 + 27 * 3, clock(1))
+
+    def test_bad_frame(self):
+        peer = Sensor(-1, 10)
+        with self.assertRaisesRegex(RuntimeError, "before DOUT"):
+            peer.drive(10, clock(1))
+        with self.assertRaisesRegex(RuntimeError, "only PD_SCK"):
+            peer.drive(11, clock(1, 12))
+        peer.drive(12, clock(1))
+        with self.assertRaisesRegex(RuntimeError, "released"):
+            peer.drive(13, clock(0, 0))
+        with self.assertRaisesRegex(RuntimeError, "too long"):
+            peer.drive(213, clock(0))
+        with self.assertRaisesRegex(RuntimeError, "Wrong total"):
+            peer.check("A128")
+
+
+if __name__ == "__main__":
+    unittest.main()

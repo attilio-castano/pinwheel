@@ -89,6 +89,24 @@ def boundary_count(mode, rows):
     return len(rows)
 
 
+def verify_demo(directory):
+    report = read_json(directory / "report.json")
+    runs = report["runs"]
+    require(report["complete"] is True and set(runs) == {"rtl", "gates"}
+            and runs["rtl"]["result"] == runs["gates"]["result"]
+            and runs["rtl"]["sensor"] == runs["gates"]["sensor"], "Incomplete public demo")
+    sensor = runs["rtl"]["sensor"]
+    expected = [("A128", -8388608, 25, False), ("B32", 8388607, 26, False),
+                ("A64", -123456, 27, False), ("A128", 0, 25, True)]
+    require([(r["next_conversion"], r["sample"], r["pulses"], r["ready_at_submit"])
+             for r in sensor["conversions"]] == expected and sensor["wrong_gain_control_pulses"] == 26
+            and sensor["absent_sensor_fault"] is True, "HX711 demonstration or control missing")
+    trace = runs["rtl"]["result"]["trace"]
+    for name in runs:
+        file_record(directory, name + ".bin", trace["sha256"])
+    return dict(report_sha256=digest(directory / "report.json"), trace=trace, sensor=sensor)
+
+
 class Rehearsal:
     def __init__(self, tag, deps):
         self.out = destination(tag)
@@ -179,7 +197,7 @@ class Rehearsal:
             counts[mode] = boundary_count(mode, rows)
         self.report["gates"]["boundaries"] = counts
 
-    def physical(self):
+    def physical(self, models):
         self.save("precheck")
         gates = self.report["gates"]
         gates["precheck"] = tt.run(self.precheck, self.deps, self.python, self.deps / "heavy.lock")
@@ -193,6 +211,11 @@ class Rehearsal:
         require(tt.verify(self.precheck) == gates["precheck"] and package.inputs(self.candidate) == gates["inputs"],
                 "Precheck evidence or candidate changed")
         gates["package"] = receipt
+        demo = self.out / "demo"
+        self.script("demo", "demo-entry.py", "--sensor", "--asset", directory / package.ASSET,
+                    "--models", models, "--out", demo)
+        gates["demo"] = verify_demo(demo)
+        require(gates["demo"]["trace"] == gates["behavior"]["demo"], "Packaged demo differs from source run")
 
     def run(self):
         started = time.monotonic()
@@ -201,7 +224,7 @@ class Rehearsal:
             models = self.resources()
             self.source()
             self.simulate(models)
-            self.physical()
+            self.physical(models)
             require(snapshot() == self.report["commit"], "Source commit changed during rehearsal")
             self.report.update(status="local-pass", phase="complete")
         except BaseException as error:
