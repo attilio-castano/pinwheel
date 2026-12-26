@@ -14,6 +14,16 @@ spec.loader.exec_module(run)
 
 
 class RehearsalTests(unittest.TestCase):
+    def test_only_documented_experimental_clock_warning_is_allowed(self):
+        path = run.ROOT / "info.yaml"
+        warning = dict(kind="warning", copy="manifest program_clocks", field="ethernet_sni_tx",
+                       actual=60_000_000, expected=50_000_000)
+        self.assertEqual(run.chip_summary(path, [warning])["warnings"], [warning])
+        for rows in ([], [dict(kind="mismatch")], [dict(warning, field="i2c")],
+                     [dict(warning, actual=61_000_000)], [warning, warning]):
+            with self.assertRaises(ValueError):
+                run.chip_summary(path, rows)
+
     def test_readback_requires_complete_local_receipts_for_this_commit(self):
         report = dict(schema="pinwheel.local-submission.v1", tag="demo", status="local-pass",
                       phase="complete", commit="base", hosted=False, submitted=False, board_exercised=False,

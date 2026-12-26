@@ -1,5 +1,8 @@
 # Pinwheel
 
+[**Jane Street ASIC competition**](docs/jane-street-8x4-entry.md) ·
+[Generated RTL](src/) · [Reproduce the checks](docs/submission.md)
+
 **Can a programmable chip make the same timing guarantees as a circuit built for one job?**
 
 In [Pinwheel’s original digital model](docs/engine/engine-model.md#proof-structure-and-checked-claims), yes.
@@ -116,6 +119,15 @@ has 64 instruction slots and two queues for host data.
 [Technical evidence · Why did twelve clock rises yield eleven samples? →](https://attilio-castano.github.io/pinwheel/evidence/#read)
 
 ## Try it locally
+
+Run UART, I²C, SPI and JTAG on one instance of the 8×4 RTL. Then try
+a load-cell converter program written after layout, including a control
+that reads the right data but selects the wrong gain. This needs Python
+3.12+ and Icarus Verilog (`iverilog` and `vvp` on your path).
+
+```sh
+python3 -B scripts/demo-entry.py --sensor
+```
 
 Print the programs and build the [offline essay and experiments](docs/explorer/README.md)
 with Python 3.12+ and a full Git checkout.

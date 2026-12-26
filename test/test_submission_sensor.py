@@ -1,5 +1,6 @@
 """Check the HX711 example independently of the RTL simulator."""
 from pathlib import Path
+import re
 import sys
 import unittest
 
@@ -14,6 +15,11 @@ def clock(level, enabled=4):
 
 
 class ConversionTests(unittest.TestCase):
+    def test_published_example_is_the_actual_program(self):
+        entry = Path(__file__).resolve().parents[1] / "docs/jane-street-8x4-entry.md"
+        words = re.findall(r"^\| `([0-9a-f]{16})` \|", entry.read_text(), re.M)
+        self.assertEqual([int(word, 16) for word in words], list(hx711_image().words))
+
     def test_program_geometry_and_timeout(self):
         for channel, extra in (("A128", 0), ("B32", 1), ("A64", 2)):
             image = hx711_image(channel)

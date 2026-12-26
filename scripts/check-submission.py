@@ -59,6 +59,16 @@ def verify_rtl(report, commit):
     return dict(files=len(package.RTL), simulations=len(modes) * len(BRINGUP), circt=report["circt_version"])
 
 
+def chip_summary(manifest, rows):
+    require(rows and all(r["kind"] in ("ok", "note", "warning") for r in rows), "Pin or clock mismatch")
+    warnings = [r for r in rows if r["kind"] == "warning"]
+    require(len(warnings) <= 1 and all(
+        (r["copy"], r["field"], r["actual"], r["expected"]) ==
+        ("manifest program_clocks", "ethernet_sni_tx", 60_000_000, 50_000_000) for r in warnings),
+        "Review a new chip contract warning before release")
+    return dict(manifest_sha256=digest(manifest), rows=len(rows), warnings=warnings)
+
+
 def verify_behavior(directory):
     report = read_json(directory / "receipt.json")
     require(report["passed"] is True and report["suite"] == "all"
@@ -228,10 +238,7 @@ class Rehearsal:
                 gates[gate]["suites"] = receipt["executable_suites"]
         manifest = self.out / "chip.json"
         checks = json.loads(self.script("chip", "check-chip-manifest.py", "--emit", "--manifest", manifest, "--json"))
-        rows = checks["rows"]
-        require(rows and all(r["kind"] in ("ok", "note", "warning") for r in rows), "Pin or clock mismatch")
-        gates["chip"] = dict(manifest_sha256=digest(manifest), rows=len(rows),
-                             warnings=[r for r in rows if r["kind"] == "warning"])
+        gates["chip"] = chip_summary(manifest, checks["rows"])
         self.script("rtl", "check-release-rtl.py", "--tag", self.tag, "--simulate")
         rtl = BUILD / "release-rtl" / self.tag
         gates["rtl"] = verify_rtl(read_json(rtl / "report.json"), self.report["commit"])

@@ -1,0 +1,196 @@
+# Rehearsing the Jane Street entry
+
+[Read the entry](jane-street-8x4-entry.md) · [Rules](competition.md) ·
+[Physical evidence and open decisions](research/status.md)
+
+The development branch and eventual release belong in this repository.
+Keep source, tests and the manual workflow on the normal branch. Keep the
+large physical files out of Git. The ZIP used as a release asset can be
+rebuilt from a reviewed input and is checked against the tagged source.
+
+## Run the demo
+
+From the repository root, use Python 3.12+ with Icarus Verilog on the path.
+
+```sh
+python3 -B scripts/demo-entry.py --sensor
+```
+
+This is the shortest path for a reviewer. It compiles the checked-in RTL,
+exercises four programs in succession, and runs a separate HX711 peer.
+For an optional functional gate comparison, add `--asset "$ASSET" --models
+"$MODELS"`. Use the release ZIP and the directory
+`$D/pdk/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog` from the
+preparation below. No network access is needed for either demo.
+
+## Rehearse a clean commit
+
+Use the [prepared dependencies](#prepare-the-local-environment) in `D`
+and a fresh local attempt name. Keep the checkout clean until the command
+finishes. The tag here names a directory under `build/`. No Git tag is created.
+
+```sh
+D="$PWD/build/submission-resources"
+T=entry-01
+python3 -B scripts/check-submission.py --tag "$T" --resources "$D"
+python3 -B scripts/check-submission.py --tag "$T" --verify
+```
+
+To include the separate physical diagnostics, add `--trial "$TRIAL"` to
+the first command. Use the restored `8x4-hold-cap-20261107/trial-02` in the
+[verified evidence tree](research/local-evidence/recovery.md). This reads
+the DC reports and replays OpenSTA with draft parasitics. Negative slack
+is retained in the diagnostic results. Inspect it separately from the
+competition checks. A local competition pass cannot establish fabrication
+readiness.
+
+The runner performs the following checks in order.
+
+1. Verify the release inputs, tools, PDK, workflow and Git revision.
+2. Build the Lean foundation and separate Witness library. Audit the
+   declarations and run the executable suites and axiom rejection control.
+3. Generate the chip manifest. The known Ethernet SNI experiment requires
+   60 MHz, above the design target, and stays outside the entry demo.
+   Fail on a mismatch or an unfamiliar warning.
+4. Regenerate the four RTL files. Check all four against their SHA-256 pins,
+   compile the top and run twelve bring-up cases over the three I²C settings.
+5. Replay the exact logical gate netlist, the sampler mutation, RTL traces,
+   the four-program session and 41 host, serial, UART and I²C boundary cases.
+6. Stage the reviewed GDS, LEF, netlist and metadata. Run the ten checks
+   selected by the pinned Tiny Tapeout checker. Inspect the native journal,
+   test XML, rule categories and markers. Convert GDS to OASIS and compare
+   geometry and labels, then reopen both ZIPs.
+7. Run the peer demo using the netlist inside the ZIP. Recheck the clean
+   commit and the saved evidence before writing `local-pass`.
+
+The runner never publishes or contacts the organizers. It preserves each
+attempt on failure. Inspect `build/submission/$T/report.json` for the
+current phase and hashes, and the corresponding logs for details. Source
+gates also keep their logs in `build/{validation,witness,release-rtl}/$T/`.
+The fast `--verify` path reopens a complete attempt in place using the
+same clean commit, Python and Git. It checks stored outputs without rerunning
+the solvers. It does not authenticate a report received from someone else.
+
+| Output under `build/submission/$T/` | Purpose |
+| --- | --- |
+| `package/pinwheel-ttihp27a.zip` | Only this release asset is consumed by the manual workflow. |
+| `package/tt_submission-local-preview.zip` | Local geometry and packaging exercise. Its commit, repository and run fields are empty. |
+| `precheck/precheck-run/tt/precheck/reports/` | Raw local check results and three native deck reports. |
+| `behavior/` and `demo/` | Public-pin simulation receipts and traces. |
+| `timing/readback.json` and `power/readback.json` | Optional diagnostics, with the exact GDS identity and explicit scope limits. |
+
+## Prepare the local environment
+
+The full native path is tested on Apple Silicon. Install the
+[pinned Lean and hardware tools](development.md#toolchain), Python 3.12+,
+Git, curl, uv, Cairo for the stock template and Docker with arm64 and
+amd64 support. The archive pins are in
+[hardware-toolchain.json](../tools/hardware-toolchain.json). Keep the
+downloaded archives with the installed tools. The PDK and heavy results
+are ignored local dependencies. Use a separate checkout if other work is
+active and share one CAD lock across checkouts.
+
+Use the preserved `pinwheel-8x4-hold-cap-rehearsal.tar.gz` from the
+[recovery record](research/local-evidence/recovery.md) as `BUNDLE`.
+Alternatively use `--asset "$ASSET"` in place of `--bundle "$BUNDLE"`
+with an existing verified release ZIP. Only the three physical files are
+recovered. The rest of the candidate comes from the current checkout.
+
+```sh
+D="$PWD/build/submission-resources"
+TOOLS="$PWD/build/tools"
+mkdir -p "$PWD/build/streaming-tt-resources"
+LEASE="$PWD/build/streaming-tt-resources/heavy.lock"
+test -e "$LEASE" || touch "$LEASE"
+python3 -B scripts/prepare-submission.py --out "$D" --tools "$TOOLS" \
+  --lease "$LEASE" --bundle "$BUNDLE"
+```
+
+For a worktree with shared tools, supply the existing absolute paths instead.
+Use a fresh directory without spaces. Preparation fetches pinned public Git
+objects, the official KLayout converter package, actionlint, Python 3.11
+environments and the Ciel CMOS5L PDK. It reads the stock SDC directly from
+the pinned LibreLane image. The local checker uses the upstream Python
+source, the PDK rule files and bounded Docker runs for KLayout. The hosted
+action has its own Ubuntu and Nix runtime.
+
+### KLayout images
+
+Check for the two local image names before building. Keep working images
+in place. On a new host, build only the missing images. The first recipe
+uses [the official Nix KLayout pin](https://github.com/TinyTapeout/tt-support-tools/blob/18d837117bb87eb958fb0bd8702b498aed1652f7/precheck/default.nix).
+The second uses the 0.30.12 amd64 package specified by
+[custom_gds](https://github.com/TinyTapeout/tt-gds-action/blob/cb8b42247b1281559588339aa31dc0229e10a273/custom_gds/action.yml).
+Use an empty context or a directory containing only that package.
+
+```sh
+P=pinwheel-ttihp27a-precheck-local:0.30.8
+C=pinwheel-ttihp27a-converter-local:0.30.12
+docker image inspect "$P" "$C" --format '{{.Id}}'
+```
+
+```sh
+docker build --platform linux/arm64 -t "$P" - < tools/submission/precheck.Dockerfile
+mkdir "$D/converter-input"
+cp "$D/klayout_0.30.12-1_ubuntu24.04_amd64.deb" "$D/converter-input/"
+docker build --platform linux/amd64 -t "$C" \
+  -f tools/submission/converter.Dockerfile "$D/converter-input"
+```
+
+For the optional archived timing audit, also retain the arm64 base image
+from the first recipe. Its exact image and OpenSTA executable are checked.
+A rebuilt image with different bytes needs a separate review.
+
+## Separate standard-flow build
+
+The frozen design uses a routed and repaired layout. For an independent
+comparison, start again with the exact regenerated RTL and the unmodified
+8×4 Tiny Tapeout template. Run this separately from other heavy checks.
+The first command stops after synthesis and exercises the new gate netlist.
+The second attempts a complete route and records elapsed time and status.
+Use fresh names for both. Time limits are local seconds.
+
+```sh
+RTL="build/release-rtl/$T"
+python3 -B scripts/submission_stock.py --deps "$D" --rtl "$RTL" \
+  --out "build/stock/$T-synthesis" --synthesis-only --corpus "build/submission/$T/behavior"
+python3 -B scripts/submission_stock.py --deps "$D" --rtl "$RTL" \
+  --out "build/stock/$T-route" --timeout 28800
+```
+
+The stock job cannot replace the frozen package. A different GDS would
+need its own physical, digital, precheck and packaging evidence.
+A local time measurement does not prove that a GitHub job timed out.
+
+## Release day
+
+1. **Review the submission route.** [Jane Street’s FAQ](https://blog.janestreet.com/protocol-emulator-asic-competition/)
+   calls for the Tiny Tapeout flow and describes the custom-GDS action for
+   local runs that exceed the six-hour hosted limit. Confirm that the
+   reviewed flow and repaired layout qualify. Recheck the latest
+   [ttihp27a action](https://github.com/TinyTapeout/tt-gds-action/tree/ttihp27a)
+   and support pins. If upstream moved, review the changes and rehearse
+   them before release.
+2. **Choose the public commit.** Merge through normal review. The
+   [manual workflow](../.github/workflows/ttihp27a.yml) must be on the
+   default branch for [manual dispatch](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow).
+   A release branch can be cut from the reviewed commit in this repository.
+   Rehearse the exact commit to be tagged. Recheck the displayed asset hash.
+3. **Publish with approval.** Use a simple tag such as `ttihp27a-v1`.
+   Attach only `pinwheel-ttihp27a.zip` as the release input. Dispatch
+   `ttihp27a.yml` on that tag. The workflow keeps the rest of the research
+   tree out of the official action’s documentation glob.
+4. **Check the hosted evidence.** Require successful `gds`, `precheck`
+   and `verify` jobs for the same commit and run. Confirm that
+   `tt_submission`, `precheck_reports` and `pinwheel-verification` are
+   downloadable. The last artifact binds the repository, commit, run URL,
+   physical views, metadata, OASIS comparison and test reports. Preserve
+   them before GitHub’s artifact retention expires.
+5. **File separately with approval.** Use the organizer’s form. Have the
+   personal team details, public tag, write-up, run and artifact links
+   ready. Retain the receipt. No separate purchase or shuttle order is part
+   of this procedure. See the [deadline and brief](competition.md).
+
+The competition decision and the [fabrication decision](research/status.md)
+are independent. A green action cannot supply the missing extraction,
+parent timing, power or allocation evidence.
