@@ -75,6 +75,14 @@ It also recovered the same three views as the original rehearsal bundle.
 A separate preview has no GitHub identity. Offline controls rejected the
 preview as hosted evidence, mismatched commit and run, and a missing deck.
 
+Two fresh local clones produced this ZIP. The first ran the original
+source, behavior, precheck and package gates at `d11ed9ff` in 7,363 s.
+The second used newly provisioned dependencies at `097429aa` and added
+the peer demo, DC readback and 72 timing cases in 7,850 s total. An
+independent invocation reopened that result successfully. These pilots
+preceded the integrated register proof, transistor checks and current
+extraction. Their reports below are byte copies from the separate clones.
+
 ### Which circuit did we check?
 
 1. The Lean audits cover the foundation and the overlapping Witness
@@ -183,6 +191,43 @@ This argument assumes settled logic, stable external enables and clean
 register transitions. It covers only the checked branches. It does not
 establish physical delay, freedom from glitches or a safe timing exception.
 
+### Shift paths
+
+Are any of the short paths active during a normal session? A
+[second monitor](../../scripts/submission_shift_hold.py) replayed the same
+22,323 public edges on the release netlist. It observed the source Q,
+the next source value, the destination D and all three control inputs
+before each rising edge and after settling. The first edge initializes
+the circuit. Every later observation had a binary value. The external
+trace stayed byte-identical.
+
+The numbers below are minimum hold slack in ps across nine current
+corners for each direction. The probe checks the actual launch, three
+intermediate gates and capture pin. At each endpoint the worse of the
+two directions matched the independent whole-design minimum.
+
+| Frontend data path | Direction | Launches selected before edge | Also selected after | Original | Stock |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Request bit 13 → 17 | Rise | 428 | 0 | +94.963 | +8.715 |
+| Request bit 13 → 17 | Fall | 387 | 0 | +53.239 | −33.390 |
+| CRC work bit 28 → 32 | Rise | 0 | 0 | +111.352 | +9.705 |
+| CRC work bit 28 → 32 | Fall | 2 | 2 | +101.447 | −1.745 |
+
+For the request path the select changes too. A zero-delay simulation
+cannot say which arrives first. For the CRC path, edges 2,976 and 13,329
+both launch a falling transition with the three controls at `100` on
+both sides. The destination input changes from one to zero. The stock
+hold check for that direction fails in the MAX parasitic, fast cell
+case. A blanket waiver of these paths would discard a transition the
+demo actually exercises. Neither observation confirms a physical race
+or changes any timing exception.
+
+All 54 slew, capacitance and fanout reports across the 18 cases had
+limits and no violations.
+The tightest margins were 0.556478 ns for slew and 3.607 fF for
+capacitance. A clock buffer drives eight loads at its limit of eight.
+These are library and constraint checks under provisional extraction.
+
 ## Power evidence
 
 The [DC reader](../../scripts/submission_power.py) recomputed the joint
@@ -206,6 +251,8 @@ individual studies span several commits and do not certify a future tag.
 | File | SHA-256 |
 | --- | --- |
 | `prepared-01/prepared.json` | `8f5851ace2792b7bd659d132d883a5a7499246e90390bfa49386848f5c664311` |
+| `clones-01/rehearsal-01.json` | `cb33cae0dd2c591d8550d9791a93a2d0ee218311f069cbcdfd537151f520a14c` |
+| `clones-01/full-02.json` | `e86a2402fdf9246c78e6908a081e09a241d2aa90cbd7e6ab7cb0392eb6fa4ccb` |
 | `precheck-02/precheck.json` | `7545af86c6941db75d034c1a395f776bbeaf33e0e91956698f65b1ae3e887ee0` |
 | `package-01/receipt.json` | `815c2188a2fb69bc061ba987dde78e749932008f06158c136402120574cfd7e4` |
 | `equivalence-05/report.json` | `2cec97e49342c62b3b41271073760ba5c1a10e65fcbbdaa5b2f140dedc4e925d` |
@@ -222,6 +269,7 @@ individual studies span several commits and do not certify a future tag.
 | `extract-current-02/readback.json` | `66a8e2222f983db8a41b8473eb0684f0fdbbff64ed141e5a538095982f9a529b` |
 | `extract-current-02/timing/readback.json` | `4532bbd8b09f0138b3bdcd303bb4ce95a664c2d6ac227773892a21c8d59b3632` |
 | `reply-guard-02/report.json` | `40d705b8aaa248f89952bff2643a132af49e02bd6f5cf1b00bd3c6c796dd5abe` |
+| `shift-hold-01/readback.json` | `60fc6cce6d32a14efbde56ff85bd86df7072e692fa4cce3a958056884b2f347b` |
 
 ### Failed attempts and controls
 

@@ -235,6 +235,23 @@ enables. Removing the state conditions breaks both proofs. This diagnostic
 leaves every negative timing result in place. It supplies no timing
 exceptions or guarantee about physical switching.
 
+To see which transitions really occur during the four-upload demo,
+replay the same public pin inputs with internal monitors. The probes
+check both polarities of two selected shift paths under each set of
+timing assumptions. They also request slew, capacitance and fanout
+reports. A monitor observes functional transitions at settled clock
+boundaries. It cannot measure delay.
+
+```sh
+python3 -B scripts/submission_shift_hold.py --deps "$D" \
+  --corpus "build/submission/$T/behavior" \
+  --timing "build/extraction/$T-current/timing" --out "build/shift-hold/$T"
+```
+
+For both hold diagnostics you can instead use the combined runner’s
+`--timing "build/submission/$T/current/timing"`. See the
+[observations and their limits](research/streaming-8x4-submission-20261226.md#shift-paths).
+
 ## Separate standard-flow build
 
 The frozen design uses a routed and repaired layout. For an independent
