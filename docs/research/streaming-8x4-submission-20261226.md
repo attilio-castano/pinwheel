@@ -129,6 +129,14 @@ clocks. Even at 400 ms the first rising edge followed readiness by four
 clocks. These are fixed digital delays. They say nothing about noise,
 settling accuracy or the sensor's performance.
 
+For the two-read control, the peer stayed on the pins across the next
+program upload. Its first 26 or 25 pulses selected different digital
+test values. Both runs first returned −123456. An identical second
+program then returned −32 and +128 respectively. The peer made that
+choice from the preceding edge count. The three simulations matched
+on the entire sensor report, including both starts and the four clocks
+from the next ready edge to PD_SCK.
+
 ### Stock synthesis
 
 The current [standard template](https://github.com/TinyTapeout/ttihp-verilog-template/tree/3b87b05b738e62103995470f655c4d218d6407fb)
@@ -324,6 +332,8 @@ individual studies span several commits and do not certify a future tag.
 | `hx-pair-03/report.json` | `8f9682d41870aebcdccbf849bb929fb84459b42cc5fadb23b98d24f5b2f3a633` |
 | `ubuntu24-entry-02/build/entry-demo/hosted/report.json` | `3d136c6befe91c43e2e4bfb5c1502b915e2b72edd8530433b7af76f0bf6f4f4c` |
 | `hx-wait-01/report.json` | `e80a7789e38e628f8a9165540b5bfd12711bde204a9890c48fc2a8e1ffc439d9` |
+| `hx-follow-01/report.json` | `a4b1ad170a6b26c938eda24a2082f64e563f3c5cada946b3e92a2bf3815f84ca` |
+| `hx-follow-stock-01.json` | `ddc17591ee1ec0b76f1357e563e131ae3ac3c8630820f0d5a83e676f06cd1ce8` |
 | `hx-poll-01.json` | `3de09fa646578cffe36bd275e7ef5a2fb1d520e699490f6ccc27b0714030b69c` |
 | `hx-projection-01-frozen.json` | `cc1f9099bff8c229346dab16f69033d8840ef9f69c7147c8e1fdb57966005b64` |
 | `hx-projection-01-stock.json` | `bb0b3e3684ffd06e498dc32492dded7d164dab2dd16afd87d4b4e90fe5065c80` |

@@ -105,6 +105,9 @@ def main():
         for row in runs["rtl"]["sensor"]["conversions"]:
             print(f"  {row['sample']:9d}  {row['pulses']} pulses   next {row['next_conversion']}")
         print("PASS  Both programs read -123456. Word 3 changes 26 pulses (B32) to 25 (A128).")
+        pair = runs["rtl"]["sensor"]["gain_pair"]
+        print(f"PASS  Same second program read {pair['control']['following']['sample']} after B32"
+              f" and {pair['corrected']['following']['sample']} after A128 (test values)")
         paused = runs["rtl"]["sensor"]["paused"]
         print(f"PASS  One START read {paused['sample']} while the host was idle for 50,000 core clocks")
         print("PASS  Absent sensor timed out without a pulse")

@@ -101,6 +101,7 @@ There is no board result or fabrication approval.
 - [Simulation](behavior/receipt.json) passed {corpus['positive_cases']} gate cases, detected the sampler change
   and checked {sum(g['boundaries'].values())} boundary cases. [Four uploads](demo/report.json) matched across
   {g['demo']['trace']['edges']:,} observed clock edges. The two sensor programs differ by one word.
+  A second read returned the channel labels −32 and +128 through the same program.
   Both models also captured a delayed conversion while the host was idle for 50,000 core clocks.
 - [Tiny Tapeout precheck](precheck/precheck.json) passed {checks['executed_checks']} local checks with {markers} layout markers.
   [Package readback](package/receipt.json) compared {geometry['cells']} cells, {geometry['layers']} layers

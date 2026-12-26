@@ -9,7 +9,9 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from pad_io import PadObservation
 from streaming_ready_compile import WaitLimit, decode
-from streaming_ready_hx711 import Sensor, check_paused, hx711_image, pause_host, signed_conversion
+from streaming_ready_hx711 import (
+    Sensor, TwoReadPeer, check_following, check_paused, hx711_image, pause_host, signed_conversion,
+)
 from submission_waveform import waveform
 
 
@@ -73,6 +75,15 @@ class ConversionTests(unittest.TestCase):
         plot = waveform(dict(corrected=corrected, control=control))
         figure = Path(__file__).resolve().parents[1] / "docs/images/hx711-gain.svg"
         self.assertEqual(plot, figure.read_text(encoding="utf-8"))
+        second = dict(words=corrected["words"], starts=2, elapsed=TwoReadPeer.INTERVAL,
+                      pulses=25, ready_to_first=4)
+        pair = dict(corrected=dict(corrected, following=dict(second, sample=128)),
+                    control=dict(control, following=dict(second, sample=-32)))
+        check_following(pair)
+        for edit in (dict(sample=128), dict(starts=1), dict(words=control["words"]), dict(pulses=26)):
+            changed = {**pair["control"]["following"], **edit}
+            with self.assertRaisesRegex(RuntimeError, "Wrong second conversion"):
+                check_following(dict(pair, control=dict(control, following=changed)))
         for edit in (dict(sample=-1), dict(ready_to_first=5), dict(final_low_observed=1),
                      dict(high_cycles=[5] + control["high_cycles"][1:]),
                      dict(low_cycles=[4] * 24), dict(words=corrected["words"])):
@@ -143,6 +154,28 @@ class ConversionTests(unittest.TestCase):
             peer.drive(213, clock(0))
         with self.assertRaisesRegex(RuntimeError, "Wrong total"):
             peer.check("A128")
+
+    def test_next_payload_comes_from_the_previous_edges_across_pin_release(self):
+        for pulses, marker in ((25, 128), (26, -32), (27, 64)):
+            peer = TwoReadPeer(Sensor(-1, 0))
+            self.assertEqual(peer.drive(0, clock(0)).levels, 0)
+
+            def read(start, count):
+                data = []
+                for tick in range(start, start + count * 3, 3):
+                    peer.drive(tick, clock(1))
+                    data.append(bool(peer.drive(tick + 1, clock(1)).levels))
+                    peer.drive(tick + 2, clock(0))
+                return signed_conversion(data[:24])
+
+            self.assertEqual(read(1, pulses), -1)
+            ready = pulses * 3 + TwoReadPeer.INTERVAL
+            for tick in range(3 * pulses + 1, ready):
+                self.assertEqual(peer.drive(tick, clock(0, 0)).levels, 1)
+            self.assertIsNone(peer.second)
+            self.assertEqual(peer.drive(ready, clock(0)).levels, 0)
+            self.assertEqual(read(ready + 1, 25), marker)
+            self.assertEqual(peer.second.check("A128")["pulses"], 25)
 
 
 if __name__ == "__main__":

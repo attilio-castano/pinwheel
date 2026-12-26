@@ -103,6 +103,31 @@ class Sensor:
                     low_cycles=[b - a for a, b in zip(self.falls, self.rises[1:])])
 
 
+class TwoReadPeer:
+    """Stay attached during reprogramming. Only pin edges select the next test value."""
+
+    # Short, deterministic interval to exercise the digital interface. These
+    # values are labels for three inputs, not a model of an amplifier or ADC.
+    INTERVAL = 4096
+
+    def __init__(self, first):
+        self.first = first
+        self.second = None
+
+    def drive(self, cycle, pads, ui=0):
+        first = self.first
+        if self.second is None and len(first.falls) >= 25 and not first.clock:
+            ready = first.falls[-1] + self.INTERVAL
+            if cycle >= ready:
+                value = {25: 128, 26: -32, 27: 64}[len(first.rises)]
+                self.second = Sensor(value, ready)
+            elif pads.enabled == 0:
+                # Host reload can release PD_SCK. Its external pull-down
+                # keeps it low while the converter is busy.
+                return PadDrive(levels=1, enabled=1, pullups=0xfb)
+        return (self.second or first).drive(cycle, pads, ui)
+
+
 def pause_host(pending, transport, rtl, peer, start):
     """Exhaust a short polling budget, then leave the host pins idle for 12.5 ms."""
     polls = transport.transactions
@@ -139,26 +164,43 @@ def check_paused(row):
             "Host did not leave one autonomous read intact")
 
 
-def read_sample(host, rtl, image, setting, value, delay, *, pause=False):
+def collect(pending):
+    # Keep the same owner. A real converter can take much longer than 32 exchanges.
+    terminal = pending.wait()
+    sample = signed_conversion(pending.rx_bits)
+    require(not terminal.fault, "Unexpected HX711 fault")
+    release = pending.release()
+    require(not release.busy and not release.retained and release.tag == pending.tag, "Owner not released")
+    return sample
+
+
+def read_sample(host, rtl, image, setting, value, delay, *, pause=False, follow=False):
     loaded = host.load(image)
     start = rtl.cycle
     starts = host.transport.opcode_counts[Opcode.START]
     peer = Sensor(value, start + delay)
-    rtl.device = peer
+    rtl.device = TwoReadPeer(peer) if follow else peer
     pending = loaded.submit(bit_count=24)
     window = pause_host(pending, host.transport, rtl, peer, start) if pause else None
-    # Keep the same owner. A real converter can take much longer than 32 exchanges.
-    terminal = pending.wait()
-    sample = signed_conversion(pending.rx_bits)
-    require(not terminal.fault and sample == value, "HX711 sample mismatch")
-    release = pending.release()
-    require(not release.busy and not release.retained and release.tag == pending.tag, "Owner not released")
-    rtl.device = None
+    sample = collect(pending)
+    require(sample == value, "HX711 sample mismatch")
     row = dict(next_conversion=setting, sample=sample, generation=loaded.generation,
                ready_at_submit=delay == 0, words=list(loaded.image.words), **peer.check(setting))
     if window is not None:
         row["host_pause"] = dict(window, starts=host.transport.opcode_counts[Opcode.START] - starts)
         check_paused(row)
+    if follow:
+        # Send the identical second program in both experiments. Do not
+        # consult the selected mode until the host has received its payload.
+        again = host.load(hx711_image())
+        marker = collect(again.submit(bit_count=24))
+        second = rtl.device.second
+        require(second is not None and len(peer.rises) == row["pulses"], "Extra pulse during reload")
+        row["following"] = dict(sample=marker, words=list(again.image.words),
+                                elapsed=second.ready_edge - peer.falls[-1],
+                                starts=host.transport.opcode_counts[Opcode.START] - starts,
+                                **second.check("A128"))
+    rtl.device = None
     return row
 
 
@@ -182,6 +224,15 @@ def check_pair(pair):
         require(good[field][:24] == bad[field][:24], "The programs changed the data clocks")
 
 
+def check_following(pair):
+    check_pair(pair)
+    for name, marker in (("corrected", 128), ("control", -32)):
+        row = pair[name]["following"]
+        require(row["starts"] == 2 and row["sample"] == marker and row["words"] == list(hx711_image().words)
+                and row["elapsed"] == TwoReadPeer.INTERVAL and row["pulses"] == 25
+                and row["ready_to_first"] == 4, "Wrong second conversion after gain selection")
+
+
 def demonstrate(vvp, executable):
     rows = []
     with QuadRTL(vvp, executable, record_limit=0) as rtl:
@@ -197,9 +248,9 @@ def demonstrate(vvp, executable):
         pulse = Instruction("pulse", Cell(low_cycles=6, high_cycles=4, low_levels=1,
                                           low_enabled=1, high_enabled=1))
         bad = lower([*image.source.instructions[:2], pulse, Instruction("halt")], idle_enabled=1)
-        pair = dict(corrected=read_sample(host, rtl, image, "A128", -123456, 600),
-                    control=read_sample(host, rtl, bad, "B32", -123456, 600))
-        check_pair(pair)
+        pair = dict(corrected=read_sample(host, rtl, image, "A128", -123456, 600, follow=True),
+                    control=read_sample(host, rtl, bad, "B32", -123456, 600, follow=True))
+        check_following(pair)
 
         # An already-running converter at 80 SPS can take 50,000 core ticks.
         # The sensor's readiness and the host's polling interval are independent.

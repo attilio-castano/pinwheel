@@ -116,6 +116,22 @@ low intervals observed by the sensor model.
 
 ![Simulated PD_SCK. A pulse instruction generates 26 rising edges and selects B at gain 32. A wait ends the frame at 25 and selects A at gain 128.](images/hx711-gain.svg)
 
+I then left the same peer connected while reloading the **same second
+program** in both experiments. The peer watches PD_SCK through the
+reload. It chooses a distinct test value for each input using only the
+preceding edge count. This makes the error visible in data returned to
+the host one transaction later.
+
+| Third word on first read | First result | Edges | Selected input | Second result |
+| --- | ---: | ---: | --- | ---: |
+| Pulse | −123456 | 26 | B ×32 | −32 |
+| Wait | −123456 | 25 | A ×128 | +128 |
+
+The second values are labels I assigned to the inputs. The peer waits
+4,096 clocks after the last falling edge to present the next label.
+This short delay tests the digital handoff. It does not predict the
+analog output or the time it takes a real converter to settle.
+
 The tests also cover both signed limits and an already-ready zero.
 The normal program can wait indefinitely for DOUT. A variant with a
 32-poll limit in the **chip** retains an empty fault and emits no

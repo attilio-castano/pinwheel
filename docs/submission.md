@@ -34,6 +34,9 @@ and the host resumes the same transfer after a short polling timeout.
 Open `gain.svg` in the printed directory to compare the observed clock
 edges when a single instruction changes. The full rehearsal compares
 this output to the [published figure](images/hx711-gain.svg).
+The peer stays connected for a second read. The identical second
+program returns different test values because the first pulse counts
+selected different channels.
 For an optional functional gate comparison, add `--asset "$ASSET" --models
 "$MODELS"`. Use the release ZIP and the directory
 `$D/pdk/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog` from the
