@@ -11,8 +11,8 @@ import streaming_8x4_jane_street_behavior as behavior
 from streaming_8x4_tt_rehearsal import digest, file_record, read_json, require
 from streaming_ready_hx711 import demonstrate
 from streaming_tt_signoff import write
-from submission_package import INPUTS
-from submission_precheck import CURRENT, ROOT, release
+from submission_package import INPUTS, hosted_identity, source_inputs
+from submission_precheck import CURRENT, PDK, ROOT, TOP, release
 
 STOCK = harden.Flow(
     template="3b87b05b738e62103995470f655c4d218d6407fb",
@@ -31,6 +31,44 @@ def input_hashes():
     require(hashlib.sha256(json.dumps(hashes, sort_keys=True).encode()).hexdigest() == STOCK.handoff,
             "Review changes to the standard flow inputs")
     return hashes
+
+
+def hosted_inputs():
+    """In the separate standard-flow job, keep a real Git checkout for TT provenance."""
+    source_inputs()
+    require(set((ROOT / "docs").iterdir()) == {ROOT / "docs/info.md"}
+            and {p.name for p in (ROOT / "src").iterdir()} == set(release.RTL),
+            "Run this step on the clean, sparse standard-flow checkout")
+    template = ROOT / ".tt-template"
+    file_record(template, "src/config.json", TEMPLATE_CONFIG)
+    with (ROOT / "src/config.json").open("xb") as output:
+        output.write((template / "src/config.json").read_bytes())
+    file_record(ROOT, "src/config.json", TEMPLATE_CONFIG)
+
+
+def identity(directory, repository, commit, run):
+    expected = hosted_identity(repository, commit, run)
+    info = read_json(directory / "commit_id.json")
+    require(info["repo"] in (expected["repo"], expected["repo"] + ".git") and info["commit"] == commit
+            and info["workflow_url"] == expected["workflow_url"] and info["app"].startswith("Tiny Tapeout ")
+            and info["app"].endswith(" " + STOCK.support[:8]), "Stock build provenance changed")
+    pdk = read_json(directory / "pdk.json")
+    require(pdk == dict(FLOW_NAME="LibreLane", FLOW_VERSION=STOCK.version, PDK=PDK,
+                        PDK_SOURCE="IHP-Open-PDK", PDK_VERSION=STOCK.pdk), "Review stock tool and PDK revisions")
+    return info, pdk
+
+
+def hosted_output():
+    source_inputs()
+    directory = ROOT / "tt_submission"
+    info, pdk = identity(directory, os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_SHA"],
+                         os.environ["GITHUB_RUN_ID"])
+    file_record(ROOT, "src/config.json", TEMPLATE_CONFIG)
+    file_record(ROOT, "src/config_merged.json", MERGED)
+    files = [directory / (TOP + "." + ext) for ext in ("gds", "lef", "v", "oas")]
+    require(all(p.is_file() and not p.is_symlink() and p.stat().st_size for p in files), "Missing stock views")
+    print(json.dumps(dict(schema="pinwheel.stock-build.v1", identity=info, pdk=pdk, merged_config=MERGED,
+                          views={p.name: digest(p) for p in files}, release_approved=False), sort_keys=True, indent=2))
 
 
 def stage(out, deps, rtl):

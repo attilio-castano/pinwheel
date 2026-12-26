@@ -203,6 +203,17 @@ The stock job cannot replace the frozen package. A different GDS would
 need its own physical, digital, precheck and packaging evidence.
 A local time measurement does not prove that a GitHub job timed out.
 
+For a hosted measurement after approval, put the
+[standard workflow](../.github/workflows/ttihp27a-stock.yml) on the default
+branch and dispatch it on the reviewed ref. It accepts no release asset.
+The job stages the original template configuration on a sparse checkout
+and gives the official action up to six hours, including setup. Save the
+run URL, commit, elapsed time and final log. A short failure or manual
+cancellation does not establish a timeout. On success, compare the
+`pinwheel-stock-build` hashes with the downloaded `tt_submission` and
+review the separate precheck. The outputs belong to that new layout.
+Neither workflow runs automatically on push or merge.
+
 ## Release day
 
 1. **Review the submission route.** [Jane Street’s FAQ](https://blog.janestreet.com/protocol-emulator-asic-competition/)

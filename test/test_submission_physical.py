@@ -120,6 +120,40 @@ class TimingTests(unittest.TestCase):
         with patch.dict(stock.INPUTS, {"src/core.sv": "0" * 64}), self.assertRaises(ValueError):
             stock.input_hashes()
 
+    def test_standard_flow_binds_project_tools_pdk_and_run(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            args = (directory, "example/fixture", "1" * 40, "7")
+            info = stock.hosted_identity(*args[1:])
+            pdk = dict(FLOW_NAME="LibreLane", FLOW_VERSION=stock.STOCK.version, PDK=stock.PDK,
+                       PDK_SOURCE="IHP-Open-PDK", PDK_VERSION=stock.STOCK.pdk)
+            stock.write(directory / "pdk.json", pdk)
+            stock.write(directory / "commit_id.json", info)
+            with self.assertRaisesRegex(ValueError, "provenance"):
+                stock.identity(*args)  # A custom-GDS receipt is not a standard-flow build.
+            info["app"] = "Tiny Tapeout (detached) " + stock.STOCK.support[:8]
+            for suffix in ("", ".git"):
+                record = dict(info, repo=info["repo"] + suffix)
+                stock.write(directory / "commit_id.json", record)
+                self.assertEqual(stock.identity(*args), (record, pdk))
+            for field in ("commit", "repo", "workflow_url", "app"):
+                stock.write(directory / "commit_id.json", {**info, field: "other"})
+                with self.assertRaisesRegex(ValueError, "provenance"):
+                    stock.identity(*args)
+            stock.write(directory / "commit_id.json", info)
+            for field in pdk:
+                stock.write(directory / "pdk.json", {**pdk, field: "other"})
+                with self.assertRaisesRegex(ValueError, "tool and PDK"):
+                    stock.identity(*args)
+
+    def test_standard_flow_will_not_modify_a_development_checkout(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(stock, "ROOT", Path(tmp)):
+            (Path(tmp) / "docs").mkdir()
+            (Path(tmp) / "docs/research").mkdir()
+            with self.assertRaisesRegex(ValueError, "sparse"):
+                stock.hosted_inputs()
+            self.assertFalse((Path(tmp) / "src/config.json").exists())
+
     def test_no_hardening_from_changed_staging(self):
         with tempfile.TemporaryDirectory() as temp:
             out = Path(temp)

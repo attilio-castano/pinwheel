@@ -21,7 +21,7 @@ BUILD = ROOT / "build"
 DEB = "klayout_0.30.12-1_ubuntu24.04_amd64.deb"
 BOUNDARIES = {"host": 8, "serial": 6, "uart": 15, "i2c": 12}
 BRINGUP = ["i2c_read", "i2c_write", "spi_duplex", "uart_rx"]
-WORKFLOW = ".github/workflows/ttihp27a.yml"
+WORKFLOWS = (".github/workflows/ttihp27a.yml", ".github/workflows/ttihp27a-stock.yml")
 SCHEMA = "pinwheel.local-submission.v2"
 
 
@@ -146,7 +146,8 @@ def verify_local(tag, report, commit):
         file_record(out, name + ".log", result["sha256"])
     package.source_inputs()
     require(gates["resources"] == dict(action=tt.CURRENT.action, support=tt.CURRENT.support, pdk=tt.CURRENT.pdk,
-                                        workflow=digest(ROOT / WORKFLOW)), "Workflow or TTIHP revision changed")
+                                        workflows={p: digest(ROOT / p) for p in WORKFLOWS}),
+            "Workflow or TTIHP revision changed")
     for name, parent in (("foundation", "validation"), ("witness", "witness")):
         file_record(BUILD / parent / tag, "report.json", gates[name]["report_sha256"])
     file_record(out, "chip.json", gates["chip"]["manifest_sha256"])
@@ -224,9 +225,10 @@ class Rehearsal:
         require(behavior.model_revision(models) == tt.CURRENT.pdk, "Wrong PDK installation")
         for name, sha in behavior.PDK_MODELS.items():
             file_record(models, name, sha)
-        self.command("workflow", [self.deps / "actionlint", WORKFLOW], 60)
+        self.command("workflow", [self.deps / "actionlint", *WORKFLOWS], 60)
         self.report["gates"]["resources"] = dict(action=tt.CURRENT.action, support=tt.CURRENT.support,
-                                                  pdk=tt.CURRENT.pdk, workflow=digest(ROOT / WORKFLOW))
+                                                  pdk=tt.CURRENT.pdk,
+                                                  workflows={p: digest(ROOT / p) for p in WORKFLOWS})
         return models
 
     def source(self):
