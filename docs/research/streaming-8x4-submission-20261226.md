@@ -83,6 +83,24 @@ independent invocation reopened that result successfully. These pilots
 preceded the integrated register proof, transistor checks and current
 extraction. Their reports below are byte copies from the separate clones.
 
+### Comparing a future release
+
+The [download check](../../scripts/submission_downloads.py) requires one
+successful manual run on the rehearsed commit. It rejected an ordinary
+[green CI run](https://github.com/attilio-castano/pinwheel/actions/runs/49366995423)
+even when given its correct commit. The GitHub CLI retrieved the same
+shuttle index as the verified ZIP below and the same actionlint archive
+as the prepared tools. The upstream `ttihp27a` tag resolved correctly,
+but has no separate GitHub release. The KLayout v0.30.12 release passed
+both the tag and publication checks.
+
+An offline fixture supplied the GitHub identity and responses. The ZIP,
+three Tiny Tapeout reports, test XML and Linux simulation outputs came
+from the local runs. The comparison rejected a truncated pin trace, an
+altered XML file, the wrong run, changed OASIS bytes, a different sensor
+pulse count and a changed release link. This exercises the download check.
+It cannot establish that Pinwheel has a successful hosted run.
+
 ### Which circuit did we check?
 
 1. The Lean audits cover the foundation and the overlapping Witness
@@ -421,6 +439,7 @@ individual studies span several commits and do not certify a future tag.
 | `clones-01/full-02.json` | `e86a2402fdf9246c78e6908a081e09a241d2aa90cbd7e6ab7cb0392eb6fa4ccb` |
 | `precheck-02/precheck.json` | `7545af86c6941db75d034c1a395f776bbeaf33e0e91956698f65b1ae3e887ee0` |
 | `package-01/receipt.json` | `815c2188a2fb69bc061ba987dde78e749932008f06158c136402120574cfd7e4` |
+| `compare-fixture-03.log` | `3f67758b4183f9cd841982cfe13142fce740ca33e3e5166a888c499391251564` |
 | `equivalence-05/report.json` | `2cec97e49342c62b3b41271073760ba5c1a10e65fcbbdaa5b2f140dedc4e925d` |
 | `layout-bind-01/readback.json` | `c100a975415ff79a1b920e8fcf30705fcb89b4b6ead1390feec64a083f0e192f` |
 | `layout-current-01/verified-after-reader-review.json` | `122b2681b817504bd0379a4b2487d2b022cf19c83ef7ddb7d723e2e87b791b97` |

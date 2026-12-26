@@ -459,11 +459,33 @@ evidence even if the development branch moves.
    downloadable. The last artifact binds the repository, commit, run URL,
    physical views, metadata, OASIS comparison and test reports. Check
    `portable-tests.log` for the public test results. The artifact’s
-   `build/entry-demo/hosted/` folder also contains the four-program replay
-   and sensor comparison against the netlist from `tt_submission` itself.
+   `build/entry-demo/hosted/` folder also contains the RTL and gate pin
+   traces, four-program replay and sensor comparison against the netlist
+   from `tt_submission` itself.
    The run summary and `pinwheel-verification/pinwheel-links.md` give
    the commit-specific technical links for the form. Preserve the artifacts
    before GitHub’s retention expires.
+
+   To check all of this in one step, use the same clean commit and local
+   attempt `T` that produced the release ZIP. Set `RUN_ID` to the number
+   at the end of the GitHub Actions run URL.
+
+   ```sh
+   python3 -B scripts/check-submission.py --tag "$T" --verify --compare-run "$RUN_ID"
+   ```
+
+   This option uses an authenticated [GitHub CLI](https://cli.github.com/manual/gh_run_view)
+   with read access to `attilio-castano/pinwheel`. It checks that the repository
+   and release are public and the tag resolves to the rehearsed commit.
+   It downloads [the three artifacts](https://cli.github.com/manual/gh_run_download)
+   and [the release ZIP](https://cli.github.com/manual/gh_release_download).
+   It compares the uploaded ZIP, checks the reports against their native XML,
+   matches the hosted geometry summary to the local comparison, and checks
+   the raw traces, sensor results and form links. It relies on the hosted
+   KLayout comparison for the downloaded OASIS. The new directory under
+   `build/submission-downloads/` contains `comparison.json` only on success.
+   Plain `--verify` stays offline. Neither command publishes or submits.
+
 5. **File separately with approval.** Use the organizer’s form. Have the
    personal team details, public tag, write-up, run and artifact links
    ready. Retain the receipt. No separate purchase or shuttle order is part

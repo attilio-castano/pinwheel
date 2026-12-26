@@ -136,7 +136,7 @@ def verify_demo(directory):
 
     report = read_json(directory / "report.json")
     runs = report["runs"]
-    require(report["complete"] is True and set(runs) == {"rtl", "gates"}
+    require(report["complete"] is True and report["board_exercised"] is False and set(runs) == {"rtl", "gates"}
             and runs["rtl"]["result"] == runs["gates"]["result"]
             and runs["rtl"]["sensor"] == runs["gates"]["sensor"], "Incomplete public demo")
     sensor = runs["rtl"]["sensor"]
@@ -465,11 +465,15 @@ def main():
     mode.add_argument("--portable", action="store_true", help="test the entry and host interface with Python alone")
     mode.add_argument("--resources", type=Path, help="prepared dependencies and frozen views")
     mode.add_argument("--verify", action="store_true", help="reopen a completed rehearsal without running CAD")
+    parser.add_argument("--compare-run", metavar="ID",
+                        help="with --verify, download a completed Pinwheel release run and compare to local evidence")
     parser.add_argument("--trial", type=Path, help="audit restored DC data and run archived and current timing")
     parser.add_argument("--layout-bundle", type=Path, help="also compare every gate terminal and rerun LVS and antenna")
     args = parser.parse_args()
     if sys.version_info < (3, 12) or not __debug__:
         parser.error("Use Python 3.12+ with assertions enabled")
+    if args.compare_run is not None and not args.verify:
+        parser.error("--compare-run requires --verify")
     if args.portable:
         if args.tag or args.trial or args.layout_bundle:
             parser.error("--portable uses only the current public checkout")
@@ -488,6 +492,9 @@ def main():
         print("Verified local rehearsal of", report["commit"])
         print(digest(asset), asset)
         print(summary)
+        if args.compare_run is not None:
+            from submission_downloads import collect
+            collect(args.compare_run, report, verify_demo, snapshot)
         return
     os.environ["PINWHEEL_TOOLS"] = str((args.resources / "tools").resolve(strict=True))
     os.environ["PYTHONDONTWRITEBYTECODE"] = "1"

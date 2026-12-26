@@ -168,6 +168,8 @@ class PackageTests(unittest.TestCase):
         self.assertIn("--netlist candidate/tt_submission/" + tt.TOP + ".v", workflow)
         self.assertIn("cmp docs/images/hx711-gain.svg build/entry-demo/hosted/gain.svg", workflow)
         self.assertIn("build/entry-demo/hosted/report.json", workflow)
+        for model in ("rtl", "gates"):
+            self.assertIn(f"            build/entry-demo/hosted/{model}.bin\n", workflow)
         self.assertIn('--tag "$GITHUB_REF_NAME"', workflow)
         self.assertIn('cat pinwheel-links.md >> "$GITHUB_STEP_SUMMARY"', workflow)
         self.assertIn("            pinwheel-links.md\n", workflow)

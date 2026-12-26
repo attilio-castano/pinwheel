@@ -114,4 +114,6 @@ jobs:
             verified-submission.json
             build/entry-demo/hosted/report.json
             build/entry-demo/hosted/gain.svg
+            build/entry-demo/hosted/rtl.bin
+            build/entry-demo/hosted/gates.bin
           if-no-files-found: error

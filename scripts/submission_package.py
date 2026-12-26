@@ -30,20 +30,24 @@ PREVIEW = dict(app="Pinwheel local preview", commit=None, repo=None, workflow_ur
 ACTION_TAG = "refs/tags/ttihp27a"
 
 
-def check_action_tag():
-    """Check the upstream release without changing refs or trusting an unreviewed action."""
-    url = "https://github.com/TinyTapeout/tt-gds-action.git"
-    peeled = ACTION_TAG + "^{}"
-    lines = subprocess.check_output(["git", "ls-remote", "--exit-code", url, ACTION_TAG, peeled],
+def remote_tag(url, refname):
+    """Resolve an annotated or lightweight tag without changing refs."""
+    peeled = refname + "^{}"
+    lines = subprocess.check_output(["git", "ls-remote", "--exit-code", url, refname, peeled],
                                     text=True, timeout=60, env=dict(os.environ, GIT_TERMINAL_PROMPT="0"))
     refs = {}
     for row in lines.splitlines():
         sha, ref = row.split("\t")
-        require(ref in (ACTION_TAG, peeled) and ref not in refs and re.fullmatch("[0-9a-f]{40}", sha),
+        require(ref in (refname, peeled) and ref not in refs and re.fullmatch("[0-9a-f]{40}", sha),
                 "Unexpected release ref")
         refs[ref] = sha
-    require(ACTION_TAG in refs, "Missing ttihp27a tag")
-    target = refs.get(peeled, refs[ACTION_TAG])
+    require(refname in refs, f"Missing {refname} tag")
+    return refs.get(peeled, refs[refname])
+
+
+def check_action_tag():
+    """Check the upstream release without trusting an unreviewed action."""
+    target = remote_tag("https://github.com/TinyTapeout/tt-gds-action.git", ACTION_TAG)
     require(target == CURRENT.action, f"Tiny Tapeout now points to {target}. Review changes and rehearse before release.")
     return dict(tag=ACTION_TAG, commit=target)
 
@@ -179,16 +183,24 @@ generated artifact, check reports and Pinwheel's comparison to the RTL.
 """
 
 
-def artifact(directory, identity):
+def artifact_hashes(directory, identity):
     names = {p.relative_to(directory).as_posix() for p in directory.rglob("*") if not p.is_dir()}
     require(names == ARTIFACT, "Unexpected Tiny Tapeout artifact contents")
     require(all(not p.is_symlink() for p in directory.rglob("*")), "Unexpected artifact symlink")
     staged_files(directory)
     require(read_json(directory / COMMIT) == identity, "Wrong submission provenance")
+    return {k: digest(directory / k) for k in sorted(names)}
+
+
+def artifact(directory, identity):
+    hashes = artifact_hashes(directory, identity)
     # OASIS representation can differ between builds. Compare layout and labels.
     geometry = layouts_equal(directory / f"tt_submission/{TOP}.gds", directory / OAS)
-    return dict(identity=identity, geometry=geometry,
-                sha256={k: digest(directory / k) for k in sorted(names)})
+    return dict(identity=identity, geometry=geometry, sha256=hashes)
+
+
+def hosted_reports(directory):
+    return dict(read_reports(directory), results_xml_sha256=digest(directory / "results.xml"))
 
 
 def package(out, candidate, precheck, deb):
@@ -265,9 +277,10 @@ def main():
         signoff.write(args.out / "receipt.json", result)
     else:
         identity = hosted_identity(args.repository, args.commit, args.run)
-        result = dict(artifact=artifact(args.directory, identity), precheck=read_reports(args.reports))
+        result = dict(artifact=artifact(args.directory, identity), precheck=hosted_reports(args.reports))
         if args.tag:
             links = technical_links(identity, args.tag)
+            result["release_tag"] = args.tag
             with Path("pinwheel-links.md").open("x", encoding="utf-8") as f:
                 f.write(links)
     print(json.dumps(result, indent=2, sort_keys=True))
