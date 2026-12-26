@@ -119,6 +119,9 @@ def main():
     stage = commands.add_parser("prepare")
     stage.add_argument("archive", type=Path)
     stage.add_argument("directory", type=Path)
+    pack = commands.add_parser("pack")
+    for name in ("out", "candidate", "precheck", "deb"):
+        pack.add_argument(name, type=Path)
     check = commands.add_parser("verify-hosted")
     check.add_argument("directory", type=Path)
     check.add_argument("reports", type=Path)
@@ -127,6 +130,13 @@ def main():
     args = parser.parse_args()
     if args.command == "prepare":
         result = prepare(args.archive, args.directory)
+    elif args.command == "pack":
+        from submission_precheck import verify
+        precheck = args.precheck.resolve(strict=True)
+        verify(precheck)
+        result = package(args.out.resolve(), args.candidate.resolve(strict=True), precheck, args.deb)
+        verify(precheck)
+        signoff.write(args.out / "receipt.json", result)
     else:
         identity = hosted_identity(args.repository, args.commit, args.run)
         result = dict(artifact=artifact(args.directory, identity), precheck=read_reports(args.reports))

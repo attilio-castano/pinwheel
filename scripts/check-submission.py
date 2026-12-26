@@ -1,0 +1,231 @@
+"""Rehearse the frozen TTIHP27a entry from a clean commit. No publication or submission."""
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import time
+
+from process_group import run_captured
+import streaming_8x4_jane_street_behavior as behavior
+from streaming_8x4_tt_rehearsal import digest, file_record, read_json, require
+from streaming_tt_signoff import write
+import submission_package as package
+import submission_precheck as tt
+
+ROOT = tt.ROOT
+BUILD = ROOT / "build"
+DEB = "klayout_0.30.12-1_ubuntu24.04_amd64.deb"
+BOUNDARIES = {"host": 8, "serial": 6, "uart": 15, "i2c": 12}
+BRINGUP = ["i2c_read", "i2c_write", "spi_duplex", "uart_rx"]
+WORKFLOW = ".github/workflows/ttihp27a.yml"
+
+
+def snapshot():
+    def git(*args):
+        return subprocess.check_output(["git", "--no-optional-locks", *args], cwd=ROOT, text=True).strip()
+
+    commit = git("rev-parse", "HEAD")
+    require(not git("status", "--porcelain", "--untracked-files=all"), "Use a clean source checkout")
+    require(commit == git("rev-parse", "HEAD"), "Checkout changed during inspection")
+    return commit
+
+
+def destination(tag):
+    require(re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}", tag), "Use a plain fresh tag")
+    require(BUILD.resolve() == BUILD, "Use a checkout with a local build directory")
+    for name in ("submission", "release-rtl", "validation", "witness"):
+        path = BUILD / name / tag
+        require(path.resolve() == path and not os.path.lexists(path), f"Use a fresh output path: {path}")
+    return BUILD / "submission" / tag
+
+
+def verify_rtl(report, commit):
+    require(report["passed"] is True and report["rtl_identical"] is True
+            and report["source_commit"] == commit and report["worktree_clean"] is True
+            and len(report["rtl"]) == len(package.RTL)
+            and {r["file"]: r["generated"] for r in report["rtl"]} == package.RTL,
+            "RTL does not match this source and the four frozen pins")
+    modes = report["simulation"]["modes"]
+    require(set(modes) == {"default", "fast", "standard"}
+            and all(m["passed"] is True and m["cases"] == BRINGUP for m in modes.values()),
+            "Incomplete bring-up tests")
+    return dict(files=len(package.RTL), simulations=len(modes) * len(BRINGUP), circt=report["circt_version"])
+
+
+def verify_behavior(directory):
+    report = read_json(directory / "receipt.json")
+    require(report["passed"] is True and report["suite"] == "all"
+            and report["netlist_sha256"] == tt.VIEWS[tt.TOP + ".v"]
+            and report["target_gds_sha256"] == tt.VIEWS[tt.TOP + ".gds"]
+            and report["pdk_revision"] == tt.CURRENT.pdk and report["model_sha256"] == behavior.PDK_MODELS,
+            "Wrong gate simulation, PDK or model inputs")
+    demo = report["succession"]["exact"]
+    require(demo == report["succession"]["rtl"] and demo["trace"]["edges"] == 22323
+            and demo["cold_resets"] == 1 and demo["warm_resets"] == 0 and demo["native_processes"] == 1
+            and [case["case"] for case in demo["cases"]] == ["uart", "i2c_read", "spi", "jtag"],
+            "Four-program succession failed")
+    for model in ("exact", "rtl"):
+        file_record(directory, model + "-succession.bin", demo["trace"]["sha256"])
+    corpus = report["corpus"]
+    require(corpus["positive_cases"] == 35 and corpus["negative_cases"] == 1
+            and corpus["sampler_terminal_delta_edges"] == -1 and corpus["physical_edges"] == 513297,
+            "Missing regression or negative control")
+    positive = dict(behavior.HISTORICAL)
+    positive.pop(behavior.MUTANT_TRACE)
+    require(report["rtl_trace_replays"] == positive, "Missing RTL replay")
+    for path, sha in behavior.HISTORICAL.items():
+        file_record(directory, path, sha)
+    return dict(corpus=corpus, rtl_replays=len(positive), demo=demo["trace"])
+
+
+def boundary_count(mode, rows):
+    if mode == "host":
+        require(len(rows["stable"]) == 2 and len(rows["perturbations"]) == 6, "Missing host test")
+        rows = rows["stable"] + rows["perturbations"]
+    require(isinstance(rows, list) and len(rows) == BOUNDARIES[mode], "Incomplete " + mode + " suite")
+    return len(rows)
+
+
+class Rehearsal:
+    def __init__(self, tag, deps):
+        self.out = destination(tag)
+        self.tag = tag
+        self.deps = deps.resolve(strict=True)
+        self.python = self.deps / "venv/bin/python"
+        self.candidate = self.out / "candidate"
+        self.precheck = self.out / "precheck"
+        self.report = dict(schema="pinwheel.local-submission.v1", commit=snapshot(), tag=tag,
+                           status="running", hosted=False, submitted=False, board_exercised=False,
+                           fabrication_qualified=False, custom_gds_eligibility="unconfirmed",
+                           gates={}, logs={})
+        self.out.mkdir(parents=True)
+
+    def save(self, phase):
+        self.report["phase"] = phase
+        write(self.out / "report.json", self.report)
+        print(f"{phase}  {self.out / 'report.json'}", flush=True)
+
+    def command(self, name, argv, timeout=3600):
+        self.save(name)
+        path = self.out / (name + ".log")
+        started = time.monotonic()
+        result = run_captured(list(map(str, argv)), cwd=ROOT, timeout=timeout, log_path=path)
+        self.report["logs"][name] = dict(sha256=digest(path), seconds=round(time.monotonic() - started, 2),
+                                         exit_code=result.returncode)
+        require(result.returncode == 0, f"{name} failed, see {path}")
+        return result.stdout
+
+    def script(self, name, script, *args, timeout=3600, python=sys.executable):
+        return self.command(name, [python, "-B", ROOT / "scripts" / script, *args], timeout)
+
+    def resources(self):
+        for path in (self.python, self.deps / "actionlint", self.deps / "heavy.lock"):
+            require(path.is_file(), f"Missing local dependency {path}")
+        file_record(self.deps, DEB, tt.release.UPSTREAM_DEB_SHA)
+        for name, sha in tt.VIEWS.items():
+            file_record(self.deps / "views", name, sha)
+        tt.release.check_action(self.deps / "action", tt.CURRENT)
+        tt.check_pdk(self.deps / "pdk")
+        models = self.deps / "pdk" / tt.PDK / "libs.ref/sg13cmos5l_stdcell/verilog"
+        require(behavior.model_revision(models) == tt.CURRENT.pdk, "Wrong PDK installation")
+        for name, sha in behavior.PDK_MODELS.items():
+            file_record(models, name, sha)
+        self.command("workflow", [self.deps / "actionlint", WORKFLOW], 60)
+        self.report["gates"]["resources"] = dict(action=tt.CURRENT.action, support=tt.CURRENT.support,
+                                                  pdk=tt.CURRENT.pdk, workflow=digest(ROOT / WORKFLOW))
+        return models
+
+    def source(self):
+        gates = self.report["gates"]
+        for gate, parent in (("foundation", "validation"), ("witness", "witness")):
+            self.script(gate, f"check-{gate}.py", "--tag", self.tag, timeout=10800)
+            path = BUILD / parent / self.tag / "report.json"
+            receipt = read_json(path)
+            require(receipt["audited_theorems"] > 0 and receipt["audited_declarations"] > 0,
+                    "Missing Lean audit")
+            gates[gate] = dict(report_sha256=digest(path), theorems=receipt["audited_theorems"],
+                               declarations=receipt["audited_declarations"])
+            if gate == "foundation":
+                require(receipt["untrusted_axiom_rejected"] is True, "Missing axiom control")
+                gates[gate]["suites"] = receipt["executable_suites"]
+        manifest = self.out / "chip.json"
+        checks = json.loads(self.script("chip", "check-chip-manifest.py", "--emit", "--manifest", manifest, "--json"))
+        rows = checks["rows"]
+        require(rows and all(r["kind"] in ("ok", "note", "warning") for r in rows), "Pin or clock mismatch")
+        gates["chip"] = dict(manifest_sha256=digest(manifest), rows=len(rows),
+                             warnings=[r for r in rows if r["kind"] == "warning"])
+        self.script("rtl", "check-release-rtl.py", "--tag", self.tag, "--simulate")
+        rtl = BUILD / "release-rtl" / self.tag
+        gates["rtl"] = verify_rtl(read_json(rtl / "report.json"), self.report["commit"])
+        gates["inputs"] = package.copy_inputs(self.candidate, self.deps / "views", rtl / "src")
+        tt.stage(self.precheck, self.candidate / "release")
+
+    def simulate(self, models):
+        tools = (self.deps / "tools/oss-cad-suite/bin").resolve(strict=True)
+        vvp = tools / "vvp"
+        common = ["--release", self.candidate, "--models", models, "--iverilog", tools / "iverilog"]
+        directory = self.out / "behavior"
+        self.script("behavior", "streaming_8x4_jane_street_behavior.py", "--suite", "all",
+                    *common, "--vvp", vvp, "--out", directory, timeout=10800)
+        self.report["gates"]["behavior"] = verify_behavior(directory)
+        counts = {}
+        for mode in BOUNDARIES:
+            rows = json.loads(self.script(mode, "streaming_8x4_timing_boundaries.py", vvp, mode,
+                                          *common, "--out", self.out / mode, timeout=7200))
+            counts[mode] = boundary_count(mode, rows)
+        self.report["gates"]["boundaries"] = counts
+
+    def physical(self):
+        self.save("precheck")
+        gates = self.report["gates"]
+        gates["precheck"] = tt.run(self.precheck, self.deps, self.python, self.deps / "heavy.lock")
+        directory = self.out / "package"
+        self.script("package", "submission_package.py", "pack", directory, self.candidate, self.precheck,
+                    self.deps / DEB, python=self.python, timeout=600)
+        receipt = read_json(directory / "receipt.json")
+        require(receipt["hosted"] is False and receipt["submitted"] is False, "Wrong artifact scope")
+        file_record(directory, package.ASSET, receipt["asset_sha256"])
+        file_record(directory, "tt_submission-local-preview.zip", receipt["preview_sha256"])
+        require(tt.verify(self.precheck) == gates["precheck"] and package.inputs(self.candidate) == gates["inputs"],
+                "Precheck evidence or candidate changed")
+        gates["package"] = receipt
+
+    def run(self):
+        started = time.monotonic()
+        try:
+            self.save("resources")
+            models = self.resources()
+            self.source()
+            self.simulate(models)
+            self.physical()
+            require(snapshot() == self.report["commit"], "Source commit changed during rehearsal")
+            self.report.update(status="local-pass", phase="complete")
+        except BaseException as error:
+            self.report.update(status="failed", error=repr(error))
+            raise
+        finally:
+            self.report["seconds"] = round(time.monotonic() - started, 2)
+            self.save(self.report["phase"])
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--tag", required=True)
+    parser.add_argument("--resources", type=Path, required=True, help="prepared dependencies and frozen views")
+    args = parser.parse_args()
+    if sys.version_info < (3, 12) or not __debug__:
+        parser.error("Use Python 3.12+ with assertions enabled")
+    os.environ["PINWHEEL_TOOLS"] = str((args.resources / "tools").resolve(strict=True))
+    os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
+    os.environ.setdefault("LEAN_NUM_THREADS", "4")
+    rehearsal = Rehearsal(args.tag, args.resources)
+    rehearsal.run()
+    print("Local rehearsal passed. Hosted checks, eligibility and submission remain separate.")
+    print(rehearsal.out / "package" / package.ASSET)
+
+
+if __name__ == "__main__":
+    main()
