@@ -11,10 +11,12 @@ Tapeout GDS and precheck, architecture and instruction documentation,
 toolchain and example programs, and a verification write-up. The FAQ
 allows the Tiny Tapeout custom-GDS action for designs that exceed hosted
 hardening time and recommends gate-level simulation. The public
-submission deadline is January 18, 2027. The December 23 organizer email
-specifies 11:59 pm Anywhere on Earth. It supplies the entry form and
-confirms that teams need no separate shuttle order. The latest entry
-before the deadline is judged. [Submission and judging](https://blog.janestreet.com/protocol-emulator-asic-competition/#submission-and-judging)
+submission deadline is January 18, 2027 at 11:59 pm Anywhere on Earth.
+The December 23 organizer email says the latest entry per team received
+by the deadline will be judged. The entry form confirms that no separate
+shuttle submission or tile purchase is needed. It accepts links to
+technical pages and files in the public repository.
+[Submission and judging](https://blog.janestreet.com/protocol-emulator-asic-competition/#submission-and-judging)
 
 ## Official challenge and rules
 

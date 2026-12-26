@@ -239,6 +239,19 @@ Neither workflow runs automatically on push or merge.
 
 ## Release day
 
+The submission form accepts links to technical files. Once the exact
+revision is public, use commit permalinks so the judges see the same
+evidence even if the development branch moves.
+
+| Topic | Link target in this repository |
+| --- | --- |
+| Architecture, verification and AI use | [Entry write-up](jane-street-8x4-entry.md) |
+| Instruction set and assembler | [ISA](protocols/streaming-ready.md#instruction-representation) and [compiler](../scripts/streaming_ready_compile.py) |
+| Loading and servicing a transfer | [Host interface](protocols/streaming-continuation.md#quad-host-wire-format) and [pinout](info.md) |
+| New protocol example | [HX711 program and peer](../scripts/streaming_ready_hx711.py) and [measured clocks](images/hx711-gain.svg) |
+| RTL, tests and reproduction | [SystemVerilog](../src/), [tests](../test/) and [demo](../scripts/demo-entry.py) |
+| GDS and precheck | Use the successful hosted run for that public commit. A local preview has no run identity. |
+
 1. **Review the submission route.** [Jane Street’s FAQ](https://blog.janestreet.com/protocol-emulator-asic-competition/)
    calls for the Tiny Tapeout flow and describes the custom-GDS action for
    local runs that exceed the six-hour hosted limit. Confirm that the
