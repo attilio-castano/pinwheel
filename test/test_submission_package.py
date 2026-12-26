@@ -112,6 +112,22 @@ class PackageTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "SHA-256"):
                 tt.staged_files(self.target)
 
+    def test_latest_action_checks_annotated_or_lightweight_tag_without_fetch(self):
+        direct = f"{tt.CURRENT.action}\t{pkg.ACTION_TAG}\n"
+        annotated = f"{'a'*40}\t{pkg.ACTION_TAG}\n"
+        target = f"{tt.CURRENT.action}\t{pkg.ACTION_TAG}^{{}}\n"
+        with mock.patch.object(pkg.subprocess, "check_output") as remote:
+            for text in (direct, annotated + target, target + annotated):
+                remote.return_value = text
+                self.assertEqual(pkg.check_action_tag()["commit"], tt.CURRENT.action)
+                self.assertEqual(remote.call_args.args[0][:2], ["git", "ls-remote"])
+            for text in ("", annotated, target, direct + direct,
+                         direct + target.replace(tt.CURRENT.action, "b" * 40),
+                         direct.replace("tags", "heads")):
+                remote.return_value = text
+                with self.assertRaises(ValueError):
+                    pkg.check_action_tag()
+
     def test_form_links_point_to_reviewed_files_and_run(self):
         links = pkg.technical_links(self.id, "ttihp27a-v1")
         self.assertIn(self.id["workflow_url"], links)
@@ -138,6 +154,10 @@ class PackageTests(unittest.TestCase):
         for job in ("custom_gds", "precheck"):
             self.assertIn(f"TinyTapeout/tt-gds-action/{job}@{tt.CURRENT.action}", workflow)
         self.assertEqual(workflow.count("tools-ref: " + tt.CURRENT.support), 2)
+        for path in ("ttihp27a", "ttihp27a-stock"):
+            steps = (tt.ROOT / f".github/workflows/{path}.yml").read_text()
+            self.assertLess(steps.index("scripts/submission_package.py check-action"),
+                            steps.index("uses: TinyTapeout/tt-gds-action"))
         for name in tt.VIEWS:
             self.assertIn("release/" + name, workflow)
         self.assertIn(pkg.ASSET, workflow)

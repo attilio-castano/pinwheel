@@ -2,15 +2,17 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import shutil
+import subprocess
 import tarfile
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from streaming_8x4_jane_street_release import BUNDLE_ARCHIVE_SHA, RTL, convert_staged_gds, layouts_equal
 from streaming_8x4_tt_rehearsal import digest, file_record, read_json, require
-from submission_precheck import METADATA, PDK, ROOT, TOP, VIEWS, read_reports, staged_files
+from submission_precheck import CURRENT, METADATA, PDK, ROOT, TOP, VIEWS, read_reports, staged_files
 import streaming_tt_signoff as signoff
 
 ASSET = "pinwheel-ttihp27a.zip"
@@ -25,6 +27,25 @@ COMMIT = "tt_submission/commit_id.json"
 ARTIFACT = {*METADATA, *("tt_submission/" + name for name in VIEWS),
             OAS, COMMIT, "tt_submission/pdk.json"}
 PREVIEW = dict(app="Pinwheel local preview", commit=None, repo=None, workflow_url=None)
+ACTION_TAG = "refs/tags/ttihp27a"
+
+
+def check_action_tag():
+    """Check the upstream release without changing refs or trusting an unreviewed action."""
+    url = "https://github.com/TinyTapeout/tt-gds-action.git"
+    peeled = ACTION_TAG + "^{}"
+    lines = subprocess.check_output(["git", "ls-remote", "--exit-code", url, ACTION_TAG, peeled],
+                                    text=True, timeout=60, env=dict(os.environ, GIT_TERMINAL_PROMPT="0"))
+    refs = {}
+    for row in lines.splitlines():
+        sha, ref = row.split("\t")
+        require(ref in (ACTION_TAG, peeled) and ref not in refs and re.fullmatch("[0-9a-f]{40}", sha),
+                "Unexpected release ref")
+        refs[ref] = sha
+    require(ACTION_TAG in refs, "Missing ttihp27a tag")
+    target = refs.get(peeled, refs[ACTION_TAG])
+    require(target == CURRENT.action, f"Tiny Tapeout now points to {target}. Review changes and rehearse before release.")
+    return dict(tag=ACTION_TAG, commit=target)
 
 
 def inputs(directory):
@@ -209,6 +230,7 @@ def verify_package(directory, precheck, receipt):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("check-action", help="compare the public ttihp27a tag with the rehearsed commit")
     stage = commands.add_parser("prepare")
     stage.add_argument("archive", type=Path)
     stage.add_argument("directory", type=Path)
@@ -228,7 +250,9 @@ def main():
         check.add_argument("--" + name, required=True)
     args = parser.parse_args()
     source_inputs()
-    if args.command == "prepare":
+    if args.command == "check-action":
+        result = check_action_tag()
+    elif args.command == "prepare":
         result = prepare(args.archive, args.directory)
     elif args.command == "restore-views":
         result = restore_views(args.directory, bundle=args.bundle, asset=args.asset)

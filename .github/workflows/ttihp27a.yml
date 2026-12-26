@@ -24,6 +24,8 @@ jobs:
         with:
           path: pinwheel
           persist-credentials: false
+      - name: Confirm the rehearsed Tiny Tapeout action is still current
+        run: python3 -B pinwheel/scripts/submission_package.py check-action
       - name: Download and verify the reviewed RTL, physical views and metadata
         env:
           GH_TOKEN: ${{ github.token }}

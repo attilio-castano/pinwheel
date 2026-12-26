@@ -293,8 +293,14 @@ evidence even if the development branch moves.
    local runs that exceed the six-hour hosted limit. Confirm that the
    reviewed flow and repaired layout qualify. Recheck the latest
    [ttihp27a action](https://github.com/TinyTapeout/tt-gds-action/tree/ttihp27a)
-   and support pins. If upstream moved, review the changes and rehearse
-   them before release.
+   and support pins. Both manual workflows run the following read-only
+   network check before building. It resolves the public action tag
+   to a commit and stops if the rehearsed commit changed. Review upstream
+   changes and rehearse any new pins before release.
+
+   ```sh
+   python3 -B scripts/submission_package.py check-action
+   ```
 2. **Choose the public commit.** Merge through normal review. The
    [manual workflow](../.github/workflows/ttihp27a.yml) must be on the
    default branch for [manual dispatch](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow).
