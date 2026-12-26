@@ -111,7 +111,7 @@ def main():
         os.environ.setdefault("DYLD_FALLBACK_LIBRARY_PATH", "/opt/homebrew/lib")
     stage(out, deps, args.rtl.resolve(strict=True))
     if not args.stage_only:
-        harden.run(out, deps / "pdk", deps / "heavy.lock", args.timeout, 4, "6g", flow=STOCK,
+        harden.run(out, deps / "pdk", (deps / "heavy.lock").resolve(strict=True), args.timeout, 4, "6g", flow=STOCK,
                    synthesis_only=args.synthesis_only)
         if args.corpus:
             exercise_synthesis(out, deps, args.corpus.resolve(strict=True))

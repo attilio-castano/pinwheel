@@ -276,7 +276,7 @@ def replay(out, trial, deps):
     request, receipt = authority(trial)
     out.mkdir(parents=True, exist_ok=False)
     plan = stage(out, trial, deps, request, receipt)
-    execute(out, deps / "heavy.lock")
+    execute(out, (deps / "heavy.lock").resolve(strict=True))
     require(digest(out / "inputs/plan.json") == plan, "STA plan changed during execution")
     results = readback(out, request, receipt)
     report = dict(schema="pinwheel.submission-sta.v1", plan_sha256=plan, target_gds_sha256=release.GDS,

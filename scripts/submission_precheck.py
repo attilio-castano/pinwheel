@@ -127,7 +127,7 @@ def run(out, deps, python, lease, timeout=4800):
     """Use a common lease across attempts, including independent checkouts."""
     pdk = deps / "pdk"
     check_pdk(pdk)
-    release.run_precheck(out, deps / "support", deps / "action", pdk, python, lease, timeout,
+    release.run_precheck(out, deps / "support", deps / "action", pdk, python, lease.resolve(strict=True), timeout,
                          lambda: staged_files(out), release.GDS, revision=CURRENT, inventory=inventory)
     check_pdk(pdk)
     return verify(out)

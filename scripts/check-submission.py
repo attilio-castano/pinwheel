@@ -192,6 +192,17 @@ class Rehearsal:
         for name, sha in tt.VIEWS.items():
             file_record(self.deps / "views", name, sha)
         tt.release.check_action(self.deps / "action", tt.CURRENT)
+        support = subprocess.check_output(["git", "-C", self.deps / "support", "rev-parse", "HEAD"],
+                                          text=True, timeout=15).strip()
+        require(support == tt.CURRENT.support, "Wrong TT support revision")
+        for image in (tt.release.PRECHECK_IMAGE, tt.release.CONVERTER_IMAGE):
+            subprocess.run(["docker", "image", "inspect", image], check=True, stdout=subprocess.DEVNULL, timeout=30)
+        if self.trial:
+            from submission_timing import BASE_SDC, authority, coverage
+            file_record(self.deps, "librelane-base.sdc", BASE_SDC)
+            authority(self.trial)
+            subprocess.run(["docker", "image", "inspect", coverage.IMAGE],
+                           check=True, stdout=subprocess.DEVNULL, timeout=30)
         tt.check_pdk(self.deps / "pdk")
         models = self.deps / "pdk" / tt.PDK / "libs.ref/sg13cmos5l_stdcell/verilog"
         require(behavior.model_revision(models) == tt.CURRENT.pdk, "Wrong PDK installation")
