@@ -27,6 +27,21 @@ For an optional functional gate comparison, add `--asset "$ASSET" --models
 "$MODELS"`. Use the release ZIP and the directory
 `$D/pdk/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog` from the
 preparation below. No network access is needed for either demo.
+To check the netlist extracted from the official `tt_submission` artifact,
+replace `--asset "$ASSET"` with
+`--netlist "$TT/tt_submission/tt_um_pinwheel_streaming_ready_d2.v"`
+where `TT` is the directory containing its extracted files. Both options
+check the exact released netlist and both model hashes before simulation.
+
+**Simulator compatibility.** Ubuntu 24.04's Icarus 12 ran the RTL example
+but left delayed IHP flip-flop inputs undriven in the functional gate
+models. The first active clock then showed unknown values. Keep the
+unknown-value checks and use a compatible simulator. The manual verifier
+uses the [Linux x64 OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-build/releases/tag/2026-09-13)
+from the same release as the macOS tools. Check the archive against the
+SHA-256 in the [workflow](../.github/workflows/ttihp27a.yml) and set
+`PINWHEEL_TOOLS` to the directory containing `oss-cad-suite/`. The IHP
+models are unmodified. Functional simulation assumes ideal gate timing.
 
 ## Rehearse a clean commit
 
@@ -244,8 +259,10 @@ Neither workflow runs automatically on push or merge.
    and `verify` jobs for the same commit and run. Confirm that
    `tt_submission`, `precheck_reports` and `pinwheel-verification` are
    downloadable. The last artifact binds the repository, commit, run URL,
-   physical views, metadata, OASIS comparison and test reports. Preserve
-   them before GitHub’s artifact retention expires.
+   physical views, metadata, OASIS comparison and test reports. Its
+   `build/entry-demo/hosted/` folder also contains the four-program replay
+   and sensor comparison against the netlist from `tt_submission` itself.
+   Preserve them before GitHub’s artifact retention expires.
 5. **File separately with approval.** Use the organizer’s form. Have the
    personal team details, public tag, write-up, run and artifact links
    ready. Retain the receipt. No separate purchase or shuttle order is part

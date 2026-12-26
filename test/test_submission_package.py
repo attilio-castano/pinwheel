@@ -124,6 +124,13 @@ class PackageTests(unittest.TestCase):
             self.assertIn("release/" + name, workflow)
         self.assertIn(pkg.ASSET, workflow)
         self.assertIn("verify-hosted candidate reports", workflow)
+        self.assertIn("ref: " + tt.CURRENT.pdk, workflow)
+        self.assertIn("--netlist candidate/tt_submission/" + tt.TOP + ".v", workflow)
+        self.assertIn("cmp docs/images/hx711-gain.svg build/entry-demo/hosted/gain.svg", workflow)
+        self.assertIn("build/entry-demo/hosted/report.json", workflow)
+        self.assertIn("oss-cad-suite-linux-x64-20260913.tgz", workflow)
+        self.assertIn("3df702b34cb83ed7bc540c02fa26008b7cfa379b645f441f0de876a84873da6b", workflow)
+        self.assertIn("sha256sum -c -", workflow)
 
 
 if __name__ == "__main__":

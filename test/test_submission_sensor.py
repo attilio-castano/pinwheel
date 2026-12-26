@@ -1,7 +1,9 @@
 """Check the HX711 example independently of the RTL simulator."""
+import importlib
 from pathlib import Path
 import re
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
@@ -16,6 +18,22 @@ def clock(level, enabled=4):
 
 
 class ConversionTests(unittest.TestCase):
+    def test_unsupported_gate_model_never_becomes_a_reset_failure(self):
+        demo = importlib.import_module("demo-entry")
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            log = root / "gates-compile.log"
+            log.write_text("warning: Timing checks are not supported\n")
+            demo.check_gate_warnings(log)
+            log.write_text('warning: Timing checks are not supported and delayed signal '
+                           '"delayed_RESET_B" will not be driven.\n')
+            with self.assertRaisesRegex(ValueError, "undriven"):
+                demo.check_gate_warnings(log)
+            for models, asset, netlist in ((root, root, root), (None, None, root),
+                                            (root, None, None), (None, root, None)):
+                with self.assertRaisesRegex(ValueError, "one gate source"):
+                    demo.run(root, asset, models, netlist=netlist)
+
     def test_published_example_is_the_actual_program(self):
         entry = Path(__file__).resolve().parents[1] / "docs/jane-street-8x4-entry.md"
         words = re.findall(r"^\| `([0-9a-f]{16})` \|", entry.read_text(), re.M)

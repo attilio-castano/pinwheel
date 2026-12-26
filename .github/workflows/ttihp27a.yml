@@ -51,7 +51,7 @@ jobs:
   verify:
     needs: precheck
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -74,8 +74,35 @@ jobs:
             --repository "$GITHUB_REPOSITORY" --commit "$GITHUB_SHA" --run "$GITHUB_RUN_ID" \
             | tee verified-submission.json
         shell: bash
+      - name: Check out the two IHP functional models
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: IHP-GmbH/IHP-Open-PDK
+          ref: e73adb4045731ddec21634146d536380057f6a26
+          path: ihp
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog/
+      - name: Exercise the actual TT netlist and compare it with the RTL
+        shell: bash
+        run: |
+          # Ubuntu 24.04's Icarus 12 leaves the IHP delayed flop pins undriven.
+          PINWHEEL_TOOLS="$(mktemp -d "$RUNNER_TEMP/pinwheel.XXXXXXXX")"
+          export PINWHEEL_TOOLS
+          curl --fail --silent --show-error --location --retry 3 --proto '=https' --proto-redir '=https' \
+            -o "$PINWHEEL_TOOLS/suite.tgz" \
+            https://github.com/YosysHQ/oss-cad-suite-build/releases/download/2026-09-13/oss-cad-suite-linux-x64-20260913.tgz
+          echo "3df702b34cb83ed7bc540c02fa26008b7cfa379b645f441f0de876a84873da6b  $PINWHEEL_TOOLS/suite.tgz" | sha256sum -c -
+          tar -xzf "$PINWHEEL_TOOLS/suite.tgz" -C "$PINWHEEL_TOOLS"
+          python -B scripts/demo-entry.py --sensor --out build/entry-demo/hosted \
+            --models ihp/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog \
+            --netlist candidate/tt_submission/tt_um_pinwheel_streaming_ready_d2.v
+          cmp docs/images/hx711-gain.svg build/entry-demo/hosted/gain.svg
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: pinwheel-verification
-          path: verified-submission.json
+          path: |
+            verified-submission.json
+            build/entry-demo/hosted/report.json
+            build/entry-demo/hosted/gain.svg
           if-no-files-found: error
