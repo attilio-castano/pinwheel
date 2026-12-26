@@ -143,6 +143,28 @@ For the optional archived timing audit, also retain the arm64 base image
 from the first recipe. Its exact image and OpenSTA executable are checked.
 A rebuilt image with different bytes needs a separate review.
 
+### Check the extraction after a tool update
+
+With the restored trial available, the following separate jobs use its
+frozen DEF and three draft RC rule files. Both use the December Ciel LEFs.
+The first keeps the archived OpenROAD version and requires identical
+parasitics after removing the generation date. The second changes
+OpenROAD and records any differences. It runs the current OpenSTA with
+both sets of wiring under the provisional and stock constraints. Each
+pair holds the timing tool, cell libraries and constraints fixed so the
+comparison isolates the effect of extraction.
+
+```sh
+python3 -B scripts/submission_extract.py --trial "$TRIAL" --deps "$D" \
+  --revision reference --out "build/extraction/$T-reference"
+python3 -B scripts/submission_extract.py --trial "$TRIAL" --deps "$D" \
+  --revision current --sta --out "build/extraction/$T-current"
+```
+
+Inspect `readback.json` for the full SPEF comparison and
+`timing/readback.json` for the second run’s timing margins. The draft
+rules and parent interface assumptions still need independent confirmation.
+
 ## Separate standard-flow build
 
 The frozen design uses a routed and repaired layout. For an independent

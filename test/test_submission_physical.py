@@ -9,7 +9,50 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import submission_timing as timing
 import submission_stock as stock
+import submission_extract as extract
 from submission_sta_native import check
+
+
+class ExtractionTests(unittest.TestCase):
+    sample = (b'*DESIGN "test"\n*DATE "Monday"\n*VERSION "old"\n*C_UNIT 1 PF\n'
+              b'*NAME_MAP\n*3 clk\n*4 ena\n*D_NET *3 1.2\n*RES\n1 *3 *4 2.0\n*END\n*D_NET *4 1e-3\n*END\n')
+
+    def test_ignore_only_date_and_tool_revision_in_full_comparison(self):
+        original = extract.spef_data(self.sample, "test")
+        new = self.sample.replace(b"Monday", b"Tuesday").replace(b"old", b"new")
+        self.assertEqual(extract.spef_data(new, "test"), original)
+        self.assertNotEqual(extract.spef_data(new.replace(b"2.0", b"2.1"), "test"), original)
+        for data in (new + b'*DATE "extra"\n', new.replace(b"*VERSION", b"*version"),
+                     new.replace(b"test", b"another")):
+            with self.assertRaises(ValueError):
+                extract.spef_data(data, "test")
+
+    def test_reject_incomplete_or_ambiguous_capacitance_totals(self):
+        self.assertEqual(extract.inventory(self.sample, 2), {b"clk": 1.2, b"ena": 0.001})
+        for old, new in [(b"PF", b"FF"), (b"*4 ena", b"*4 clk"), (b"*4 ena", b"*3 ena"),
+                         (b"D_NET *4", b"D_NET *3"), (b"D_NET *4", b"D_NET *9"),
+                         (b"1e-3", b"-1"), (b"1e-3", b"1e900"), (b"*END", b"")]:
+            with self.assertRaises(ValueError):
+                extract.inventory(self.sample.replace(old, new), 2)
+        with self.assertRaises(ValueError):
+            extract.inventory(self.sample)
+
+    def test_new_opensta_still_requests_all_clock_edges(self):
+        probe = extract.current_probe()
+        self.assertIn("report_check_types -min_pulse_width -max_count 20000", probe)
+        self.assertNotIn("min_pulse_width_check_slack", probe)
+        self.assertNotIn("report_pulse_width_checks", probe)
+        for block in ("COVERAGE_PULSE", "COVERAGE_SETUP"):
+            for side in ("BEGIN", "END"):
+                self.assertEqual(probe.count(f"PINWHEEL_{block}_{side}"), 1)
+
+    def test_compare_endpoint_slack_changes_with_matching_names(self):
+        before = "\n".join(f"PINWHEEL_COVERAGE_PATH\tmin\tc{i}\t0.001" for i in range(6051))
+        after = before.replace("c4\t0.001", "c4\t-0.001")
+        result = extract.compare_slacks(after, before, "min")
+        self.assertEqual(result, dict(changed=1, changed_verdicts=1, worst_pin="c4", max_absolute_change_ns=0.002))
+        with self.assertRaisesRegex(ValueError, "endpoints changed"):
+            extract.compare_slacks(after.replace("c4\t", "c404040\t"), before, "min")
 
 
 class TimingTests(unittest.TestCase):

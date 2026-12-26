@@ -140,7 +140,7 @@ def stage(out, trial, deps, request, receipt):
     return digest(root / "plan.json")
 
 
-def execute(out, lease):
+def execute(out, lease, *, image=coverage.IMAGE):
     owner = str(uuid.uuid4())
     cmd = ["docker", "run", "--rm", "--pull", "never", "--name", "pinwheel-sta-" + owner[:8],
            "--label", "org.pinwheel.streaming8_owner=" + owner, "--network", "none",
@@ -149,13 +149,13 @@ def execute(out, lease):
            "--security-opt", "no-new-privileges",
            "--mount", f"type=bind,source={out / 'inputs'},target=/work,readonly",
            "--mount", f"type=bind,source={out / 'results'},target=/results",
-           "--workdir", "/work", "--entrypoint", "python3", coverage.IMAGE, "-B", "/work/worker.py"]
+           "--workdir", "/work", "--entrypoint", "python3", image, "-B", "/work/worker.py"]
     with lease.open("rb") as handle:
         fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
         require(not (lease.parent / "cleanup-unconfirmed.json").exists(), "Review prior cleanup")
         result = owned_native(cmd, out, owner, 1800)
     require(result["status"] == "completed" and result["exit_code"] == 0
-            and result["container_termination"]["status"] == "absent", "OpenSTA execution failed")
+            and result["container_termination"]["status"] == "absent", "Timing worker failed")
 
 
 def endpoints(log, mode):
