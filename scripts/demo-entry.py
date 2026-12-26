@@ -20,8 +20,8 @@ def tool(name):
     if os.environ.get("PINWHEEL_TOOLS"):
         path = Path(os.environ["PINWHEEL_TOOLS"]) / "oss-cad-suite/bin" / name
     else:
-        path = Path(shutil.which(name) or name)
-    require(path.is_file(), f"Install Icarus Verilog and put {name} on PATH")
+        path = Path(shutil.which(name) or ROOT / "build/tools/oss-cad-suite/bin" / name)
+    require(path.is_file() and os.access(path, os.X_OK), f"Install Icarus Verilog and put {name} on PATH")
     return path.resolve()
 
 

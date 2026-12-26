@@ -10,7 +10,9 @@ rebuilt from a reviewed input and is checked against the tagged source.
 
 ## Run the demo
 
-From the repository root, use Python 3.12+ with Icarus Verilog on the path.
+From the repository root, use Python 3.12+ with Icarus Verilog on the path
+or the repository’s pinned `build/tools/` installation. An explicit
+`PINWHEEL_TOOLS` directory takes priority.
 
 ```sh
 python3 -B scripts/demo-entry.py --sensor
