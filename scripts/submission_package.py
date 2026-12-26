@@ -61,6 +61,16 @@ def write_zip(archive, directory, paths):
             z.writestr(info, (directory / name).read_bytes(), compress_type=ZIP_DEFLATED)
 
 
+def verify_zip(archive, expected):
+    """Read every member without extracting or trusting timestamps or directory order."""
+    with ZipFile(archive) as z:
+        require(sorted(z.namelist()) == sorted(expected), "Unexpected package members")
+        for name, sha in expected.items():
+            require(z.getinfo(name).file_size <= 40 * 1024 * 1024, "Unexpected submission file size")
+            with z.open(name) as stream:
+                require(hashlib.file_digest(stream, "sha256").hexdigest() == sha, "Changed ZIP member: " + name)
+
+
 def unpack(archive, directory, paths):
     """Copy only the named files into new paths. Never honor archive paths or modes."""
     with ZipFile(archive) as z:
@@ -150,6 +160,22 @@ def package(out, candidate, precheck, deb):
         require(sha == digest(precheck / name), "Local preview differs from staging")
     return dict(asset_sha256=digest(asset), preview_sha256=digest(preview), readback=verified,
                 hosted=False, submitted=False)
+
+
+def verify_package(directory, precheck, receipt):
+    require(receipt == read_json(directory / "receipt.json")
+            and receipt["hosted"] is False and receipt["submitted"] is False, "Local package receipt changed")
+    preview = "tt_submission-local-preview.zip"
+    file_record(directory, ASSET, receipt["asset_sha256"])
+    file_record(directory, preview, receipt["preview_sha256"])
+    verify_zip(directory / ASSET, INPUTS)
+    checked = receipt["readback"]
+    require(checked["identity"] == read_json(precheck / COMMIT) == PREVIEW
+            and checked["geometry"] == read_json(precheck / "conversion.json")["geometry"]
+            and checked["geometry"]["geometry_tolerance_dbu"] == 0
+            and checked["sha256"] == {k: digest(precheck / k) for k in ARTIFACT},
+            "Preview provenance or checked geometry differs")
+    verify_zip(directory / preview, checked["sha256"])
 
 
 def main():

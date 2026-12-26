@@ -14,6 +14,19 @@ spec.loader.exec_module(run)
 
 
 class RehearsalTests(unittest.TestCase):
+    def test_readback_requires_complete_local_receipts_for_this_commit(self):
+        report = dict(schema="pinwheel.local-submission.v1", tag="demo", status="local-pass",
+                      phase="complete", commit="base", hosted=False, submitted=False, board_exercised=False,
+                      fabrication_qualified=False, custom_gds_eligibility="unconfirmed", gates={}, logs={},
+                      diagnostics={"requested": False})
+        for changes in (dict(commit="other"), dict(tag="wrong"), dict(status="running"),
+                        dict(phase="package"), dict(submitted=True), dict(hosted=True),
+                        dict(custom_gds_eligibility="approved"), dict()):
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                run.verify_local("demo", {**report, **changes}, "base")
+        with self.assertRaises(ValueError):
+            run.verify_local("../demo", report, "base")
+
     def test_missing_mode_case_or_source_fails(self):
         report = dict(source_commit="base", worktree_clean=True, passed=True, rtl_identical=True,
                       rtl=[dict(file=k, generated=v) for k, v in run.package.RTL.items()],

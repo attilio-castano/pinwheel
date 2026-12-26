@@ -33,8 +33,12 @@ def snapshot():
     return commit
 
 
-def destination(tag):
+def check_tag(tag):
     require(re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}", tag), "Use a plain fresh tag")
+
+
+def destination(tag):
+    check_tag(tag)
     require(BUILD.resolve() == BUILD, "Use a checkout with a local build directory")
     for name in ("submission", "release-rtl", "validation", "witness"):
         path = BUILD / name / tag
@@ -105,6 +109,46 @@ def verify_demo(directory):
     for name in runs:
         file_record(directory, name + ".bin", trace["sha256"])
     return dict(report_sha256=digest(directory / "report.json"), trace=trace, sensor=sensor)
+
+
+def verify_local(tag, report, commit):
+    """Reopen a completed attempt in place. No tools, network or private PDK required."""
+    check_tag(tag)
+    out = BUILD / "submission" / tag
+    require(report["schema"] == "pinwheel.local-submission.v1" and report["tag"] == tag
+            and report["status"] == "local-pass" and report["phase"] == "complete"
+            and report["commit"] == commit, "Use a complete rehearsal of the current clean commit")
+    require(all(report[k] is False for k in ("hosted", "submitted", "board_exercised", "fabrication_qualified"))
+            and report["custom_gds_eligibility"] == "unconfirmed", "Unexpected scope of local report")
+    gates, logs, diagnostics = report["gates"], report["logs"], report["diagnostics"]
+    expected = {"workflow", "foundation", "witness", "chip", "rtl", "behavior", *BOUNDARIES, "package", "demo"}
+    require(type(diagnostics["requested"]) is bool, "Missing diagnostic selection")
+    if diagnostics["requested"]:
+        for name in ("power", "timing"):
+            expected.add(name)
+            file_record(out, name + "/readback.json", diagnostics[name]["report_sha256"])
+    require(logs.keys() == expected, "Missing or unexpected command receipts")
+    for name, result in logs.items():
+        require(result["exit_code"] == 0, f"{name} did not exit successfully")
+        file_record(out, name + ".log", result["sha256"])
+    package.source_inputs()
+    require(gates["resources"] == dict(action=tt.CURRENT.action, support=tt.CURRENT.support, pdk=tt.CURRENT.pdk,
+                                        workflow=digest(ROOT / WORKFLOW)), "Workflow or TTIHP revision changed")
+    for name, parent in (("foundation", "validation"), ("witness", "witness")):
+        file_record(BUILD / parent / tag, "report.json", gates[name]["report_sha256"])
+    file_record(out, "chip.json", gates["chip"]["manifest_sha256"])
+    rtl = BUILD / "release-rtl" / tag
+    require(gates["rtl"] == verify_rtl(read_json(rtl / "report.json"), commit), "Regenerated RTL report changed")
+    for name, sha in package.RTL.items():
+        file_record(rtl / "src", name, sha)
+    require(gates["inputs"] == package.inputs(out / "candidate"), "Release inputs changed")
+    require(gates["behavior"] == verify_behavior(out / "behavior") and gates["boundaries"] == BOUNDARIES,
+            "Gate evidence changed")
+    require(gates["precheck"] == tt.verify(out / "precheck"), "Precheck evidence changed")
+    package.verify_package(out / "package", out / "precheck", gates["package"])
+    require(gates["demo"] == verify_demo(out / "demo") and gates["demo"]["trace"] == gates["behavior"]["demo"],
+            "Packaged pin traces changed")
+    return out / "package" / package.ASSET
 
 
 class Rehearsal:
@@ -250,7 +294,10 @@ class Rehearsal:
             self.simulate(models)
             self.physical(models)
             self.diagnostics()
-            require(snapshot() == self.report["commit"], "Source commit changed during rehearsal")
+            commit = snapshot()
+            require(commit == self.report["commit"], "Source commit changed during rehearsal")
+            self.save("readback")
+            verify_local(self.tag, dict(self.report, status="local-pass", phase="complete"), commit)
             self.report.update(status="local-pass", phase="complete")
         except BaseException as error:
             self.report.update(status="failed", error=repr(error))
@@ -263,11 +310,22 @@ class Rehearsal:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--tag", required=True)
-    parser.add_argument("--resources", type=Path, required=True, help="prepared dependencies and frozen views")
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--resources", type=Path, help="prepared dependencies and frozen views")
+    mode.add_argument("--verify", action="store_true", help="reopen a completed rehearsal without running CAD")
     parser.add_argument("--trial", type=Path, help="also audit the restored trial's DC data and replay OpenSTA")
     args = parser.parse_args()
     if sys.version_info < (3, 12) or not __debug__:
         parser.error("Use Python 3.12+ with assertions enabled")
+    if args.verify:
+        if args.trial:
+            parser.error("--verify uses the diagnostic selection in the completed report")
+        check_tag(args.tag)
+        report = read_json(BUILD / "submission" / args.tag / "report.json")
+        asset = verify_local(args.tag, report, snapshot())
+        print("Verified local rehearsal of", report["commit"])
+        print(digest(asset), asset)
+        return
     os.environ["PINWHEEL_TOOLS"] = str((args.resources / "tools").resolve(strict=True))
     os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
     os.environ.setdefault("LEAN_NUM_THREADS", "4")

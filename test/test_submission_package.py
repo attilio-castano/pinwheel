@@ -26,7 +26,12 @@ class PackageTests(unittest.TestCase):
             other = self.root / "copy.zip"
             for path in (self.archive, other):
                 pkg.write_zip(path, tt.ROOT, pkg.INPUTS)
+                pkg.verify_zip(path, pkg.INPUTS)
             self.assertEqual(self.archive.read_bytes(), other.read_bytes())
+            with self.assertRaisesRegex(ValueError, "Changed ZIP member"):
+                pkg.verify_zip(other, {**pkg.INPUTS, "LICENSE": "a" * 64})
+            with self.assertRaisesRegex(ValueError, "Unexpected package"):
+                pkg.verify_zip(other, {"LICENSE": pkg.INPUTS["LICENSE"]})
             pkg.prepare(self.archive, self.target)
             with self.assertRaises(FileExistsError):
                 pkg.prepare(self.archive, self.target)
