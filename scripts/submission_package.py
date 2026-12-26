@@ -130,6 +130,34 @@ def hosted_identity(repository, commit, run):
     return dict(app="custom_gds action", repo=url, commit=commit, workflow_url=f"{url}/actions/runs/{run}")
 
 
+def technical_links(identity, tag):
+    """Public links for the organizer form, generated only after artifact readback."""
+    require(re.fullmatch("[a-zA-Z0-9][a-zA-Z0-9._-]*", tag) and identity["commit"] and identity["repo"]
+            and identity["workflow_url"], "Expected a hosted release, never a local preview")
+    repo, commit = identity["repo"], identity["commit"]
+    blob, tree = (f"{repo}/{kind}/{commit}" for kind in ("blob", "tree"))
+    return f"""# Pinwheel 8×4 entry links
+
+These links identify the source and results for this run. Review eligibility
+and supply team information privately before filing.
+
+- [Public repository at the reviewed revision]({tree})
+- [Architecture, verification and AI use]({blob}/docs/jane-street-8x4-entry.md)
+- [Instruction set]({blob}/docs/protocols/streaming-ready.md#instruction-representation)
+- [Assembler and compiler]({blob}/scripts/streaming_ready_compile.py)
+- [Host interface]({blob}/docs/protocols/streaming-continuation.md#quad-host-wire-format)
+- [Pinout and first transaction]({blob}/docs/info.md)
+- [New protocol example]({blob}/scripts/streaming_ready_hx711.py)
+- [Generated RTL]({tree}/src) and [tests]({tree}/test)
+- [Reproduce the demo]({blob}/docs/submission.md#run-the-demo)
+- [Release input ZIP]({repo}/releases/download/{tag}/{ASSET})
+- [GDS, precheck and gate replay]({identity['workflow_url']})
+
+The ZIP contains the frozen inputs. The run contains Tiny Tapeout’s
+generated artifact, check reports and Pinwheel's comparison to the RTL.
+"""
+
+
 def artifact(directory, identity):
     names = {p.relative_to(directory).as_posix() for p in directory.rglob("*") if not p.is_dir()}
     require(names == ARTIFACT, "Unexpected Tiny Tapeout artifact contents")
@@ -195,6 +223,7 @@ def main():
     check = commands.add_parser("verify-hosted")
     check.add_argument("directory", type=Path)
     check.add_argument("reports", type=Path)
+    check.add_argument("--tag", help="also write public technical links for this release tag")
     for name in ("repository", "commit", "run"):
         check.add_argument("--" + name, required=True)
     args = parser.parse_args()
@@ -213,6 +242,10 @@ def main():
     else:
         identity = hosted_identity(args.repository, args.commit, args.run)
         result = dict(artifact=artifact(args.directory, identity), precheck=read_reports(args.reports))
+        if args.tag:
+            links = technical_links(identity, args.tag)
+            with Path("pinwheel-links.md").open("x", encoding="utf-8") as f:
+                f.write(links)
     print(json.dumps(result, indent=2, sort_keys=True))
 
 

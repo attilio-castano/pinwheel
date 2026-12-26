@@ -72,6 +72,7 @@ jobs:
           python -m pip install klayout==0.30.8
           python -B scripts/submission_package.py verify-hosted candidate reports \
             --repository "$GITHUB_REPOSITORY" --commit "$GITHUB_SHA" --run "$GITHUB_RUN_ID" \
+            --tag "$GITHUB_REF_NAME" \
             | tee verified-submission.json
         shell: bash
       - name: Check out the two IHP functional models
@@ -98,10 +99,12 @@ jobs:
             --models ihp/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog \
             --netlist candidate/tt_submission/tt_um_pinwheel_streaming_ready_d2.v
           cmp docs/images/hx711-gain.svg build/entry-demo/hosted/gain.svg
+          cat pinwheel-links.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: pinwheel-verification
           path: |
+            pinwheel-links.md
             verified-submission.json
             build/entry-demo/hosted/report.json
             build/entry-demo/hosted/gain.svg

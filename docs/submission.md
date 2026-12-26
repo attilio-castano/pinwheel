@@ -311,7 +311,9 @@ evidence even if the development branch moves.
    physical views, metadata, OASIS comparison and test reports. Its
    `build/entry-demo/hosted/` folder also contains the four-program replay
    and sensor comparison against the netlist from `tt_submission` itself.
-   Preserve them before GitHub’s artifact retention expires.
+   The run summary and `pinwheel-verification/pinwheel-links.md` give
+   the commit-specific technical links for the form. Preserve the artifacts
+   before GitHub’s retention expires.
 5. **File separately with approval.** Use the organizer’s form. Have the
    personal team details, public tag, write-up, run and artifact links
    ready. Retain the receipt. No separate purchase or shuttle order is part

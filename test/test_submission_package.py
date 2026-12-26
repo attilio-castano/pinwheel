@@ -1,5 +1,6 @@
 """Check the release transport without a PDK, an account or a real layout."""
 from pathlib import Path
+import re
 import sys
 import tempfile
 import unittest
@@ -111,6 +112,23 @@ class PackageTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "SHA-256"):
                 tt.staged_files(self.target)
 
+    def test_form_links_point_to_reviewed_files_and_run(self):
+        links = pkg.technical_links(self.id, "ttihp27a-v1")
+        self.assertIn(self.id["workflow_url"], links)
+        self.assertIn("/releases/download/ttihp27a-v1/" + pkg.ASSET, links)
+        sources = re.findall(r"/(?:tree|blob)/([a-f0-9]{40})/([^)]+)", links)
+        self.assertEqual(len(sources), 9)
+        for commit, target in sources:
+            self.assertEqual(commit, self.id["commit"])
+            path, _, anchor = target.partition("#")
+            source = tt.ROOT / path
+            self.assertTrue(source.exists(), target)
+            if anchor:
+                self.assertIn("## " + anchor.replace("-", " "), source.read_text().lower())
+        for identity, tag in ((pkg.PREVIEW, "v1"), (self.id, "v1/other"), (self.id, "v1\n")):
+            with self.assertRaises(ValueError):
+                pkg.technical_links(identity, tag)
+
     def test_manual_workflow_tracks_pins_and_paths(self):
         self.assertEqual({item["path"] for item in pkg.source_inputs()},
                          {*tt.METADATA, "NOTICE", *("src/" + k for k in pkg.RTL)})
@@ -128,6 +146,9 @@ class PackageTests(unittest.TestCase):
         self.assertIn("--netlist candidate/tt_submission/" + tt.TOP + ".v", workflow)
         self.assertIn("cmp docs/images/hx711-gain.svg build/entry-demo/hosted/gain.svg", workflow)
         self.assertIn("build/entry-demo/hosted/report.json", workflow)
+        self.assertIn('--tag "$GITHUB_REF_NAME"', workflow)
+        self.assertIn('cat pinwheel-links.md >> "$GITHUB_STEP_SUMMARY"', workflow)
+        self.assertIn("            pinwheel-links.md\n", workflow)
         self.assertIn("oss-cad-suite-linux-x64-20260913.tgz", workflow)
         self.assertIn("3df702b34cb83ed7bc540c02fa26008b7cfa379b645f441f0de876a84873da6b", workflow)
         self.assertIn("sha256sum -c -", workflow)
