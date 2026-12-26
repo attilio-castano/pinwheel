@@ -288,6 +288,28 @@ Then use the precheck Python environment and the local placement output.
 [diagnostic](research/streaming-8x4-submission-20261226.md#power-connections-in-the-december-shuttle)
 reads existing files and leaves the parent and leaf layouts unchanged.
 
+### Exercise the December controller and row multiplexers
+
+The optional [selector test](../scripts/submission_selector.py) uses only
+the `macros.zip` download above, the fixed placement and the two local
+tool environments. It sweeps all 1,024 controller codes and then runs the
+four uploads and the two-read sensor experiment at the local address.
+Use a new output name for every run.
+
+```sh
+"$S/parent-venv/bin/python" -B scripts/submission_selector.py \
+  --snapshot "$S" --resources "$D" --archive "$A/macros.zip" \
+  --check build/parent-check-01 --out build/selector-01
+```
+
+Expect `original-select.log` to contain an intentional failure on the
+empty slot. The second simulation uses [Tiny Tapeout’s tri-state
+workaround](https://github.com/TinyTapeout/tinytapeout-ihp-27a/blob/3c66f7c4593b62ca7990b1f4016b801352a6e5d4/verilog/dv/mux/Makefile#L74-L81)
+on a separate model copy. No Pinwheel instance uses those cells.
+The reader checks that the original failure has the expected cause and
+that the second test completes. See the [selector results](research/streaming-8x4-submission-20261226.md#address-selection)
+for the scope of this mixed RTL and gate simulation.
+
 ### Check the extraction after a tool update
 
 The combined rehearsal with `--trial` includes the second job below at

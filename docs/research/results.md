@@ -3,7 +3,11 @@
 Start with [status](status.md) for the active decision. The
 [December entry rehearsal](streaming-8x4-submission-20261226.md) connects
 the RTL, the netlist and the exact frozen layout. It also shows why
-changing the timing assumptions can reverse the hold result.
+changing the timing assumptions can reverse the hold result. The
+[selector experiment](streaming-8x4-submission-20261226.md#address-selection)
+reaches Pinwheel through the published controller and multiplexers in
+simulation. The [power comparison](streaming-8x4-submission-20261226.md#power-connections-in-the-december-shuttle)
+uses the assembled control layout to project the new contacts.
 
 The topic index records conclusions through 2026-10-27 and what could
 justify reopening them. Each linked study owns measurements, assumptions,

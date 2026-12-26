@@ -295,9 +295,49 @@ matched the 446,460-byte public trace over 22,323 edges.
 The upstream tool warns that the fixture has zero cells because the
 custom action omits its synthesis statistics. This check uses the actual
 netlist for ports and simulation. It never infers area from that warning.
-These addresses have no standing outside the experiment. The selection
-tree, power-up behaviour, routed parent and board were not simulated.
+These addresses have no standing outside the experiment. This first
+test starts at the selected wrapper. The next one includes the selector.
+Neither simulates power-up, the full routed parent or a board.
 [Reproduction](../submission.md#check-placement-on-the-december-27a-project-list)
+
+### Address selection
+
+The [selector test](../../scripts/submission_selector.py) asks whether
+the four-upload trace survives a real controller and row multiplexer.
+It uses the **fixed** placement from the preceding experiment. The
+upstream generators produced the matching header and user wrappers.
+The top-level wiring is RTL. The controller and row multiplexers are
+gate netlists from [run 98](https://github.com/TinyTapeout/tinytapeout-ihp-27a/actions/runs/51764353844).
+The gates at address 49 are the released Pinwheel netlist. All 51 other
+user blocks drive unknown digital outputs so a leak can spoil the test.
+
+The first simulation failed with unknown outputs on an empty address.
+The stock tri-state cell models sent high impedance through a Verilog
+`buf` primitive, producing an unknown. Tiny Tapeout’s own
+[mux test](https://github.com/TinyTapeout/tinytapeout-ihp-27a/blob/3c66f7c4593b62ca7990b1f4016b801352a6e5d4/verilog/dv/mux/Makefile#L74-L81)
+replaces six output buffers with continuous assignments in a private
+model copy. The same change here leaves the original files intact.
+Pinwheel uses none of these cells. The ordinary leaf gate tests still
+use the unmodified models. Icarus reports two bidirectional connections
+on the shared tri-state buses.
+
+A first test with the other slots tied low reproduced the public trace.
+The checked version regenerates all 52 wrappers, then advances the
+10-bit selector through all 1,024 codes. Pinwheel’s enable and power
+switch request were low at every disabled observation and high only at
+49 when enabled. Empty slot 47 read zero. Slot 48 returned unknowns as
+intended. Repeating the test with the original model must fail at the
+empty slot. After a selector reset and 49 increments, the same four
+uploads matched the 22,323-edge trace byte for byte. The sensor test
+also matched the direct leaf simulation, including both reads and the
+paused host.
+
+The internal probes observe the two select signals. Application
+data comes through the digital side of the pad interface. These are
+settled samples in a functional simulation. They exclude the pad cells,
+unrelated project logic, rail sequencing, routing delay and selection
+glitches. Address 49 is specific to the local fixture.
+[Reproduction](../submission.md#exercise-the-december-controller-and-row-multiplexers)
 
 ## Power evidence
 
@@ -416,6 +456,10 @@ individual studies span several commits and do not certify a future tag.
 | `parent-run-98/foundry_submission.zip` | `9815e36c9c0193d74107e62fc0c95f3d4048cb132d9a4e77c13e375da0275c50` |
 | `parent-run-98/GDS.zip` | `5af059cecc9722977398d02201c63ae31373754823e7748bdd122285aecc4c82` |
 | `parent-run-98/shuttle_index.zip` | `d52a3bc39ed8d9c49f511e1eb16a53e582879d377e94bcbffbc4d5703d10d653` |
+| `selector-05/report.json` | `ed9c22a267a0ab7169624c547590dc89fdf8c35024f40a4f05a0f6ce5d73df5d` |
+| `selector-05/original-select.log` | `5786bd71406f147d93afe22de169aca59b08aa193ec08c2c7e3893dcb1908a57` |
+| `selector-05/selector-select.log` | `5592c2073028f06e81a4c69c20b41679c9b5aac55bd4e612b741ffaabb87e725` |
+| `selector-05/selector.bin` | `a4cacb076ff79221228d60c5ccda0a867a902944a64121c33a3a1c036ecd151c` |
 
 ### Failed attempts and controls
 
@@ -445,6 +489,12 @@ individual studies span several commits and do not certify a future tag.
   verified the ordered invocation list and the original raw report hashes.
   The first stock staging attempt lacked a Cairo lookup path. That path
   now stays local to the stock command.
+* The initial selector run stopped on unknown bus values. With the
+  documented tri-state workaround, the first reader incorrectly rejected
+  Icarus's normal end-of-input line. The subsequent test checked that
+  specific message and reran the trace. It then repeated the full
+  address sweep with unknown neighbouring outputs and an empty slot
+  as a control.
 
 ### Custody
 

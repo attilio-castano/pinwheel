@@ -8,9 +8,18 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import submission_parent as parent
 import submission_parent_power as power
+import submission_selector as selector
 
 
 class ParentTests(unittest.TestCase):
+    def test_shuttle_model_workaround_changes_only_six_raw_z_buffers(self):
+        template = "  buf (Z, raw_Z);\n  buf (Z, other);\n  buf (A, raw_Z);\n"
+        self.assertEqual(selector.tristate_model(template * 6),
+                         template.replace("buf (Z, raw_Z);", "assign Z = raw_Z;") * 6)
+        for n in (0, 5, 7):
+            with self.assertRaisesRegex(ValueError, "tri-state buffers"):
+                selector.tristate_model(template * n)
+
     def test_mirror_and_merge_only_touching_power_pads(self):
         lef = """SIZE 10 BY 5 ;
         PIN VPWR

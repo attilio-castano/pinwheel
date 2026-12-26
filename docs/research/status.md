@@ -16,7 +16,9 @@ a new load-cell converter program after the layout was frozen.
 On the [December 25 project list](streaming-8x4-submission-20261226.md#local-shuttle-configuration),
 the upstream placer could add Pinwheel even with all 51 existing macros
 fixed. The automatically generated user wrapper reproduced the full
-four-upload trace. Both placements were local experiments. The
+four-upload trace. The [controller test](streaming-8x4-submission-20261226.md#address-selection)
+also selected the fixed placement at exactly one of 1,024 addresses and
+matched the trace. Both placements were local experiments. The
 [assembled control](streaming-8x4-submission-20261226.md#power-connections-in-the-december-shuttle)
 confirmed 1,590 contact locations. The switch and rail contacts for
 Pinwheel remain projected until the parent includes this macro.

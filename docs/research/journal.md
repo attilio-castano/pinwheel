@@ -6716,3 +6716,11 @@ byte-identical views. The reference precheck passed, and a fresh extraction
 with stock timing assumptions still failed hold. The study records
 [individual receipts and failed controls](streaming-8x4-submission-20261226.md#receipts).
 This is local work. No hosted receipt, entry, or fabrication approval.
+
+The December 25 public shuttle job supplied the
+[control layout](streaming-8x4-submission-20261226.md#power-connections-in-the-december-shuttle).
+An isolated project list matched the published placement. Pinwheel also
+fit when every original position was fixed. The
+[selector test](streaming-8x4-submission-20261226.md#address-selection)
+reproduced the tri-state model failure and the official workaround,
+then exercised the fixed address with the other user outputs unknown.

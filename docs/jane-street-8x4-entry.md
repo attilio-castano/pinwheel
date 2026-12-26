@@ -188,6 +188,12 @@ describe the separate links between models, register equations and gates.
 * In the four-upload demo, RTL and gates agreed on every recorded
   observation across 22,323 core edges. Both also passed the HX711
   peer and controls. The HX711 result is a simulation experiment.
+* I also tried the [Tiny Tapeout selector](research/streaming-8x4-submission-20261226.md#address-selection)
+  with real controller and multiplexer netlists in a local placement.
+  I made every other design drive unknown values and swept all 1,024
+  addresses. Only one enabled Pinwheel. After selecting it, the four
+  uploads still matched the complete public trace. This is a digital
+  test of the selector, with no assigned shuttle address.
 * Timing at the pins matters. For an SPI or JTAG active edge E, the
   engine uses the raw value from E−2. The conservative peer contract
   asks for stability from E−3 through E−2. See the
