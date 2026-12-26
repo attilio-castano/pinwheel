@@ -46,6 +46,38 @@ class ExtractionTests(unittest.TestCase):
             for side in ("BEGIN", "END"):
                 self.assertEqual(probe.count(f"PINWHEEL_{block}_{side}"), 1)
 
+    def test_reopen_both_sides_of_every_extraction_pair(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "inputs").mkdir()
+            (root / "results").mkdir()
+            tasks, rows = [], {}
+
+            def measure(key, corner):
+                tasks.append(dict(name=key))
+                path = root / "results" / (key + ".log")
+                path.write_text(key)
+                return dict(corner=corner, log_sha256=extract.digest(path),
+                            setup=dict(paths=6051, worst_ns=0.5, violations=0),
+                            hold=dict(paths=6051, worst_ns=-0.05, violations=1))
+
+            for scenario in ("stock", "frozen"):
+                cases = []
+                for i in range(9):
+                    corner = f"c{i}"
+                    key = scenario + "-" + corner
+                    cases.append(dict(measure(key, corner), archive_spef=measure("archive-" + key, corner)))
+                rows[scenario] = dict(cases=cases, setup_ns=0.5, max_setup_violations=0,
+                                      hold_ns=-0.05, max_hold_violations=1)
+            extract.write(root / "inputs/plan.json", dict(tasks=tasks))
+            extract.verify_matrix(root, rows)
+            for field, bad in (("hold_ns", 0.01), ("cases", cases[:-1]), ("cases", [cases[1]] + cases[1:])):
+                with self.assertRaises(ValueError):
+                    extract.verify_matrix(root, dict(rows, frozen={**rows["frozen"], field: bad}))
+            (root / "results/archive-frozen-c7.log").write_text("changed")
+            with self.assertRaises(ValueError):
+                extract.verify_matrix(root, rows)
+
     def test_compare_endpoint_slack_changes_with_matching_names(self):
         before = "\n".join(f"PINWHEEL_COVERAGE_PATH\tmin\tc{i}\t0.001" for i in range(6051))
         after = before.replace("c4\t0.001", "c4\t-0.001")

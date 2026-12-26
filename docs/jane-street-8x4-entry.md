@@ -173,12 +173,13 @@ checking and found no violations in 23 antenna categories. The
 [earlier physical checks](research/streaming-8x4-hold-cap-physical-20261107.md)
 also cover enclosure.
 
-The 20 ns period is a design target. Re-extracting the frozen wiring with
-the current tools and provisional rules gives +31.6 ps worst hold slack
-under the original constraints and −56.6 ps under the stock LibreLane
-3.1.0 settings. A slower clock alone
-does not fix a same-edge hold failure. Board operation, the parent clock and
-power budgets, and fabrication approval remain open.
+The 20 ns period is a design target. [Re-extracting the frozen wiring](research/streaming-8x4-submission-20261226.md#what-changed-in-the-timing-result)
+with the current tools and provisional rules gives +31.6 ps worst hold
+slack under the original constraints and −56.6 ps under the stock
+LibreLane 3.1.0 settings. A slower clock alone does not fix a same-edge
+hold failure. That is why [the metadata](../info.yaml) leaves the
+operating frequency unspecified (`clock_hz: 0`). Board operation, the
+parent clock and power budgets, and fabrication approval remain open.
 The experimental Ethernet SNI transmitter needs 60 MHz, above the 50 MHz
 design target. It is excluded from the demonstrated protocol set.
 

@@ -24,7 +24,7 @@ DEB = "klayout_0.30.12-1_ubuntu24.04_amd64.deb"
 BOUNDARIES = {"host": 8, "serial": 6, "uart": 15, "i2c": 12}
 BRINGUP = ["i2c_read", "i2c_write", "spi_duplex", "uart_rx"]
 WORKFLOWS = (".github/workflows/ttihp27a.yml", ".github/workflows/ttihp27a-stock.yml")
-SCHEMA = "pinwheel.local-submission.v2"
+SCHEMA = "pinwheel.local-submission.v3"
 
 
 def snapshot():
@@ -140,6 +140,9 @@ def lean_summary(name, path):
 
 
 def diagnostic_summary(name, directory):
+    if name == "current":
+        from submission_extract import verify_current
+        return verify_current(directory)
     path = directory / "readback.json"
     result = read_json(path)
     require(result["target_gds_sha256"] == tt.release.GDS, "Physical candidate mismatch")
@@ -210,10 +213,11 @@ def verify_local(tag, report, commit):
         expected.add("layout")
         require(report["layout"] == layout_summary(out), "Layout evidence changed")
     require(type(diagnostics["requested"]) is bool, "Missing diagnostic selection")
-    require(diagnostics.keys() == ({"requested", "power", "timing"} if diagnostics["requested"] else {"requested"}),
+    require(diagnostics.keys() == ({"requested", "power", "timing", "current"}
+                                   if diagnostics["requested"] else {"requested"}),
             "Unexpected diagnostics")
     if diagnostics["requested"]:
-        for name in ("power", "timing"):
+        for name in ("power", "timing", "current"):
             expected.add(name)
             require(diagnostics[name] == diagnostic_summary(name, out / name), "Diagnostic evidence changed")
     require(logs.keys() == expected, "Missing or unexpected command receipts")
@@ -377,14 +381,16 @@ class Rehearsal:
         if self.trial is None:
             return
         reports = self.report["diagnostics"]
-        for name, args in (("power", []), ("timing", ["--deps", self.deps])):
+        for name, script, args in (("power", "submission_power.py", []),
+                                   ("timing", "submission_timing.py", ["--deps", self.deps]),
+                                   ("current", "submission_extract.py",
+                                    ["--deps", self.deps, "--revision", "current", "--sta"])):
             directory = self.out / name
-            self.script(name, f"submission_{name}.py", "--trial", self.trial, "--out", directory,
-                        *args, timeout=2400)
+            self.script(name, script, "--trial", self.trial, "--out", directory, *args, timeout=2400)
             reports[name] = diagnostic_summary(name, directory)
-            if name == "timing":
+            if name in ("timing", "current"):
                 rows = reports[name]["scenarios"]
-                print("Draft extraction, stock SDC, worst hold (ns)", rows["stock"]["hold_ns"], flush=True)
+                print(name, "draft extraction, stock SDC, worst hold (ns)", rows["stock"]["hold_ns"], flush=True)
 
     def run(self):
         started = time.monotonic()
@@ -417,7 +423,7 @@ def main():
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--resources", type=Path, help="prepared dependencies and frozen views")
     mode.add_argument("--verify", action="store_true", help="reopen a completed rehearsal without running CAD")
-    parser.add_argument("--trial", type=Path, help="also audit the restored trial's DC data and replay OpenSTA")
+    parser.add_argument("--trial", type=Path, help="audit restored DC data and run archived and current timing")
     parser.add_argument("--layout-bundle", type=Path, help="also compare every gate terminal and rerun LVS and antenna")
     args = parser.parse_args()
     if sys.version_info < (3, 12) or not __debug__:

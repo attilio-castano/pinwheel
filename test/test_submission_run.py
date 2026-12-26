@@ -50,8 +50,11 @@ class RehearsalTests(unittest.TestCase):
             run.write(root / "readback.json", receipt)
             saved = run.diagnostic_summary("timing", root)
             power = dict(cases=12, max_drop_mv=40, peak_ratio=0.8, outside_table=37)
-            review = run.review.physical(dict(requested=True, timing=saved, power=power))
+            current = dict(scenarios=dict(frozen=saved["scenarios"]["frozen"],
+                                          stock=dict(saved["scenarios"]["stock"], hold_ns=-0.057)))
+            review = run.review.physical(dict(requested=True, timing=saved, power=power, current=current))
             self.assertIn("Stock LibreLane constraints | +0.500 | -50.000 | 1", review)
+            self.assertIn("Current tools, stock LibreLane constraints | +0.500 | -57.000 | 1", review)
             self.assertIn("37 observations outside", review)
             rows["stock"]["hold_ns"] = 0.0
             run.write(root / "readback.json", receipt)

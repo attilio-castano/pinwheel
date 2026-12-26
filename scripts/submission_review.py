@@ -17,12 +17,15 @@ def physical(diagnostics):
         ("derate", "5% derating only"), ("stock", "Stock LibreLane constraints"),
         ("hold200", "Stock with 200 ps hold"), ("hold180", "Stock with 180 ps hold"),
     ]
-    table = []
-    for key, name in labels:
-        row = rows[key]
-        table.append(f"| {name} | {row['setup_ns']:+.3f} | {1000 * row['hold_ns']:+.3f} | "
-                     f"{row['max_hold_violations']:,} |")
+    current = diagnostics["current"]["scenarios"]
+    entries = [(name, rows[key]) for key, name in labels]
+    entries.extend([("Current tools, provisional constraints", current["frozen"]),
+                    ("Current tools, stock LibreLane constraints", current["stock"])])
+    table = [f"| {name} | {row['setup_ns']:+.3f} | {1000 * row['hold_ns']:+.3f} | "
+             f"{row['max_hold_violations']:,} |" for name, row in entries]
     return f"""[OpenSTA replay](timing/readback.json) reproduced {timing['matching_archive_logs']} archived corner logs.
+The first eight rows use the archived tools and parasitics. The last two use
+[new extraction](current/readback.json) and [current timing tools](current/timing/readback.json).
 All rows use the same frozen layout and draft extraction. Each reports the worst slack and
 the largest single-corner hold failure count across nine corners.
 

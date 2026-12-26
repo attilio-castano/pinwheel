@@ -59,8 +59,10 @@ python3 -B scripts/check-submission.py --tag "$T" --verify
 To include the separate physical diagnostics, add `--trial "$TRIAL"` to
 the first command. Use the restored `8x4-hold-cap-20261107/trial-02` in the
 [verified evidence tree](research/local-evidence/recovery.md). This reads
-the DC reports and replays OpenSTA with draft parasitics. Negative slack
-is retained in the diagnostic results. Inspect it separately from the
+the DC reports and replays the archived timing analysis. It also extracts
+new parasitics with the current tools and repeats the analysis with the
+original and stock constraints. Both sets of parasitics use draft rules.
+Negative slack stays visible in the review. Inspect it separately from the
 competition checks. A local competition pass cannot establish fabrication
 readiness.
 
@@ -123,11 +125,13 @@ the solvers. It does not authenticate a report received from someone else.
 | `equivalence/` | Register mapping, combinational networks, ABC verdicts, reset proofs and six negative controls. |
 | `behavior/` and `demo/` | Public-pin simulation receipts and traces. |
 | `layout/readback.json` and `reference.cdl` | Optional transistor and antenna results and their exact schematic. `report.json` also records the independent Verilog comparison. |
-| `timing/readback.json` and `power/readback.json` | Optional diagnostics, with the exact GDS identity and explicit scope limits. |
+| `timing/readback.json` and `power/readback.json` | Optional timing replay and DC readback for the exact GDS. |
+| `current/readback.json` and `current/timing/readback.json` | Fresh parasitics and current-tool results paired with the archived parasitics. |
 
-With diagnostics enabled, `--verify` reopens the timing plan, hashes all
-72 corner logs and checks the timing and DC extrema against the individual
-results. It compares the displayed review against the saved evidence.
+With diagnostics enabled, `--verify` reopens the plans and parasitic files,
+hashes all 72 archived-tool and 36 current-tool corner logs and checks
+the timing and DC extrema against the individual results. It compares
+the displayed review against the saved evidence.
 
 ## Prepare the local environment
 
@@ -193,8 +197,9 @@ A rebuilt image with different bytes needs a separate review.
 
 ### Check the extraction after a tool update
 
-With the restored trial available, the following separate jobs use its
-frozen DEF and three draft RC rule files. Both use the December Ciel LEFs.
+The combined rehearsal with `--trial` includes the second job below at
+`build/submission/$T/current`. Both jobs use the restored trial’s frozen
+DEF, its three draft RC rule files and the December Ciel LEFs.
 The first keeps the archived OpenROAD version and requires identical
 parasitics after removing the generation date. The second changes
 OpenROAD and records any differences. It runs the current OpenSTA with
@@ -247,7 +252,7 @@ python3 -B scripts/submission_stock.py --deps "$D" --rtl "$RTL" \
 python3 -B scripts/submission_projection.py --deps "$D" \
   --build "build/stock/$T-synthesis" --out "build/stock/$T-proof"
 python3 -B scripts/submission_stock.py --deps "$D" --rtl "$RTL" \
-  --out "build/stock/$T-route" --timeout 28800
+  --out "build/stock/$T-route" --timeout 23400
 ```
 
 The stock synthesis has 5,799 registers. Its proof maps 5,794 bits to

@@ -7,7 +7,7 @@ import re
 import shutil
 
 from streaming_8x4_draft_rc_timing import RULE_SHA
-from streaming_8x4_tt_rehearsal import digest, file_record, require
+from streaming_8x4_tt_rehearsal import digest, file_record, read_json, require
 from streaming_tt_signoff import write
 from submission_precheck import CURRENT, PDK, ROOT, TOP, VIEWS, check_pdk, release
 from submission_stock import STOCK
@@ -227,6 +227,58 @@ def compare_slacks(new_log, old_log, mode):
     return dict(changed=sum(v != 0 for v in delta.values()), max_absolute_change_ns=abs(delta[largest]),
                 worst_pin=largest if delta[largest] else None,
                 changed_verdicts=sum((new[k] < 0) != (old[k] < 0) for k in new))
+
+
+def verify_current(out):
+    """Reopen all six SPEFs and 36 STA logs without access to the private trial."""
+    extraction = read_json(out / "readback.json")
+    sta = out / "timing"
+    report = read_json(sta / "readback.json")
+    require(extraction["schema"] == "pinwheel.submission-extraction.v1"
+            and extraction["revision"] == "current"
+            and (extraction["image"], extraction["openroad_sha256"]) == VERSIONS["current"]
+            and extraction["def_sha256"] == DEF and extraction["target_odb_sha256"] == release.ODB
+            and extraction["draft_rules"] == RULE_SHA and extraction["lef"] == LEF
+            and extraction["models"].keys() == RULE_SHA.keys() and extraction["qualified_extraction"] is False,
+            "Unexpected extraction inputs or claim")
+    require(report["schema"] == "pinwheel.current-ttihp27a-timing.v1" and report["sta_sha256"] == STA
+            and report["extraction_sha256"] == digest(out / "readback.json")
+            and report["scenarios"].keys() == {"frozen", "stock"}, "Unbound current timing result")
+    for root, record in ((out, extraction), (sta, report)):
+        require(record["target_gds_sha256"] == release.GDS and record["pdk"] == CURRENT.pdk
+                and record["image"] == STOCK.image and record["qualified_timing"] is False,
+                "Wrong layout, tool or timing claim")
+        file_record(root, "inputs/plan.json", record["plan_sha256"])
+    for model, row in extraction["models"].items():
+        file_record(out / "results", model + ".log", row["log_sha256"])
+        file_record(sta / "inputs", model + ".spef", row["extracted_sha256"])
+        pair = compare(sta / "inputs" / f"archive-{model}.spef", out / "results" / f"{model}.spef")
+        require(row == dict(pair, log_sha256=row["log_sha256"]), "Changed extraction comparison")
+    verify_matrix(sta, report["scenarios"])
+    return dict(report_sha256=digest(sta / "readback.json"), extraction_sha256=report["extraction_sha256"],
+                scenarios={s: {k: v for k, v in r.items() if k != "cases"} for s, r in report["scenarios"].items()})
+
+
+def verify_matrix(sta, scenarios):
+    plan = read_json(sta / "inputs/plan.json")
+    tasks = {r["name"] for r in plan["tasks"]}
+    require(len(tasks) == len(plan["tasks"]) == 36, "Incomplete current timing matrix")
+    for scenario, summary in scenarios.items():
+        rows = summary["cases"]
+        require(len(rows) == 9, "Expected nine timing corners")
+        for case in rows:
+            name = scenario + "-" + case["corner"]
+            for key, measurement in ((name, case), ("archive-" + name, case["archive_spef"])):
+                require(key in tasks and measurement["corner"] == case["corner"], "Unexpected timing corner")
+                tasks.remove(key)
+                file_record(sta / "results", key + ".log", measurement["log_sha256"])
+                require(measurement["hold"]["paths"] == measurement["setup"]["paths"] == 6051,
+                        "Missing timing paths")
+        for mode in ("setup", "hold"):
+            require(summary[mode + "_ns"] == min(r[mode]["worst_ns"] for r in rows)
+                    and summary[f"max_{mode}_violations"] == max(r[mode]["violations"] for r in rows),
+                    "Current timing extrema changed")
+    require(not tasks, "Some timing cases were skipped")
 
 
 def current_timing(extraction, trial, deps, models):
