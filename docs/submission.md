@@ -83,12 +83,17 @@ the solvers. It does not authenticate a report received from someone else.
 
 | Output under `build/submission/$T/` | Purpose |
 | --- | --- |
+| `review.md` | Start here for the release hash, checked scope, sensor plot, diagnostic limits and links to the raw evidence. |
 | `package/pinwheel-ttihp27a.zip` | Only this release asset is consumed by the manual workflow. |
 | `package/tt_submission-local-preview.zip` | Local geometry and packaging exercise. Its commit, repository and run fields are empty. |
 | `precheck/precheck-run/tt/precheck/reports/` | Raw local check results and three native deck reports. |
 | `equivalence/` | Register mapping, combinational networks, ABC verdicts, reset proofs and six negative controls. |
 | `behavior/` and `demo/` | Public-pin simulation receipts and traces. |
 | `timing/readback.json` and `power/readback.json` | Optional diagnostics, with the exact GDS identity and explicit scope limits. |
+
+With diagnostics enabled, `--verify` reopens the timing plan, hashes all
+72 corner logs and checks the timing and DC extrema against the individual
+results. It compares the displayed review against the saved evidence.
 
 ## Prepare the local environment
 

@@ -14,6 +14,71 @@ spec.loader.exec_module(run)
 
 
 class RehearsalTests(unittest.TestCase):
+    def test_review_never_promotes_a_partial_or_hosted_attempt(self):
+        record = dict(status="local-pass", phase="complete", hosted=False, submitted=False,
+                      board_exercised=False, fabrication_qualified=False, custom_gds_eligibility="unconfirmed")
+        for change in (dict(status="failed"), dict(phase="readback"), dict(hosted=True),
+                       dict(submitted=True), dict(fabrication_qualified=True),
+                       dict(custom_gds_eligibility="approved")):
+            with self.assertRaises(ValueError):
+                run.review.render({**record, **change})
+        self.assertIn("skipped", run.review.physical(dict(requested=False)))
+
+    def test_timing_summary_checks_each_saved_log_and_preserves_negative_slack(self):
+        import submission_timing as timing
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "inputs").mkdir()
+            (root / "results").mkdir()
+            plan = root / "inputs/plan.json"
+            plan.write_text("{}")
+            rows = {}
+            for name in timing.SCENARIOS:
+                cases = []
+                for index in range(9):
+                    path = root / "results" / f"{name}-corner{index}.log"
+                    path.write_text(f"{name} {index}")
+                    cases.append(dict(corner=f"corner{index}", log_sha256=run.digest(path),
+                                      setup=dict(paths=6051, violations=0, worst_ns=0.5),
+                                      hold=dict(paths=6051, violations=1, worst_ns=-0.05)))
+                rows[name] = dict(cases=cases, setup_ns=0.5, hold_ns=-0.05,
+                                  max_setup_violations=0, max_hold_violations=1)
+            receipt = dict(schema="pinwheel.submission-sta.v1", scenarios=rows, plan_sha256=run.digest(plan),
+                           archive=timing.AUTHORITY, matching_archive_logs=9, qualified_timing=False,
+                           tapeout_ready=False, target_gds_sha256=run.tt.release.GDS,
+                           stock_sdc_sha256=timing.BASE_SDC, stock_pdk_config_sha256=timing.CONFIG)
+            run.write(root / "readback.json", receipt)
+            saved = run.diagnostic_summary("timing", root)
+            power = dict(cases=12, max_drop_mv=40, peak_ratio=0.8, outside_table=37)
+            review = run.review.physical(dict(requested=True, timing=saved, power=power))
+            self.assertIn("Stock LibreLane constraints | +0.500 | -50.000 | 1", review)
+            self.assertIn("37 observations outside", review)
+            rows["stock"]["hold_ns"] = 0.0
+            run.write(root / "readback.json", receipt)
+            with self.assertRaisesRegex(ValueError, "extrema"):
+                run.diagnostic_summary("timing", root)
+            rows["stock"]["hold_ns"] = -0.05
+            run.write(root / "readback.json", receipt)
+            path.write_text("wrong log")
+            with self.assertRaisesRegex(ValueError, "SHA-256"):
+                run.diagnostic_summary("timing", root)
+
+    def test_power_summary_requires_observed_peak(self):
+        import submission_power as power
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            case = dict(drop_mv=30, peak_ratio=0.9, outside_table=5)
+            data = dict(schema="pinwheel.submission-power.v1", reports=power.REPORTS, cases=[case] * 12,
+                        target_gds_sha256=run.tt.release.GDS, solver_rerun=False, transient_droop_analyzed=False,
+                        qualified_em=False, qualified_ir_drop=False, max_drop_mv=30, peak_ratio=0.9)
+            run.write(root / "readback.json", data)
+            self.assertEqual(run.diagnostic_summary("power", root)["outside_table"], 60)
+            for change in (dict(max_drop_mv=28), dict(peak_ratio=0.5), dict(cases=[case] * 11),
+                           dict(qualified_em=True), dict(solver_rerun=True)):
+                run.write(root / "readback.json", {**data, **change})
+                with self.assertRaises(ValueError):
+                    run.diagnostic_summary("power", root)
+
     def test_only_documented_experimental_clock_warning_is_allowed(self):
         path = run.ROOT / "info.yaml"
         warning = dict(kind="warning", copy="manifest program_clocks", field="ethernet_sni_tx",

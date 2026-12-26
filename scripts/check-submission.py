@@ -15,6 +15,7 @@ from streaming_tt_signoff import write
 import submission_equivalence as equivalence
 import submission_package as package
 import submission_precheck as tt
+import submission_review as review
 from submission_waveform import waveform
 
 ROOT = tt.ROOT
@@ -126,6 +127,58 @@ def verify_demo(directory):
     return dict(report_sha256=digest(directory / "report.json"), trace=trace, sensor=sensor)
 
 
+def lean_summary(name, path):
+    receipt = read_json(path)
+    require(receipt["audited_theorems"] > 0 and receipt["audited_declarations"] > 0, "Missing Lean audit")
+    summary = dict(report_sha256=digest(path), theorems=receipt["audited_theorems"],
+                   declarations=receipt["audited_declarations"])
+    if name == "foundation":
+        require(receipt["untrusted_axiom_rejected"] is True and receipt["executable_suites"] > 0,
+                "Missing executable suites or axiom control")
+        summary["suites"] = receipt["executable_suites"]
+    return summary
+
+
+def diagnostic_summary(name, directory):
+    path = directory / "readback.json"
+    result = read_json(path)
+    require(result["target_gds_sha256"] == tt.release.GDS, "Physical candidate mismatch")
+    if name == "power":
+        from submission_power import REPORTS
+        require(result["schema"] == "pinwheel.submission-power.v1" and result["reports"] == REPORTS
+                and len(result["cases"]) == 12 and all(result[k] is False for k in
+                    ("solver_rerun", "transient_droop_analyzed", "qualified_ir_drop", "qualified_em")),
+                "Unexpected power coverage or claim")
+        cases = result["cases"]
+        require(result["max_drop_mv"] == max(r["drop_mv"] for r in cases)
+                and result["peak_ratio"] == max(r["peak_ratio"] for r in cases), "Power extrema changed")
+        return dict(report_sha256=digest(path), cases=len(cases), max_drop_mv=result["max_drop_mv"],
+                    peak_ratio=result["peak_ratio"], outside_table=sum(r["outside_table"] for r in cases),
+                    solver_rerun=False)
+    from submission_timing import AUTHORITY, BASE_SDC, CONFIG, SCENARIOS
+    rows = result["scenarios"]
+    require(name == "timing" and result["schema"] == "pinwheel.submission-sta.v1"
+            and result["archive"] == AUTHORITY and result["matching_archive_logs"] == 9
+            and result["stock_sdc_sha256"] == BASE_SDC and result["stock_pdk_config_sha256"] == CONFIG
+            and result["qualified_timing"] is False and result["tapeout_ready"] is False
+            and rows.keys() == SCENARIOS.keys(), "Unexpected timing coverage or claim")
+    file_record(directory, "inputs/plan.json", result["plan_sha256"])
+    corners = {r["corner"] for r in rows["frozen"]["cases"]}
+    for scenario, row in rows.items():
+        cases = row["cases"]
+        require(len(cases) == len(corners) == 9 and {r["corner"] for r in cases} == corners,
+                "Missing timing corner")
+        for case in cases:
+            file_record(directory, f"results/{scenario}-{case['corner']}.log", case["log_sha256"])
+        for mode in ("setup", "hold"):
+            require(all(r[mode]["paths"] == 6051 for r in cases)
+                    and row[mode + "_ns"] == min(r[mode]["worst_ns"] for r in cases)
+                    and row[f"max_{mode}_violations"] == max(r[mode]["violations"] for r in cases),
+                    "Timing extrema or coverage changed")
+    return dict(report_sha256=digest(path), matching_archive_logs=result["matching_archive_logs"],
+                scenarios={s: {k: v for k, v in r.items() if k != "cases"} for s, r in rows.items()})
+
+
 def verify_local(tag, report, commit):
     """Reopen a completed attempt in place. No tools, network or private PDK required."""
     check_tag(tag)
@@ -139,10 +192,12 @@ def verify_local(tag, report, commit):
     expected = {"workflow", "foundation", "witness", "chip", "rtl", "equivalence",
                 "behavior", *BOUNDARIES, "package", "demo"}
     require(type(diagnostics["requested"]) is bool, "Missing diagnostic selection")
+    require(diagnostics.keys() == ({"requested", "power", "timing"} if diagnostics["requested"] else {"requested"}),
+            "Unexpected diagnostics")
     if diagnostics["requested"]:
         for name in ("power", "timing"):
             expected.add(name)
-            file_record(out, name + "/readback.json", diagnostics[name]["report_sha256"])
+            require(diagnostics[name] == diagnostic_summary(name, out / name), "Diagnostic evidence changed")
     require(logs.keys() == expected, "Missing or unexpected command receipts")
     for name, result in logs.items():
         require(result["exit_code"] == 0, f"{name} did not exit successfully")
@@ -152,15 +207,17 @@ def verify_local(tag, report, commit):
                                         workflows={p: digest(ROOT / p) for p in WORKFLOWS}),
             "Workflow or TTIHP revision changed")
     for name, parent in (("foundation", "validation"), ("witness", "witness")):
-        file_record(BUILD / parent / tag, "report.json", gates[name]["report_sha256"])
-    file_record(out, "chip.json", gates["chip"]["manifest_sha256"])
+        require(lean_summary(name, BUILD / parent / tag / "report.json") == gates[name], "Lean audit changed")
+    require(gates["chip"] == chip_summary(out / "chip.json", read_json(out / "chip.log")["rows"]),
+            "Chip manifest or warnings changed")
     rtl = BUILD / "release-rtl" / tag
     require(gates["rtl"] == verify_rtl(read_json(rtl / "report.json"), commit), "Regenerated RTL report changed")
     for name, sha in package.RTL.items():
         file_record(rtl / "src", name, sha)
     require(gates["inputs"] == package.inputs(out / "candidate"), "Release inputs changed")
     require(gates["equivalence"] == equivalence.verify(out / "equivalence"), "Equivalence evidence changed")
-    require(gates["behavior"] == verify_behavior(out / "behavior") and gates["boundaries"] == BOUNDARIES,
+    counts = {m: boundary_count(m, json.loads((out / (m + ".log")).read_text())) for m in BOUNDARIES}
+    require(gates["behavior"] == verify_behavior(out / "behavior") and gates["boundaries"] == counts,
             "Gate evidence changed")
     require(gates["precheck"] == tt.verify(out / "precheck"), "Precheck evidence changed")
     package.verify_package(out / "package", out / "precheck", gates["package"])
@@ -239,14 +296,7 @@ class Rehearsal:
         for gate, parent in (("foundation", "validation"), ("witness", "witness")):
             self.script(gate, f"check-{gate}.py", "--tag", self.tag, timeout=10800)
             path = BUILD / parent / self.tag / "report.json"
-            receipt = read_json(path)
-            require(receipt["audited_theorems"] > 0 and receipt["audited_declarations"] > 0,
-                    "Missing Lean audit")
-            gates[gate] = dict(report_sha256=digest(path), theorems=receipt["audited_theorems"],
-                               declarations=receipt["audited_declarations"])
-            if gate == "foundation":
-                require(receipt["untrusted_axiom_rejected"] is True, "Missing axiom control")
-                gates[gate]["suites"] = receipt["executable_suites"]
+            gates[gate] = lean_summary(gate, path)
         manifest = self.out / "chip.json"
         checks = json.loads(self.script("chip", "check-chip-manifest.py", "--emit", "--manifest", manifest, "--json"))
         gates["chip"] = chip_summary(manifest, checks["rows"])
@@ -303,19 +353,9 @@ class Rehearsal:
             directory = self.out / name
             self.script(name, f"submission_{name}.py", "--trial", self.trial, "--out", directory,
                         *args, timeout=2400)
-            path = directory / "readback.json"
-            result = read_json(path)
-            require(result["target_gds_sha256"] == tt.release.GDS, "Physical candidate mismatch")
-            if name == "power":
-                reports[name] = dict(report_sha256=digest(path), cases=len(result["cases"]),
-                                     max_drop_mv=result["max_drop_mv"], peak_ratio=result["peak_ratio"],
-                                     outside_table=sum(r["outside_table"] for r in result["cases"]),
-                                     solver_rerun=result["solver_rerun"])
-            else:
-                rows = result["scenarios"]
-                reports[name] = dict(report_sha256=digest(path), matching_archive_logs=result["matching_archive_logs"],
-                                     scenarios={s: {k: v for k, v in r.items() if k != "cases"}
-                                                for s, r in rows.items()})
+            reports[name] = diagnostic_summary(name, directory)
+            if name == "timing":
+                rows = reports[name]["scenarios"]
                 print("Draft extraction, stock SDC, worst hold (ns)", rows["stock"]["hold_ns"], flush=True)
 
     def run(self):
@@ -330,8 +370,11 @@ class Rehearsal:
             commit = snapshot()
             require(commit == self.report["commit"], "Source commit changed during rehearsal")
             self.save("readback")
-            verify_local(self.tag, dict(self.report, status="local-pass", phase="complete"), commit)
-            self.report.update(status="local-pass", phase="complete")
+            complete = dict(self.report, status="local-pass", phase="complete")
+            verify_local(self.tag, complete, commit)
+            with (self.out / "review.md").open("x", encoding="utf-8") as stream:
+                stream.write(review.render(complete))
+            self.report = complete
         except BaseException as error:
             self.report.update(status="failed", error=repr(error))
             raise
@@ -356,8 +399,11 @@ def main():
         check_tag(args.tag)
         report = read_json(BUILD / "submission" / args.tag / "report.json")
         asset = verify_local(args.tag, report, snapshot())
+        summary = BUILD / "submission" / args.tag / "review.md"
+        require(summary.read_text(encoding="utf-8") == review.render(report), "Local review changed")
         print("Verified local rehearsal of", report["commit"])
         print(digest(asset), asset)
+        print(summary)
         return
     os.environ["PINWHEEL_TOOLS"] = str((args.resources / "tools").resolve(strict=True))
     os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
@@ -365,6 +411,7 @@ def main():
     rehearsal = Rehearsal(args.tag, args.resources, args.trial)
     rehearsal.run()
     print("Local competition rehearsal passed. No hosted result, eligibility decision or fabrication approval.")
+    print(rehearsal.out / "review.md")
     print(rehearsal.out / "package" / package.ASSET)
 
 
