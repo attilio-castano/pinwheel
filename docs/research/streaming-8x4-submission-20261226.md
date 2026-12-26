@@ -110,6 +110,25 @@ extraction. Their reports below are byte copies from the separate clones.
    changes one instruction to correct the next gain while leaving the
    measured value unchanged. These are functional simulations.
 
+### Slow conversions
+
+An early sensor example imposed a 32-exchange polling limit on the host.
+At the example clock of 4 MHz, that limit expired in about 2 ms, before
+even a 12.5 ms conversion. The normal example now uses the host library's
+default budget. A separate control deliberately expires the short budget,
+leaves the bus idle while the chip continues clocking and resumes the same
+request. RTL and released gates returned −144745 with one start, 25 rising
+edges and the first rise four clocks after the peer signalled ready.
+The [example](../jane-street-8x4-entry.md#what-if-the-host-stops-polling)
+also tests a bounded wait implemented on the chip.
+
+With continuous host polling, the 50,000-clock delay required 212
+transactions on each of RTL, frozen gates and fresh stock synthesis.
+The RTL test also completed delays of 200,000, 400,000 and 1,600,000
+clocks. Even at 400 ms the first rising edge followed readiness by four
+clocks. These are fixed digital delays. They say nothing about noise,
+settling accuracy or the sensor's performance.
+
 ### Stock synthesis
 
 The current [standard template](https://github.com/TinyTapeout/ttihp-verilog-template/tree/3b87b05b738e62103995470f655c4d218d6407fb)
@@ -260,6 +279,11 @@ individual studies span several commits and do not certify a future tag.
 | `layout-current-01/verified-after-reader-review.json` | `122b2681b817504bd0379a4b2487d2b022cf19c83ef7ddb7d723e2e87b791b97` |
 | `hx-pair-03/report.json` | `8f9682d41870aebcdccbf849bb929fb84459b42cc5fadb23b98d24f5b2f3a633` |
 | `ubuntu24-entry-02/build/entry-demo/hosted/report.json` | `3d136c6befe91c43e2e4bfb5c1502b915e2b72edd8530433b7af76f0bf6f4f4c` |
+| `hx-wait-01/report.json` | `e80a7789e38e628f8a9165540b5bfd12711bde204a9890c48fc2a8e1ffc439d9` |
+| `hx-poll-01.json` | `3de09fa646578cffe36bd275e7ef5a2fb1d520e699490f6ccc27b0714030b69c` |
+| `hx-projection-01-frozen.json` | `cc1f9099bff8c229346dab16f69033d8840ef9f69c7147c8e1fdb57966005b64` |
+| `hx-projection-01-stock.json` | `bb0b3e3684ffd06e498dc32492dded7d164dab2dd16afd87d4b4e90fe5065c80` |
+| `ubuntu24-entry-04/build/entry-demo/hosted/report.json` | `aa617a9dfa881566ab1d79bbb2387f7c76c8553254f1b98f0f47d4be34b67bf5` |
 | `stock-synth-02/execution.json` | `7e9d9948e93f49daab58abffda9c570809a3a64e9a38ca3ad7827027232e6d3b` |
 | `stock-synth-02/wire-synthesis/comparison.json` | `5805f20b847eaacf940047002b0e55512c8552d09c49052b5fd2a2cd548002b2` |
 | `stock-proof-02/report.json` | `b459b611de04a61eacbb81e4e3c21772df57aa36dda33b574c027843c668714c` |
@@ -278,7 +302,11 @@ individual studies span several commits and do not certify a future tag.
   checked both model hashes. Ubuntu 24.04 Icarus 12 passed the RTL demo
   but left the IHP delayed state pins undriven. The second Ubuntu attempt
   used the pinned OSS CAD Suite. It passed with unmodified models,
-  matching the macOS results. The Linux tests were offline.
+  matching the macOS results. A later run needed an output directory
+  outside the read-only source mount. With this corrected, the fourth
+  Ubuntu run passed the portable tests and repeated the sensor and trace
+  checks on the staged netlist. Both results matched macOS. The Linux
+  tests were offline.
 * Early equivalence attempts exposed an unused library clock gate and
   wrong all-zero reset expectations. The checked Boolean networks require
   every used input and output to resolve. The first stock projection
