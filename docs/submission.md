@@ -27,8 +27,10 @@ repository’s pinned `build/tools/` installation. An explicit
 python3 -B scripts/demo-entry.py --sensor
 ```
 
-The demo compiles the checked-in RTL,
-exercises four programs in succession, and runs a separate HX711 peer.
+The demo compiles the checked-in RTL, exercises four programs in
+succession and runs a separate HX711 peer. It includes a conversion
+that finishes while the host is idle. The peer records clock edges
+and the host resumes the same transfer after a short polling timeout.
 Open `gain.svg` in the printed directory to compare the observed clock
 edges when a single instruction changes. The full rehearsal compares
 this output to the [published figure](images/hx711-gain.svg).

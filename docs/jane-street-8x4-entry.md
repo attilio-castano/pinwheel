@@ -117,9 +117,30 @@ low intervals observed by the sensor model.
 ![Simulated PD_SCK. A pulse instruction generates 26 rising edges and selects B at gain 32. A wait ends the frame at 25 and selects A at gain 128.](images/hx711-gain.svg)
 
 The tests also cover both signed limits and an already-ready zero.
-In a second control, a 32-poll ready timeout retains
-an empty fault and emits no clock. The normal program waits indefinitely
-for its first ready indication.
+The normal program can wait indefinitely for DOUT. A variant with a
+32-poll limit in the **chip** retains an empty fault and emits no
+clock when the sensor is absent.
+
+### What if the host stops polling?
+
+The distinction between a chip timeout and a host timeout matters here.
+At 80 samples per second, one conversion period is 12.5 ms, or 50,000
+core clocks in this example. I made the simulated peer wait that long.
+After 32 **host** exchanges the host gave up polling at clock 8,117.
+The chip was still waiting. I left the host bus idle for the next
+50,000 clocks, with the chip enabled and clocked.
+
+| Core clock measured from the start of the request | What happened |
+| ---: | --- |
+| 50,000 | The peer lowered DOUT. |
+| 50,004 | Pinwheel raised PD_SCK for the first time. |
+| 50,247 | The 25th pulse ended. |
+| 58,117 | The host resumed polling. It retrieved −144745 from the original transfer. |
+
+There was just one `START`. A 24-bit reading fits in one receive slot,
+so the host could leave for the entire read. A longer transfer can fill
+both slots and needs service. The test uses a fixed readiness delay.
+It does not model analog settling after power-up or a gain change.
 
 ## Verification
 

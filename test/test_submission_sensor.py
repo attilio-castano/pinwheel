@@ -9,7 +9,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from pad_io import PadObservation
 from streaming_ready_compile import WaitLimit, decode
-from streaming_ready_hx711 import Sensor, hx711_image, signed_conversion
+from streaming_ready_hx711 import Sensor, check_paused, hx711_image, pause_host, signed_conversion
 from submission_waveform import waveform
 
 
@@ -18,6 +18,31 @@ def clock(level, enabled=4):
 
 
 class ConversionTests(unittest.TestCase):
+    def test_delayed_conversion_finishes_entirely_during_the_host_pause(self):
+        window = dict(polls=32, paused=8117, resumed=58117, ready=50000, first_rise=50004,
+                      last_fall=50247, idle_requests=0, starts=1)
+        row = dict(host_pause=window, sample=-144745, next_conversion="A128", ready_at_submit=False,
+                   pulses=25, high_cycles=[6] * 24 + [3], low_cycles=[4] * 24, ready_to_first=4,
+                   final_low_observed=8608, words=list(hx711_image().words))
+        check_paused(row)
+        for edit in (dict(starts=2), dict(idle_requests=1), dict(ready=0), dict(last_fall=50244),
+                     dict(paused=1), dict(resumed=50100), dict(polls=1)):
+            with self.assertRaises(RuntimeError):
+                check_paused(dict(row, host_pause={**window, **edit}))
+        for edit in (dict(sample=0), dict(final_low_observed=10), dict(words=[]), dict(ready_at_submit=True),
+                     dict(high_cycles=[6] * 24 + [4]), dict(pulses=26)):
+            with self.assertRaises(RuntimeError):
+                check_paused({**row, **edit})
+
+    def test_transport_timeout_is_not_the_intended_short_poll_control(self):
+        from unittest.mock import Mock
+
+        pending, transport = Mock(), Mock(transactions=0, inflight=object())
+        pending.wait.side_effect = TimeoutError("No response on the wire")
+        with self.assertRaisesRegex(RuntimeError, "32 complete polls"):
+            pause_host(pending, transport, Mock(), Mock(), 0)
+        transport.idle.assert_not_called()
+
     def test_unsupported_gate_model_never_becomes_a_reset_failure(self):
         demo = importlib.import_module("demo-entry")
         with tempfile.TemporaryDirectory() as temp:

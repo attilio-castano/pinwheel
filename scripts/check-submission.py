@@ -132,12 +132,15 @@ def boundary_count(mode, rows):
 
 
 def verify_demo(directory):
+    from streaming_ready_hx711 import check_paused
+
     report = read_json(directory / "report.json")
     runs = report["runs"]
     require(report["complete"] is True and set(runs) == {"rtl", "gates"}
             and runs["rtl"]["result"] == runs["gates"]["result"]
             and runs["rtl"]["sensor"] == runs["gates"]["sensor"], "Incomplete public demo")
     sensor = runs["rtl"]["sensor"]
+    check_paused(sensor["paused"])
     expected = [("A128", -8388608, 25, False), ("B32", 8388607, 26, False),
                 ("A64", -123456, 27, False), ("A128", 0, 25, True)]
     require([(r["next_conversion"], r["sample"], r["pulses"], r["ready_at_submit"])

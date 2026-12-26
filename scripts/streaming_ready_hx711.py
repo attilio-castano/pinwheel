@@ -9,9 +9,10 @@ from streaming_compile import Cell
 from streaming_ready_compile import Guard, Instruction, Pins, WaitLimit, lower
 from streaming_ready_transport import ReadyHost
 from streaming_rtl import QuadRTL
-from streaming_transport import QuadTransport
+from streaming_transport import Opcode, QuadTransport
 
 NEXT_CONVERSION = {"A128": 1, "B32": 2, "A64": 3}
+PERIOD = 50_000  # 4 MHz / 80 samples per second
 
 
 def hx711_image(next_conversion="A128", *, wait_limit=WaitLimit.unbounded()):
@@ -102,19 +103,63 @@ class Sensor:
                     low_cycles=[b - a for a, b in zip(self.falls, self.rises[1:])])
 
 
-def read_sample(host, rtl, image, setting, value, delay):
+def pause_host(pending, transport, rtl, peer, start):
+    """Exhaust a short polling budget, then leave the host pins idle for 12.5 ms."""
+    polls = transport.transactions
+    try:
+        pending.wait(max_exchanges=32)
+    except TimeoutError:
+        # A transport timeout or a simulator failure must never pass as this control.
+        require(transport.transactions - polls == 32 and transport.inflight is None
+                and not rtl.closed and pending.last.busy and not peer.rises and not pending.rx_bits,
+                "Expected 32 complete polls with the engine still waiting")
+    else:
+        raise RuntimeError("The short host budget unexpectedly completed the read")
+    paused = rtl.cycle
+    frames = transport.request_frames
+    transport.idle(PERIOD)
+    require(peer.rises and peer.falls, "No conversion during host pause")
+    return dict(polls=32, paused=paused - start, resumed=rtl.cycle - start, ready=peer.ready_edge - start,
+                first_rise=peer.rises[0] - start, last_fall=peer.falls[-1] - start,
+                idle_requests=transport.request_frames - frames)
+
+
+def check_paused(row):
+    window = row["host_pause"]
+    require(window["polls"] == 32 and window["starts"] == 1 and window["idle_requests"] == 0
+            and window["resumed"] - window["paused"] == PERIOD and window["ready"] == PERIOD
+            and 0 < window["paused"] < window["ready"] < window["first_rise"] < window["last_fall"]
+            < window["resumed"] and window["first_rise"] - window["ready"] == row["ready_to_first"]
+            and window["last_fall"] - window["first_rise"] == sum(row["high_cycles"]) + sum(row["low_cycles"])
+            and row["final_low_observed"] >= window["resumed"] - window["last_fall"]
+            and row["words"] == list(hx711_image().words) and row["ready_at_submit"] is False
+            and row["sample"] == -144745 and row["next_conversion"] == "A128"
+            and all(type(t) is int and 1 <= t <= 200 for t in row["high_cycles"] + row["low_cycles"])
+            and row["pulses"] == len(row["high_cycles"]) == len(row["low_cycles"]) + 1 == 25,
+            "Host did not leave one autonomous read intact")
+
+
+def read_sample(host, rtl, image, setting, value, delay, *, pause=False):
     loaded = host.load(image)
-    peer = Sensor(value, rtl.cycle + delay)
+    start = rtl.cycle
+    starts = host.transport.opcode_counts[Opcode.START]
+    peer = Sensor(value, start + delay)
     rtl.device = peer
     pending = loaded.submit(bit_count=24)
-    terminal = pending.wait(max_exchanges=32)
+    window = pause_host(pending, host.transport, rtl, peer, start) if pause else None
+    # Keep the same owner. A real converter can take much longer than 32 exchanges.
+    terminal = pending.wait()
     sample = signed_conversion(pending.rx_bits)
     require(not terminal.fault and sample == value, "HX711 sample mismatch")
     release = pending.release()
     require(not release.busy and not release.retained and release.tag == pending.tag, "Owner not released")
     rtl.device = None
-    return dict(next_conversion=setting, sample=sample, generation=loaded.generation,
-                ready_at_submit=delay == 0, words=list(loaded.image.words), **peer.check(setting))
+    row = dict(next_conversion=setting, sample=sample, generation=loaded.generation,
+               ready_at_submit=delay == 0, words=list(loaded.image.words), **peer.check(setting))
+    if window is not None:
+        row["host_pause"] = dict(window, starts=host.transport.opcode_counts[Opcode.START] - starts)
+        check_paused(row)
+    return row
 
 
 def check_pair(pair):
@@ -156,6 +201,10 @@ def demonstrate(vvp, executable):
                     control=read_sample(host, rtl, bad, "B32", -123456, 600))
         check_pair(pair)
 
+        # An already-running converter at 80 SPS can take 50,000 core ticks.
+        # The sensor's readiness and the host's polling interval are independent.
+        paused = read_sample(host, rtl, image, "A128", -144745, PERIOD, pause=True)
+
         # With no sensor ready, a bounded image must fault before the first pulse.
         loaded = host.load(hx711_image(wait_limit=WaitLimit.misses(32)))
         peer = Sensor(0, rtl.cycle + 100000)
@@ -166,5 +215,5 @@ def demonstrate(vvp, executable):
                 "Ready timeout did not retain an empty fault with the clock low")
         rtl.device = None
         pending.cancel()
-    return dict(conversions=rows, gain_pair=pair, wrong_gain_control_pulses=pair["control"]["pulses"],
+    return dict(conversions=rows, gain_pair=pair, paused=paused, wrong_gain_control_pulses=pair["control"]["pulses"],
                 absent_sensor_fault=True)
