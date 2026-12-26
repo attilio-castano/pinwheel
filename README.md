@@ -1,7 +1,7 @@
 # Pinwheel
 
 [**Jane Street ASIC competition**](docs/jane-street-8x4-entry.md) ·
-[Generated RTL](src/) · [Reproduce the checks](docs/submission.md)
+[Top-level RTL](src/tt.sv) · [Reproduce the checks](docs/submission.md)
 
 **Can a programmable chip make the same timing guarantees as a circuit built for one job?**
 
