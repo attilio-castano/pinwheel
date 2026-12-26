@@ -12,11 +12,13 @@ The experiment below runs entirely in digital simulation.
 
 ## Try the examples
 
-From this checkout, use Python 3.12 or later with Icarus Verilog
-(`iverilog` and `vvp`) on your path. The RTL demo needs no Python packages,
-PDK, Lean installation or account.
+From this checkout, run the public checks with Python 3.12 or later.
+The first command uses only the standard library. The second adds
+Icarus Verilog (`iverilog` and `vvp` on your path) for the RTL demo.
+Neither command needs the PDK, a Lean installation or an account.
 
 ```sh
+python3 -B scripts/check-submission.py --portable
 python3 -B scripts/demo-entry.py --sensor
 ```
 

@@ -10,15 +10,24 @@ rebuilt from a reviewed input and is checked against the tagged source.
 
 ## Run the demo
 
-From the repository root, use Python 3.12+ with Icarus Verilog on the path
-or the repository’s pinned `build/tools/` installation. An explicit
+To check the host interface, example programs, evidence readers and
+negative controls with Python 3.12+ alone, run the following command.
+It fails if a suite is missing, empty or skips tests. It runs in the
+full local rehearsal and in the manual release verifier.
+
+```sh
+python3 -B scripts/check-submission.py --portable
+```
+
+To simulate the RTL, add Icarus Verilog to the path or use the
+repository’s pinned `build/tools/` installation. An explicit
 `PINWHEEL_TOOLS` directory takes priority.
 
 ```sh
 python3 -B scripts/demo-entry.py --sensor
 ```
 
-This is the shortest path for a reviewer. It compiles the checked-in RTL,
+The demo compiles the checked-in RTL,
 exercises four programs in succession, and runs a separate HX711 peer.
 Open `gain.svg` in the printed directory to compare the observed clock
 edges when a single instruction changes. The full rehearsal compares
@@ -85,7 +94,8 @@ The release ZIP is sufficient as the physical input to the competition checks.
 
 The runner performs the following checks in order.
 
-1. Verify the release inputs, tools, PDK, workflow and Git revision.
+1. Verify the release inputs, tools, PDK, workflows and Git revision.
+   Run the public tests.
 2. Build the Lean foundation and separate Witness library. Audit the
    declarations and run the executable suites and axiom rejection control.
 3. Generate the chip manifest. The known Ethernet SNI experiment requires
@@ -304,6 +314,10 @@ Neither workflow runs automatically on push or merge.
 
 ## Release day
 
+Use [ttihp27a.yml](../.github/workflows/ttihp27a.yml) for the frozen
+package. The older `tt-rehearsal.yml` and November custom-GDS example
+are preserved with the original research receipts.
+
 The submission form accepts links to technical files. Once the exact
 revision is public, use commit permalinks so the judges see the same
 evidence even if the development branch moves.
@@ -343,7 +357,8 @@ evidence even if the development branch moves.
    and `verify` jobs for the same commit and run. Confirm that
    `tt_submission`, `precheck_reports` and `pinwheel-verification` are
    downloadable. The last artifact binds the repository, commit, run URL,
-   physical views, metadata, OASIS comparison and test reports. Its
+   physical views, metadata, OASIS comparison and test reports. Check
+   `portable-tests.log` for the public test results. The artifact’s
    `build/entry-demo/hosted/` folder also contains the four-program replay
    and sensor comparison against the netlist from `tt_submission` itself.
    The run summary and `pinwheel-verification/pinwheel-links.md` give

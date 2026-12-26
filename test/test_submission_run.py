@@ -14,6 +14,14 @@ spec.loader.exec_module(run)
 
 
 class RehearsalTests(unittest.TestCase):
+    def test_empty_or_missing_portable_suite_is_not_a_pass(self):
+        counts = dict.fromkeys(run.PORTABLE, 1)
+        self.assertEqual(run.portable_counts(counts), counts)
+        for invalid in ({}, {**counts, "extra": 1}, {**counts, run.PORTABLE[0]: 0},
+                        {**counts, run.PORTABLE[1]: True}):
+            with self.assertRaises(ValueError):
+                run.portable_counts(invalid)
+
     def test_review_never_promotes_a_partial_or_hosted_attempt(self):
         record = dict(status="local-pass", phase="complete", hosted=False, submitted=False,
                       board_exercised=False, fabrication_qualified=False, custom_gds_eligibility="unconfirmed")

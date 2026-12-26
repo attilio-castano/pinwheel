@@ -91,6 +91,7 @@ There is no board result or fabrication approval.
 
 ## What passed
 
+- [Public tests](portable.log) ran {sum(g['portable'].values())} submission and host-interface checks without skips.
 - [Foundation](../../validation/{tag}/report.json) ran {f['suites']} suites and audited {f['theorems']:,} theorems.
   [Witness](../../witness/{tag}/report.json) audited {w['theorems']:,} theorems separately. These counts overlap.
 - [Regeneration](../../release-rtl/{tag}/report.json) matched {g['rtl']['files']} RTL files and passed {g['rtl']['simulations']} bring-up cases.

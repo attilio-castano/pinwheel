@@ -161,6 +161,8 @@ class PackageTests(unittest.TestCase):
         for name in tt.VIEWS:
             self.assertIn("release/" + name, workflow)
         self.assertIn(pkg.ASSET, workflow)
+        self.assertIn("scripts/check-submission.py --portable", workflow)
+        self.assertIn("            portable-tests.log\n", workflow)
         self.assertIn("verify-hosted candidate reports", workflow)
         self.assertIn("ref: " + tt.CURRENT.pdk, workflow)
         self.assertIn("--netlist candidate/tt_submission/" + tt.TOP + ".v", workflow)

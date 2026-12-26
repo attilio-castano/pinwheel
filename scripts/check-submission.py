@@ -25,6 +25,30 @@ BOUNDARIES = {"host": 8, "serial": 6, "uart": 15, "i2c": 12}
 BRINGUP = ["i2c_read", "i2c_write", "spi_duplex", "uart_rx"]
 WORKFLOWS = (".github/workflows/ttihp27a.yml", ".github/workflows/ttihp27a-stock.yml")
 SCHEMA = "pinwheel.local-submission.v3"
+PORTABLE = ("test_submission_*.py", "test_streaming_ready_transport.py", "test_streaming_ready_wire_cases.py")
+
+
+def portable_counts(counts):
+    require(counts.keys() == set(PORTABLE) and all(type(n) is int and n > 0 for n in counts.values()),
+            "Missing portable tests")
+    return counts
+
+
+def portable_tests():
+    """Use the same public checks locally and in the hosted verifier."""
+    from contextlib import redirect_stdout
+    import unittest
+
+    counts = {}
+    with redirect_stdout(sys.stderr):
+        for pattern in PORTABLE:
+            tests = unittest.TestLoader().discover(str(ROOT / "test"), pattern=pattern)
+            n = tests.countTestCases()
+            result = unittest.TextTestRunner(verbosity=2).run(tests)
+            require(result.wasSuccessful() and result.testsRun == n and not result.skipped,
+                    f"Failed or skipped portable checks for {pattern}")
+            counts[pattern] = n
+    return portable_counts(counts)
 
 
 def snapshot():
@@ -212,7 +236,7 @@ def verify_local(tag, report, commit):
     require(all(report[k] is False for k in ("hosted", "submitted", "board_exercised", "fabrication_qualified"))
             and report["custom_gds_eligibility"] == "unconfirmed", "Unexpected scope of local report")
     gates, logs, diagnostics = report["gates"], report["logs"], report["diagnostics"]
-    expected = {"workflow", "foundation", "witness", "chip", "rtl", "equivalence",
+    expected = {"workflow", "portable", "foundation", "witness", "chip", "rtl", "equivalence",
                 "behavior", *BOUNDARIES, "package", "demo"}
     require("layout" in report, "Missing layout selection")
     if report["layout"] is not None:
@@ -230,6 +254,8 @@ def verify_local(tag, report, commit):
         require(result["exit_code"] == 0, f"{name} did not exit successfully")
         file_record(out, name + ".log", result["sha256"])
     package.source_inputs()
+    counts = json.loads((out / "portable.log").read_text().splitlines()[0])
+    require(gates["portable"] == portable_counts(counts), "Portable test counts changed")
     require(gates["resources"] == dict(action=tt.CURRENT.action, support=tt.CURRENT.support, pdk=tt.CURRENT.pdk,
                                         workflows={p: digest(ROOT / p) for p in WORKFLOWS}),
             "Workflow or TTIHP revision changed")
@@ -326,6 +352,7 @@ class Rehearsal:
 
     def source(self):
         gates = self.report["gates"]
+        gates["portable"] = portable_counts(json.loads(self.script("portable", "check-submission.py", "--portable")))
         for gate, parent in (("foundation", "validation"), ("witness", "witness")):
             self.script(gate, f"check-{gate}.py", "--tag", self.tag, timeout=10800)
             path = BUILD / parent / self.tag / "report.json"
@@ -429,8 +456,9 @@ class Rehearsal:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--tag", required=True)
+    parser.add_argument("--tag", help="local attempt name, required with --resources or --verify")
     mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--portable", action="store_true", help="test the entry and host interface with Python alone")
     mode.add_argument("--resources", type=Path, help="prepared dependencies and frozen views")
     mode.add_argument("--verify", action="store_true", help="reopen a completed rehearsal without running CAD")
     parser.add_argument("--trial", type=Path, help="audit restored DC data and run archived and current timing")
@@ -438,6 +466,13 @@ def main():
     args = parser.parse_args()
     if sys.version_info < (3, 12) or not __debug__:
         parser.error("Use Python 3.12+ with assertions enabled")
+    if args.portable:
+        if args.tag or args.trial or args.layout_bundle:
+            parser.error("--portable uses only the current public checkout")
+        print(json.dumps(portable_tests(), sort_keys=True))
+        return
+    if args.tag is None:
+        parser.error("--tag is required for a full rehearsal or its readback")
     if args.verify:
         if args.trial or args.layout_bundle:
             parser.error("--verify uses the diagnostic selection in the completed report")

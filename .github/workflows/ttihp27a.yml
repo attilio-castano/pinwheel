@@ -69,6 +69,9 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.12'
+      - name: Check the public test suites and host interface
+        shell: bash
+        run: python -B scripts/check-submission.py --portable 2>&1 | tee portable-tests.log
       - name: Verify run identity, layout, metadata and full precheck results
         run: |
           python -m pip install klayout==0.30.8
@@ -107,6 +110,7 @@ jobs:
           name: pinwheel-verification
           path: |
             pinwheel-links.md
+            portable-tests.log
             verified-submission.json
             build/entry-demo/hosted/report.json
             build/entry-demo/hosted/gain.svg

@@ -5,7 +5,8 @@ separately reproducible with the pinned Apple Silicon tools and explicit fixture
 prerequisites. Passing the portable gate does not establish emitted-RTL
 equivalence, physical fit, or an operating frequency.
 
-For Jane Street, start with the [public demo](submission.md#run-the-demo).
+For Jane Street, run `python3 -B scripts/check-submission.py --portable`
+and try the [public demo](submission.md#run-the-demo).
 The [full rehearsal](submission.md#rehearse-a-clean-commit) runs the
 foundation, Witness, RTL, gate simulations, Tiny Tapeout precheck and
 packaging for a single clean commit. It also checks the release inputs
