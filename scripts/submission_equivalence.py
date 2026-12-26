@@ -23,6 +23,13 @@ BITS = 6039
 IN = {"clk": 1, "ena": 1, "rst_n": 1, "ui_in": 8, "uio_in": 8}
 OUT = {"uo_out": 8, "uio_out": 8, "uio_oe": 8}
 CONTROLS = ("next", "clockpins", "resetpins", "uo_out")
+INITIAL = {
+    # HALT is word 2. Each empty queue slot has its default valid-bit count 32.
+    ("engine.core.r_current_word", 1): "defaults",
+    **{(f"engine.core.r_{kind}_bits{slot}", 5): "defaults" for kind in ("rx", "tx") for slot in range(2)},
+    ("engine.frontend.r_csn_prev", 0): "ui_in[0]",
+    ("engine.frontend.r_sck_prev", 0): "ui_in[1]",
+}
 
 
 def check_ff(lib):
@@ -109,8 +116,9 @@ def build_cuts(out):
     rtl, src = cut(modules[0], False)
     gates, dst = cut(modules[1], True)
     matching = pair(src, dst)
-    write(out / "state.json", [dict(index=i, alias=list(label), rtl_q=a, gate_q=b, instance=gates[b][3])
-                               for i, (label, a, b) in enumerate(matching)])
+    pairs = [dict(index=i, alias=list(label), rtl_q=a, gate_q=b, instance=gates[b][3])
+             for i, (label, a, b) in enumerate(matching)]
+    write(out / "state.json", dict(schema="pinwheel.register-pairing.v1", pairs=pairs))
     for index, (name, state) in enumerate((("gold", rtl), ("gate", gates))):
         module = modules[index]
         expose(module, state, [row[index + 1] for row in matching])
@@ -168,6 +176,52 @@ def verdict(log, control=None):
                 "ABC missed the deliberate output change")
 
 
+def reset_top(name, mapping):
+    positions = {tuple(row["alias"]): row["index"] for row in mapping}
+    require(len(positions) == len(mapping) == BITS and set(positions.values()) == set(range(BITS))
+            and INITIAL.keys() <= positions.keys(), "Missing reset state aliases")
+    assignments = "\n".join(f"    expected[{positions[key]}] = {expr};" for key, expr in INITIAL.items())
+    return f"""module boot(input clk, ena, rst_n, defaults, input [7:0] ui_in, uio_in,
+               input [{BITS-1}:0] present, output valid);
+  wire [{BITS-1}:0] next, clockpins, resetpins;
+  wire [7:0] uo_out, uio_out, uio_oe;
+  {name} dut(.*);
+  reg [{BITS-1}:0] expected;
+  always @* begin
+    expected = '0;
+{assignments}
+  end
+  assign valid = (clockpins == {{{BITS}{{clk}}}}) && (&resetpins) &&
+                 ((ena && rst_n) || (next == expected && {{uo_out, uio_out, uio_oe}} == 0));
+endmodule
+"""
+
+
+def reset_verdict(log):
+    require(re.findall(r"^SAT proof finished - .*?$", log, re.M) == [
+        "SAT proof finished - no model found: SUCCESS!", "SAT proof finished - model found: FAIL!"],
+        "Expected the reset proof followed by a counterexample to zero defaults")
+
+
+def reset_check(out, yosys, lib):
+    """Establish the inductive base for independent arbitrary binary start states."""
+    mapping = read_json(out / "state.json")["pairs"]
+    for name in ("gold", "gate"):
+        stem = "reset-" + name
+        (out / (stem + ".sv")).write_text(reset_top(name, mapping))
+        commands = [] if name == "gold" else ["read_liberty -ignore_miss_func " + quoted(lib)]
+        commands.extend([f"read_json {name}.json", f"read_verilog -sv {stem}.sv", "hierarchy -check -top boot",
+                         "proc", "flatten", "check -assert", "opt", "check -assert",
+                         "sat -timeout 120 -verify -set defaults 1 -prove valid 1",
+                         "sat -timeout 120 -falsify -set defaults 0 -prove valid 1 -show ena,rst_n,ui_in"])
+        (out / (stem + ".ys")).write_text("\n".join(commands) + "\n")
+        result = run_captured([str(yosys), "-Q", "-T", "-s", stem + ".ys"], cwd=out,
+                              timeout=300, log_path=out / (stem + ".log"))
+        require(result.returncode == 0 and "Warning:" not in result.stdout + result.stderr,
+                f"Review Yosys {stem} log")
+        reset_verdict(result.stdout)
+
+
 def commands(candidate, lib):
     # Resolve all used cell types in the second pass. The pinned library has
     # an unused clock gate with no internal function. No unresolved cell may
@@ -211,6 +265,7 @@ def compare(out, deps, candidate):
             build_cuts(out)
     for name in ("gold", "gate"):
         check_blif((out / f"{name}.blif").read_text(), name)
+    reset_check(out, suite / "bin/yosys", lib)
     gate = (out / "gate.blif").read_text()
     for control in (None, *CONTROLS):
         name = "gate" if control is None else control
@@ -221,9 +276,10 @@ def compare(out, deps, candidate):
         require(result.returncode == 0 and not result.stderr.strip(), f"Review ABC {name} execution")
         verdict(result.stdout, control)
     require(tools(suite) == before and digest(lib) == LIB_SHA and inputs(candidate) == pinned, "Inputs changed")
-    result = dict(schema="pinwheel.release-equivalence.v1", equivalent=True, netlist=VIEWS[TOP + ".v"],
+    result = dict(schema="pinwheel.release-equivalence.v2", equivalent=True, netlist=VIEWS[TOP + ".v"],
                   rtl=RTL, liberty=LIB_SHA, tools=before, states=BITS, outputs=24, inputs=19,
                   clock_pins=BITS, reset_pins=BITS, rejected_controls=list(CONTROLS),
+                  initialization_edge_proved=["gold", "gate"], zero_default_controls_rejected=2,
                   artifacts={f.name: digest(f) for f in sorted(out.iterdir())}, timing_checked=False)
     write(out / "report.json", result)
     return result
@@ -231,21 +287,27 @@ def compare(out, deps, candidate):
 
 def verify(out):
     receipt = read_json(out / "report.json")
-    require(receipt["schema"] == "pinwheel.release-equivalence.v1" and receipt["equivalent"] is True
+    require(receipt["schema"] == "pinwheel.release-equivalence.v2" and receipt["equivalent"] is True
             and receipt["rtl"] == RTL and receipt["netlist"] == VIEWS[TOP + ".v"] and receipt["liberty"] == LIB_SHA
             and receipt["states"] == receipt["clock_pins"] == receipt["reset_pins"] == BITS
             and receipt["outputs"] == 24 and receipt["inputs"] == 19 and receipt["timing_checked"] is False
+            and receipt["initialization_edge_proved"] == ["gold", "gate"]
+            and receipt["zero_default_controls_rejected"] == 2
             and receipt["rejected_controls"] == list(CONTROLS), "Incomplete equivalence receipt")
     expected = {f"{k}.{suffix}" for k in ("read", "lower") for suffix in ("log", "ys")}
     expected |= {f"{k}.json" for k in ("rtl", "netlist", "state", "gold", "gate")}
     expected |= {"gold.blif", *(f"{k}.{s}" for k in ("gate", *CONTROLS) for s in ("log", "blif"))}
+    expected |= {f"reset-{k}.{s}" for k in ("gate", "gold") for s in ("sv", "ys", "log")}
     require(receipt["artifacts"].keys() == expected, "Incomplete equivalence artifacts")
     for name, sha in receipt["artifacts"].items():
         file_record(out, name, sha)
     verdict((out / "gate.log").read_text())
+    for name in ("gold", "gate"):
+        reset_verdict((out / ("reset-" + name + ".log")).read_text())
     for control in CONTROLS:
         verdict((out / (control + ".log")).read_text(), control)
-    return dict(report_sha256=digest(out / "report.json"), states=BITS, outputs=24, rejected_controls=len(CONTROLS))
+    return dict(report_sha256=digest(out / "report.json"), states=BITS, outputs=24, initialization_proofs=2,
+                rejected_controls=len(CONTROLS) + 2)
 
 
 if __name__ == "__main__":

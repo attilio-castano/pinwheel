@@ -127,9 +127,15 @@ describe the separate links between models, register equations and gates.
   pairs each RTL register bit with one flip-flop in the release netlist.
   Yosys exposes the register boundaries. ABC compares the 6,039 next-state
   bits, 24 public output bits and every clock and reset pin for arbitrary
-  binary state and inputs. This assumes the same starting state under the
-  pairing, Boolean cell functions and ideal clock edges. Four deliberate
-  inversions test the comparator.
+  binary state and inputs. Four deliberate inversions test the comparator.
+* How do the states come to match? Yosys checks each design independently
+  from arbitrary binary contents. On a rising edge with `rst_n` or `ena`
+  low, the current instruction becomes HALT, the four empty queue slots
+  each default to 32 valid bits, and the frontend samples CSn and SCK.
+  All other register bits clear. The public outputs are zero while
+  inactive. Both designs reject the deliberately wrong all-zero defaults.
+  Together the checks give an induction over clock edges with common
+  inputs, Boolean cell functions and ideal clocking.
 * Functional gate simulation passed 35 public-pin cases. A deliberate
   sampler wiring change moved the UART result one clock early, which the
   independent check caught.

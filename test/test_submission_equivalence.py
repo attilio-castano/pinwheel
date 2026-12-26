@@ -54,6 +54,26 @@ class EquivalenceTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     eq.check_ff(lib)
 
+    def test_initialize_expected_state_uses_named_bits_and_real_pin_values(self):
+        rows = [dict(index=i, alias=list(k)) for i, k in enumerate(eq.INITIAL)]
+        with patch.object(eq, "BITS", len(rows)):
+            text = eq.reset_top("gate", list(reversed(rows)))
+            self.assertIn("clockpins == {7{clk}}", text)
+            self.assertEqual(text.count(" = defaults;"), 5)
+            self.assertIn("expected[5] = ui_in[0];", text)
+            self.assertIn("expected[6] = ui_in[1];", text)
+            for wrong in (rows[:-1], rows[:-1] + [rows[0]], rows[:-1] + [dict(index=6, alias=["other", 1])]):
+                with self.assertRaises(ValueError):
+                    eq.reset_top("gate", wrong)
+
+    def test_initialization_requires_proof_and_counterexample_in_order(self):
+        proof = "SAT proof finished - no model found: SUCCESS!\n"
+        bad = "SAT proof finished - model found: FAIL!\n"
+        eq.reset_verdict(proof + bad)
+        for log in (proof, bad, bad + proof, proof + proof, proof + bad + proof, proof + "timeout"):
+            with self.assertRaises(ValueError):
+                eq.reset_verdict(log)
+
     def test_all_ports_and_fanin_must_be_present(self):
         text = ("\n.model gate\n.inputs clk present\n.outputs led next clockpins resetpins\n"
                 ".names present led\n1 1\n.names present next\n1 1\n.names clk clockpins\n1 1\n"

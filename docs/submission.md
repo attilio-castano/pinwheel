@@ -58,8 +58,9 @@ The runner performs the following checks in order.
    compile the top and run twelve bring-up cases over the three I²C settings.
 5. Compare the RTL directly to the released logical netlist. Pair all
    6,039 register bits, check clocks and resets, and compare next state
-   and outputs with ABC. Require all four comparator controls to fail
-   at the intended bit.
+   and outputs with ABC. Prove the initialization edge in each model
+   with Yosys. Require four comparator controls and two wrong reset
+   expectations to fail in the intended way.
 6. Replay the exact logical gate netlist, the sampler mutation, RTL traces,
    the four-program session and 41 host, serial, UART and I²C boundary cases.
 7. Stage the reviewed GDS, LEF, netlist and metadata. Run the ten checks
@@ -82,7 +83,7 @@ the solvers. It does not authenticate a report received from someone else.
 | `package/pinwheel-ttihp27a.zip` | Only this release asset is consumed by the manual workflow. |
 | `package/tt_submission-local-preview.zip` | Local geometry and packaging exercise. Its commit, repository and run fields are empty. |
 | `precheck/precheck-run/tt/precheck/reports/` | Raw local check results and three native deck reports. |
-| `equivalence/` | Register mapping, combinational networks, ABC verdicts and four negative controls. |
+| `equivalence/` | Register mapping, combinational networks, ABC verdicts, reset proofs and six negative controls. |
 | `behavior/` and `demo/` | Public-pin simulation receipts and traces. |
 | `timing/readback.json` and `power/readback.json` | Optional diagnostics, with the exact GDS identity and explicit scope limits. |
 
