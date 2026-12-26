@@ -30,10 +30,10 @@ class EquivalenceTests(unittest.TestCase):
                 module["cells"] = {"ff": dict(type="$dff", parameters={"CLK_POLARITY": polarity},
                                               connections=dict(Q=q, D=[30, 31], CLK=clock))}
                 with self.assertRaises(ValueError):
-                    eq.cut(module, False)
+                    eq.cut(module, False, width_expected=2)
             module["cells"] = {"ff": dict(type="$dff", parameters={"CLK_POLARITY": "1"},
                                           connections=dict(Q=[10, 11], D=[30, 31], CLK=[0]))}
-            state, aliases = eq.cut(module, False)
+            state, aliases = eq.cut(module, False, width_expected=2)
         self.assertEqual(aliases, {10: [("words", 3)], 11: [("words", 4)]})
         with self.assertRaises(ValueError):
             eq.expose(module, state, [10, 10])

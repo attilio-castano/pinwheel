@@ -45,7 +45,7 @@ def check_ff(lib):
             "Unexpected sequential primitive semantics")
 
 
-def cut(module, gates):
+def cut(module, gates, *, width_expected=BITS, instances_expected=98904):
     """Remove DFFs only. Preserve every other cell and the original net IDs."""
     ports = module["ports"]
     require(ports.keys() == IN.keys() | OUT.keys() and all(
@@ -53,7 +53,7 @@ def cut(module, gates):
         for n, p in ports.items()), "Unexpected module interface")
     cells, state = module["cells"], {}
     if gates:
-        require(len(cells) == 98904, "Wrong release instance inventory")
+        require(len(cells) == instances_expected, "Wrong gate instance inventory")
     for name in tuple(cells):
         cell = cells[name]
         if cell["type"] != (FLOP if gates else "$dff"):
@@ -70,7 +70,7 @@ def cut(module, gates):
         for q, d in zip(pins["Q"], pins["D"], strict=True):
             require(type(q) is int and q not in state, "Duplicate register driver")
             state[q] = (d, pins["CLK"][0], pins.get("RESET_B", ["1"])[0], name)
-    require(len(state) == BITS, "Incomplete register cut")
+    require(len(state) == width_expected, "Incomplete register cut")
     aliases = {q: [] for q in state}
     for name, net in module["netnames"].items():
         if net["hide_name"]:
@@ -130,10 +130,11 @@ def names(widths):
     return {name if width == 1 else f"{name}[{i}]" for name, width in widths.items() for i in range(width)}
 
 
-def check_blif(text, name):
-    """Reject unused black boxes, floating aliases, undefined fanin and omitted outputs."""
-    ports = {".inputs": names(dict(IN, present=BITS)),
-             ".outputs": names(dict(OUT, next=BITS, clockpins=BITS, resetpins=BITS))}
+def check_blif(text, name, *, pin_widths=None):
+    """Reject black boxes, floating aliases, undefined fanin and omitted outputs."""
+    if pin_widths is None:
+        pin_widths = dict(IN, present=BITS), dict(OUT, next=BITS, clockpins=BITS, resetpins=BITS)
+    ports = {".inputs": names(pin_widths[0]), ".outputs": names(pin_widths[1])}
     drivers, used = set(), set()
     expected = ports[".outputs"]
     require(text.count("\n.model ") == text.count("\n.end\n") == 1 and f"\n.model {name}\n" in text,
@@ -222,27 +223,42 @@ def reset_check(out, yosys, lib):
         reset_verdict(result.stdout)
 
 
+def import_designs(src, netlist, lib):
+    return ["read_verilog -sv " + " ".join(quoted(src / n) for n in RTL),
+            "hierarchy -check -top " + TOP, "proc", "flatten", "check -assert", "write_json rtl.json",
+            "design -reset", "read_liberty -lib " + quoted(lib),
+            "read_verilog -sv " + quoted(netlist),
+            "hierarchy -check -top " + TOP, "check -assert", "write_json netlist.json"]
+
+
+def boolean_model(name):
+    return ["flatten", "check -assert", "opt_clean -purge", "opt -full", "techmap", "opt -full", "aigmap",
+            "opt_clean", "check -assert", "stat", f"write_blif -noalias {name}.blif", "design -reset"]
+
+
 def commands(candidate, lib):
     # Resolve all used cell types in the second pass. The pinned library has
     # an unused clock gate with no internal function. No unresolved cell may
     # survive hierarchy, flattening and the Boolean-only BLIF check.
-    read = ["read_verilog -sv " + " ".join(quoted(candidate / "src" / n) for n in RTL),
-            "hierarchy -check -top " + TOP, "proc", "flatten", "check -assert", "write_json rtl.json",
-            "design -reset", "read_liberty -lib " + quoted(lib),
-            "read_verilog -sv " + quoted(candidate / "release" / (TOP + ".v")),
-            "hierarchy -check -top " + TOP, "check -assert", "write_json netlist.json"]
+    read = import_designs(candidate / "src", candidate / "release" / (TOP + ".v"), lib)
     lower = []
     for name in ("gold", "gate"):
         if name == "gate":
             lower.append("read_liberty -ignore_miss_func " + quoted(lib))
-        lower.extend([f"read_json {name}.json", f"hierarchy -check -top {name}", "flatten", "check -assert",
-                      "opt_clean -purge", "opt -full", "techmap", "opt -full", "aigmap", "opt_clean",
-                      "check -assert", "stat", f"write_blif -noalias {name}.blif", "design -reset"])
+        lower.extend([f"read_json {name}.json", f"hierarchy -check -top {name}", *boolean_model(name)])
     return read, lower
 
 
 def tools(suite):
     return {f"{d}/{n}": digest(suite / d / n) for d in ("bin", "libexec") for n in ("yosys", "yosys-abc")}
+
+
+def yosys(out, suite, step, script):
+    path = out / (step + ".ys")
+    path.write_text("\n".join(script) + "\n")
+    result = run_captured([str(suite / "bin/yosys"), "-Q", "-T", "-s", path.name],
+                          cwd=out, timeout=180, log_path=out / (step + ".log"))
+    require(result.returncode == 0 and "Warning:" not in result.stdout + result.stderr, f"Review Yosys {step} log")
 
 
 def compare(out, deps, candidate):
@@ -255,12 +271,7 @@ def compare(out, deps, candidate):
     check_ff(lib)
     read, lower = commands(candidate, lib)
     for step, script in (("read", read), ("lower", lower)):
-        path = out / (step + ".ys")
-        path.write_text("\n".join(script) + "\n")
-        result = run_captured([str(suite / "bin/yosys"), "-Q", "-T", "-s", path.name],
-                              cwd=out, timeout=180, log_path=out / (step + ".log"))
-        require(result.returncode == 0 and "Warning:" not in result.stdout + result.stderr,
-                f"Review Yosys {step} log")
+        yosys(out, suite, step, script)
         if step == "read":
             build_cuts(out)
     for name in ("gold", "gate"):

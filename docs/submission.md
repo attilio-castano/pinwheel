@@ -177,16 +177,27 @@ The frozen design uses a routed and repaired layout. For an independent
 comparison, start again with the exact regenerated RTL and the unmodified
 8×4 Tiny Tapeout template. Run this separately from other heavy checks.
 The first command stops after synthesis and exercises the new gate netlist.
-The second attempts a complete route and records elapsed time and status.
-Use fresh names for both. Time limits are local seconds.
+The next checks that this smaller circuit preserves public behavior after
+initialization. The final command attempts a complete route and records
+elapsed time and status. Use fresh names. Time limits are local seconds.
 
 ```sh
 RTL="build/release-rtl/$T"
 python3 -B scripts/submission_stock.py --deps "$D" --rtl "$RTL" \
   --out "build/stock/$T-synthesis" --synthesis-only --corpus "build/submission/$T/behavior"
+python3 -B scripts/submission_projection.py --deps "$D" \
+  --build "build/stock/$T-synthesis" --out "build/stock/$T-proof"
 python3 -B scripts/submission_stock.py --deps "$D" --rtl "$RTL" \
   --out "build/stock/$T-route" --timeout 28800
 ```
+
+The stock synthesis has 5,799 registers. Its proof maps 5,794 bits to
+matching RTL bits and encodes the three-bit frontend phase with five
+one-hot bits. Of the remaining RTL bits, 33 may vary freely, 197 must
+stay zero and 12 repeat other bits. ABC checks both initialization from
+unrelated states and preservation of this relation on every subsequent
+edge. Dropping the low transmit-shift invariant produces a counterexample
+at the next bit. The proof checks the exact synthesized netlist.
 
 The stock job cannot replace the frozen package. A different GDS would
 need its own physical, digital, precheck and packaging evidence.
