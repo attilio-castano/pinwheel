@@ -7,6 +7,8 @@ internal launches. Clock parameters are varied on the recorded fixed arcs.
 """
 import argparse
 from pathlib import Path
+import subprocess
+import tempfile
 
 from streaming_8x4_tt_rehearsal import digest, file_record, read_json, require
 from streaming_tt_signoff import write
@@ -100,6 +102,37 @@ def margin(bounds, period, uncertainty, guard, jitter, offset=0):
                 pad_hold=launch - uncertainty - guard - early, pad_latest=latest - late)
 
 
+def phase_plan(bounds, period, uncertainty, guard, jitter):
+    """Tight inclusive integer bounds, including zero launch as a control."""
+    base = margin(bounds, period, uncertainty, guard, 0)
+    require(jitter >= 0, "Negative launch deviation")
+    if min(base.values()) < 0:
+        return None
+    a, b = base["pad_hold"], base["pad_latest"]
+    low, high = jitter - a, b - jitter
+    return dict(aligned=min(a, b), radius=(a + b) // 2, center=(b - a) // 2,
+                offsets=(low, high) if low <= high else None)
+
+
+def fast(text):
+    """Run the same two joint intersections natively, without kernel startup."""
+    rows, pads = parse(text)
+    executable = tc.ROOT / ".lake/build/bin/timing_screen"
+    require(executable.is_file(), "Build timing_screen first with lake build timing_screen")
+    with tempfile.TemporaryDirectory() as scratch:
+        options = Path(scratch) / "options.tsv"
+        options.write_text("keep\t0\t0\n")
+        for label, table in (("chip", rows), ("pad", pads)):
+            cases = {name + "-" + c: {label: ("source", *pair)} for (name, c), pair in table.items()}
+            matrix = Path(scratch) / (label + ".tsv")
+            fields = [f"{h},{s}" for h, s in table.values()]
+            matrix.write_text("endpoint\t" + "\t".join(cases) + "\n" + label + "\t" + "\t".join(fields) + "\n")
+            result = subprocess.run([executable, matrix, options, "0"], check=True, capture_output=True,
+                                    text=True, timeout=30)
+            tc.verify_choices(result.stdout, cases, {"keep": (0, 0)}, 0)
+    return limits(rows, pads)
+
+
 def table(name, values):
     first, *rest = (f"⟨{h}, {s}⟩" for h, s in values)
     return f"""def {name} : Margin := {first}
@@ -133,7 +166,33 @@ theorem simultaneous (p u : Int) (g early late : Nat) :
   dsimp only
   omega
 
-#print axioms simultaneous
+def coversHost (p u : Int) (g j : Nat) (d : Int) : Prop :=
+    (∀ m ∈ chip :: chipTail, ∀ x, Effect.Covers ⟨250000 - u - g, 19750000 + u + g - p⟩ m x →
+        x.Meets 0) ∧
+    (∀ m ∈ pad :: padTail, ∀ x,
+        Effect.Covers ⟨250000 - u - ((j : Int) - d).toNat - g, ((j : Int) + d).toNat⟩ m x →
+        x.Meets 0)
+
+theorem phase (p u : Int) (g j : Nat) (d : Int) :
+    coversHost p u g j d ↔
+    u + g ≤ {ceiling} ∧ {cycle} + u + g ≤ p ∧ u + g ≤ {launch} ∧ 0 ≤ ({latest} : Int) ∧
+    (j : Int) - ({launch} - u - g) ≤ d ∧ d ≤ {latest} - (j : Int) := by
+  refine (simultaneous p u g ((j : Int) - d).toNat ((j : Int) + d).toNat).trans ?_
+  omega
+
+theorem radius (p u : Int) (g j : Nat) :
+    (∃ d, coversHost p u g j d) ↔
+    u + g ≤ {ceiling} ∧ {cycle} + u + g ≤ p ∧ u + g ≤ {launch} ∧ 0 ≤ ({latest} : Int) ∧
+    (j : Int) ≤ ({latest} + ({launch} - u - g)) / 2 := by
+  simp only [phase]
+  constructor
+  · rintro ⟨d, h⟩
+    omega
+  intro h
+  refine ⟨({latest} - ({launch} - u - g)) / 2, ?_⟩
+  omega
+
+#print axioms radius
 """
 
 
@@ -142,7 +201,7 @@ def check(text):
     bounds = limits(rows, pads)
     source = render(rows, pads, bounds)
     status, log = proof.kernel(source)
-    require(status == 0 and log.strip() == "'simultaneous' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    require(status == 0 and log.strip() == "'radius' depends on axioms: [propext, Classical.choice, Quot.sound]",
             "Failed combined timing proof: " + log[:400])
     files = {"Certificate.lean": source, "proof.log": log}
     # Challenge each table separately by a single fs.
@@ -206,6 +265,7 @@ if __name__ == "__main__":
     parser.add_argument("--assets", type=Path, help="Directory of archived mux and shuttle runs for --load")
     parser.add_argument("--recheck", action="store_true")
     parser.add_argument("--require-pass", action="store_true")
+    parser.add_argument("--fast", action="store_true", help="Native Lean table checks only on a portable benchmark")
     parser.add_argument("--offset-ps", type=int, default=0, help="Also test this signed nominal pad launch with jitter")
     for name, default in (("period", 20000), ("uncertainty", 250), ("guard", 0), ("jitter", 0)):
         parser.add_argument("--" + name + "-ps", type=int, default=default)
@@ -213,20 +273,29 @@ if __name__ == "__main__":
     needed = (args.projection, args.output, args.tag, args.timing, args.trial)
     if args.benchmark:
         require(not any(needed) and not (args.recheck or args.load or args.assets), "No local runs with a portable benchmark")
-        bounds, _ = check(benchmark(args.benchmark))
+        measurements = benchmark(args.benchmark)
+        bounds = fast(measurements) if args.fast else check(measurements)[0]
     else:
+        require(not args.fast, "Full assessment required for local measurements")
         require(all(needed), "Supply --projection, --output, --tag, --timing and --trial")
         require(bool(args.load) == bool(args.assets), "Use --load and --assets together")
         out = ta.directory(args.tag) if args.recheck else tc.fresh(args.tag)
         bounds = certify(ta.directory(args.score), ta.directory(args.projection), ta.directory(args.output),
                          args.timing.resolve(strict=True), args.trial.resolve(strict=True), out, not args.recheck,
                          ta.directory(args.load) if args.load else None, args.assets)
-    room = margin(bounds, args.period_ps * 1000, args.uncertainty_ps * 1000, args.guard_ps * 1000,
-                  args.jitter_ps * 1000, args.offset_ps * 1000)
+    request = [x * 1000 for x in (args.period_ps, args.uncertainty_ps, args.guard_ps, args.jitter_ps)]
+    room = margin(bounds, *request, args.offset_ps * 1000)
     passed = min(room.values()) >= 0
-    print("Fixed timing model. Kernel verified both tables and rejected both 1 fs relaxations.")
+    print("Fixed timing model.", "Native intersections checked. Kernel replay skipped." if args.fast else
+          "Kernel verified the phase range and rejected both 1 fs relaxations.")
     for expr, bound in zip(("U + G ≤", "P − U − G ≥", "U + G + max(0,J−D) ≤", "max(0,J+D) ≤"), bounds, strict=True):
         print(expr, f"{bound / 1000:.3f} ps")
+    plan = phase_plan(bounds, *request)
+    if plan:
+        print(f"Maximum J at D = 0 is {plan['aligned']} fs. At D = {plan['center']} fs it is {plan['radius']} fs.")
+        print("Allowed D for this J (fs)", plan["offsets"] or "none")
+    else:
+        print("Alignment already fails. No offset can pass the combined test.")
     print("PASS" if passed else "FAIL", "remaining margin (fs)", room)
     if args.require_pass:
         require(passed, "Simultaneous timing budget failed")

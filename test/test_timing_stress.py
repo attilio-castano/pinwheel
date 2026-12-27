@@ -13,6 +13,27 @@ def observations():
 
 
 class Stress(unittest.TestCase):
+    def test_best_host_offset_against_every_small_integer_interval(self):
+        for a in range(-1, 7):
+            for b in range(-1, 7):
+                bounds = 275000, 19725000, 275000 + a, b
+                args = (bounds, 20000000, 250000, 25000)
+                for j in range(9):
+                    phases = [d for d in range(-8, 9) if min(ts.margin(*args, j, d).values()) >= 0]
+                    plan = ts.phase_plan(*args, j)
+                    if min(a, b) < 0:
+                        self.assertIsNone(plan)
+                        self.assertFalse(phases)
+                        continue
+                    self.assertEqual(plan["offsets"], (phases[0], phases[-1]) if phases else None)
+                    self.assertEqual(0 in phases, j <= plan["aligned"])
+                    self.assertEqual(plan["center"] in phases, j <= plan["radius"])
+                    self.assertEqual(bool(phases), j <= plan["radius"])
+        self.assertIsNone(ts.phase_plan(bounds, 19999999, 250000, 25000, 0))
+        self.assertIsNone(ts.phase_plan(bounds, 30000000, 250001, 25000, 0))
+        with self.assertRaises(ValueError):
+            ts.phase_plan(bounds, 20000000, 250000, 25000, -1)
+
     def test_additional_loads_need_the_complete_cross_product(self):
         loads = [f"{g}\t{c}\t25001\t125000\t30200\t2300000"
                  for g in ts.load.PROFILES for c in ts.tc.CORNERS]

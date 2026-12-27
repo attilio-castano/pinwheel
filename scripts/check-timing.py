@@ -48,6 +48,7 @@ def main():
         if name in stress.BENCHMARKS:
             timing = stress.benchmark(name)
             bounds, _ = stress.check(timing)
+            require(stress.fast(timing) == bounds, "Native and kernel clock or host bounds differ")
             peak, cycle, early, late = (x/1000 for x in bounds)
             print(f"{name:9} aligned, {len(timing.splitlines())} cases U + G ≤ {peak:.3f}, P − U − G ≥ {cycle:.3f}, "
                   f"U + G + J ≤ {early:.3f}, J ≤ {late:.3f}")
