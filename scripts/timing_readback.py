@@ -13,7 +13,7 @@ import timing_closure as tc
 import timing_input_cells as inputs
 import timing_output_cells as outputs
 import timing_resize as resize
-from timing_route_worker import PREFIX, CELLS, PASSIVE
+from timing_route_worker import PREFIX, CELLS, CELL_SITES, PASSIVE, LOCAL_LIMITS
 from timing_slide import MOVABLE, SITE
 
 
@@ -65,7 +65,31 @@ def output_splits(before, depth):
 
 
 def secondary(edits):
-    return [*edits.get("pads", []), *edits.get("leaves", [])]
+    return [*edits.get("pads", []), *edits.get("leaves", []), *edits.get("mixed", [])]
+
+
+def check_mixed(edits, choices):
+    rows = edits.get("mixed", [])
+    require(len(rows) == len(choices) and {r["pin"] for r in rows} == choices.keys(),
+            "Missing or duplicate mixed repair")
+    for row in rows:
+        choice = choices[row["pin"]]
+        expected = "buf_1" if choice in LOCAL_LIMITS else choice
+        require(row["pin"].endswith("/D") and expected == row["kind"] and expected in ("buf_1", "dlygate4sd1_1")
+                and row["distance_nm"] >= 0
+                and (choice not in LOCAL_LIMITS or row["distance_nm"] <= LOCAL_LIMITS[choice]),
+                "Unrequested cell or excessive mixed repair distance")
+
+
+def distance(row, register):
+    """Recover the centre-to-D distance using the pinned dfrbpq_1 LEF rectangle in nm."""
+    master, record = register
+    x, y, orient = re.search(rb"\+ PLACED \( (\d+) (\d+) \) (\w+) ;", record).groups()
+    require(master == b"sg13cmos5l_dfrbpq_1" and orient in (b"N", b"FN", b"FS", b"S"), "Wrong register")
+    # D has x bounds 255 and 600. Apply the mirror before flooring the midpoint.
+    dx = int(x) + ((2 * 12960 - 255 - 600) // 2 if orient in (b"FN", b"S") else (255 + 600) // 2)
+    dy = int(y) + (3780 - 1480 if orient in (b"FS", b"S") else 1480)
+    return abs(dx - (row["x"] + SITE * CELL_SITES[row["kind"]] // 2)) + abs(dy - (row["y"] + 1890))
 
 
 def check_leaves(edits, requested):
@@ -174,6 +198,8 @@ def geometry(original, candidate, edits, lef):
     added = {r["instance"].encode(): (PREFIX + r["kind"]).encode() for r in placed(edits)}
     added.update({f"pw_tail_{i}".encode(): (PREFIX + "fill_1").encode() for i in range(len(edits["refill"]))})
     moved = footprints(old, new, removed | ties, added, edits, lef)
+    for row in edits.get("mixed", []):
+        require(distance(row, new[row["pin"][:-2].encode()]) == row["distance_nm"], "Wrong physical distance")
     require(old.keys() - new.keys() == removed | ties and new.keys() - old.keys() == added.keys()
             and all(old[k][0].decode() in PASSIVE for k in removed)
             and all(old[k][0].decode() == PREFIX + "tiehi" for k in ties) and len(ties) == len(moves)
@@ -217,6 +243,8 @@ def geometry(original, candidate, edits, lef):
                  max_reset_loads=max(len(v) - 1 for v in joined.values())) if moves else {}
     if moved:
         extra["gates_shifted"] = len(moved)
+    if edits.get("mixed"):
+        extra["mixed_delays"] = len(edits["mixed"])
     if edits.get("resized"):
         extra["buffers_resized"] = len(edits["resized"])
     if interface:
@@ -319,6 +347,7 @@ def check(out, timing):
     choices = {r["pin"]: r["kind"] for r in edits["edits"]}
     pads = edits.get("pads", [])
     check_leaves(edits, request.get("leaves", {}))
+    check_mixed(edits, request.get("mixed_cells", {}))
     pins = [r["pin"] for r in pads]
     require(pins == request.get("pads", []) and pins == sorted(set(pins)) and
             all(r["kind"] == "buf_1" and r["pin"] not in (tc.CRC, tc.REQUEST) for r in pads) and

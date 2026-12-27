@@ -17,6 +17,7 @@ import timing_interface
 import timing_output
 import timing_readback
 import timing_reserve
+import timing_shield
 import timing_route as route
 
 INPUT_WORKER = ROOT / "scripts/timing_input_cells.py"
@@ -179,8 +180,20 @@ def check_resize(parent, work, request):
             "Buffer sizing changed an earlier edit")
 
 
+def check_shield(parent, work, request):
+    old, new = [read_json(root / "route/edits.json") for root in (parent, work)]
+    cells = request["mix_screen"]["cells"]
+    require("resized" in old and not read_json(parent / "request.json").get("mixed_cells")
+            and "mixed" not in old and new.keys() == old.keys() | {"mixed"}
+            and cells == request["mixed_cells"] and cells
+            and all(old[k] == new[k] for k in old.keys() - {"removed", "refill"})
+            and new["refill"][:len(old["refill"])] == old["refill"]
+            and set(old["removed"]) <= set(new["removed"]), "Changed an earlier repair")
+    timing_readback.check_mixed(new, cells)
+
+
 def run(work, timing, deps, out, nets=(), adjustment=0.0, guide_um=0, insertion=None, protect=False,
-        reserve=None, extend=None, outputs=None, resize=None):
+        reserve=None, extend=None, outputs=None, resize=None, shield=None):
     current = timing_readback.check(work, timing)
     require(current["markers"] == 0, "Start from a completed route")
     plan = read_json(work / "request.json")
@@ -188,14 +201,14 @@ def run(work, timing, deps, out, nets=(), adjustment=0.0, guide_um=0, insertion=
     liberty = timing / "inputs/sg13cmos5l_stdcell_typ_1p20V_25C.lib"
     require(digest(liberty) == route.TYP == plan["lib_sha256"], "Unexpected Liberty")
     require(guide_um == 0 or 100 <= guide_um <= 1000, "Unexpected guide distance")
-    changes = sum(map(bool, (protect, insertion, reserve, extend, outputs, resize)))
+    changes = sum(map(bool, (protect, insertion, reserve, extend, outputs, resize, shield)))
     require(changes <= 1, "Separate cell insertion passes")
     diodes = protection(work, current["antenna"]) if protect else None
     request = dict(plan, parent=work.name, parent_request_sha256=current["request_sha256"],
                    parent_odb_sha256=current["hashes"]["design.odb"],
                    parent_edits_sha256=current["hashes"]["edits.json"], parent_antenna=current["antenna"],
                    worker_sha256=digest(route.WORKER), inspect=not (nets or changes),
-                   resize_screen=resize, resize_worker_sha256=digest(RESIZE_WORKER),
+                   mix_screen=shield, resize_screen=resize, resize_worker_sha256=digest(RESIZE_WORKER),
                    output_screen=outputs, output_worker_sha256=digest(OUTPUT_WORKER),
                    reroute=sorted(nets), reserve=reserve, extend=extend,
                    insert_inputs=insertion, input_worker_sha256=digest(INPUT_WORKER),
@@ -218,6 +231,10 @@ def run(work, timing, deps, out, nets=(), adjustment=0.0, guide_um=0, insertion=
         require(not nets and not current["antenna"] and plan.get("output_depth") == 2
                 and not plan.get("sized_cells"), "Expected an intact output repair")
         request.update(sized_cells=resize["cells"])
+    if shield:
+        require(not nets and not current["antenna"] and plan.get("sized_cells") and not plan.get("mixed_cells"),
+                "Expected an intact resized layout")
+        request.update(mixed_cells=shield["cells"])
     if diodes:
         request["protected"] = plan.get("protected", []) + diodes["cells"]
     if insertion:
@@ -248,6 +265,8 @@ def run(work, timing, deps, out, nets=(), adjustment=0.0, guide_um=0, insertion=
             check_outputs(work, out, request)
         elif resize:
             check_resize(work, out, request)
+        elif shield:
+            check_shield(work, out, request)
         else:
             require(new["hashes"]["edits.json"] == request["parent_edits_sha256"] and
                     new["hashes"]["implemented.v"] == current["hashes"]["implemented.v"],
@@ -270,6 +289,7 @@ if __name__ == "__main__":
     parser.add_argument("--protect", action="store_true", help="Add diodes to flagged private D repairs")
     parser.add_argument("--reserve", help="Use all choices in this checked timing_reserve screen")
     parser.add_argument("--extend", help="Apply a complete timing_ingress screen to this parent")
+    parser.add_argument("--shield", help="Apply a verified timing_shield private register screen")
     parser.add_argument("--resize", help="Apply the two buffers selected by a passing timing_cut screen")
     parser.add_argument("--outputs", help="Apply uniform output delays from a measured timing_output screen")
     parser.add_argument("--interface", help="Add the input chains from this parent's early input experiment")
@@ -298,7 +318,8 @@ if __name__ == "__main__":
     extend = timing_ingress.verify(args.extend, work, args.trial.resolve()) if args.extend else None
     outputs = timing_output.verify(args.outputs, work, args.trial.resolve()) if args.outputs else None
     resize = timing_cut.verify(args.resize, work) if args.resize else None
-    require(not args.review or names or insertion or args.protect or reserve or extend or outputs or resize,
+    shield = timing_shield.verify(args.shield, work) if args.shield else None
+    require(not args.review or names or insertion or args.protect or reserve or extend or outputs or resize or shield,
             "No route changes selected")
     run(work, args.timing.resolve(), args.deps.resolve(strict=True), tc.fresh(args.tag), names,
-        args.adjustment, args.guide_um, insertion, args.protect, reserve, extend, outputs, resize)
+        args.adjustment, args.guide_um, insertion, args.protect, reserve, extend, outputs, resize, shield)

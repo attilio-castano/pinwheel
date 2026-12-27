@@ -1547,6 +1547,41 @@ At 6%, the bounds are −40.33893762 ps and −270.09920782 ps,
 with 71 hold and 39 setup misses. These results motivate checking
 the effect of the resize on both classes of failure.
 
+### One choice for three different reserves
+
+The [endpoint screen](../../scripts/timing_shield.py) tests the
+complete networks with the same parent and pin constraints as the
+mixed calculation. At each pin subtract the requested reserve from
+both hold and setup in that case. Use 25 ps on the nine intact 5%
+graphs, zero on the nine intact 6% graphs and 1 ps on the three
+mixed 5% graphs. The last is a placement target in the additional
+stress model. The mixed 6% stress remains a separate measurement.
+Round down to integer fs, including for negative values. The native
+Lean window is the intersection of those 21 shifted windows at zero
+extra reserve. Require a choice for every one of the 6,051 endpoints,
+including unedited outputs. Check every native decision independently.
+
+In the first screen allow a buffer at an assumed net 27 ps minimum
+gain with 1,300 ps setup cost. Try costs of 800, 500 or 300 ps only
+with sites within 30, 16 or 8 µm respectively. Reserve the tightest
+sites first. A D1 can claim 80 ps with a cost of 1,500 ps. Recover the
+distance from final DEF locations, master widths, orientations and
+the mirrored D pin rectangle in the pinned LEF. These distances
+matched all 5,355 previously inserted D stages on `drive-01`.
+Only allow a private branch with a single D load, excluding diode
+branches. A second CRC stage must extend the exact observed path.
+Both polarities on both shift paths have to show all expected
+instances and cell types in electrical order.
+
+The rejection control `leaves-aperture-01` reproduced the 39
+different-register hold failures and five setup failures, then
+rejected **12** pins after all three tests. Ten had negative setup
+room. At `engine.frontend._1104_/D` and `_1105_/D` the needed
+gains were 7.936 and 13.631 ps, with 254.887 and 255.618 ps to
+spend, less than even the shortest buffer estimate. The negative
+run retains the full native screen and stopped before creating a
+route request. No one of the prices above resolves this result.
+
 ## Streamout control
 
 Re-exporting the original ODB with the December PDK yielded the exact
@@ -2059,6 +2094,17 @@ the same parent trace. The script reopens both cut experiments. Add
 python3 -B scripts/timing_spillover.py --before "$run-bypass" \
   --after "$run-resized-bypass" --tag "$run-paired"
 python3 -B scripts/timing_mixed.py --cut "$run-bypass" --tag "$run-mixed" --six
+```
+
+The first mixed repair uses the complete set of measured networks
+for the resized design. A failed screen has no admissible routing
+request. The route worker reopens the mixed experiment, checks the
+entire list and reserves the closest sites before running the router.
+
+```sh
+python3 -B scripts/timing_shield.py --mixed "$run-mixed" --tag "$run-leaves"
+python3 -B scripts/timing_detour.py --attempt "$run" --shield "$run-leaves" \
+  --timing "$timing" --deps "$deps" --guide-um 100 --tag "$run-shield"
 ```
 
 ## Local receipts

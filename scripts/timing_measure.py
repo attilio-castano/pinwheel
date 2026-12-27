@@ -24,6 +24,11 @@ import timing_readback
 # Keep the frozen and first local catalogues unchanged.
 LONG_LEAF = {"dlygate4sd3_1": (190000, 950000)}
 
+# The last three buffer prices need progressively closer D sites.
+# All are net hypotheses that the next route must measure separately.
+SHIELD = {"keep": (0, 0), "buf_1": (27000, 1300000), "buf_near": (27000, 800000),
+          "buf_close": (27000, 500000), "buf_local": (27000, 300000), "dlygate4sd1_1": (80000, 1500000)}
+
 # 8 unused uio inputs and the original open outputs (no physical load).
 UNANNOTATED = "edd4c195c6d88c21873af3fa58cb1a501fe1fcb34f4b67a8df4a579e34c195fe"
 # Unchanged PDK, tool binaries, constraints, scripts and complete task lists.
@@ -290,10 +295,13 @@ def review(work, timing, trial, out):
     # chosen. A second stage is not covered by a one-stage estimate.
     pads = set(request.get("pads", []))
     leaves = request.get("leaves", {})
-    deltas = changes(before, matrix, {k: v for k, v in choices.items() if k not in pads and k not in leaves},
-                     guard, options)
-    for field, change, stage_cells in (("pads", "reserve", dict.fromkeys(pads - leaves.keys(), "buf_1")),
-                                       ("leaves", "extend", leaves)):
+    mixed = request.get("mixed_cells", {})
+    later = pads | leaves.keys() | mixed.keys()
+    deltas = changes(before, matrix, {k: v for k, v in choices.items() if k not in later}, guard, options)
+    for field, change, stage_cells, catalogue in (
+            ("pads", "reserve", dict.fromkeys(pads - leaves.keys() - mixed.keys(), "buf_1"), options),
+            ("leaves", "extend", {k: v for k, v in leaves.items() if k not in mixed}, options | LONG_LEAF),
+            ("mixed_cells", "mix_screen", mixed, SHIELD)):
         if not request.get(field):
             continue
         original = work
@@ -308,14 +316,17 @@ def review(work, timing, trial, out):
             if node.get(change):
                 break
         parent, _, _ = measured(original, timing, trial)
-        # These are net changes, including the simultaneous input edit.
-        catalogue = options | LONG_LEAF if field == "leaves" else options
+        # Price only the latest repair on a given D pin against its own parent.
         stage = changes(parent, matrix, stage_cells, guard, catalogue)
         if field == "pads":
             deltas.update(reserve_parent=original.name, reserve_pins=sorted(pads))
-        else:
+        elif field == "leaves":
             require(node["extend"]["leaves"] == leaves, "Changed D choices")
             deltas.update(input_parent=original.name, input_leaves=sorted(leaves))
+        else:
+            require(node["mix_screen"]["cells"] == mixed, "Changed mixed repair")
+            deltas.update(mixed_parent=original.name, mixed_pins=sorted(mixed))
+        require(not deltas["edited"].keys() & stage["edited"].keys(), "Counted one D pin twice")
         deltas["edited"].update(stage["edited"])
         for key in ("outside_assumptions", "edited_missing_guard"):
             deltas[key] = sorted(deltas[key] + stage[key])

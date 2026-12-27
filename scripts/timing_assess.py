@@ -41,7 +41,8 @@ def lineage(work, matrix, trial=None):
         extend = request.get("extend")
         outputs = request.get("output_screen")
         resize = request.get("resize_screen")
-        changes = sum(map(bool, (insert, protect, reserve, extend, outputs, resize)))
+        shield = request.get("mix_screen")
+        changes = sum(map(bool, (insert, protect, reserve, extend, outputs, resize, shield)))
         require(work.name not in chain and (request["reroute"] or changes)
                 and not request["inspect"] and changes <= 1,
                 "Bad route lineage")
@@ -56,6 +57,8 @@ def lineage(work, matrix, trial=None):
         if not extend:
             require(request.get("extension") == old.get("extension") and request.get("leaves") == old.get("leaves"),
                     "Changed extra input stages or local delays")
+        if not shield:
+            require(request.get("mixed_cells") == old.get("mixed_cells"), "Changed mixed repair plan")
         if not resize:
             require(request.get("sized_cells") == old.get("sized_cells"), "Changed buffer size plan")
         if not outputs:
@@ -91,6 +94,10 @@ def lineage(work, matrix, trial=None):
                         and not request["parent_antenna"]
                         and detour.timing_cut.verify(resize["tag"], parent) == resize, "Wrong cut screen")
                 detour.check_resize(parent, work, request)
+            elif shield:
+                require(not request["reroute"] and not request["parent_antenna"] and old.get("sized_cells")
+                        and detour.timing_shield.verify(shield["tag"], parent) == shield, "Wrong mixed screen")
+                detour.check_shield(parent, work, request)
             else:
                 file_record(work / "route", "edits.json", request["parent_edits_sha256"])
                 file_record(work / "route", "implemented.v", digest(parent / "route/implemented.v"))
@@ -99,7 +106,7 @@ def lineage(work, matrix, trial=None):
             require(old.get(k) == request.get(k), f"Wire pass changed {k}")
         work, request = parent, old
     require(not any(request.get(k) for k in ("chains", "protected", "pads", "reserve_fs", "extension", "leaves",
-                                               "output_depth", "sized_cells")),
+                                               "output_depth", "sized_cells", "mixed_cells")),
             "Unexpected initial edits")
     file_record(work, "screen.json", request["screen_sha256"])
     screen = read_json(work / "screen.json")

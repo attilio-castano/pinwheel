@@ -24,6 +24,16 @@ SITE, HEIGHT = 480, 3780
 PASSIVE = FILLERS | {PREFIX + "decap_4", PREFIX + "decap_8"}
 CELL_SITES = {"buf_1": 4, "dlygate4sd1_1": 8, "dlygate4sd2_1": 8, "dlygate4sd3_1": 9}
 CELLS = set(CELL_SITES)
+# Maximum centre-to-D Manhattan distances in nm, tightest class first.
+LOCAL_LIMITS = {"buf_local": 8000, "buf_close": 16000, "buf_near": 30000}
+
+
+def shield_order(cells):
+    require(cells and all(p.endswith("/D") and k in (*LOCAL_LIMITS, "buf_1", "dlygate4sd1_1")
+                          for p, k in cells.items()), "Unknown shield edit")
+    for name in LOCAL_LIMITS:
+        yield {p: "buf_1" for p, k in cells.items() if k == name}
+    yield {p: k for p, k in cells.items() if k not in LOCAL_LIMITS}
 
 
 def leaf_order(choices):
@@ -291,7 +301,20 @@ def native():
                     and "resized" not in original and plan["sized_cells"] == resize["cells"]
                     and sha(timing_resize.__file__) == plan["resize_worker_sha256"], "Bad sizing request")
             original["resized"] = timing_resize.apply(block, db, resize["cells"], sites, dirty)
-        if protect or plan.get("insert_inputs") or reserve or extension or outputs or resize:
+        shield = plan.get("mix_screen")
+        if shield:
+            require(not (protect or plan.get("insert_inputs") or reserve or extension or outputs or resize or dirty)
+                    and "resized" in original and "mixed" not in original and shield["cells"] == plan["mixed_cells"],
+                    "Expected one private repair on the resized layout")
+            offset = sum(len(original[key]) for key in ("edits", "pads", "leaves"))
+            rows = original["mixed"] = []
+            for group in shield_order(shield["cells"]):
+                add_leaves(rows, group, {}, offset)
+            for row in rows:
+                kind = shield["cells"][row["pin"]]
+                if kind in LOCAL_LIMITS:
+                    require(row["distance_nm"] <= LOCAL_LIMITS[kind], "No sufficiently close buffer site")
+        if protect or plan.get("insert_inputs") or reserve or extension or outputs or resize or shield:
             restore(original["refill"])
             original["removed"] = sorted(set(original["removed"]) | sites.touched)
         timing_resize.verify(original, plan.get("sized_cells", []))
