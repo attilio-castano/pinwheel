@@ -121,7 +121,15 @@ def fixed_conditions(nonunate, masters, constants):
     return result
 
 
-def arcs(text, library, functions, transitions=None):
+def wire_hull(mode, src, dst, edge, lo, hi, audit):
+    """One printed unit is one attosecond. Widen both sides on output wires only."""
+    require(mode == "INTERCONNECT" and re.fullmatch(r"(?:(?:uio_oe|uio_out)\[[0-2]\]|uo_out\[[0-5]\])", dst)
+            and lo == hi + 1 and hi >= 0, f"Reversed or negative propagation arc {src} -> {dst} ({lo}, {hi})")
+    audit.append(dict(source=src, output=dst, edge=edge, early_as=lo, late_as=hi))
+    return hi, lo
+
+
+def arcs(text, library, functions, transitions, audit):
     """Use pin transitions as nodes. A clock pin is a sink in the clock
     tree and a separate virtual source in the data graph. Constant resets
     cannot launch data. Other constant nets are unreachable from a launch.
@@ -172,7 +180,8 @@ def arcs(text, library, functions, transitions=None):
                     nonunate.add((src, dst))
             for edge, record in enumerate((rise, fall or rise)):
                 lo, hi = pair(record)
-                require(0 <= lo <= hi, "Reversed or negative propagation arc")
+                if not 0 <= lo <= hi:
+                    lo, hi = wire_hull(mode, src, dst, edge, lo, hi, audit)
                 for invert in senses_here:
                     source = (src, 0 if src.endswith("/launch") else edge ^ invert)
                     edges[source].append(((dst, edge), lo * 95, hi * 105))
@@ -221,7 +230,8 @@ def order(edges, starts, clock=False):
 def compile_case(sdf, lib, endpoints, out, transitions=None, vertices=None, *, verify=False):
     text = sdf.read_text()
     library, functions = senses(lib.read_text(), set(re.findall(r'\(CELLTYPE "(\w+)"\)', text)))
-    edges, registers, times, fixed = arcs(text, library, functions, transitions)
+    audit = []
+    edges, registers, times, fixed = arcs(text, library, functions, transitions, audit)
     clocks = order(edges, {(CLOCK, 0)}, True)
     starts = {(n + "/launch", 0) for n in registers} | {(n, i) for n in PORTS for i in (0, 1)}
     data = order(edges, starts)
@@ -260,8 +270,11 @@ def compile_case(sdf, lib, endpoints, out, transitions=None, vertices=None, *, v
                 line("e", data[pin, edge], pin, edge, clk, hold, setup)
         if verify:
             require(not stream.read(1), "Unexpected rows after end of circuit")
-    return dict(clocks=len(clocks), vertices=len(data), edges=n_arcs, launches=len(starts),
-                constant_inputs=fixed, graph=digest(out))
+    record = dict(clocks=len(clocks), vertices=len(data), edges=n_arcs, launches=len(starts),
+                  constant_inputs=fixed, graph=digest(out))
+    if audit:
+        record["output_wire_hulls"] = audit
+    return record
 
 
 def compare(lines, expected, tolerance_fs=10):

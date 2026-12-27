@@ -10,6 +10,18 @@ import timing_graph as tg
 
 
 class Graph(unittest.TestCase):
+    def test_round_out_only_adjacent_printed_output_wire_delays(self):
+        audit = []
+        def hull(mode="INTERCONNECT", pin="uio_oe[0]", early=4180949, late=4180948):
+            return tg.wire_hull(mode, "pw_output_0_1/X", pin, 0, early, late, audit)
+        self.assertEqual(hull(), (4180948, 4180949))
+        for bad in (dict(mode="IOPATH"), dict(pin="r/D"), dict(pin="uo_out[6]"),
+                    dict(early=4180950), dict(early=0, late=-1), dict(early=-1, late=0)):
+            with self.assertRaises(ValueError):
+                hull(**bad)
+        self.assertEqual(audit, [dict(source="pw_output_0_1/X", output="uio_oe[0]", edge=0,
+                                      early_as=4180949, late_as=4180948)])
+
     def test_rebuild_is_read_only_and_rejects_changed_graph(self):
         clk = {("clk", 0): [(("r/CLK", 0), 10, 11)]}
         data = {("r/launch", 0): [(("r/D", 0), 20, 21), (("r/D", 1), 22, 23)]}
