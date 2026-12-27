@@ -2,7 +2,7 @@ import Std
 
 /-! Timing windows for a fixed design and a specified set of corners.
 
-All times are signed integer femtoseconds. Hold is earliest arrival minus
+Times are signed integers in a common unit (fs for screening). Hold is earliest arrival minus
 required time. Setup is required time minus latest arrival. Those extrema
 may belong to different paths. A delay interval bounds *net* changes at
 the endpoint, including any change in clock arrival or checking arcs.

@@ -1,4 +1,4 @@
-import Pinwheel.Timing.Propagation
+import Pinwheel.Timing.Clock
 
 open Pinwheel.Timing.Closure
 open Pinwheel.Timing.Propagation
@@ -29,4 +29,11 @@ def main : IO Unit := do
   ensure (!check graph (table.setIfInBounds 3 (some ⟨9, 38⟩))) "hidden latest path"
   ensure (!check graph (table.setIfInBounds 2 none)) "missing intermediate label"
   ensure ((propagate 5 graph.reverse).isNone && (propagate 3 graph).isNone) "lost reachability"
+  let bounds : Pinwheel.Timing.Clock.Constraints := ⟨20000, 250, -20, 80⟩
+  let capture : Span := ⟨500, 612⟩
+  let shared : Span := ⟨300, 400⟩
+  ensure (Pinwheel.Timing.Clock.margin bounds ⟨705, 900⟩ capture shared == ⟨-37, 19370⟩)
+    "partial shared clock correction"
+  ensure (Pinwheel.Timing.Clock.margin bounds (capture.add ⟨231, 500⟩) capture capture ==
+    ⟨1, 19170⟩) "a shared leaf clock cancels"
   IO.println "Timing windows, feasibility, skew, propagation and damaged certificates passed."
