@@ -60,3 +60,19 @@ class Parent(unittest.TestCase):
             tp.constraints(base, ports, "mux", 500000)
         with self.assertRaises(ValueError):
             tp.checked(ports)
+
+    def test_only_output_minimum_moves(self):
+        import timing_output as out
+        stock = ("set_output_delay -max $output_delay_value -clock $clocks [all_outputs]\n"
+                 "set_output_delay -min 0.2 -clock $clocks [all_outputs]")
+        self.assertEqual(out.constraints(stock), stock.replace("-min 0.2", "-min 0.0"))
+        with self.assertRaises(ValueError):
+            out.constraints(stock + "\n" + stock)
+        original = {p: ("ena", 119982, 1000000) for p in out.OUTPUTS | {"x/D"}}
+        zero = {p: ("ena", -80018, 1000000) for p in out.OUTPUTS}
+        zero["x/D"] = original["x/D"]
+        self.assertEqual(out.compare(original, zero), 0)
+        for bad in ({"x/D": ("ena", -80018, 1000000)}, {"uo_out[0]": ("ena", -80018, 1200000)}):
+            self.assertEqual(out.compare(original, zero | bad), 200000)
+        with self.assertRaises(ValueError):
+            out.compare(original, zero | {"clk": ("a", 1, 2)})
