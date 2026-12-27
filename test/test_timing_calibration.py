@@ -38,6 +38,47 @@ class Calibration(unittest.TestCase):
             with self.assertRaises(ValueError):
                 cal.parse(bad, prior, later)
 
+    def test_wide_calibration_has_39_paired_changes_and_one_specific_tandem_site(self):
+        pin = "engine.frontend._1102_/D"
+        before, after = {pin: (-2602, 187830)}, {pin: (1, 2)}
+        head = "\t".join(["pin", "option", "nm", *cal.WIDE_CONDITIONS])
+        row = pin + "\tbuf_tandem\t4383" + "\t-2602,187830,1,2" * 39
+        text = head + "\n" + row
+        self.assertEqual(len(cal.parse(text, before, after, True)[pin][-1]), 39)
+        with self.assertRaises(ValueError):
+            cal.parse(text, before, after)
+        for bad in (text.replace("4383", "8001"), text.replace("itf-MAX", "MAX"), text.rsplit("\t", 1)[0]):
+            with self.assertRaises(ValueError):
+                cal.parse(bad, before, after, True)
+        with self.assertRaises(ValueError):
+            cal.parse(text.replace(pin, "t/D"), {"t/D": before[pin]}, {"t/D": after[pin]}, True)
+
+    def test_both_resistance_tables_match_the_wider_route_plan(self):
+        before = cal.sh.benchmark("drive", True)
+        after = cal.sh.benchmark("shield", True)
+        plan = cal.selected(before, True)
+        original = cal.selected(cal.sh.benchmark("drive"))
+        pin = "engine.frontend._1102_/D"
+        self.assertEqual((len(plan), plan[pin]), (65, "buf_tandem"))
+        self.assertEqual((before[pin], after[pin]), ((-2602, 187830), (-3324, 158147)))
+        self.assertEqual(cal.selected(before)[pin], "none")
+        self.assertEqual(cal.selected(after, True)[pin], "none")
+        self.assertEqual(set(plan) - original.keys(), {p for p, (h, _) in after.items() if h < 0})
+        self.assertEqual({p for p, c in original.items() if plan[p] != c},
+                         {"engine.frontend._0822_/D", "engine.frontend._0397_/D"})
+        fixed = {p: min(h + x, s - y) for p, (h, s) in before.items() if p.endswith("/D")
+                 for x, y in [cal.tm.TANDEM[plan.get(p, "keep")]]}
+        self.assertEqual(min(fixed.values()), 156)
+        self.assertEqual(min(fixed[p] for p in plan), 2527)
+        self.assertEqual(sum(value < 7830 for value in fixed.values()), 612)
+
+    def test_wider_choices_cannot_improve_either_bound(self):
+        baseline = {"r/D": (1, 3)}
+        cal.sh.no_improvement(baseline, {"r/D": (-2, 3)})
+        for bad in ({}, {"r/D": (2, 1)}, {"r/D": (-1, 4)}):
+            with self.assertRaises(ValueError):
+                cal.sh.no_improvement(baseline, bad)
+
     def test_drive_fixed_choices_and_reselection_are_distinct(self):
         before = cal.sh.benchmark("drive")
         fixed = cal.selected(before)

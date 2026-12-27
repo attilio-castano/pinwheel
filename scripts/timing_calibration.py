@@ -20,9 +20,13 @@ import timing_shield as sh
 from timing_route_worker import LOCAL_LIMITS
 
 MODULE = "Pinwheel.Timing.Calibration"
-BENCHMARKS = {}
+BENCHMARKS = {
+    "shield": ("drive", "f3f2574265291a097cb588c1fe179458e6720910e3931c72f1fb0b0673595044", False),
+}
 CONDITIONS = tuple(sorted(f"{test}-{case}" for test in sh.TARGETS for case in
                           (tc.PVT if test == "mixed" else tc.CORNERS)))
+WIDE_CONDITIONS = tuple(sorted(CONDITIONS + tuple(
+    f"{g}-itf-{c}" for g in ("five", "six") for c in tc.CORNERS)))
 
 
 def limits(samples):
@@ -71,36 +75,41 @@ def reduce_pin(series, first=0):
     return tuple(min(row[i] for row in series) for i in (first, first + 1))
 
 
-def selected(points):
-    return {p: next((k for k, (lo, hi) in tm.BUS.items() if -h <= lo and hi <= s), "none")
+def selected(points, wide=False):
+    menu = tm.TANDEM if wide else tm.BUS
+    return {p: next((k for k, (lo, hi) in menu.items() if -h <= lo and hi <= s), "none")
             for p, (h, s) in points.items() if min(h, s) < 0}
 
 
-def parse(text, before, after):
+def parse(text, before, after, wide=False):
+    conditions = WIDE_CONDITIONS if wide else CONDITIONS
+    menu = tm.TANDEM if wide else tm.BUS
     header, *rows = text.splitlines()
-    require(header.split("\t") == ["pin", "option", "nm", *CONDITIONS], "Different timing conditions")
+    require(header.split("\t") == ["pin", "option", "nm", *conditions], "Different timing conditions")
     result = {}
     for row in rows:
         pin, option, nm, *observations = row.split("\t")
         require(pin not in result and pin.endswith("/D") and pin in before and pin in after
-                and option in tm.BUS and option != "keep" and len(observations) == len(CONDITIONS)
+                and option in menu and option != "keep" and len(observations) == len(conditions)
+                and (option != "buf_tandem" or pin == tr.relocate.EXTRA)
                 and 0 <= int(nm) and (option not in LOCAL_LIMITS or int(nm) <= LOCAL_LIMITS[option]),
                 "Wrong register, model, measurement count or radius")
         samples = [tuple(map(int, sample.split(","))) for sample in observations]
         require(all(len(s) == 4 for s in samples) and reduce_pin(samples) == before[pin]
                 and reduce_pin(samples, 2) == after[pin], "Different joint endpoint limits")
         result[pin] = option, int(nm), samples
-    require(result and {p: r[0] for p, r in result.items()} == selected(before), "Different edited pins")
+    require(result and {p: r[0] for p, r in result.items()} == selected(before, wide), "Different edited pins")
     return result
 
 
-def certify(text, before, after):
+def certify(text, before, after, wide=False):
+    menu = tm.TANDEM if wide else tm.BUS
     groups = defaultdict(list)
     misses = []
-    for pin, (option, _, samples) in parse(text, before, after).items():
+    for pin, (option, _, samples) in parse(text, before, after, wide).items():
         groups[option].extend(samples)
         _, gain, cost, _ = limits(samples)
-        early, late = tm.BUS[option]
+        early, late = menu[option]
         if gain < early or cost > late:
             misses.append(pin)
     groups = dict(sorted(groups.items()))
@@ -121,11 +130,11 @@ def certify(text, before, after):
 
 
 def benchmark(name):
-    parent, sha = BENCHMARKS[name]
+    parent, sha, wide = BENCHMARKS[name]
     folder = tc.ROOT / "test/fixtures/streaming-8x4-timing"
     file = name + "-calibration.tsv"
     file_record(folder, file, sha)
-    return certify((folder / file).read_text(), sh.benchmark(parent), sh.benchmark(name))
+    return certify((folder / file).read_text(), sh.benchmark(parent, wide), sh.benchmark(name, wide), wide)
 
 
 def screen(folder):
@@ -138,12 +147,13 @@ def screen(folder):
     file_record(folder, "matrix.tsv", read_json(folder / "screen.json")["input_sha256"])
     points = cap.unpack((folder / "joint.tsv").read_text())
     header, *rows = (folder / "matrix.tsv").read_text().splitlines()
-    require(header.split("\t") == ["endpoint", *CONDITIONS], "Changed joint experiments")
+    conditions = WIDE_CONDITIONS if "networks" in report else CONDITIONS
+    require(header.split("\t") == ["endpoint", *conditions], "Changed joint experiments")
     full = {}
     for row in rows:
         p, *cases = row.split("\t")
         values = [tuple(map(int, case.split(","))) for case in cases]
-        require(p not in full and len(values) == len(CONDITIONS) and all(len(v) == 2 for v in values),
+        require(p not in full and len(values) == len(conditions) and all(len(v) == 2 for v in values),
                 "Malformed observation")
         full[p] = values
     require({p: reduce_pin(v) for p, v in full.items()} == points, "Endpoint reductions changed")
@@ -153,6 +163,9 @@ def screen(folder):
 def experiment(before, after, out, create):
     parent, old, first, a = screen(before)
     child, new, last, b = screen(after)
+    wide = "networks" in old
+    require(wide == ("networks" in new), "Different sets of wire models")
+    conditions = WIDE_CONDITIONS if wide else CONDITIONS
     request = read_json(child / "request.json")
     edits = read_json(child / "route/edits.json")
     if request.get("protection"):
@@ -166,16 +179,16 @@ def experiment(before, after, out, create):
         request = read_json(stage / "request.json")
     expected = dict(tag=before.name, sha256=digest(before / "report.json"), cells=old["cells"])
     require(request["parent"] == parent.name and request["parent_odb_sha256"] == digest(parent / "route/design.odb")
-            and request["mix_screen"] == expected and new["cells"] is None and old["cells"] == selected(first),
+            and request["mix_screen"] == expected and new["cells"] is None and old["cells"] == selected(first, wide),
             "Missing direct repair with these choices")
     tr.check_mixed(edits, old["cells"])
     distances = {r["pin"]: r["distance_nm"] for r in edits["mixed"]}
-    lines = ["\t".join(["pin", "option", "nm", *CONDITIONS])]
+    lines = ["\t".join(["pin", "option", "nm", *conditions])]
     for p, opt in sorted(old["cells"].items()):
         values = [",".join(map(str, x + y)) for x, y in zip(a[p], b[p], strict=True)]
         lines.append("\t".join([p, opt, str(distances[p]), *values]))
     text = "\n".join(lines) + "\n"
-    files = {"samples.tsv": text, **certify(text, first, last)}
+    files = {"samples.tsv": text, **certify(text, first, last, wide)}
     for name, contents in files.items():
         if create:
             (out / name).write_text(contents)

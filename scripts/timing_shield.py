@@ -30,6 +30,7 @@ TARGETS = {"mixed": 1000, "five": 25000, "six": 0}
 BENCHMARKS = {
     "aperture": "d7b04a94d425dc7565b4356567c949d515a7f3e39b0291d4b3d4913ba58a11c1",
     "drive": "eae18eb6e1041ff6d57d906b85c4e968264d8c18c68202dc39dd312dca9084e5",
+    "shield": "5ae0dde66e43342855e036c2fb1abcb0b3491c87aa0919742e09d6c63d985f5c",
 }
 
 
@@ -44,20 +45,46 @@ def reconcile(points, single, varied):
         require(min(v[i] for v in points.values()) == min(candidates), "Joint target or minima changed")
 
 
-def benchmark(name):
+# SHA-256 of the 39-condition table and separate 5% and 6% intact
+# minima (hold, setup in fs) from timing_networks' alternate replay.
+WIDE = {
+    "drive": ("286ecfba69b39d16961e8203ef584f4b4091d5d75112352e633834e6dedbad0b", (25202, 312417), (16899, 140556)),
+    "shield": ("1b406f23b54e7bba0d4ec3b10767bf9db1754f41b55a5e1a9711e9116b89905d", (25202, 308476), (20280, 107953)),
+}
+
+
+def no_improvement(earlier, later):
+    """The 18 new intact observations and wider hull can only tighten a score."""
+    require(earlier.keys() == later.keys() and
+            all(h <= earlier[p][0] and s <= earlier[p][1] for p, (h, s) in later.items()),
+            "Enlarging the set of wire choices raised an endpoint bound")
+
+
+def benchmark(name, wide=False):
     root = tc.ROOT / "test/fixtures/streaming-8x4-timing"
-    path = name + "-joint.tsv"
-    file_record(root, path, BENCHMARKS[name])
+    path = name + ("-wide.tsv" if wide else "-joint.tsv")
+    single = cut.parse(cut.benchmark(name))
+    if wide:
+        sha, five, six = WIDE[name]
+        for rate, minima in ((5, five), (6, six)):
+            single[rate, "alternate"] = tuple(v * tg.FS for v in minima)
+    else:
+        sha = BENCHMARKS[name]
+    file_record(root, path, sha)
     points = cap.unpack((root / path).read_text())
-    reconcile(points, cut.parse(cut.benchmark(name)), mix.parse(mix.benchmark(name)))
+    varied = networks if wide else mix
+    reconcile(points, single, mix.parse(varied.benchmark(name)))
+    if wide:
+        no_improvement(benchmark(name), points)
     return points
 
 
-def certify(name):
-    points = benchmark(name)
-    cells, ideal, outputs, plan = cap.check(points, 0, tm.BUS)
+def certify(name, wide=False):
+    points = benchmark(name, wide)
+    cells, ideal, outputs, plan = cap.check(points, 0, tm.TANDEM if wide else tm.BUS)
     stats = Counter(plan.values())
-    print(f"{name:9} joint extra reserve in fs   menu {cells}, ideal {ideal}, fixed output {outputs}. "
+    experiment = "both" if wide else "primary"
+    print(f"{name:9} {experiment:7} joint extra reserve in fs   menu {cells}, ideal {ideal}, fixed output {outputs}. "
           f"Missing {stats['none']}, edits {len(plan)-stats['none']-stats['keep']}")
     return cells, ideal, outputs, plan
 

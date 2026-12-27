@@ -1929,6 +1929,18 @@ on `shield-03`, including the 18 negative ones. None was among
 the original 42. This checks where to intervene on a different
 routing result. The new circuit still has to survive re-extraction.
 
+If we instead add a stage to the already routed `shield-03`,
+the remeasured 6% setup budget at bit 56 has fallen to 158.147 ps.
+The 3.324 ps needed there cannot be bought with any option
+in the expanded menu. The exact extra reserve is −3.324 ps
+even with all prices available at every pin. Returning to
+`drive-01` for the 65 edits therefore matters. The portable
+screen compares the two 39-condition reductions against all
+6,051 earlier 21-condition reductions, the intact class tables,
+the alternate intact extrema and the enclosing mixed class
+limits. The compact tables keep the per-pin minima. The
+full observations and extraction correspondence are local.
+
 ## Streamout control
 
 Re-exporting the original ODB with the December PDK yielded the exact
@@ -2891,6 +2903,16 @@ netlist, logs, SPEFs and SDFs used by any promoted measurement.
   `engine.frontend._1424_/D`, now on `pw_delayed_5399`, the
   same 223.94 versus 200 antenna failure returned. Do not
   use this intermediate route for timing acceptance.
+
+- `wide-shield-03` is the failed second-stage control at bit 56.
+  `widen-02` adds `pw_ant_3` to `pw_delayed_5399`, again
+  12.782 µm from D. The 735 s pass changed eight existing
+  routes including two clock routes. The 100,667-instance
+  result has zero route markers and zero antenna findings.
+  Routed ODB SHA-256
+  `55ec3187bfe57e60e5d0ec7e0f83ef4f18e2a070290c67349c4b9f62ea19bf3f`.
+  `widen-logic-02` passed on 6,039 registers and 24 outputs
+  with the original public trace and all mismatch controls.
 
 - `phase-drive-01` records both rising paths under all four wire
   assumptions, the leaf-pair survey, the kernel proof and the

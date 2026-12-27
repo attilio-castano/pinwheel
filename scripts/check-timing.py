@@ -129,6 +129,8 @@ def main():
     require(spillover.BENCHMARKS.keys() <= cut.BENCHMARKS.keys(), "Orphaned resize result")
     require(phase.BENCHMARKS.keys() | networks.BENCHMARKS.keys() <= mixed.BENCHMARKS.keys(),
             "Orphaned phase or resistance result")
+    require(shield.WIDE.keys() <= (networks.BENCHMARKS.keys() & shield.BENCHMARKS.keys()),
+            "Orphaned joint resistance experiment")
     require(calibration.BENCHMARKS.keys() <= shield.BENCHMARKS.keys(), "Orphaned calibration")
     profiles = slots.benchmark()
     for name in budget.BENCHMARKS:
@@ -169,6 +171,8 @@ def main():
             phase.certify(phase.benchmark(name))
         if name in shield.BENCHMARKS:
             shield.certify(name)
+        if name in shield.WIDE:
+            shield.certify(name, True)
         if name in calibration.BENCHMARKS:
             calibration.benchmark(name)
         if name in capacity.BENCHMARKS:
