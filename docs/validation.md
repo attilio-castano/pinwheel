@@ -27,6 +27,7 @@ python3 -B -m unittest discover -s test -p 'test_timing_*.py'
 python3 -B scripts/timing_budget.py --benchmark frozen
 python3 -B scripts/timing_budget.py --benchmark protect --min-input-ps 0 --min-output-ps 200
 python3 -B scripts/timing_proof.py --benchmark protect
+python3 -B scripts/timing_launch.py --benchmark margin --guard-ps 25 --jitter-ps 100
 ```
 
 The [benchmark tables](../test/fixtures/streaming-8x4-timing/) contain
@@ -36,8 +37,11 @@ and zero minimums on both sides. A negative result is a model failure
 under the specified constraints. Pass timing flags such as
 `--uncertainty-ps 266 --min-input-ps 0 --min-output-ps 200` to compare
 a single budget. Omitted parameters retain the stock values.
-The last command checks the uncertainty
-and period theorem in the Lean kernel and rejects an incorrect bound.
+The two proof commands check the period and uncertainty envelope and
+the pad launch interval in the Lean kernel. Both reject an incorrect
+bound. The launch calculation applies to data and reset under the
+specified parent and macro models. It requires separate checks for
+internal paths and enable.
 It assumes fixed delays. New layouts need fresh physical measurements.
 
 The [integration record](history/branch-integration.md) identifies retained interfaces,

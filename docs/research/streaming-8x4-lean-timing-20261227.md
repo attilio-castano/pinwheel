@@ -582,6 +582,12 @@ reported a slew, capacitance or fanout violation. The 25 ps reserve
 has only **153 fs** of headroom in the original extraction. Treat
 this as an engineering pass under the named assumptions.
 
+The uncertainty challenge found +153 fs hold and +377.742 ps
+setup at 275 ps. Raising uncertainty to 276 ps produced −847 fs
+hold and 16 failing endpoints, including 14 self-feedback paths.
+The largest shift discrepancies were 1 fs on hold and 3 fs on
+setup. Only clock uncertainty changed.
+
 ## Varying the early and late derates
 
 The 250 ps uncertainty test subtracts a common amount. A percentage
@@ -749,6 +755,30 @@ launches, including enable and register feedback, still need the
 complete timing check. A negative lower bound allows an early launch
 within this projection.
 
+For `margin-02`, testing all 72 cases exposed a stricter input
+requirement than the pilot. All cases used the specified 200 ps
+minimum output delay. Setup stayed above 402.6 ps. There were
+no electrical violations. The paired offset changes agreed with
+the prediction to within 1 fs.
+
+| Parent spread | Driver, polarities | Launch (ps) | Hold (ps) | Failing endpoints |
+| ---: | --- | ---: | ---: | ---: |
+| 0% | Baseline, both | 0 | −185.086 | 29 |
+| 5% | Baseline, both | 0 | −416.009 | 459 |
+| 5% | Baseline, split | 0 | −416.009 | 135 |
+| 5% | Mux, both | 0 | −451.934 | 883 |
+| 5% | Mux, split | 0 | −439.495 | 461 |
+| 5% | Baseline, both | 500 | 25.153 | 0 |
+| 5% | Mux, both | 500 | 24.694 | 0 |
+| 5% | Mux, split | 500 | 24.694 | 0 |
+
+The kernel bound for the nine channels is
+**451.934 + g + j ≤ d ≤ 2,535.400 − j** in ps. Bit 0 controls
+the left end, bit 5 the right. With 100 ps of jitter and an input
+reserve of 25 ps, use 576.934–2,435.400 ps. The internal path
+to `_1438_` has only 24.694 ps under mux drive. A 25 ps **chip**
+reserve cannot follow from this input-only certificate.
+
 ### Removing the minimum output delay
 
 The fixed-arc table also predicts a failure when the minimum output
@@ -848,6 +878,34 @@ placement guarantee. Require the actual routed reset, output and
 enable paths to be rechecked. The original joint screen remains
 available to expose any unmet output requirement.
 
+### Price the remaining delays at the registers
+
+The four zero-offset stressed profiles exposed a second issue.
+The directional mux driver measured −267.906 ps to
+`engine.core._4621_/D`. The earlier edge on both polarities
+gave −317.899 ps to that pin. Both the original and register-only
+screens rejected an input-only solution under the stated estimates.
+
+For each D reached from reset, add the D3, B estimate at the
+matching PVT. Preserve any tighter observed hold from enable or an
+internal launch. Bound setup by the minimum of three quantities,
+the original endpoint setup, reset-only setup minus 800 ps, and
+the least setup left on **any** input channel after its stages.
+This deliberately charges even unrelated data paths. Check the
+same private-cell catalogue as in the compact route with a 25 ps
+target. Other internal paths masked by a worse input launch may
+become critical. Always repeat the full measurement.
+
+`ingress-leaves-02` evaluated 6,037 pins across 36 cases in
+0.119 s of native screening. It kept 6,016 and selected 18 buffers
+and three D1 delays. Four buffers have the tighter 500 ps setup
+cost estimate. The 21 choices include `_1438_` and 20 pins for
+reset hold. They supplement ten D3 data stages, on bits 0, 1, 2,
+3, 4 and 7 with counts 3, 2, 2, 1, 1 and 1, plus D3 and B on
+reset. Each additional local delay must split a private D net.
+The worker and independent DEF and Verilog checks preserve the
+entire previous netlist outside these edits.
+
 ## Streamout control
 
 Re-exporting the original ODB with the December PDK yielded the exact
@@ -859,6 +917,50 @@ to an in-memory reference copy made the complete hierarchy compare
 equal at zero tolerance. Neither file was modified. The December
 streamout needs fresh physical checks even when the top is unchanged.
 
+## A combined clock and pad test
+
+Use the [direct measurement certificate](../../scripts/timing_stress.py)
+to test whether a common reserve survives all of the following cases at
+20 ns, 250 ps clock uncertainty and 5% macro derating. Keep the 4 ns
+maximum input and output budgets fixed, even when querying a different
+clock. Every case covers 6,051 endpoints and both timing checks.
+
+| Family | Cases | Measurements |
+| --- | ---: | --- |
+| Macro | 54 | Two resistance models, three input profiles, nine corners |
+| Aligned pads | 45 | One unscaled and four stressed parent projections, nine corners |
+| Zero output minimum | 27 | Macro edge and both stressed drivers using the earlier edge, nine corners |
+
+Exclude the deliberately shifted pad cases, the original 200 ps
+uncertainty run and the deliberate boundary failures. The 63 pad-driven
+cases use the primary wire resistance model. The other 63 cases have no
+projected pad displacement. These are distinct engineering tests.
+
+For each of the 126 rows, take the global hold and setup minima.
+For each of the 63 pad-driven rows also take the worst measured
+data or reset hold and the gap between the 4 ns maximum and the
+latest projected input. Call the four overall minima H, S, A and L.
+For clock period P, uncertainty U, common slack reserve G and
+independent pad timing error bounded by ±J around zero, the
+conditions in ps are
+
+    U + G ≤ 250 + H
+    P − U − G ≥ 19,750 − S
+    U + G + J ≤ 250 + A
+    J ≤ L
+
+At zero pad error every global check must pass. An early launch can
+reduce only the affected input holds. A late launch must remain
+within the 4 ns maximum already used for setup. Enable is outside
+the shifted group. The two intersections in `Closure.joint` make
+these conditions necessary and sufficient under the given bounds.
+The kernel checks both tables and rejects a 1 fs relaxation of each
+hold threshold. The statement is over integer fs, fixed arcs and
+the tabulated OpenSTA observations. It does not account for new
+slews, new path exceptions, duty-cycle changes, changed wiring or
+delay model error. Pulse and electrical checks apply at the measured
+settings alone.
+
 ## Local iteration
 
 From the repository root, use the [portable checks](../validation.md)
@@ -866,12 +968,13 @@ without any physical files. For example, after building those targets,
 compare the same clock budget at the edge on both chips.
 
 ```sh
-for chip in frozen protect
+for chip in frozen protect margin
 do
   python3 -B scripts/timing_budget.py --benchmark "$chip" \
     --min-input-ps 0 --min-output-ps 200 --uncertainty-ps 265
   python3 -B scripts/timing_proof.py --benchmark "$chip" --profile edge
 done
+python3 -B scripts/timing_launch.py --benchmark margin --guard-ps 25 --jitter-ps 100
 ```
 
 The [fixtures](../../test/fixtures/streaming-8x4-timing/) preserve the
@@ -883,6 +986,8 @@ three fields for setup. Minima use 100,000,000 units per ps. Compare
 the fixtures byte for byte against the source tables when available.
 They make the fixed-arc query and kernel replay reproducible. Auditing
 the path reductions and physical timing also needs the local runs.
+The `-launch.tsv` fixtures use one row per case and channel followed
+by signed hold and remaining late allowance in fs.
 
 For a measurement start with the
 [December workspace](streaming-8x4-submission-20261226.md#receipts).
@@ -1039,7 +1144,7 @@ python3 -B scripts/timing_parent.py --attempt "$run" --review "$run-review" \
 To derive the host launch window and test the cost of eliminating the
 offset, use the new eight-profile measurement. The first command
 generates a proof, the second checks the per-channel timing estimates.
-Repeat the complete verification flow on the resulting derivative.
+Repeat the complete verification flow on any resulting derivative.
 
 ```sh
 for test in launch ingress; do
@@ -1047,9 +1152,26 @@ for test in launch ingress; do
     --interface "$run-interface" --budget "$run-budget" --trial "$trial" \
     --projection "$run-pads" --tag "$run-$test"
 done
+```
+
+Use `--extend "$run-ingress"` only for a complete proposal. When
+reset is the only missing channel, check the chain on the netlist
+and screen the register destinations. The local leaf pass requires
+a failed register-only input choice and uses only the checked D3, B
+estimate. Each route must pass independent readback and measurement.
+
+```sh
+python3 -B scripts/timing_reset.py --attempt "$run" --review "$run-review" \
+  --interface "$run-interface" --trial "$trial" --deps "$deps" --tag "$run-reset"
+python3 -B scripts/timing_ingress.py --attempt "$run" --review "$run-review" \
+  --interface "$run-interface" --budget "$run-budget" --trial "$trial" \
+  --projection "$run-pads" --reset-study "$run-reset" --tag "$run-split"
+python3 -B scripts/timing_ingress.py --attempt "$run" --review "$run-review" \
+  --interface "$run-interface" --budget "$run-budget" --trial "$trial" \
+  --projection "$run-pads" --reset-study "$run-reset" --reset-leaves --tag "$run-leaves"
 python3 -B scripts/timing_detour.py --attempt "$run" --tag "$run-aligned" \
   --timing "$timing" --trial "$trial" --deps "$deps" --guide-um 100 \
-  --extend "$run-ingress"
+  --extend "$run-leaves"
 ```
 
 Use the separate output challenge on a measured derivative with
@@ -1071,6 +1193,17 @@ Require a complete assessment of the result.
 python3 -B scripts/timing_detour.py --attempt "$run" --tag "$run-return" \
   --timing "$timing" --trial "$trial" --deps "$deps" --guide-um 100 \
   --outputs "$run-output"
+```
+
+To check the complete aligned envelope on a measured chip, use its
+own score, pad projection and output challenge. Supply `--recheck`
+to verify a saved result. `--require-pass` makes a missed budget fail
+the command even if the proof of its limits is valid.
+
+```sh
+python3 -B scripts/timing_stress.py --score "$run-score" --trial "$trial" \
+  --timing "$timing" --projection "$run-pads" --output "$run-output" \
+  --tag "$run-stress" --guard-ps 25 --require-pass
 ```
 
 Only use the incremental reserve pass on a complete, measured route.
@@ -1182,6 +1315,11 @@ netlist, logs, SPEFs and SDFs used by any promoted measurement.
   predictions and the two checked crossing limits.
 - `output-protect-01` records both baseline zero-minimum output
   challenges. `reset-margin-01` records the 18 schematic trials.
+- `limit-margin-02` records the adjacent uncertainty cases.
+  `pads-margin-02` preserves all 72 projected measurements and
+  `launch-proof-margin-02` the 324 rows, proof and negative control.
+  `ingress-margin-02` and `ingress-split-02` preserve the two
+  input-only rejections, `ingress-leaves-02` the combined selection.
 - `score-protect-01/report.json` with SHA-256
   `1ced5db4c4efd26147224786e6debbf4c561861f6d6b52939674b42f252a09c1`
   passed the full local assessment with no missing checks. Its scope
