@@ -63,22 +63,26 @@ def execute(out, deps, mode, mounts):
     pdk = deps / "pdk"
     libraries(pdk)
     owner = str(uuid.uuid4())
+    workspace = "/work/pg" if mode == "grid" else "/work/export"
     command = ["docker", "run", "--rm", "--pull", "never", "--name", "pinwheel-views-" + owner[:8],
                "--label", "org.pinwheel.streaming8_owner=" + owner, "--network", "none",
                "--cpus", "1", "--memory", "6g", "--memory-swap", "6g", "--pids-limit", "256",
                "--read-only", "--tmpfs", "/tmp:rw,size=512m", "--cap-drop", "ALL",
                "--security-opt", "no-new-privileges", "--env", "PYTHONDONTWRITEBYTECODE=1",
                "--env", "PYTHONPATH=/worker/scripts"]
-    for source, target in ((out, "/work/export"), (out / "inputs", "/work/export/inputs"),
+    for source, target in ((out, workspace), (out / "inputs", workspace + "/inputs"),
                            (pdk, "/work/pdk"), (ROOT / "scripts", "/worker/scripts"),
                            (ROOT / "physical", "/worker/physical"), *mounts):
         command.extend(["--mount", f"type=bind,source={source},target={target}" + ("" if source == out else ",readonly")])
-    command += ["--workdir", "/work/export", "--entrypoint"]
+    command += ["--workdir", workspace, "--entrypoint"]
     if mode == "enclosure":
         command += ["klayout", IMAGE, "-b", "-r", enclosure.ENCLOSURE_GENERATOR,
                     "-rd", "input=/work/export/design.gds", "-rd", "topcell=" + TOP,
                     "-rd", "report=/work/export/enclosure.xml", "-rd", "log=/work/export/enclosure-deck.log",
                     "-rd", "thr=1", "-rd", "threads=1", "-rd", "run_mode=deep"]
+    elif mode == "grid":
+        command += ["python3", IMAGE, "-B", "/worker/scripts/streaming_8x4_closure24_pg_lifetime.py",
+                    "native-supervise"]
     else:
         require(mode in ("native-views", "native-layout"), "Unknown export worker")
         command += ["python3", IMAGE, "-B", "/worker/" + DRIVER, mode, "--request", "/work/export/inputs/request.json"]
@@ -131,7 +135,8 @@ def views(out, deps, timing, trial, attempt, reference):
     require(summary["top"] == TOP, "Different abstract LEF")
     (out / "design.fp3.lef").write_text(lef)
     names = ["design.def", "design.gds", "design.fp3.lef", "complete-reference.cdl", "native-geometry.json",
-             "actual-signal/connectivity.json", "signoff-views/implemented.v", "signoff-views/implemented.power.v",
+             "actual-signal/connectivity.json", "actual-signal/receipt.json", "actual-signal/inventory.json",
+             "signoff-views/implemented.v", "signoff-views/implemented.power.v",
              "inputs/request.json", "inputs/config.json", "final-views-native.json", "native-report.json",
              "execution.json", "cdl-context.json"]
     records = {n: digest(out / n) for n in names}
@@ -167,6 +172,59 @@ def validate(directory, timing):
     require(read_json(directory / "final-views-native.json")["source_odb_sha256"] == report["odb"],
             "Wrong exported database")
     return report
+
+
+def grid_checks(out, deps, directory, report):
+    """Reopen the routed ODB and check both rails against the exported terminal census."""
+    from streaming_8x4_closure24_pg_lifetime_context import native_module
+    require(report["attempt"], "Use a derivative for this grid check")
+    native = native_module()
+    odb = tc.BASE / report["attempt"] / "route/design.odb"
+    file_record(odb.parent, odb.name, report["odb"])
+    for name in ("inventory.json", "receipt.json"):
+        path = "actual-signal/" + name
+        file_record(directory, path, report["files"][path])
+    inputs = out / "inputs"
+    inputs.mkdir()
+    inventory = directory / "actual-signal/inventory.json"
+    sha = read_json(inventory.parent / "receipt.json")["artifacts_sha256"]["inventory.json"]
+    shutil.copyfile(inventory, inputs / "inventory.json")
+    file_record(inputs, "inventory.json", sha)
+    shutil.copyfile(directory / "inputs/reference.json", inputs / "reference.json")
+    file_record(inputs, "reference.json", INTERFACE)
+    rails = native.expected_rails(read_json(inventory))
+    require(set(rails) == {"VGND", "VPWR"} and all(len(v["iterms"]) == report["instances"] and
+            len(v["bterms"]) == 1 for v in rails.values()), "Incomplete rail inventory")
+    request = dict(schema="pinwheel.streaming-8x4-power-grid-request.v1", source_odb="/work/target.odb",
+                   source_odb_sha256=report["odb"], inventory_sha256=sha, reference_sha256=INTERFACE,
+                   top=TOP, rails=rails, openroad_source_commit=native.COMMIT,
+                   leaf_timeout_seconds=native.LEAF_SECONDS, outer_timeout_seconds=native.OUTER_SECONDS,
+                   floorplanning=False, dont_require_terminals=False, qualified=False, physical_acceptance=False)
+    write(inputs / "request.json", request)
+    (out / "launch.py").write_text(native.LAUNCHER)
+    execute(out, deps, "grid", [(odb, "/work/target.odb")])
+    file_record(odb.parent, odb.name, report["odb"])
+    result = grid_result(out, report)
+    files = {str(p.relative_to(out)): digest(p) for p in sorted(out.rglob("*")) if p.is_file()}
+    write(out / "report.json", dict(schema="pinwheel.timing-grid.v1", views=digest(directory / "report.json"),
+                                     files=files, results=result, qualified=False))
+    print(out, result["totals"], "both rails connected")
+
+
+def grid_result(out, report):
+    from streaming_8x4_closure24_pg_lifetime_context import native_module
+    native = native_module()
+    run = read_json(out / "execution.json")
+    require(run["status"] == "completed" and run["exit_code"] == 0
+            and run["container_termination"]["status"] == "absent", "Unfinished grid check")
+    file_record(out / "inputs", "reference.json", INTERFACE)
+    file_record(out / "inputs", "inventory.json", report["files"]["actual-signal/inventory.json"])
+    require((out / "launch.py").read_text() == native.LAUNCHER, "Unexpected grid launcher")
+    result, stats = native.native_result(out, {"source_odb": {"sha256": report["odb"]}})
+    require(set(stats) == {"VGND", "VPWR"} and result["inventory_totals"]["instances"] == report["instances"],
+            "Different grid or terminal inventory")
+    return dict(passed=True, totals=result["inventory_totals"], rails=stats,
+                shorts_checked=False, ir_drop_qualified=False)
 
 
 def enclosure_subset(pdk):
@@ -283,16 +341,18 @@ if __name__ == "__main__":
     target.add_argument("--attempt", help="Route tag to export")
     target.add_argument("--reference", type=Path, help="Control export from the frozen ODB")
     target.add_argument("--layout", help="GDS antenna and transistor LVS on this view tag")
+    target.add_argument("--grid", help="Actual ODB rail connectivity on this derivative view tag")
     target.add_argument("--enclosure", help="Supplemental metal and via checks on this view tag")
     target.add_argument("--precheck", help="Local official checks on this view tag")
     args = parser.parse_args()
     deps = args.deps.resolve(strict=True)
     timing = args.timing.resolve(strict=True)
-    if args.layout or args.precheck or args.enclosure:
-        directory = tc.BASE / (args.layout or args.precheck or args.enclosure)
+    checks = {"layout": layout_checks, "enclosure": enclosure_checks, "grid": grid_checks, "precheck": project}
+    mode = next((key for key in checks if getattr(args, key)), None)
+    if mode:
+        directory = tc.BASE / getattr(args, mode)
         record = validate(directory, timing)
-        check = layout_checks if args.layout else enclosure_checks if args.enclosure else project
-        check(tc.fresh(args.tag), deps, directory, record)
+        checks[mode](tc.fresh(args.tag), deps, directory, record)
     else:
         require(args.trial, "Specify the frozen trial with public-pin reference")
         views(tc.fresh(args.tag), deps, timing, args.trial.resolve(strict=True), args.attempt,

@@ -202,6 +202,10 @@ def physical(mode, folder, views, record):
         return dict(passed=True, checks=len(precheck.CHECKS), decks=result["decks"])
     for name, sha in data["files"].items():
         file_record(folder, name, sha)
+    if mode == "grid":
+        result = tv.grid_result(folder, record)
+        require(json.loads(json.dumps(result)) == data["results"], "Changed grid connectivity")
+        return result
     if mode == "enclosure":
         rules, items = tv.enclosure.drc_report(folder / "enclosure.xml", tv.enclosure.ENCLOSURE_GENERATOR)
         require(rules == set(tv.enclosure.ENCLOSURE_RULES), "Missing enclosure categories")
@@ -219,7 +223,7 @@ def physical(mode, folder, views, record):
                 antenna=antenna["violation_items"], lvs_pairs=len(lvs["circuits"]))
 
 
-OPTIONAL = ("logic", "graph", "interface", "budget", "resistance", "views", "layout", "enclosure", "precheck")
+OPTIONAL = ("logic", "graph", "interface", "budget", "resistance", "views", "grid", "layout", "enclosure", "precheck")
 
 
 def assess(args):
