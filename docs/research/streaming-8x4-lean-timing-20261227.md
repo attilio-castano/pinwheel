@@ -977,6 +977,61 @@ in the mux model. Delaying all nine projected launches by 50 ps
 confirmed the predicted change within 1 fs. The next test removes
 the 200 ps output allowance before deciding how to change outputs.
 
+The [input feedback check](../../scripts/timing_ingress.py) reconstructed
+the original selection and compared 36 pairs of observations. The 756
+setup estimates for the 21 selected D pins all held. Reset setup met
+the estimate in all 217,332 comparisons. For reset hold there were
+31,001 shortfalls, all at the slow corner, by at most 15.449 ps.
+The fast and typical gains exceeded their estimates by at least
+2.404 and 8.877 ps respectively. The smallest setup residual on
+unselected D pins was −41.032 ps. There were 1,914 misses on
+163 such pins, all slow. All 288 estimates of data input hold
+were met. The two channels without a new input stage, bits 5 and 6,
+lost up to 105.727 and 103.139 ps of setup respectively. Their
+72 misses expose the effect of rerouting on nominally untouched
+launches. Use the actual measurements for the next selection.
+
+### Output repair and receiving load
+
+Removing the output minimum on `launch-01` failed **all 12 timed
+outputs** with zero input minimums and with each stressed pad model.
+The worst results were −79.079 ps from enable, −196.520 ps from
+reset for the baseline driver and −193.699 ps from reset for the mux
+driver. All three ended at `uo_out[5]`. The measured change was
+within 1 fs of the prediction across 27 cases. Register checks
+remained positive with a +25.093 ps floor.
+
+With a 25 ps reserve the bank needs 221.520 ps gain and allows
+6,436.711 ps setup cost. The 210 ps single-stage estimate falls
+11.520 ps short of that target. Two D3 stages per output would
+provide an estimated 420 ps gain for at most 2,400 ps cost. The
+[output worker](../../scripts/timing_output_cells.py) applies this
+selection after each of the existing 12 AND gates. The logical
+functions and terminal shapes must stay the same.
+
+The [load test](../../scripts/timing_load.py) uses both December
+archives. The top SPEF contains 1,224 measured connections from
+51 user blocks to their muxes. Each has one 2.0497 Ω segment and
+0.300399–0.309406 fF reported capacitance. Check every named output
+against the 24-bit packing and the occupied block. Block 17 on
+branch 1 is absent. On the archived mux itself, read the 12 timed
+return nets beginning at `um_ow[408]`. Each drives A1 on a
+`mux4_1` and A on an `antennanp`.
+
+For each PVT use the minimum and maximum rise or fall capacitance
+range endpoints on both receivers. Add the extreme observed top
+link capacitances and the ground capacitance of the corresponding
+mux net. Charge zero coupling on the light test and twice the
+extracted coupling on the heavy test. Round outward to integer aF.
+The resulting loads across ports and corners range from **4.135 to
+12.615 fF**, compared with the uniform 6 fF test. Apply both
+sets to the zero-output scenarios with both drivers, all nine
+corners and both resistance models. Require the MAX control to
+match and the changed loads to reach every port. This is a lumped
+load experiment. It omits the drop and delay through those wires,
+correlation, receiving logic delay and all subsequent timing to
+the external pad.
+
 ## Streamout control
 
 Re-exporting the original ODB with the December PDK yielded the exact
@@ -1453,7 +1508,11 @@ netlist, logs, SPEFs and SDFs used by any promoted measurement.
   `proof-launch-01`, `derate-launch-01` and `rate-launch-01`
   record the measured arcs and the native and kernel results.
 - `pads-launch-01` binds the eight nine-corner pad experiments to the
-  same December archive. `views-margin-02`, `enclosure-margin-02` and
+  same December archive. `feedback-launch-01` compares the 36
+  stressed zero-offset cases against `ingress-leaves-02`.
+  `output-launch-01` records the failures at the tighter output
+  minimum and the resulting depth selection.
+- `views-margin-02`, `enclosure-margin-02` and
   `grid-margin-02` hold the earlier route's export, eleven additional
   enclosure checks and rail checks on 200,188 internal terminals.
 - `score-protect-01/report.json` with SHA-256
