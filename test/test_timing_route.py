@@ -27,6 +27,36 @@ class Placement(unittest.TestCase):
         s = Sites({"a": (0, 0, 11 * SITE, "R0")}, [(3 * SITE, 0, 4 * SITE, HEIGHT)])
         self.assertEqual(list(passive_slots(s).values()), [(SITE * 4, 0, "R0")])
 
+    def test_sliding_conserves_every_site(self):
+        from itertools import product
+        from timing_slide import pockets
+        for widths in product(range(4), repeat=4):
+            cells, sites, offset = {}, {}, 0
+            for index, size in enumerate(widths):
+                for _ in range(size):
+                    sites[offset, 0] = (str(offset), "R0")
+                    offset += SITE
+                if index < 3:
+                    cells[str(index)] = (offset, 0, SITE * 5)
+                    offset += SITE * 5
+            before = {x for x, _ in sites}
+            after = before.copy()
+            plans = pockets(cells, sites, 3)
+            seen = set()
+            for plan in plans.values():
+                self.assertTrue(set(plan["gaps"]) <= after)
+                after.difference_update(plan["gaps"])
+                x = plan["slot"][0]
+                for name, orig, new, _, width in plan["moves"]:
+                    self.assertNotIn(name, seen)
+                    self.assertLessEqual(abs(orig-new), 3*SITE)
+                    seen.add(name)
+                    before.update(range(orig, orig+width, SITE))
+                    after.update(range(new, new+width, SITE))
+                after.update(plan["remaining"])
+                after.update(range(x, x+4*SITE, SITE))
+            self.assertEqual(after, before)
+
     def test_adjacent_sites_and_split(self):
         f = {"a": (0, 0, SITE * 3, "R0"), "b": (SITE * 3, 0, SITE * 2, "R0")}
         s = Sites(f, [])

@@ -1,5 +1,6 @@
 """Reconstruct the allowed changes from frozen DEF and Verilog, independently of OpenDB."""
 from collections import Counter
+from decimal import Decimal
 import re
 
 from streaming_8x4_e982_fanout_trial import def_nets, terminals
@@ -9,6 +10,7 @@ from submission_precheck import TOP, VIEWS, release
 import submission_extract as extraction
 import timing_closure as tc
 from timing_route_worker import PREFIX, CELLS, PASSIVE
+from timing_slide import MOVABLE, SITE
 
 
 def splits(before, changes):
@@ -48,7 +50,47 @@ def resets(before, moves, capacity):
     return removed, expected
 
 
-def geometry(original, candidate, edits):
+def footprints(old, new, removed, added, edits, lef):
+    """Reconstruct occupancy independently, including vacated sites and tiny gaps."""
+    pattern = r"MACRO (sg13cmos5l_\w+)\s.*?SIZE ([0-9.]+) BY 3.78 ;"
+    widths = {kind.encode(): int(1000 * Decimal(width)) for kind, width in re.findall(pattern, lef, re.S)}
+    before, after = set(), set()
+
+    def position(record, occupied):
+        kind, text = record
+        x, y, orientation = re.search(rb"\+ PLACED \( (\d+) (\d+) \) (\w+) ;", text).groups()
+        x, y = int(x), int(y)
+        require(x % SITE == widths[kind] % SITE == 0 and y % 3780 == 0, "Placement off grid")
+        sites = {(p, y) for p in range(x, x + widths[kind], SITE)}
+        require(not sites & occupied, "Overlapping changed footprints")
+        occupied.update(sites)
+        return x, y, orientation.decode()
+
+    for k in removed:
+        position(old[k], before)
+    planned = {r["instance"]: (r["x"], r["y"], r["orient"]) for r in edits["edits"]}
+    planned.update({f"pw_tail_{i}": tuple(row) for i, row in enumerate(edits["refill"])})
+    orientations = {"MY": "FN", "MX": "FS", "R0": "N", "R180": "S"}
+    for k in added:
+        x, y, orient = planned[k.decode()]
+        require(position(new[k], after) == (x, y, orientations[orient]), "Inserted location differs")
+    moved = set()
+    for edit in edits.get("slides", []):
+        k = edit["instance"].encode()
+        master, original = old[k]
+        x, y, orient = position(old[k], before)
+        to = edit["new"]
+        require(master.decode() in MOVABLE and not k.startswith(b"clk") and
+                (x, y, widths[master]) == (edit["x"], edit["y"], edit["width"]) and
+                0 < abs(to - x) <= SITE * 3 and position(new[k], after) == (to, y, orient) and
+                new[k] == (master, original.replace(f"( {x} {y} )".encode(), f"( {to} {y} )".encode())),
+                "Forbidden master, orientation or gate displacement")
+        moved.add(k)
+    require(before == after, "Footprint changed or row hole")
+    return moved
+
+
+def geometry(original, candidate, edits, lef):
     left, old = def_components(original)
     right, new = def_components(candidate)
     header, tail, previous = def_nets(left)
@@ -60,11 +102,17 @@ def geometry(original, candidate, edits):
     discarded, joined = resets(previous, moves, edits.get("capacity", 0))
     added = {r["instance"].encode(): (PREFIX + r["kind"]).encode() for r in edits["edits"]}
     added.update({f"pw_tail_{i}".encode(): (PREFIX + "fill_1").encode() for i in range(len(edits["refill"]))})
+    moved = footprints(old, new, removed | ties, added, edits, lef)
     require(old.keys() - new.keys() == removed | ties and new.keys() - old.keys() == added.keys()
             and all(old[k][0].decode() in PASSIVE for k in removed)
             and all(old[k][0].decode() == PREFIX + "tiehi" for k in ties) and len(ties) == len(moves)
             and all(new[k][0] == v for k, v in added.items())
-            and all(old[k] == new[k] for k in old.keys() & new.keys()), "Unexpected cell change")
+            and all(old[k] == new[k] for k in (old.keys() & new.keys()) - moved), "Unexpected cell change")
+    if moved:
+        for net, record in previous.items():
+            if any(n.encode() in moved for n, _ in terminals(record)):
+                require(b"+ USE SIGNAL" in record and b"+ FIXED" not in record and b"( PIN " not in record,
+                        "Shifted a protected connection")
     expected = splits(previous, edits["edits"])
     require(not expected.keys() & (joined.keys() | discarded), "Overlapping reset and data trees")
     expected.update(joined)
@@ -86,6 +134,8 @@ def geometry(original, candidate, edits):
     removed_counts = Counter(old[k][0].decode() for k in removed | ties)
     extra = dict(reset_moves=len(moves), donors=len(joined),
                  max_reset_loads=max(len(v) - 1 for v in joined.values())) if moves else {}
+    if moved:
+        extra["gates_shifted"] = len(moved)
     return dict(instances=len(new), nets=len(current), retained=len(old) - len(removed | ties),
                 split_nets=len(edits["edits"]), collateral=sorted(collateral), clocks=sorted(clocks), **extra,
                 removed=dict(removed_counts), added=dict(Counter(v.decode() for v in added.values())))
@@ -154,7 +204,11 @@ def check(out, timing):
             and len({r["instance"] for r in edits["edits"]}) == len(choices), "Unexpected edits")
     file_record(timing.parent / "inputs", "design.def", extraction.DEF)
     file_record(timing / "inputs", "implemented.v", VIEWS[TOP + ".v"])
-    result = geometry(timing.parent / "inputs/design.def", route / "design.def", edits)
+    name = "sg13cmos5l_stdcell.lef"
+    file_record(timing.parent / "inputs", name, extraction.LEF["sg13cmos5l_stdcell/lef/" + name])
+    require(request.get("slide", 0) or not edits.get("slides"), "Unrequested gate displacement")
+    result = geometry(timing.parent / "inputs/design.def", route / "design.def", edits,
+                      (timing.parent / "inputs" / name).read_text())
     require(result["instances"] == native["rail_instances"], "Rail inventory mismatch")
     netlist((timing / "inputs/implemented.v").read_text(), (route / "implemented.v").read_text(), edits)
     markers = native["markers"]
