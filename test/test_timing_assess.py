@@ -11,6 +11,28 @@ import timing_assess as assess
 
 
 class Assessment(unittest.TestCase):
+    def test_replay_reopens_named_receipts_and_refuses_overrides(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(assess.tc, "BASE", Path(tmp).resolve()):
+            root, evidence = assess.tc.BASE, {}
+            for name in ("review", "transitions", *assess.OPTIONAL):
+                (root / name).mkdir()
+                path = root / name / "report.json"
+                path.write_text("{}")
+                evidence[name] = dict(tag=name, sha256=assess.digest(path))
+            record = dict(schema="pinwheel.timing-assessment.v1", attempt="chip", evidence=evidence)
+            (root / "saved").mkdir()
+            (root / "saved/report.json").write_text(json.dumps(record))
+            def replay(**overrides):
+                options = dict(attempt=None, tag=None, replay="saved") | dict.fromkeys(evidence)
+                return assess.restore(assess.argparse.Namespace(**(options | overrides)))
+            self.assertEqual(replay(), record)
+            for bad in (dict(tag="copy"), dict(graph="other"), dict(review="new"), dict(attempt="different")):
+                with self.assertRaises(ValueError):
+                    replay(**bad)
+            (root / "interface/report.json").write_text("changed")
+            with self.assertRaises(ValueError):
+                replay()
+
     def test_early_and_alternate_extraction_can_limit_reserve(self):
         base = dict(hold_fs=15150, setup_fs=434360, hold_pin="a", setup_pin="b")
         groups = dict(timing=base, logic=dict(passed=True))

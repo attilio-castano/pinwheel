@@ -230,7 +230,24 @@ def measured_margin(results, guard):
                 measured_guard_met=all(row["fs"] >= guard for row in worst.values()))
 
 
+def restore(args):
+    """Resolve the named local inputs of a complete assessment without writing."""
+    fields = ("attempt", "review", "transitions", "tag", *OPTIONAL)
+    require(not any(getattr(args, k) for k in fields), "Do not override a saved assessment or its inputs")
+    report = read_json(directory(args.replay) / "report.json")
+    inputs = report["evidence"]
+    require(report["schema"] == "pinwheel.timing-assessment.v1" and inputs.keys() == {"review", "transitions", *OPTIONAL},
+            "Supply a complete assessment")
+    args.attempt = report["attempt"]
+    for key, row in inputs.items():
+        file_record(directory(row["tag"]), "report.json", row["sha256"])
+        setattr(args, key, row["tag"])
+    return report
+
+
 def assess(args):
+    expected = restore(args) if args.replay else None
+    require(args.attempt and args.review, "Supply --attempt and --review or --replay")
     require(bool(args.graph) == bool(args.transitions), "Supply both --graph and --transitions for replay")
     work = directory(args.attempt)
     review = directory(args.review)
@@ -298,6 +315,8 @@ def assess(args):
                    local_checks_passed=not (missing or failed), qualified_timing=False, tapeout_ready=False)
     if args.tag:
         write(tc.fresh(args.tag) / "report.json", dossier)
+    if expected:
+        require(json.loads(json.dumps(dossier)) == expected, "Recomputed assessment changed")
     print(json.dumps(dossier, indent=2, sort_keys=True))
     if args.require_all:
         require(dossier["local_checks_passed"], "Local checks incomplete or failed")
@@ -305,8 +324,9 @@ def assess(args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--replay", help="Recheck a complete local assessment using its named evidence")
     for name in ("attempt", "review"):
-        parser.add_argument("--" + name, required=True)
+        parser.add_argument("--" + name)
     for name in ("timing", "trial"):
         parser.add_argument("--" + name, type=Path, required=True)
     for name in OPTIONAL:

@@ -453,6 +453,28 @@ Five endpoints failed, four on self-feedback, and setup remained
 positive. The protected graph took 36.399 s to partition. Fifteen
 subsequent queries took 4.026–5.218 ms, with a 4.104 ms median.
 
+## Alternative wire resistance
+
+The [sensitivity run](../../scripts/timing_resistance.py) repeats the
+[November experiment](streaming-8x4-hold-cap-timing-intake-20261114.md#frozen-layout-resistance-comparison)
+on the new DEF. Only the nine resistance entries in the MIN and TYP
+technology LEFs change. The rule tables, named via coefficients and
+extraction options stay fixed. The first attempt, `itf-protect-01`,
+stopped when total net capacitances differed. OpenRCX reported a 50 Ω
+segment merge threshold. The MIN extraction had 135,393 segments after
+the change, down from 138,983. Capacitance can move between nodes even
+on the same net.
+
+Require the identical SPEF name map and external terminal lists for
+each net. Count all differences in total capacitance and bound them by
+one unit in the last of six significant digits. Use the actual new
+networks for timing. Of 43,355 nets in each protected extraction,
+21 MIN and 25 TYP totals changed by at most 0.0000001 pF. MAX must
+match exactly after excluding the SPEF date and tool version. Compare
+the whole MAX endpoint matrix including early arrivals. This is a
+sensitivity to the extraction inputs. The comparison cannot isolate
+the effect of resistance alone or qualify a process model.
+
 ## Streamout control
 
 Re-exporting the original ODB with the December PDK yielded the exact
@@ -603,6 +625,15 @@ the saved rows, repeats the fast native checks, recomputes every class
 and rechecks the kernel theorem and physical receipts. A budget prediction outside 100 fs
 of the direct measurement or any sign change fails this replay. That
 tolerance only checks agreement. Negative slack always fails.
+
+Once a complete assessment has been saved, use this shortcut to check
+every named input hash, repeat the local readbacks and require the
+result to match the saved assessment.
+
+```sh
+python3 -B scripts/timing_assess.py --replay "$run-score" \
+  --trial "$trial" --timing "$timing" --require-all
+```
 
 One graph can then be replayed locally with the native executable and
 any chosen endpoint names. For example, the command below prints the
