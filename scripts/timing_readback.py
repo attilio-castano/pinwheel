@@ -12,6 +12,7 @@ import timing_antenna
 import timing_closure as tc
 import timing_input_cells as inputs
 import timing_output_cells as outputs
+import timing_resize as resize
 from timing_route_worker import PREFIX, CELLS, PASSIVE
 from timing_slide import MOVABLE, SITE
 
@@ -141,6 +142,21 @@ def footprints(old, new, removed, added, edits, lef):
                 new[k] == (master, original.replace(f"( {x} {y} )".encode(), f"( {to} {y} )".encode())),
                 "Forbidden master, orientation or gate displacement")
         moved.add(k)
+    for row in edits.get("resized", []):
+        k, filler = row["instance"].encode(), row["filler"].encode()
+        master, original = old[k]
+        x, y, orient = position(old[k], before)
+        left = x - SITE
+        target = (PREFIX + "buf_2").encode()
+        expected = original.replace(master, target).replace(
+            f"( {x} {y} )".encode(), f"( {left} {y} )".encode())
+        require(k not in moved and master == (PREFIX + "buf_1").encode() and widths[master] == 4 * SITE
+                and widths[target] == 5 * SITE and filler in removed
+                and old[filler][0] == (PREFIX + "fill_1").encode()
+                and position(old[filler], set())[:2] == (left, y) == (row["x"], row["y"])
+                and position(new[k], after) == (left, y, orient) and new[k] == (target, expected),
+                "Unexpected resized buffer, footprint or displacement")
+        moved.add(k)
     require(before == after, "Footprint changed or row hole")
     return moved
 
@@ -201,6 +217,8 @@ def geometry(original, candidate, edits, lef):
                  max_reset_loads=max(len(v) - 1 for v in joined.values())) if moves else {}
     if moved:
         extra["gates_shifted"] = len(moved)
+    if edits.get("resized"):
+        extra["buffers_resized"] = len(edits["resized"])
     if interface:
         extra["input_delays"] = len(edits["inputs"])
     if outgoing:
@@ -276,6 +294,11 @@ def netlist(original, candidate, edits):
             sink = port if i + 1 == len(cells) else cells[i + 1]["branch"]
             expected = f"(.A({cell['branch']}),\n    .X({sink}))"
             require(after.pop(cell["instance"]) == (PREFIX + cell["kind"], expected), "Changed output delay")
+    for row in edits.get("resized", []):
+        name = row["instance"]
+        master, body = before[name]
+        require(master == PREFIX + "buf_1" and name in resize.NETS, "Wrong resized instance")
+        before[name] = PREFIX + "buf_2", body
     require(before == after, "Unplanned signal-netlist change")
 
 
@@ -290,6 +313,7 @@ def check(out, timing):
     inputs.verify(edits, edits["chains"], edits["extension"])
     edits["output_depth"] = request.get("output_depth", 0)
     outputs.verify(edits, edits["output_depth"])
+    resize.verify(edits, request.get("sized_cells", []))
     timing_antenna.verify(edits, request.get("protected", []))
     edits["capacity"] = request.get("share", 0)
     choices = {r["pin"]: r["kind"] for r in edits["edits"]}

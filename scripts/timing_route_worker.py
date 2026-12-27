@@ -16,6 +16,7 @@ import timing_guides
 import timing_input_cells
 import timing_output_cells
 import timing_placement
+import timing_resize
 import timing_slide
 
 PREFIX = "sg13cmos5l_"
@@ -284,9 +285,16 @@ def native():
                     and sha(timing_output_cells.__file__) == plan["output_worker_sha256"], "Bad output request")
             original["outputs"] = timing_output_cells.apply(
                 block, db, outputs["depth"], sites, place, pin_xy, dirty)
-        if protect or plan.get("insert_inputs") or reserve or extension or outputs:
+        resize = plan.get("resize_screen")
+        if resize:
+            require(not (protect or plan.get("insert_inputs") or reserve or extension or outputs)
+                    and "resized" not in original and plan["sized_cells"] == resize["cells"]
+                    and sha(timing_resize.__file__) == plan["resize_worker_sha256"], "Bad sizing request")
+            original["resized"] = timing_resize.apply(block, db, resize["cells"], sites, dirty)
+        if protect or plan.get("insert_inputs") or reserve or extension or outputs or resize:
             restore(original["refill"])
             original["removed"] = sorted(set(original["removed"]) | sites.touched)
+        timing_resize.verify(original, plan.get("sized_cells", []))
         write(out / "edits.json", original)
         return reroute(block, db, tcl, journal, dirty, True, plan)
 
