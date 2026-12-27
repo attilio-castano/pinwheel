@@ -29,6 +29,7 @@ COUNTS.update({(f"ui_in[{i}]", "register"): n for i, n in enumerate((872, 400, 3
 BENCHMARKS = {
     "frozen": "2c497bd0fc3e5f4224c2f67798c1cd9bb2441817e99289cbaa7ecf0f9ce6d047",
     "protect": "ea0cd11e648469fa6edadc0963d3cf9aea5dde98466dc053b9b83fc16be42af6",
+    "margin": "b93eba10199a5707d1c35cae630ea59a33e81de135e6bdb8262ecc9205d8684b",
 }
 
 

@@ -528,6 +528,54 @@ extra case. This avoids counting the setup cost twice. Lean selected
 the same 42 plus `_1379_` in 0.284 s. The next attempt starts from
 the same protected route. Location and timing still need measurement.
 
+`margin-02` routed in 794 seconds with no route or antenna findings.
+Relative to `protect-01`, 43 signal connections changed and 53 more
+nets were rerouted without changing the connections. No clock net
+changed in this step. The new reserve buffers were 6.117–193.798 µm
+from their destinations by placement cost. The layout has 100,094
+instances and displaces a total of 746 eight-unit and 357 four-unit
+decoupling cells relative to the frozen layout.
+
+In the first 18 cases `_1379_` reached +157.867 ps hold. Against the
+protected parent, the minimum hold gain on this endpoint was
+131.899 ps and the maximum setup cost was 514.333 ps. All 43 new
+buffers fit the assumed range. Across the entire repair sequence
+11 other estimates still missed their bounds. The direct tests
+showed no negative timing checks and no electrical failures.
+Fast/MIN hold on `engine.frontend._1438_/D` was **+25.153 ps**.
+Slow/MAX setup on `engine.frontend._1102_/D` was **+402.743 ps**.
+The full logic check and the public trace passed again.
+
+The original layout contains 31,179 `decap_8` cells and 5,676
+`decap_4` cells. Their LEF widths are seven and four sites, respectively.
+The change removes 6,650 of 240,957 decap sites, or 2.76% of that
+footprint. Capacitance, spatial distribution and switching transients
+need separate analysis. In these cases the tightest reported
+capacitance was 0.2966 pF against 0.3 pF at `fanout612/X`. The tightest
+slew had 482.928 ps left. Clock fanout reached the limit of eight.
+The minimum pulse-width slack was 9.685965 ns.
+
+Both earlier-input profiles gave the same 25.153 ps and 402.743 ps
+minima in 18 more direct tests. Without timing assumptions on the
+host, the register fixes alone cannot guarantee external timing.
+In the zero-input profile the worst setup from reset fell from
+924.814 ps on the protected parent to 888.615 ps here.
+
+Across the nine stock cases, native pruning took 14.808 s and
+exhaustive propagation took 86.960 s. They agreed for all 108,918
+endpoint transitions. The largest absolute differences from OpenSTA
+were 1.219 fs hold and 12.368 fs setup, rounded up. Twelve comparisons
+exceeded 10 fs on setup. There were no sign or hold launch differences.
+The controlling hold path runs from `engine.frontend._1434_/Q` through
+three gates to `engine.frontend._1438_/D`. The limiting setup path
+from `engine.core._2199_/Q` to `engine.frontend._1102_/D` includes
+`pw_delay_4991`. The portable 126-row table replay took a median
+of 4.746 ms over 15 queries, including process start.
+
+The kernel result for edge arrivals, with all quantities in ps, is
+
+    U + g ≤ 275.15300640  and  P − U − g ≥ 19,347.25791415.
+
 ## Varying the early and late derates
 
 The 250 ps uncertainty test subtracts a common amount. A percentage
@@ -765,7 +813,8 @@ done
 ```
 
 The [fixtures](../../test/fixtures/streaming-8x4-timing/) preserve the
-exact `classes.tsv` from `budget-ref-03` and `budget-protect-01`.
+exact `classes.tsv` from `budget-ref-03`, `budget-protect-01` and
+`budget-margin-02`.
 Each row gives the corner, launch group, capture type, transition
 count, hold minimum, capture with transition, launch, then the same
 three fields for setup. Minima use 100,000,000 units per ps. Compare
@@ -1060,6 +1109,10 @@ netlist, logs, SPEFs and SDFs used by any promoted measurement.
   the 72-case private-buffer screens. `margin-01`, `margin-logic-01`
   and `margin-review-01` retain the 42-buffer experiment.
   `feedback-25-01` is its follow-up screen.
+- `margin-02`, `margin-review-02`, `margin-logic-02` and
+  `host-margin-02` cover the 43-buffer route and direct tests.
+  `arcs-margin-02`, `cert-margin-02`, `budget-margin-02` and
+  `proof-margin-02` bind the traces, table and clock proof.
 - `score-protect-01/report.json` with SHA-256
   `1ced5db4c4efd26147224786e6debbf4c561861f6d6b52939674b42f252a09c1`
   passed the full local assessment with no missing checks. Its scope
