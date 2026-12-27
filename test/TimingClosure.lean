@@ -7,6 +7,12 @@ private def ensure (ok : Bool) (message : String) : IO Unit :=
   unless ok do throw (IO.userError message)
 
 def main : IO Unit := do
+  let tree := #[7, 0, 1, 1, 2, 3, 2]
+  let common := Pinwheel.Timing.Ancestry.common tree
+  ensure (common 6 5 == 1 && common 6 4 == 2 && common 0 4 == 0 && common 5 5 == 5) "clock ancestry"
+  let checkTree := Pinwheel.Timing.Ancestry.valid tree
+  ensure (checkTree #[0, 2, 3, 4, 5, 5, 5] && !checkTree #[0, 2, 3, 4, 5, 3, 5] &&
+    !checkTree #[1, 2, 3, 4, 5, 5, 5]) "clock credit bounds"
   -- Fast hold and slow setup need not come from the same path or corner.
   let fast : Margin := ⟨-1745, 15200000⟩
   let slow : Margin := ⟨371303, 12289289⟩

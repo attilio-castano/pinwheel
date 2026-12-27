@@ -1,5 +1,5 @@
 import Pinwheel.Timing.Frontier
-import Pinwheel.Timing.Clock
+import Pinwheel.Timing.Ancestry
 
 /-! The coverage check in Frontier permits conservative overestimates of
 the worst delay. Also check a local predecessor for every retained score.
@@ -132,5 +132,26 @@ def path? (late : Bool) (t : Labels) (byDst : Index) (v : Nat) (target : Label) 
     i := a.src
     x := y
   return none
+
+def credit (tree : Array Nat) (widths : Array Int) (leaf : Nat → Nat) (capture s : Nat) : Int :=
+  Ancestry.width widths (Ancestry.common tree (leaf s) capture)
+
+/-- An exact decision for a fixed graph, corner, capture transition and
+check type. The two extrema can have different witnesses. This includes
+clock correction for *all* launch vertices by the ancestry theorem. -/
+theorem closes_iff {tree : Array Nat} {w : Array Int} {leaf : Nat → Nat}
+    {late : Bool} {t : Labels} {edges : List Arc} {launch v capture : Nat}
+    {c : Clock.Constraints} {clk : Span} {slack : Int}
+    (clock : Ancestry.valid tree w = true)
+    (covers : Frontier.check late (fun i => Ancestry.width w (leaf i)) t edges = true)
+    (realized : check late t edges = true)
+    (result : minimum (row t v) (credit tree w leaf capture) (offset late c clk) launch slack = true)
+    (guard : Int) :
+    guard ≤ slack ↔ ∀ s d, Walk edges s v d →
+      guard ≤ signed late d + credit tree w leaf capture s + offset late c clk := by
+  obtain ⟨⟨d, path, hit⟩, safe⟩ := exact_minimum covers realized
+    (fun i => Ancestry.bounds clock (leaf i) capture) result
+  exact ⟨fun h s time walk => Int.le_trans h (safe s time walk),
+    fun h => Int.le_trans (h launch d path) (Int.le_of_eq hit)⟩
 
 end Pinwheel.Timing.Attainment

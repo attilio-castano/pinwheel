@@ -101,19 +101,9 @@ private structure Result where
 private def earlier (a b : Point) : Point :=
   if a.slack ≤ b.slack then a else b
 
--- Every parent has a smaller index. Removing the larger index until the
--- paths meet reaches the last shared clock node, including the virtual root.
-private def common (parents : Array Nat) (a b : Nat) : Nat := Id.run do
-  let mut x := a
-  let mut y := b
-  for _ in [0:a+b+1] do
-    if x == y then return x
-    if x > y then x := parents[x]! else y := parents[y]!
-  return 0
-
 private def record (g : Graph) (launch : Launch) (e : Endpoint)
     (arrival : Span) (previous : Option Result) : Option Result := do
-  let shared ← lookup g.clocks (common g.parents launch.clock e.clock)
+  let shared ← lookup g.clocks (Ancestry.common g.parents launch.clock e.clock)
   let capture ← lookup g.clocks e.clock
   let slack := Clock.margin e.checks arrival capture shared
   let score := fun t => (⟨t, launch.name, shared.hi - shared.lo, launch.vertex⟩ : Point)
@@ -169,21 +159,18 @@ private def tracePoint (late : Bool) (t : Frontier.Labels) (idx : Attainment.Ind
 
 private def fast (g : Graph) (tracePins : List String := []) : IO (Array (Option Result)) := do
   let n := g.fanout.size
-  let mut bounds := Array.replicate n (0 : Int)
   let mut sources : Array (Option Launch) := Array.replicate n none
   let mut edges := g.fanout.toList.flatten
-  -- Check that the clock width cannot decrease along the unique parent chain.
-  for i in [1:g.clocks.size] do
-    let some a := lookup g.clocks g.parents[i]! | throw (IO.userError "missing parent")
-    let some b := lookup g.clocks i | throw (IO.userError "missing clock")
-    if a.hi - a.lo > b.hi - b.lo then throw (IO.userError "non-monotone clock spread")
+  let widths := g.clocks.map fun s => (s.map fun a => a.hi - a.lo).getD 0
+  if g.clocks.any Option.isNone || !Ancestry.valid g.parents widths then
+    throw (IO.userError "missing clock or non-monotone spread")
   for launch in g.launches do
     let some clock := lookup g.clocks launch.clock | throw (IO.userError "floating launch")
     if sources[launch.vertex]!.isSome then throw (IO.userError "duplicate launch")
     sources := sources.setIfInBounds launch.vertex (some launch)
-    bounds := bounds.setIfInBounds launch.vertex (clock.hi - clock.lo)
     edges := ⟨0, launch.vertex, clock.add ⟨launch.offset, launch.offset⟩⟩ :: edges
-  let radius (v : Nat) : Int := bounds[v]?.getD 0
+  let leaf (v : Nat) := (sources[v]?.join.map Launch.clock).getD 0
+  let radius (v : Nat) : Int := Ancestry.width widths (leaf v)
   let some early := Frontier.solve false radius n edges | throw (IO.userError "hold frontier rejected")
   let some late := Frontier.solve true radius n edges | throw (IO.userError "setup frontier rejected")
   unless Attainment.check false early edges && Attainment.check true late edges do
@@ -195,7 +182,7 @@ private def fast (g : Graph) (tracePins : List String := []) : IO (Array (Option
       let some capture := lookup g.clocks e.clock | throw (IO.userError "missing capture")
       let score (l : Frontier.Label) (hold : Bool) : IO Point := do
         let some launch := sources[l.start]! | throw (IO.userError "unrecognized launch")
-        let some shared := lookup g.clocks (common g.parents launch.clock e.clock)
+        let some shared := lookup g.clocks (Ancestry.common g.parents launch.clock e.clock)
           | throw (IO.userError "missing shared clock")
         let width := shared.hi - shared.lo
         if width < 0 || width > radius l.start then throw (IO.userError "correction out of bounds")
@@ -208,10 +195,7 @@ private def fast (g : Graph) (tracePins : List String := []) : IO (Array (Option
       for l in more do h := earlier h (← score l true)
       let mut s ← score b false
       for l in later do s := earlier s (← score l false)
-      let credit (u : Nat) : Int := Id.run do
-        let some launch := sources[u]?.join | return 0
-        let some shared := lookup g.clocks (common g.parents launch.clock e.clock) | return 0
-        return shared.hi - shared.lo
+      let credit := Attainment.credit g.parents widths leaf e.clock
       let test (isLate : Bool) (table : Frontier.Labels) (p : Point) :=
         Attainment.minimum (Frontier.row table i) credit (Attainment.offset isLate e.checks capture)
           p.vertex p.slack && credit p.vertex == p.correction
