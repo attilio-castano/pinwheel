@@ -952,6 +952,31 @@ new leaf, the loss in worst setup relative to `margin-02` was within
 0.25 ps of the loss at reset. Thus the cost miss count alone cannot
 measure individual buffer prediction quality.
 
+On the new graph, fast and exhaustive propagation agreed on
+all 108,918 endpoint transitions in 14.850 and 91.095 s respectively.
+Across stock, early and edge
+profiles the maximum magnitude of the difference from OpenSTA
+was below 1.138 fs for hold and 11.223 fs for setup. The edge
+query took a few milliseconds after building the partitions.
+Its proved limits were 275.21236765 ps of total uncertainty
+and reserve, with a minimum period minus that charge of
+19,616.94274025 ps. The fixed-path-delay derate sweep gave
+separate limits of **7.54903% hold** and **5.76686% setup**.
+The latter was the reset path to `engine.core._2918_/D`.
+These are predictions for this intermediate route.
+
+The 72 direct pad projections now passed, including both drivers
+at zero launch offset. The earlier fast baseline estimate for
+`rst_n → uo_out[5]` matched the measured **+3.480 ps**. With
+the mux driver the result was **+6.301 ps**. This still assumes
+the 200 ps output minimum. At the register inputs the mux driver
+left at least +25.093 ps overall and +33.261 ps from reset.
+The minimum on a data launch was +120.250 ps on bit 6. Setup
+stayed at or above +133.062 ps in the baseline model and +347.844 ps
+in the mux model. Delaying all nine projected launches by 50 ps
+confirmed the predicted change within 1 fs. The next test removes
+the 200 ps output allowance before deciding how to change outputs.
+
 ## Streamout control
 
 Re-exporting the original ODB with the December PDK yielded the exact
@@ -1424,6 +1449,13 @@ netlist, logs, SPEFs and SDFs used by any promoted measurement.
 - `launch-01`, `launch-logic-01`, `launch-review-01` and
   `host-launch-01` bind the combined input and register experiment
   to the timing, functional and interface results.
+  `arcs-launch-01`, `cert-launch-01`, `budget-launch-01`,
+  `proof-launch-01`, `derate-launch-01` and `rate-launch-01`
+  record the measured arcs and the native and kernel results.
+- `pads-launch-01` binds the eight nine-corner pad experiments to the
+  same December archive. `views-margin-02`, `enclosure-margin-02` and
+  `grid-margin-02` hold the earlier route's export, eleven additional
+  enclosure checks and rail checks on 200,188 internal terminals.
 - `score-protect-01/report.json` with SHA-256
   `1ced5db4c4efd26147224786e6debbf4c561861f6d6b52939674b42f252a09c1`
   passed the full local assessment with no missing checks. Its scope
