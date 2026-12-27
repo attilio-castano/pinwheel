@@ -7,6 +7,7 @@ All comparisons use unrounded integers. Physical delays and slew are fixed.
 """
 import argparse
 from collections import Counter
+import json
 from pathlib import Path
 import subprocess
 import time
@@ -130,7 +131,8 @@ def query(table, params, *, show=False):
     return dict(worst=pair, earliest=bounds, native_ms=timing_ms)
 
 
-def build(out, work, review, certificate, interface, trial):
+def build(out, work, review, certificate, interface, trial, *, create=True):
+    """Check a new table or rederive an existing one without changing it."""
     matrix, hashes = tg.inputs(work, review)
     hosts, _, _, host = ti.evidence(interface, work, review, trial)
     source = read_json(certificate / "report.json")
@@ -138,6 +140,7 @@ def build(out, work, review, certificate, interface, trial):
     require(source["measurement"] == digest(review / "report.json") and source["solver"] == solver
             and source["cases"].keys() == hashes.keys() and source["matrix_sha256"] == host["original"],
             "Wrong graph or native executable")
+    before = None if create else read_json(out / "report.json")
     cases, rows = {}, []
     for corner in tc.CORNERS:
         name = "stock-" + corner
@@ -151,17 +154,28 @@ def build(out, work, review, certificate, interface, trial):
                               text=True, timeout=120)
         elapsed = time.monotonic() - start
         raw = out / (corner + ".tsv")
-        raw.write_text(proc.stdout)
+        if create:
+            raw.write_text(proc.stdout)
+        else:
+            require(raw.read_text() == proc.stdout, "Different endpoint partition")
+            elapsed = before["cases"][corner]["native_seconds"]
         targets = {"stock": matrix[name], **{k: hosts[k + "-" + corner] for k in ti.PROFILES}}
         compared = compare(proc.stdout, proc.stderr, targets)
         rows.extend(corner + "\t" + line for line in proc.stderr.splitlines())
         cases[corner] = dict(paths=digest(raw), native_seconds=elapsed, compared=compared)
-        print(corner, f"{elapsed:.2f} s", flush=True)
+        if create:
+            print(corner, f"{elapsed:.2f} s", flush=True)
     table = out / "classes.tsv"
-    table.write_text("\n".join(rows) + "\n")
+    text = "\n".join(rows) + "\n"
+    if create:
+        table.write_text(text)
+    else:
+        require(table.read_text() == text, "Different path minima or witnesses")
     probes = {}
     for scenario, params in REPLAY.items():
         probe = query(table, params)
+        if not create:
+            probe["native_ms"] = before["profiles"][scenario]["native_ms"]
         for idx, mode in enumerate(("hold", "setup")):
             require(probe["worst"][idx][0] == min(r["compared"][scenario][mode]["minimum"] for r in cases.values()),
                     "Aggregate does not reproduce full query")
@@ -170,8 +184,32 @@ def build(out, work, review, certificate, interface, trial):
     result = dict(schema=SCHEMA, solver=solver, graph=digest(certificate / "report.json"),
                   interface=digest(interface / "report.json"), table=digest(table), cases=cases,
                   profiles=probes, qualified_timing=False)
-    write(out / "report.json", result)
-    print(out, "table", result["table"])
+    if create:
+        write(out / "report.json", result)
+        print(out, "table", result["table"])
+    else:
+        require(json.loads(json.dumps(result)) == before, "Changed profile replay or measurement")
+    return result
+
+
+def summary(data):
+    """Measure errors on every endpoint. Report any sign mismatch, however small."""
+    require(data["cases"].keys() == set(tc.CORNERS), "Incomplete path partitions")
+    report = {}
+    for profile in REPLAY:
+        for mode in ("hold", "setup"):
+            rows = [value["compared"][profile][mode] for value in data["cases"].values()]
+            require(all(r["endpoints"] == 6051 for r in rows), "Lost budget endpoints")
+            report[profile + "-" + mode] = dict(
+                endpoints=sum(r["endpoints"] for r in rows), minimum_ps=min(r["minimum"] for r in rows) / PS,
+                max_abs_delta_fs=max(r["max_abs_delta_fs"] for r in rows),
+                outside_10fs=sum(r["outside_10fs"] for r in rows),
+                sign_changes=sum(len(r["sign_changes"]) for r in rows))
+    # Fail on large deviations even if they have not yet flipped a sign.
+    # This is an empirical replay check, never a timing margin.
+    ok = all(v["minimum_ps"] >= 0 and v["sign_changes"] == 0 and
+             v["max_abs_delta_fs"] <= 100 for v in report.values())
+    return dict(profiles=report, passed=ok)
 
 
 def saved(folder, params):

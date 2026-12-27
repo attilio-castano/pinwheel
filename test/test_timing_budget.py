@@ -9,6 +9,20 @@ import timing_budget as tb
 
 
 class Budget(unittest.TestCase):
+    def test_acceptance_checks_noncritical_endpoints_in_the_early_cases(self):
+        def result(**change):
+            values = {c: {"compared": {p: {k: dict(endpoints=6051, minimum=tb.PS, max_abs_delta_fs=1,
+                                                        sign_changes=[], outside_10fs=0)
+                                           for k in ("hold", "setup")} for p in tb.REPLAY}}
+                      for c in tb.tc.CORNERS}
+            values[tb.tc.CORNERS[-1]]["compared"]["edge"]["hold"].update(change)
+            return tb.summary(dict(cases=values))
+        self.assertTrue(result()["passed"])
+        for bad in (dict(minimum=-1), dict(max_abs_delta_fs=20000), dict(sign_changes=["r/D"])):
+            self.assertFalse(result(**bad)["passed"])
+        with self.assertRaises(ValueError):
+            result(endpoints=6050)
+
     def test_signed_terms(self):
         for key in tb.COUNTS:
             self.assertEqual(tb.changes(tb.STOCK, key), (0, 0))

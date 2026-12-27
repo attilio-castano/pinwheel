@@ -12,6 +12,7 @@ from streaming_8x4_tt_rehearsal import digest, file_record, read_json, require
 from streaming_tt_signoff import write
 import submission_equivalence as eq
 import submission_precheck as precheck
+import timing_budget as budget
 import timing_closure as tc
 import timing_detour as detour
 import timing_graph as graph
@@ -218,7 +219,7 @@ def physical(mode, folder, views, record):
                 antenna=antenna["violation_items"], lvs_pairs=len(lvs["circuits"]))
 
 
-OPTIONAL = ("logic", "graph", "interface", "resistance", "views", "layout", "enclosure", "precheck")
+OPTIONAL = ("logic", "graph", "interface", "budget", "resistance", "views", "layout", "enclosure", "precheck")
 
 
 def assess(args):
@@ -253,9 +254,15 @@ def assess(args):
         if name == "logic":
             results[name] = logic(work, folder, state["hashes"], timing)
         elif name == "graph":
+            require(args.transitions, "Supply --transitions for the measured graphs")
             folder_arcs = directory(args.transitions)
             hashes["transitions"] = digest(folder_arcs / "report.json")
             results[name] = native(work, review, folder, matrix, folder_arcs)
+        elif name == "budget":
+            require(args.graph and args.interface, "Supply --graph and --interface with --budget")
+            verified = budget.build(folder, work / "timing", review, directory(args.graph),
+                                    directory(args.interface), trial, create=False)
+            results[name] = budget.summary(verified)
         elif name == "resistance":
             results[name] = resistance(work, folder, matrix, trial, state)
         elif name == "interface":
