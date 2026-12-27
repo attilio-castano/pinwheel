@@ -22,6 +22,7 @@ import timing_measure as tm
 import timing_output as to
 import timing_parent as tp
 import timing_resistance as itf
+import timing_select as sel
 
 SPEFS = {
     "GDS": (tp.PREFIX.removesuffix("def/") + "spef/nom/tt_ihp_wrapper.nom.spef",
@@ -141,7 +142,9 @@ def derive(output, values):
     plan = read_json(output / "inputs/plan.json")
     tasks = {task["name"]: task for task in plan["tasks"]}
     require(len(tasks) == len(plan["tasks"]) == 27, "Expected all zero-output cases")
-    jobs, texts = [], {}
+    probe = (output / "inputs/alternate.tcl").read_text()
+    require(probe == tm.probe(), "Changed port probe")
+    jobs, texts = [], {"select.tcl": sel.probe(probe)}
     for model in MODELS:
         for driver in DRIVERS:
             for i, level in enumerate(LEVELS):
@@ -150,16 +153,20 @@ def derive(output, values):
                     task = tasks[key]
                     env = task["env"].copy()
                     rc, pvt = corner.split("-", 1)
-                    require(env["OUTPUT_CAP_LOAD"] == "6.0" and env["_SDC_IN"] == "/work/" + key + ".sdc"
+                    require(task["probe"] == "alternate.tcl" and env["CLOCK_PERIOD"] == "20.0"
+                            and env["CLOCK_UNCERTAINTY_CONSTRAINT"] == "0.25" and env["IO_DELAY_CONSTRAINT"] == "20"
+                            and env["OUTPUT_CAP_LOAD"] == "6.0" and env["_SDC_IN"] == "/work/" + key + ".sdc"
                             and env["_CURRENT_SPEF_BY_CORNER"] == "/work/" + rc + ".spef",
                             "Different reference corner")
                     spec = (output / "inputs" / (key + ".sdc")).read_text()
+                    require(spec.count("set_output_delay -min 0.0 -clock $clocks [all_outputs]") == 1,
+                            "Expected zero output minimum")
                     sdc = level + "-" + key + ".sdc"
                     texts[sdc] = constraints(spec, values[pvt], i)
                     env["_SDC_IN"] = "/work/" + sdc
                     if model == "itf":
                         env["_CURRENT_SPEF_BY_CORNER"] = f"/work/alt-{rc}.spef"
-                    jobs.append(dict(task, name=f"{model}_{level}_{key}", env=env))
+                    jobs.append(dict(task, name=f"{model}_{level}_{key}", env=env, probe="select.tcl"))
     return dict(plan, tasks=jobs), texts
 
 
@@ -226,6 +233,9 @@ def challenge(work, host, output, resistance, assets, trial, out, deps):
     edits = read_json(work / "route/edits.json")["edits"]
     matrix, checks = tm.observations(out, request, edits, PROFILES)
     shifts = {d: compare(matrix, d) for d in DRIVERS}
+    select = {key: sel.arrivals((out / "results" / (key + ".log")).read_text()) for key in matrix}
+    window = sel.separation(select, sel.PREPARE)
+    print("SPI select", window)
     summary = {}
     for name in PROFILES:
         group = {c: matrix[name + "-" + c] for c in tc.CORNERS}
@@ -236,7 +246,7 @@ def challenge(work, host, output, resistance, assets, trial, out, deps):
         print(name, totals["hold_fs"], totals["setup_fs"], output_timing["hold_fs"], output_timing["setup_fs"])
     report = dict(schema="pinwheel.return-load.v1", attempt=work.name, plan=sha, changes=shifts,
                   prediction=digest(out / "prediction.json"), qualified_timing=False,
-                  scenarios=summary, matrix=tc.matrix_hash(matrix),
+                  scenarios=summary, matrix=tc.matrix_hash(matrix), select=select, separation=window,
                   violations=max(v["violations"] for x in checks.values() for v in x["limits"].values()),
                   pulse_ns=min(x["pulse_ns"] for x in checks.values()),
                   logs={k: x["log_sha256"] for k, x in checks.items()})

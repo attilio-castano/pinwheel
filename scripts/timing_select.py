@@ -19,8 +19,80 @@ import timing_budget as tb
 import timing_closure as tc
 
 CS = 4
+PREPARE = 2282
 LEVEL = 9 + behavior.OBSERVATIONS.index("levels")
 ENABLE = 9 + behavior.OBSERVATIONS.index("enabled")
+
+
+# These startpoints are common to the original and derived netlists.
+# Query the rising and falling data arcs separately. The worst output
+# endpoint alone can be an unrelated combinational path from reset.
+SELECT = {
+    "rise": ("engine.core._2107_/Q", "uio_out[2]"),
+    "fall": ("engine.core._2107_/Q", "uio_out[2]"),
+    "enable": ("engine.core._2110_/Q", "uio_oe[2]"),
+}
+PERIOD = 20_000_000
+UNCERTAINTY = 250_000
+OUTPUT_MAX = 4_000_000
+
+
+def probe(original):
+    end = '    puts "PINWHEEL_ELECTRICAL_COMPLETE $corner"'
+    require(original.count(end) == 1, "Changed STA probe")
+    extra = r"""    foreach mode {min max} {
+        foreach {event sense src dst} {
+            rise rise engine.core._2107_/Q {uio_out[2]}
+            fall fall engine.core._2107_/Q {uio_out[2]}
+            enable rise engine.core._2110_/Q {uio_oe[2]}
+        } {
+            set found [find_timing_paths -corner $corner -path_delay $mode -through [get_pins $src] \
+                -${sense}_to [get_ports $dst] -unique_paths_to_endpoint -endpoint_path_count 1 -group_path_count 1]
+            if {[llength $found] != 1} {error "Missing select event"}
+            set rp [lindex $found 0]
+            if {[$rp is_unconstrained]} {error "Unconstrained select event"}
+            set a [get_full_name [get_property $rp startpoint]]
+            set b [get_full_name [get_property $rp endpoint]]
+            puts "PINWHEEL_SELECT\t$event\t$mode\t$a\t$b\t[get_property $rp slack]"
+        }
+    }
+"""
+    return original.replace(end, extra + end)
+
+
+def arrivals(text):
+    """Infer arrivals in fs on the zero-minimum, 4 ns maximum output profiles."""
+    values = {}
+    for line in text.splitlines():
+        if not line.startswith("PINWHEEL_SELECT"):
+            continue
+        prefix, event, mode, start, end, slack = line.split("\t")
+        key = event, mode
+        require(prefix == "PINWHEEL_SELECT" and (start, end) == SELECT.get(event)
+                and mode in ("min", "max") and key not in values, "Unexpected SPI select arc")
+        values[key] = (tc.fs(slack) + UNCERTAINTY if mode == "min" else
+                       PERIOD - UNCERTAINTY - OUTPUT_MAX - tc.fs(slack))
+    require(len(values) == 6 and all(0 < values[e, "min"] <= values[e, "max"] for e in SELECT),
+            "Missing or reversed SPI select window")
+    return {e: [values[e, "min"], values[e, "max"]] for e in SELECT}
+
+
+def separation(cases, lead_cycles):
+    """Bound enable after data-high and data-low after enable at the macro pins.
+
+    The early and late extrema can even be from different load scenarios.
+    Charge 5 fs per arrival for reporting tolerances. Only separated edges
+    incur the additional between-edge uncertainty.
+    """
+    require(cases and type(lead_cycles) is int and lead_cycles >= 0, "Invalid preparation window")
+    earliest = {e: min(x[e][0] for x in cases.values()) - 5 for e in SELECT}
+    latest = {e: max(x[e][1] for x in cases.values()) + 5 for e in SELECT}
+    matched = [case["enable"][i] - case["rise"][i] for case in cases.values() for i in (0, 1)]
+    return dict(cases=len(cases), matched_min_fs=min(matched), matched_max_fs=max(matched),
+                same_edge_min_fs=earliest["enable"] - latest["rise"],
+                same_edge_max_fs=latest["enable"] - earliest["rise"],
+                prepared_min_fs=lead_cycles * PERIOD - UNCERTAINTY + earliest["enable"] - latest["rise"],
+                high_min_fs=PERIOD - UNCERTAINTY + earliest["fall"] - latest["enable"])
 
 
 def requests(rows):
@@ -86,7 +158,8 @@ def compare(original, revised):
     require(rises == [15288] and changed == [5670, *range(13006, 15288)], "Wrong preparation interval")
     start = rises[0]
     before, drive, select = revised[start-2:start+1]
-    require(before[LEVEL] & drive[LEVEL] & CS and not select[LEVEL] & CS and drive[ENABLE] & select[ENABLE] & CS,
+    require(start - changed[1] == PREPARE and before[LEVEL] & drive[LEVEL] & CS
+            and not select[LEVEL] & CS and drive[ENABLE] & select[ENABLE] & CS,
             "First driven select was not idle high for one cycle")
     high = changed[1]
     return dict(changed_samples=len(changed), high_at=high, enabled_at=start, selected_at=start + 1,

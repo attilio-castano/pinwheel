@@ -61,3 +61,27 @@ class Select(unittest.TestCase):
             bad[i - 1] = tuple(row)
             with self.assertRaises(ValueError):
                 sel.compare(a, bad)
+
+    def test_separate_events_and_mixed_load_extremes(self):
+        lines = []
+        for name, (start, port) in sel.SELECT.items():
+            for mode, slack in (("min", "0.750000"), ("max", "14.550000")):
+                lines.append(f"PINWHEEL_SELECT\t{name}\t{mode}\t{start}\t{port}\t{slack}")
+        text = "\n".join(lines)
+        values = sel.arrivals(text)
+        self.assertEqual(values, {k: [1000000, 1200000] for k in sel.SELECT})
+        mixed = {**values, "rise": [1100000, 1500000], "fall": [800000, 1250000]}
+        other = {**values, "enable": [950000, 1250000]}
+        test = sel.separation({"light": other, "heavy": mixed}, 2)
+        self.assertEqual(test["same_edge_min_fs"], -550010)
+        self.assertEqual(test["same_edge_max_fs"], 250010)
+        self.assertEqual(test["prepared_min_fs"], 39199990)
+        self.assertEqual(test["high_min_fs"], 19299990)
+        for bad in ("\n".join(lines[1:]), text + "\n" + lines[-1], text.replace("2107", "2110"),
+                    text.replace("14.550000", "15.000000"), text.replace("max", "maxx")):
+            with self.assertRaises(ValueError):
+                sel.arrivals(bad)
+        with self.assertRaises(ValueError):
+            sel.separation({"light": values}, -1)
+        with self.assertRaises(ValueError):
+            sel.probe("puts done")
