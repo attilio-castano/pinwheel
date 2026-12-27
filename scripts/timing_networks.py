@@ -23,7 +23,9 @@ import timing_parent as tp
 import timing_resistance as itf
 import timing_spillover as pair
 
-BENCHMARKS = {}
+BENCHMARKS = {
+    "drive": "6a66c9404f78cee920f70006558a20784ba15c5c72e3d2ba472d3733fc4d13b4",
+}
 
 
 def benchmark(name):

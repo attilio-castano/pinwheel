@@ -1805,6 +1805,36 @@ statements concern the whole-fs screen scores, each floored
 before subtraction. A change between two unrounded scores can
 differ from the reported change by less than 1 fs.
 
+### Include the second resistance extraction
+
+The alternate 5% intact replay on `drive-01`, including the
+earlier input profiles, matched the direct signs at every
+endpoint in 27 cases. No hold difference exceeded 10 fs. Six
+setup differences exceeded 10 fs. The largest differences
+were 2.22815 fs for hold and 13.07350 fs for setup.
+
+The independently mixed stress is sensitive even to this second
+set of resistance numbers. Use both extractions, including the
+unchanged MAX control, and widen the two directional terminal
+wires before combining them. Compare the same resized chip and
+the same pad assumptions. Units in the table are ps. Counts
+refer to distinct failing endpoints across all three PVTs.
+
+| 5% model | Hold | Setup | Hold failures |
+| --- | ---: | ---: | ---: |
+| Complete alternate networks, graph | +25.202 | +312.417 | 0 |
+| Mixed primary | −29.411246 | +131.925 | 40 |
+| Mixed both | −36.044403 | +118.717782 | 60 |
+
+Adding the alternate choices to the mixed model reduced some
+hold margins by up to 25.204 ps and some setup margins by up to
+14.301 ps. At 6% the combined stress produces −46.887933 ps
+hold and −51.105044 ps setup, with 144 and two failing endpoints
+respectively. The complete alternate graphs at 6% have minima of
++16.899 and +140.556 ps. This comparison is specific to how
+the same physical traces are enclosed. It supplies no probability
+of either stress case.
+
 ## Streamout control
 
 Re-exporting the original ODB with the December PDK yielded the exact
@@ -2556,6 +2586,10 @@ netlist, logs, SPEFs and SDFs used by any promoted measurement.
   interval is [−146.895, 2,535.400] ps relative to the host clock,
   limited by reset and `ui_in[5]`. It contracts to [−21.895,
   2,435.400] ps with 100 ps error and 25 ps hold reserve.
+- `arcs-itf-drive-01`, `cert-itf-drive-01` and `networks-drive-01`
+  include all nine alternate transition graphs, exhaustive replay
+  and the enlarged sensitivity calculation. The class bounds are
+  tracked in `drive-networks.tsv`.
 - `paired-drive-01` contains the matched edge counts, graph hashes
   and potentials. The 504 class bounds are tracked and replayed
   against the original and resized cut tables.
@@ -2592,6 +2626,12 @@ netlist, logs, SPEFs and SDFs used by any promoted measurement.
   171.358 µm placement. The failing net `pw_delayed_5381`
   and pin are retained in `shield-02/route/after.rpt`. Use
   the timing of this layout only to diagnose the change.
+  `shield-review-02` found +25.212 ps hold and +304.977 ps
+  setup on stock timing. All 42 new delays fit their assumed net
+  changes across the 18 cases. The two short direct NOR branches
+  cost at most 147.230 and 144.062 ps of setup. The previously
+  buffered branch into `_1100_` gained at least 43.958 ps of hold
+  and cost at most 152.312 ps of setup at 8.037 µm.
 - `phase-drive-01` records both rising paths under all four wire
   assumptions, the leaf-pair survey, the kernel proof and the
   rejected one-unit change to the sum.
