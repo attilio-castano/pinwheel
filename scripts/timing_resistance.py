@@ -7,6 +7,7 @@ per-corner LEFs, checking the MAX case for identity. Sensitivity only.
 import argparse
 import json
 from collections import Counter
+from decimal import Decimal
 from pathlib import Path
 import re
 import shutil
@@ -78,6 +79,48 @@ def verify(work, out, trial, sha):
     require(tm.validate_files(out, sha) == expected, "Different resistance extraction plan")
 
 
+def compare_networks(original, updated, n):
+    """Check unchanged terminal maps and bound any change in printed totals.
+
+    The 50 ohm RC merge threshold can move capacitance between internal
+    nodes when the resistance varies. Retain the full changed network for
+    STA. Reject total-cap changes over one unit at six significant digits.
+    """
+    rows = rb"^\*D_NET (\*\d+) ([\d.eE+-]+)\n\*CONN\n((?:\*[IP] [^\n]+\n)+)"
+    require(rcx.names(original) == rcx.names(updated), "Name map changed")
+    old, new = [rcx.inventory(data, n) for data in (original, updated)]
+    require(old.keys() == new.keys(), "Wire inventory changed")
+    count = changes = 0
+    largest = Decimal(0)
+    for before, after in zip(re.finditer(rows, original, re.M), re.finditer(rows, updated, re.M), strict=True):
+        count += 1
+        require(before[1] == after[1] and before[3] == after[3], "Terminal inventory changed")
+        if before[2] != after[2]:
+            a, b = Decimal(before[2].decode()), Decimal(after[2].decode())
+            require(a > 0 and b > 0 and abs(a - b) <= Decimal(1).scaleb(min(a.adjusted(), b.adjusted()) - 5),
+                    "Substantial change in printed total capacitance")
+            largest = max(largest, abs(a - b))
+            changes += int(a != b)
+    require(count == n, "Incomplete terminal comparison")
+    return dict(changed_totals=changes, largest_change_pf=float(largest))
+
+
+def model_record(work, extraction, k, ref):
+    log = extraction / "results" / (k + ".log")
+    text = log.read_text()
+    require(text.count("PINWHEEL_EXTRACTION_COMPLETE " + k) == 1
+            and not re.search(r"^(?:Error[: ]|\[ERROR)", text, re.M), "Alternate extraction incomplete")
+    spef = extraction / "results" / (k + ".spef")
+    original = work / "extraction/results" / spef.name
+    file_record(original.parent, spef.name, ref["extracted_sha256"])
+    data = spef.read_bytes()
+    comparison = compare_networks(original.read_bytes(), data, ref["nets"])
+    normalized = rcx.spef_data(data)
+    require((normalized == ref["normalized_sha256"]) == (k == "MAX"), "Missing resistance change or drift in MAX")
+    return dict(extracted_sha256=digest(spef), reference_sha256=ref["reference_sha256"],
+                log_sha256=digest(log), normalized_sha256=normalized, nets=ref["nets"], **comparison)
+
+
 def reopen(work, folder, matrix, trial, route_state, original_early):
     record = read_json(folder / "report.json")
     require(record["schema"] == "pinwheel.timing-resistance.v2" and record["attempt"] == work.name
@@ -92,7 +135,10 @@ def reopen(work, folder, matrix, trial, route_state, original_early):
     tm.check_plan(plan, True)
     require(plan["inputs"]["/work/implemented.v"] == route_state["hashes"]["implemented.v"] and
             (folder / "timing/inputs/alternate.tcl").read_text() == tm.probe(), "Different resistance netlist or probe")
+    reference = read_json(work / "extraction/receipt.json")["models"]
     for k in tc.RC:
+        require(model_record(work, folder / "extraction", k, reference[k]) == receipt["models"][k],
+                "Resistance comparison changed")
         for sub in ("extraction/results", "timing/inputs"):
             file_record(folder / sub, k + ".spef", receipt["models"][k]["extracted_sha256"])
     request, _ = tm.sta.authority(trial)
@@ -117,21 +163,7 @@ def evaluate(work, out, deps, timing, trial):
     tm.execute(extraction, deps, plan)
     verify(work, extraction, trial, plan)
     reference = read_json(work / "extraction/receipt.json")["models"]
-    models = {}
-    for k, ref in reference.items():
-        log = extraction / "results" / (k + ".log")
-        text = log.read_text()
-        require(text.count("PINWHEEL_EXTRACTION_COMPLETE " + k) == 1
-                and not re.search(r"^(?:Error[: ]|\[ERROR)", text, re.M), "Alternate extraction incomplete")
-        spef = extraction / "results" / (k + ".spef")
-        original = work / "extraction/results" / spef.name
-        file_record(original.parent, spef.name, ref["extracted_sha256"])
-        caps = rcx.inventory(spef.read_bytes(), ref["nets"])
-        require(caps == rcx.inventory(original.read_bytes(), ref["nets"]), "Wire capacitance changed")
-        normalized = rcx.spef_data(spef.read_bytes())
-        require((normalized == ref["normalized_sha256"]) == (k == "MAX"), "Missing resistance change or drift in MAX")
-        models[k] = dict(extracted_sha256=digest(spef), reference_sha256=ref["reference_sha256"],
-                         log_sha256=digest(log), normalized_sha256=normalized, nets=len(caps))
+    models = {k: model_record(work, extraction, k, ref) for k, ref in reference.items()}
     write(extraction / "receipt.json", dict(plan_sha256=plan, models=models, route=route,
                                             qualified_extraction=False))
     path = out / "timing"
@@ -144,7 +176,7 @@ def evaluate(work, out, deps, timing, trial):
     after, checks = tm.observations(path, request, edits)
     require(after.keys() == before.keys() and all(after[k] == before[k] for k in before if "-MAX-" in k),
             "Identical control failed")
-    print("Resistance-only replay complete. Checking both earlier input times.", flush=True)
+    print("Alternate extraction replay complete. Checking both earlier input times.", flush=True)
     (out / "interface").mkdir()
     early, extra, _, profiles, interface_plan = ti.experiment(out / "interface", path, after, trial, edits, deps)
     checks.update(extra)

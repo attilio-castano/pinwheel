@@ -11,6 +11,17 @@ import timing_views as tv
 
 
 class PhysicalInputs(unittest.TestCase):
+    def test_resegmentation_retains_terminals_and_total_to_one_printed_unit(self):
+        raw = (b"*C_UNIT 1 PF\n*NAME_MAP\n*1 wire\n*2 pin\n*D_NET *1 0.018343\n"
+               b"*CONN\n*I *2:D I\n*CAP\n1 *2:D 0.018343\n*END\n")
+        alternate = raw.replace(b"0.018343", b"0.0183429")
+        self.assertEqual(tr.compare_networks(raw, alternate, 1),
+                         dict(changed_totals=1, largest_change_pf=1e-7))
+        for a, b in [(b"0.018343", b"0.0183428"), (b"0.018343", b"0"), (b"*2:D", b"*2:A"),
+                     (b"*CONN", b"*CAP"), (b"*1 wire", b"*1 moved")]:
+            with self.assertRaises(ValueError):
+                tr.compare_networks(raw, raw.replace(a, b), 1)
+
     def test_keep_current_geometry_in_resistance_overlay(self):
         old = "LAYER Metal1\n  RESISTANCE RPERSQ 0.135 ;\n  RECT old\n"
         current = old.replace("old", "new")
