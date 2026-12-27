@@ -37,6 +37,7 @@ GDS = {
 }
 CELLS = {**rcx.LEF, **GDS, LIB: TYP, CDL: "6354feb07a2e5a0f51ea44d782b8c8adc2dd477ca7fe3b0876f1a54717a66203"}
 DRIVER = "scripts/streaming_8x4_signoff_execute.py"
+DECK = "/work/export/inputs/maximal-enclosure-subset.drc"
 
 
 def libraries(pdk):
@@ -76,8 +77,8 @@ def execute(out, deps, mode, mounts):
         command.extend(["--mount", f"type=bind,source={source},target={target}" + ("" if source == out else ",readonly")])
     command += ["--workdir", workspace, "--entrypoint"]
     if mode == "enclosure":
-        command += ["klayout", IMAGE, "-b", "-r", enclosure.ENCLOSURE_GENERATOR,
-                    "-rd", "input=/work/export/design.gds", "-rd", "topcell=" + TOP,
+        command += ["klayout", IMAGE, "-b", "-r", DECK,
+                    "-rd", "input=/input/design.gds", "-rd", "topcell=" + TOP,
                     "-rd", "report=/work/export/enclosure.xml", "-rd", "log=/work/export/enclosure-deck.log",
                     "-rd", "thr=1", "-rd", "threads=1", "-rd", "run_mode=deep"]
     elif mode == "grid":
@@ -243,14 +244,13 @@ def enclosure_subset(pdk):
 def enclosure_checks(out, deps, directory, report):
     inputs = out / "inputs"
     inputs.mkdir()
-    deck = inputs / "maximal-enclosure-subset.drc"
+    deck = inputs / Path(DECK).name
     deck.write_bytes(enclosure_subset(deps / "pdk"))
     file_record(inputs, deck.name, enclosure.ENCLOSURE_SUBSET)
-    execute(out, deps, "enclosure", [(deck, enclosure.ENCLOSURE_GENERATOR),
-                                     (directory / "design.gds", "/work/export/design.gds")])
+    execute(out, deps, "enclosure", [(directory / "design.gds", "/input/design.gds")])
     file_record(inputs, deck.name, enclosure.ENCLOSURE_SUBSET)
     file_record(directory, "design.gds", report["files"]["design.gds"])
-    categories, items = enclosure.drc_report(out / "enclosure.xml", enclosure.ENCLOSURE_GENERATOR)
+    categories, items = enclosure.drc_report(out / "enclosure.xml", DECK)
     require(categories == set(enclosure.ENCLOSURE_RULES), "Different enclosure checks")
     require(all(not enclosure.DIAGNOSTIC.search((out / name).read_text())
                 for name in ("container.log", "enclosure-deck.log")), "Enclosure diagnostics")

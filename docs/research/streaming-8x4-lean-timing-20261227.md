@@ -267,6 +267,15 @@ need a fresh full-chip comparison.
 | --- | ---: | ---: | ---: |
 | Original constraints | 77.989 | 1,483.111 | 0 |
 | Stock constraints | 15.150 | 434.360 | 0 |
+| Stock clock, 200 ps minimum input, 200 ps minimum output | 15.150 | 434.360 | 0 |
+| Stock clock, 0 ps minimum input, 200 ps minimum output | 15.150 | 434.360 | 0 |
+
+All four rows cover nine cases. Holding the 4 ns maximum delays and
+stock driver and loads fixed, bit 5 at the clock edge now has +375.078 ps
+hold. The tightest data pin is bit 4 at +199.390 ps. The tightest
+external launch is `ena` at +119.981 ps. This improved input aperture
+does not establish the asynchronous sampling or board-level protocol
+limits.
 
 The minimum pulse width slack over both sets is 9.686058 ns. The
 CRC and request hold slacks are +30.098 and +64.606 ps. There were
@@ -287,6 +296,10 @@ even though the measured implementation met the 15 ps reserve.
 | DEF | `97655a4e41f07c9b958c0aca36ccf83268c7f3b9f4d7e96bd8150c673f960e98` |
 | Gate Verilog | `a65e74eef998e422a21baad19ffde25011326de3cd04b19262fec17f72f8a555` |
 | Original and stock matrix | `24f56214b41c3262e8d50e5c720ed757d652b3a1413216564610402533f10297` |
+| Exported GDS | `fe06bf15926362c1f2999786b1e686dd87646a31fee7ad15670af6a41a073563` |
+| GDS normalized for timestamps | `257f50fae99c226a44c3a6429a15b4444e433ad40b744c627986b1c1b0a2d127` |
+| Abstract LEF | `b7ecf753ee5c73dc94517dd09ff683e3af05a71e5b13ceb5e6a05c9fad93d81e` |
+| Complete reference CDL | `edbe7bab881bb6426ce9ce0f815531e6edca4f837cf03baa89896363a2824f24` |
 
 ## What the graph check establishes
 
@@ -526,6 +539,12 @@ netlist, logs, SPEFs and SDFs used by any promoted measurement.
   `host-channel-01` record the reroute and input delays.
 - `protect-01`, `protect-review-01` and `protect-logic-01` bind
   the diode placement, route, timing observations and equivalence.
+  `host-protect-01` contains the additional 18 early-input cases.
+- `views-protect-01` and `enclosure-protect-02` bind the GDS and
+  all 11 supplemental rules with no findings. The earlier
+  `enclosure-protect-01/container.log` records a Docker mount error
+  before checking. The retry mounted the GDS outside the export
+  directory and read the same deck from the read-only inputs.
 - `cert-frozen-02` and `budget-ref-01` preserve the unexpected
   zero-arrival discrepancy with `arcs-frozen-01`.
 - `arcs-frozen-02`, `cert-frozen-03` and `budget-ref-02` record the

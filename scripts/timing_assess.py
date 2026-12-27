@@ -218,7 +218,8 @@ def physical(mode, folder, views, record):
         require(json.loads(json.dumps(result)) == data["results"], "Changed grid connectivity")
         return result
     if mode == "enclosure":
-        rules, items = tv.enclosure.drc_report(folder / "enclosure.xml", tv.enclosure.ENCLOSURE_GENERATOR)
+        file_record(folder / "inputs", Path(tv.DECK).name, tv.enclosure.ENCLOSURE_SUBSET)
+        rules, items = tv.enclosure.drc_report(folder / "enclosure.xml", tv.DECK)
         require(rules == set(tv.enclosure.ENCLOSURE_RULES), "Missing enclosure categories")
         return dict(passed=not items, categories=len(rules), violations=items)
     tv.layout.check_journal(folder / "native-journal.json", read_json(folder / "native-result.json"), record["odb"])
