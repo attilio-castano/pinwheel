@@ -147,6 +147,46 @@ COLLAPSED = {"aligned", "stress", "offset", "muxstress", "muxoffset"}
 DELAYED = {"driver", "offset", "muxoffset"}
 
 
+def reset_probe(original):
+    """Request both the synchronous and combinational reset cones directly."""
+    end = '    puts "PINWHEEL_ELECTRICAL_COMPLETE $corner"'
+    require(original.count(end) == 1, "Different timing probe")
+    block = r"""    foreach mode {min max} {
+        set reset_paths [find_timing_paths -corner $corner -path_delay $mode -from [get_ports rst_n] \
+            -unique_paths_to_endpoint -endpoint_path_count 1 -group_path_count 20000]
+        foreach rp $reset_paths {
+            if {[$rp is_unconstrained] || [get_full_name [get_property $rp startpoint]] ne "rst_n"} {
+                error "Invalid reset path"
+            }
+            set name [get_full_name [get_property $rp endpoint]]
+            puts "PINWHEEL_RESET_PATH\t$mode\t$name\t[get_property $rp slack]"
+        }
+    }
+"""
+    return original.replace(end, block + end)
+
+
+def reset_classes(text, endpoints, total):
+    values = {"min": {}, "max": {}}
+    for line in text.splitlines():
+        if not line.startswith("PINWHEEL_RESET_PATH"):
+            continue
+        _, mode, endpoint, slack = line.split("\t")
+        require(mode in values and endpoint in endpoints and endpoint not in values[mode],
+                "Missing or unexpected reset endpoint")
+        values[mode][endpoint] = tc.fs(slack)
+    require(values["min"].keys() == values["max"].keys(), "Different setup and hold reset pins")
+    groups = {}
+    for dest in ("register", "port"):
+        pins = {pin for pin in values["min"] if pin.endswith("/D") == (dest == "register")}
+        require(2 * len(pins) == tb.COUNTS["rst_n", dest], "Incomplete reset cone")
+        hold, pin = min((values["min"][k], k) for k in pins)
+        groups[dest] = pin, hold, min(values["max"][k] for k in pins)
+    require(all(abs(min(r[i] for r in groups.values()) - total[i]) <= 5 for i in (1, 2)),
+            "Reset classes disagree with the measured reset path")
+    return groups
+
+
 def constraints(base, values, profile, offset):
     require(profile in PROFILES and (offset == 0 or profile in DELAYED), "Unexpected signal phase")
     spec = "set_input_delay -min 0.0 -clock $clocks $all_inputs_wo_clk_rst"
@@ -190,6 +230,11 @@ def derive(host, forecasts, profiles):
             if profile in MUX_DRIVEN:
                 env["SYNTH_DRIVING_CELL"] = AND + "/X"
             jobs.append(dict(task, name=profile + "-" + corner, env=env))
+    if profiles != PILOT:
+        texts["reset.tcl"] = reset_probe((host / "inputs/alternate.tcl").read_text())
+        for job in jobs:
+            require(job["probe"] == "alternate.tcl", "Unexpected original probe")
+            job["probe"] = "reset.tcl"
     return dict(original, tasks=jobs), texts
 
 
@@ -198,12 +243,16 @@ def launch_checks(out, matrix, checks, original, forecasts, profiles):
     for profile in profiles:
         window = forecasts["raw" if profile == "aligned" else "stress"]
         phase = window["phase_fs"] if profile in DELAYED else 0
-        cases, inputs, residual = {}, {}, []
+        cases, inputs, residual, reset = {}, {}, [], {}
         for corner in tc.CORNERS:
             key = profile + "-" + corner
             reference = "edge-" + corner
             cases[key] = matrix[key]
-            inputs[key] = ti.ports((out / "results" / (key + ".log")).read_text())
+            text = (out / "results" / (key + ".log")).read_text()
+            inputs[key] = ti.ports(text)
+            if profiles != PILOT:
+                groups = reset_classes(text, cases[key], inputs[key]["rst_n"])
+                reset[corner] = {dest: list(row) for dest, row in groups.items()}
             bounds = window["ports"][corner.split("-", 1)[1]]
             if profile in MUX_DRIVEN:
                 if profile in DELAYED and "mux" in profiles:
@@ -220,6 +269,8 @@ def launch_checks(out, matrix, checks, original, forecasts, profiles):
                 hi = max(shifts) if profile == "split" else lo
                 residual.append(max(0, hold + lo - h, h - hold - hi, abs(s - setup)))
         result = tc.summarize(cases)
+        if reset:
+            result["reset_classes"] = reset
         result.update(ports_fs={pin: min(v[pin][1] for v in inputs.values()) for pin in original[reference]},
                       max_shift_error_fs=max(residual, default=None),
                       electrical=max(lim["violations"] for k in cases for lim in checks[k]["limits"].values()),

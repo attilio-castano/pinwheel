@@ -2,12 +2,34 @@
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import timing_parent as tp
 
 
 class Parent(unittest.TestCase):
+    def test_reset_probe_splits_without_losing_pins(self):
+        mark = '    puts "PINWHEEL_ELECTRICAL_COMPLETE $corner"'
+        self.assertIn("-from [get_ports rst_n]", tp.reset_probe(mark))
+        with self.assertRaises(ValueError):
+            tp.reset_probe(mark * 2)
+        pins = {"r/D", "q/D", "uo_out[0]"}
+        text = "".join(f"PINWHEEL_RESET_PATH\t{mode}\t{pin}\t{slack}\n"
+                       for mode, values in (("min", ["-0.222000", "0.100000", "-0.250000"]),
+                                            ("max", ["0.800000", "0.702000", "1.000000"]))
+                       for pin, slack in zip(["r/D", "q/D", "uo_out[0]"], values, strict=True))
+        total = ("uo_out[0]", -250000, 702000)
+        with patch.dict(tp.tb.COUNTS, {("rst_n", "register"): 4, ("rst_n", "port"): 2}):
+            classes = tp.reset_classes(text, pins, total)
+            self.assertEqual(classes["register"], ("r/D", -222000, 702000))
+            self.assertEqual(classes["port"], ("uo_out[0]", -250000, 1000000))
+            for bad in (text * 2, text.replace("q/D", "r/D"), text.replace("-0.250", "-0.260"),
+                        text.replace("q/D", "x/D"), "\n".join(text.splitlines()[1:]),
+                        "\n".join(line for line in text.splitlines() if "q/D" not in line)):
+                with self.assertRaises(ValueError):
+                    tp.reset_classes(bad, pins, total)
+
     def test_projection_clock_is_late_for_hold(self):
         clock = [1904, 1945, 1982, 1775, 1813, 1848]
         data = [1701, 1731, 1760, 1578, 1612, 1645]
