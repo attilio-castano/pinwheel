@@ -198,9 +198,9 @@ def native():
         for ix, (x, y, orient) in enumerate(refill[first:], first):
             place(db.findMaster(PREFIX + "fill_1"), f"pw_tail_{ix}", x, y, orient)
 
-    def add_leaves(rows, choices, locations):
+    def add_leaves(rows, choices, locations, offset=0):
         order = sorted(choices.items(), key=lambda p: (p[1] == "buf_1", p[0]))
-        for ix, (pin, kind) in enumerate(order, len(rows)):
+        for ix, (pin, kind) in enumerate(order, len(rows) + offset):
             require(kind in CELLS and pin.endswith("/D"), "Unexpected cell or register pin")
             instance = block.findInst(pin[:-2])
             require(instance.getMaster().getName() == PREFIX + "dfrbpq_1", "Wrong register")
@@ -245,7 +245,13 @@ def native():
                     and sha(timing_input_cells.__file__) == plan["input_worker_sha256"], "Input plan changed")
             original["inputs"] = timing_input_cells.apply(block, db, plan["chains"], sites, place, pin_xy, dirty)
             add_leaves(original["edits"], plan["insert_inputs"]["extra"], {})
-        if protect or plan.get("insert_inputs"):
+        reserve = plan.get("reserve")
+        if reserve:
+            require(not (protect or plan.get("insert_inputs") or "pads" in original)
+                    and reserve["pins"] == plan["pads"], "Bad reserve pass")
+            original["pads"] = []
+            add_leaves(original["pads"], dict.fromkeys(reserve["pins"], "buf_1"), {}, len(original["edits"]))
+        if protect or plan.get("insert_inputs") or reserve:
             restore(original["refill"])
             original["removed"] = sorted(set(original["removed"]) | sites.touched)
         write(out / "edits.json", original)

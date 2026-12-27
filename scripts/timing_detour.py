@@ -13,6 +13,7 @@ import timing_antenna as antenna
 import timing_closure as tc
 import timing_interface
 import timing_readback
+import timing_reserve
 import timing_route as route
 
 INPUT_WORKER = ROOT / "scripts/timing_input_cells.py"
@@ -39,7 +40,7 @@ def select(work, review, inspection, threshold):
             if "(VIOLATED)" in line and line.split()[0] in pins:
                 flagged.add(pins[line.split()[0]])
     edits = read_json(work / "route/edits.json")
-    split = {r[k] for r in edits["edits"] for k in ("source", "branch")}
+    split = {r[k] for r in [*edits["edits"], *edits.get("pads", [])] for k in ("source", "branch")}
     model = read_json(work / "extraction/receipt.json")["models"]["MAX"]
     folder = work / "extraction/results"
     file_record(folder, "MAX.spef", model["extracted_sha256"])
@@ -121,7 +122,19 @@ def check_protection(parent, work, request):
     antenna.verify(new, request["protected"])
 
 
-def run(work, timing, deps, out, nets=(), adjustment=0.0, guide_um=0, insertion=None, protect=False):
+def check_reserve(parent, work, request):
+    old, new = [read_json(root / "route/edits.json") for root in (parent, work)]
+    extra = request["reserve"]
+    require("pads" not in old and new.keys() == old.keys() | {"pads"}
+            and all(old[k] == new[k] for k in old.keys() - {"removed", "refill"})
+            and new["refill"][:len(old["refill"])] == old["refill"]
+            and set(old["removed"]) <= set(new["removed"])
+            and [r["pin"] for r in new["pads"]] == request["pads"] == extra["pins"]
+            and request["reserve_fs"] == extra["guard_fs"] > request["guard_fs"],
+            "Changed earlier repairs or reserve plan")
+
+
+def run(work, timing, deps, out, nets=(), adjustment=0.0, guide_um=0, insertion=None, protect=False, reserve=None):
     current = timing_readback.check(work, timing)
     require(current["markers"] == 0, "Start from a completed route")
     plan = read_json(work / "request.json")
@@ -129,17 +142,21 @@ def run(work, timing, deps, out, nets=(), adjustment=0.0, guide_um=0, insertion=
     liberty = timing / "inputs/sg13cmos5l_stdcell_typ_1p20V_25C.lib"
     require(digest(liberty) == route.TYP == plan["lib_sha256"], "Unexpected Liberty")
     require(guide_um == 0 or 100 <= guide_um <= 1000, "Unexpected guide distance")
-    require(not (protect and insertion), "Separate the input and antenna passes")
+    require(sum(map(bool, (protect, insertion, reserve))) <= 1, "Separate cell insertion passes")
     diodes = protection(work, current["antenna"]) if protect else None
     request = dict(plan, parent=work.name, parent_request_sha256=current["request_sha256"],
                    parent_odb_sha256=current["hashes"]["design.odb"],
                    parent_edits_sha256=current["hashes"]["edits.json"], parent_antenna=current["antenna"],
-                   worker_sha256=digest(route.WORKER), inspect=not (nets or insertion or diodes), reroute=sorted(nets),
+                   worker_sha256=digest(route.WORKER), inspect=not (nets or insertion or diodes or reserve),
+                   reroute=sorted(nets), reserve=reserve,
                    insert_inputs=insertion, input_worker_sha256=digest(INPUT_WORKER),
                    protection=diodes, diode_worker_sha256=digest(DIODE_WORKER),
                    guide_um=guide_um, guides_sha256=digest(route.GUIDES),
                    adjustment=adjustment, source_commit=subprocess.check_output(
                        ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip())
+    if reserve:
+        require(not plan.get("pads") and reserve["guard_fs"] > plan["guard_fs"], "Expected a higher reserve")
+        request.update(pads=reserve["pins"], reserve_fs=reserve["guard_fs"])
     if diodes:
         request["protected"] = plan.get("protected", []) + diodes["cells"]
     if insertion:
@@ -160,6 +177,8 @@ def run(work, timing, deps, out, nets=(), adjustment=0.0, guide_um=0, insertion=
             check_insertion(work, out, insertion)
         elif diodes:
             check_protection(work, out, request)
+        elif reserve:
+            check_reserve(work, out, request)
         else:
             require(new["hashes"]["edits.json"] == request["parent_edits_sha256"] and
                     new["hashes"]["implemented.v"] == current["hashes"]["implemented.v"],
@@ -180,10 +199,11 @@ if __name__ == "__main__":
     parser.add_argument("--review")
     parser.add_argument("--inspection")
     parser.add_argument("--protect", action="store_true", help="Add diodes to flagged private D repairs")
+    parser.add_argument("--reserve", help="Use all choices in this checked timing_reserve screen")
     parser.add_argument("--interface", help="Add the input chains from this parent's early input experiment")
     parser.add_argument("--finish-guard", action="store_true",
                         help="Also add remaining private D buffers from the parent review")
-    parser.add_argument("--trial", type=Path, help="Original trial authority for --interface")
+    parser.add_argument("--trial", type=Path, help="Original trial authority for --interface or --reserve")
     parser.add_argument("--threshold", type=float, default=0.08, help="MAX wire pF on edited D branches")
     parser.add_argument("--guide-um", type=int, default=0, help="Localize long detours above this length")
     args = parser.parse_args()
@@ -201,6 +221,8 @@ if __name__ == "__main__":
         require(args.review and args.trial, "Supply --review and --trial for --interface")
         insertion = input_evidence(work, tc.BASE / args.review, tc.BASE / args.interface, args.trial.resolve(),
                                    args.finish_guard)
-    require(not args.review or names or insertion or args.protect, "No route changes selected")
+    require(not args.reserve or args.trial, "Supply --trial with --reserve")
+    reserve = timing_reserve.verify(args.reserve, work, args.trial.resolve()) if args.reserve else None
+    require(not args.review or names or insertion or args.protect or reserve, "No route changes selected")
     run(work, args.timing.resolve(), args.deps.resolve(strict=True), tc.fresh(args.tag), names,
-        args.adjustment, args.guide_um, insertion, args.protect)
+        args.adjustment, args.guide_um, insertion, args.protect, reserve)

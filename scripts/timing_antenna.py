@@ -34,8 +34,10 @@ def violations(text, count):
 def plan(hits, edits):
     """One diode per newly flagged input on these low-fanout signal branches."""
     previous = edits.get("diodes", [])
-    sinks = {row["source"]: row["instance"] + "/A" for row in edits["edits"]}
-    sinks.update({row["branch"]: row["pin"] for row in edits["edits"]})
+    sinks = {}
+    for row in [*edits["edits"], *edits.get("pads", [])]:
+        sinks[row["source"]] = row["instance"] + "/A"
+        sinks[row["branch"]] = row["pin"]
     result = []
     for net, targets in sorted(hits.items()):
         for pin in sorted({p for p, _ in targets}):

@@ -261,13 +261,35 @@ def review(work, timing, trial, out):
     before = tc.baseline(timing)
     matrix, checks, route = measured(work, timing, trial)
     request = read_json(work / "request.json")
-    guard = request["guard_fs"]
+    guard = request.get("reserve_fs", request["guard_fs"])
     options = tc.CATALOGUES[request.get("catalogue", "pilot")]
     choices = request["choices"].copy()
     for pin in request.get("close", []):
         require(choices[pin] == "buf_1" and "buf_close" in options, "Unexpected priority site")
         choices[pin] = "buf_close"
-    deltas = changes(before, matrix, choices, guard, options)
+    # Price each new stage relative to the chip where its window was
+    # chosen. A second stage is not covered by a one-stage estimate.
+    pads = set(request.get("pads", []))
+    deltas = changes(before, matrix, {k: v for k, v in choices.items() if k not in pads}, guard, options)
+    if pads:
+        original = work
+        seen = set()
+        while True:
+            node = read_json(original / "request.json")
+            require(original.name not in seen and node.get("pads") == request["pads"], "Missing reserve source")
+            seen.add(original.name)
+            original = tc.BASE / node["parent"]
+            require(original.resolve() == original and original.parent == tc.BASE, "Wrong reserve parent")
+            file_record(original, "request.json", node["parent_request_sha256"])
+            if node.get("reserve"):
+                break
+        parent, _, _ = measured(original, timing, trial)
+        stage = changes(parent, matrix, dict.fromkeys(pads, "buf_1"), guard, options)
+        deltas["reserve_parent"] = original.name
+        deltas["reserve_pins"] = sorted(pads)
+        deltas["edited"].update(stage["edited"])
+        for key in ("outside_assumptions", "edited_missing_guard"):
+            deltas[key] = sorted(deltas[key] + stage[key])
     _, result = tc.screen(out, matrix, guard, options)
     write(out / "effects.json", deltas)
     write(out / "checks.json", checks)

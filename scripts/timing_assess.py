@@ -32,11 +32,13 @@ def directory(tag):
 def lineage(work, matrix, trial=None):
     """Reopen every Lean decision including any later input edit."""
     chain, request = [], read_json(work / "request.json")
+    target = request.get("reserve_fs", request["guard_fs"])
     while "parent" in request:
         insert = request.get("insert_inputs")
         protect = request.get("protection")
-        require(work.name not in chain and (request["reroute"] or insert or protect) and not request["inspect"]
-                and not (insert and protect),
+        reserve = request.get("reserve")
+        require(work.name not in chain and (request["reroute"] or insert or protect or reserve)
+                and not request["inspect"] and sum(map(bool, (insert, protect, reserve))) <= 1,
                 "Bad route lineage")
         chain.append(work.name)
         parent = directory(request["parent"])
@@ -46,6 +48,9 @@ def lineage(work, matrix, trial=None):
         old = read_json(parent / "request.json")
         if not protect:
             require(request.get("protected") == old.get("protected"), "Changed protection plan")
+        if not reserve:
+            require(request.get("pads") == old.get("pads") and request.get("reserve_fs") == old.get("reserve_fs"),
+                    "Changed reserve plan")
         if insert:
             require(trial and not old.get("chains") and request["chains"] == insert["chains"]
                     and request["choices"] == old["choices"] | insert["extra"]
@@ -57,6 +62,10 @@ def lineage(work, matrix, trial=None):
                     "Wire pass changed cell choices")
             if protect:
                 detour.check_protection(parent, work, request)
+            elif reserve:
+                require(trial and detour.timing_reserve.verify(reserve["tag"], parent, trial) == reserve,
+                        "Wrong reserve screen")
+                detour.check_reserve(parent, work, request)
             else:
                 file_record(work / "route", "edits.json", request["parent_edits_sha256"])
                 file_record(work / "route", "implemented.v", digest(parent / "route/implemented.v"))
@@ -64,7 +73,7 @@ def lineage(work, matrix, trial=None):
                   "screen_sha256", "odb_sha256", "lib_sha256"):
             require(old.get(k) == request.get(k), f"Wire pass changed {k}")
         work, request = parent, old
-    require(not request.get("chains") and not request.get("protected"), "Unexpected initial edits")
+    require(not any(request.get(k) for k in ("chains", "protected", "pads", "reserve_fs")), "Unexpected initial edits")
     file_record(work, "screen.json", request["screen_sha256"])
     screen = read_json(work / "screen.json")
     for name, key in (("windows.tsv", "output"), ("options.tsv", "options"), ("matrix.tsv", "input")):
@@ -78,7 +87,7 @@ def lineage(work, matrix, trial=None):
             and screen["assumptions_fs"] == {k: list(v) for k, v in options.items()}
             and request.get("close", []) == sorted(k for k, v in cells.items() if v == "buf_close")
             and route.select(matrix, cells, request["scope"]) == request["choices"], "Different placement decision")
-    return [work.name, *reversed(chain)], guard
+    return [work.name, *reversed(chain)], target
 
 
 def stats(matrix, checks):

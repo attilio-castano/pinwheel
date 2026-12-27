@@ -179,6 +179,25 @@ class Readback(unittest.TestCase):
         with self.assertRaises(ValueError):
             splits(old, [self.edit, self.edit])
 
+    def test_second_buffer_can_only_cut_the_last_private_branch(self):
+        from timing_readback import netlist, splits
+        old = {"data[4]": b" - data[4] ( src Y ) ( r D ) + USE SIGNAL"}
+        pad = dict(self.edit, driver=["extra", "X"], instance="stage", source="delayed", branch="again")
+        expected = splits(old, [self.edit], [pad])
+        self.assertEqual(expected["delayed"], {("extra", "X"), ("stage", "A")})
+        self.assertEqual(expected["again"], {("stage", "X"), ("r", "D")})
+        for change in (dict(source="data[4]"), dict(pin="q/D"), dict(driver=["src", "Y"]), dict(branch="delayed")):
+            with self.assertRaises(ValueError):
+                splits(old, [self.edit], [pad | change])
+        rtl = "module t; sg13cmos5l_dfrbpq_1 r (.D(data[4])); endmodule"
+        gates = ("module t; wire delayed; wire again; sg13cmos5l_dfrbpq_1 r (.D(again)); "
+                 "sg13cmos5l_buf_1 extra (.A(data[4]),\n    .X(delayed)); "
+                 "sg13cmos5l_buf_1 stage (.A(delayed),\n    .X(again)); endmodule")
+        edits = dict(edits=[self.edit], pads=[pad], removed=[], refill=[])
+        netlist(rtl, gates, edits)
+        with self.assertRaises(ValueError):
+            netlist(rtl, gates.replace(".A(delayed)", ".A(data[4])"), edits)
+
     def test_noninverting_only(self):
         from timing_readback import netlist
 

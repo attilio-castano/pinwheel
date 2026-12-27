@@ -15,16 +15,23 @@ from timing_route_worker import PREFIX, CELLS, PASSIVE
 from timing_slide import MOVABLE, SITE
 
 
-def splits(before, changes):
+def splits(before, changes, pads=()):
     """Every edit splits exactly one private net. Return expected changed terminals."""
     expected = {}
-    for row in changes:
+    for index, row in enumerate([*changes, *pads]):
         pin, cell, driver = row["pin"], row["instance"], tuple(row["driver"])
         source, branch = row["source"], row["branch"]
         capture = (pin.removesuffix("/D"), "D")
-        require(pin.endswith("/D") and driver != capture and terminals(before[source]) == {driver, capture}
-                and source not in expected and branch not in expected and branch not in before and
-                row["kind"] in CELLS, "Not a private, unsplit D net")
+        if source in expected:
+            # A second pass may split an earlier buffer's output, still
+            # with exactly one D load. Never split its input or a fanout.
+            require(index >= len(changes), "Repeated first-pass source")
+            ends = expected[source]
+        else:
+            ends = terminals(before[source])
+        require(pin.endswith("/D") and driver != capture and ends == {driver, capture}
+                and branch not in expected and branch not in before and row["kind"] in CELLS,
+                "Not a private D net")
         expected[source] = {driver, (cell, "A")}
         expected[branch] = {(cell, "X"), capture}
     return expected
@@ -43,7 +50,7 @@ def input_splits(before, counts):
 
 
 def additions(edits):
-    return [*edits["edits"], *edits.get("inputs", [])]
+    return [*edits["edits"], *edits.get("pads", []), *edits.get("inputs", [])]
 
 
 def placed(edits):
@@ -135,7 +142,7 @@ def geometry(original, candidate, edits, lef):
             if any(n.encode() in moved for n, _ in terminals(record)):
                 require(b"+ USE SIGNAL" in record and b"+ FIXED" not in record and b"( PIN " not in record,
                         "Shifted a protected connection")
-    expected = splits(previous, edits["edits"])
+    expected = splits(previous, edits["edits"], edits.get("pads", []))
     for row in edits.get("diodes", []):
         ends = expected[row["net"]]
         require(len(ends) == 2 and tuple(row["pin"].split("/")) in ends, "Unexpected protected branch")
@@ -213,7 +220,7 @@ def netlist(original, candidate, edits):
         (net,) = re.findall(r"\." + pin + r"\(([^()]+)\)", after[instance][1])
         require(net.removeprefix(chr(92)).replace(" ", "") == row["net"] and
                 after.pop(row["instance"]) == (timing_antenna.MASTER, f"(.A({net}))"), "Wrong diode connection")
-    for row in edits["edits"]:
+    for row in [*edits["edits"], *edits.get("pads", [])]:
         dst = row["pin"].removesuffix("/D")
         master, body = before[dst]
         (net,) = re.findall(r"\.D\(([^()]+)\)", body)
@@ -244,6 +251,11 @@ def check(out, timing):
     timing_antenna.verify(edits, request.get("protected", []))
     edits["capacity"] = request.get("share", 0)
     choices = {r["pin"]: r["kind"] for r in edits["edits"]}
+    pads = edits.get("pads", [])
+    pins = [r["pin"] for r in pads]
+    require(pins == request.get("pads", []) and pins == sorted(set(pins)) and
+            all(r["kind"] == "buf_1" and r["pin"] not in (tc.CRC, tc.REQUEST) for r in pads) and
+            len({r["instance"] for r in placed(edits)}) == len(placed(edits)), "Unexpected reserve buffer")
     require(run["status"] == "completed" and run["exit_code"] == 0
             and run["container_termination"]["status"] == "absent", "Unfinished route")
     require(request["odb_sha256"] == release.ODB and request["matrix_sha256"] == tc.FROZEN_MATRIX
