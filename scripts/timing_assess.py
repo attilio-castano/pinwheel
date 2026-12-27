@@ -18,6 +18,7 @@ import timing_detour as detour
 import timing_graph as graph
 import timing_interface as interface
 import timing_measure as tm
+import timing_proof as proof
 import timing_resistance as itf
 import timing_route as route
 import timing_views as tv
@@ -214,7 +215,19 @@ def physical(mode, folder, views, record):
                 antenna=antenna["violation_items"], lvs_pairs=len(lvs["circuits"]))
 
 
-OPTIONAL = ("logic", "graph", "interface", "budget", "resistance", "views", "grid", "layout", "enclosure", "precheck")
+OPTIONAL = ("logic", "graph", "interface", "budget", "proof", "resistance",
+            "views", "grid", "layout", "enclosure", "precheck")
+
+
+def measured_margin(results, guard):
+    """Compare the requested reserve with every supplied direct measurement."""
+    profiles = [k for k in ("timing", "interface", "resistance") if k in results]
+    worst = {}
+    for mode in ("hold", "setup"):
+        slack, group = min((results[k][mode + "_fs"], k) for k in profiles)
+        worst[mode] = dict(fs=slack, group=group, pin=results[group][mode + "_pin"])
+    return dict(measured_minima=worst, guard_fs=guard,
+                measured_guard_met=all(row["fs"] >= guard for row in worst.values()))
 
 
 def assess(args):
@@ -258,6 +271,9 @@ def assess(args):
             verified = budget.build(folder, work / "timing", review, directory(args.graph),
                                     directory(args.interface), trial, create=False)
             results[name] = budget.summary(verified)
+        elif name == "proof":
+            require(args.budget, "Supply --budget with --proof")
+            results[name] = proof.certify(directory(args.budget), "edge", folder, create=False)
         elif name == "resistance":
             require("interface" in results, "Supply --interface to compare the unchanged MAX cases")
             results[name] = stats(*itf.reopen(work, folder, matrix, trial, state, early))
@@ -274,13 +290,11 @@ def assess(args):
         else:
             require(args.views, "Supply associated view export")
             results[name] = physical(name, folder, views, record)
-    hold = results["timing"]["hold_fs"]
-    setup = results["timing"]["setup_fs"]
     failed = [k for k, v in results.items() if not v["passed"]]
     dossier = dict(schema="pinwheel.timing-assessment.v1", attempt=work.name, lineage=chain, checks=results,
                    evidence={k: dict(tag=getattr(args, k), sha256=v) for k, v in hashes.items()},
-                   odb=state["hashes"]["design.odb"], matrix=report["matrix_sha256"], guard_fs=guard,
-                   measured_guard_met=min(hold, setup) >= guard, missing=missing, failed=failed,
+                   odb=state["hashes"]["design.odb"], matrix=report["matrix_sha256"],
+                   **measured_margin(results, guard), missing=missing, failed=failed,
                    local_checks_passed=not (missing or failed), qualified_timing=False, tapeout_ready=False)
     if args.tag:
         write(tc.fresh(args.tag) / "report.json", dossier)

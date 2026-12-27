@@ -51,13 +51,14 @@ theorem allClocks (p u : Int) (g : Nat) :
 #print axioms allClocks
 """
 
+
 def kernel(source):
     proc = subprocess.run(["lake", "env", "lean", "-DwarningAsError=true", "--stdin"], input=source,
                           cwd=tc.ROOT, capture_output=True, text=True, timeout=90)
     return proc.returncode, proc.stdout + proc.stderr
 
 
-def certify(folder, profile, out):
+def certify(folder, profile, out, *, create=True):
     report = read_json(folder / "report.json")
     require(report["schema"] == tb.SCHEMA and report["solver"] == digest(tb.SOLVER),
             "Different budget or executable")
@@ -68,23 +69,32 @@ def certify(folder, profile, out):
     peak = h[0] + selected[1] * tb.PS
     floor = (selected[0] - selected[1]) * tb.PS - s[0]
     actual = render(table.read_text(), selected, peak, floor)
-    (out / "Certificate.lean").write_text(actual)
-    subprocess.run(["lake", "build", MODULE], cwd=tc.ROOT, timeout=300, check=True)
+    if create:
+        (out / "Certificate.lean").write_text(actual)
+        subprocess.run(["lake", "build", MODULE], cwd=tc.ROOT, timeout=300, check=True)
+    require((out / "Certificate.lean").read_text() == actual, "Certificate changed")
     code, log = kernel(actual)
-    (out / "proof.log").write_text(log)
-    require(code == 0 and log.strip() == "'allClocks' depends on axioms: [propext, Classical.choice, Quot.sound]", "See proof.log")
-    # Loosen the bound in both the statement and the claimed reduction
-    # by one raw graph unit while keeping every measured row unchanged.
-    bad = render(table.read_text(), selected, peak + 1, floor)
+    if create:
+        (out / "proof.log").write_text(log)
+    require(code == 0 and log.strip() == "'allClocks' depends on axioms: [propext, Classical.choice, Quot.sound]"
+            and (out / "proof.log").read_text() == log, "Kernel rejected certificate or unexpected axioms")
+    # Loosen the claimed result by one raw graph unit with the same measurements.
+    bad = render(table.read_text(), selected, peak + 1, floor).split("\ntheorem allClocks", 1)[0]
     code, error = kernel(bad)
-    (out / "control.log").write_text(error)
-    require(code != 0 and "Tactic `decide` proved" in error and "is false" in error, "Wrong upper bound escaped")
-    write(out / "report.json", dict(schema="pinwheel.clock-proof.v1", budget=digest(folder / "report.json"),
-                                     profile=profile, table=report["table"], units_per_ps=tb.PS,
-                                     max_uncertainty=peak, min_period_minus_uncertainty=floor, hold=h, setup=s,
-                                     artifacts={p.name: digest(p) for p in out.iterdir()}, qualified_timing=False))
-    print(out, "uncertainty ceiling", peak / tb.PS, "ps. Cycle minus uncertainty", floor / tb.PS, "ps.")
-    print(log.strip())
+    if create:
+        (out / "control.log").write_text(error)
+    require(code != 0 and "Tactic `decide` proved" in error and "is false" in error
+            and (out / "control.log").read_text() == error, "Wrong upper bound escaped")
+    files = {n: digest(out / n) for n in ("Certificate.lean", "proof.log", "control.log")}
+    record = dict(schema="pinwheel.clock-proof.v1", budget=digest(folder / "report.json"), profile=profile,
+                  table=report["table"], units_per_ps=tb.PS, max_uncertainty=peak,
+                  min_period_minus_uncertainty=floor, hold=list(h), setup=list(s), artifacts=files, qualified_timing=False)
+    if create:
+        write(out / "report.json", record)
+        print(out, "uncertainty ceiling", peak / tb.PS, "ps. Cycle minus uncertainty", floor / tb.PS, "ps.")
+        print(log.strip())
+    require(read_json(out / "report.json") == record, "Different clock proof or inputs")
+    return dict(passed=min(h[0], s[0]) >= 0, ceiling_ps=peak / tb.PS, cycle_minus_uncertainty_ps=floor / tb.PS)
 
 
 if __name__ == "__main__":

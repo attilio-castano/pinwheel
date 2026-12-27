@@ -11,6 +11,18 @@ import timing_assess as assess
 
 
 class Assessment(unittest.TestCase):
+    def test_early_and_alternate_extraction_can_limit_reserve(self):
+        base = dict(hold_fs=15150, setup_fs=434360, hold_pin="a", setup_pin="b")
+        groups = dict(timing=base, logic=dict(passed=True))
+        self.assertTrue(assess.measured_margin(groups, 15000)["measured_guard_met"])
+        groups.update(interface=dict(base, hold_fs=14999, hold_pin="c"),
+                      resistance=dict(base, setup_fs=13200, setup_pin="d"))
+        result = assess.measured_margin(groups, 15000)
+        self.assertFalse(result["measured_guard_met"])
+        self.assertEqual(result["measured_minima"]["hold"], dict(group="interface", fs=14999, pin="c"))
+        self.assertEqual(result["measured_minima"]["setup"], dict(group="resistance", fs=13200, pin="d"))
+        self.assertTrue(assess.measured_margin(groups, 13200)["measured_guard_met"])
+
     def test_all_corners_and_all_gates(self):
         matrix = {"one": {"a": ("s", 4000, 12), "b": ("t", 1000, 11)},
                   "two": {"a": ("t", 1, 200), "b": ("s", 5, 13)}}
