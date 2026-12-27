@@ -7,6 +7,7 @@ netlist and SPEFs live only in a fresh diagnostic directory.
 import argparse
 from collections import Counter
 import hashlib
+import json
 from pathlib import Path
 import re
 import shutil
@@ -21,6 +22,19 @@ import timing_readback
 
 # 8 unused uio inputs and the original open outputs (no physical load).
 UNANNOTATED = "edd4c195c6d88c21873af3fa58cb1a501fe1fcb34f4b67a8df4a579e34c195fe"
+# Unchanged PDK, tool binaries, constraints, scripts and complete task lists.
+# Only the separately checked derived views and diagnostic probe are omitted.
+RCX_PLAN = "eca6bae483258d941235ea91e9778d85add6165cd8248c59ec2f1cf7644186df"
+STA_PLAN = "9471b2a0621ce3084ada06683fd56621c70f3cffa67a8b25f940a9f43569adcc"
+
+
+def check_plan(plan, timing):
+    fixed = dict(plan, inputs=plan["inputs"].copy())
+    names = ["implemented.v", "alternate.tcl", *(r + ".spef" for r in tc.RC)] if timing else ["design.def"]
+    for name in names:
+        del fixed["inputs"]["/work/" + name]
+    require(hashlib.sha256(json.dumps(fixed, sort_keys=True).encode()).hexdigest() ==
+            (STA_PLAN if timing else RCX_PLAN), "Review changed tools, scenarios, constraints or PDK")
 
 
 def probe():
@@ -52,6 +66,7 @@ def stage_plan(root, overrides, timing):
                 task["env"]["PINWHEEL_SDF"] = task["name"]
         (root / "alternate.tcl").write_text(probe())
         plan["inputs"]["/work/alternate.tcl"] = digest(root / "alternate.tcl")
+    check_plan(plan, timing)
     write(root / "plan.json", plan)
     return digest(root / "plan.json")
 
@@ -81,11 +96,25 @@ def reference(out, timing, trial, deps):
     print(out, len(files), "frozen SDF cases")
 
 
-def parasitics(work, timing, trial, deps, change, branches):
+def reset_loads(inventory, moves):
+    # The largest RESET_B capacitance_range endpoint in the three pinned
+    # Liberties is 0.00642922 pF. Round up and include every receiver.
+    counts = Counter(row["net"] for row in moves)
+    totals = {name: inventory[name.encode()] + (n + 1) * 0.00643 for name, n in counts.items()}
+    require(all(n < 8 for n in counts.values()), "Excess reset fanout")
+    return dict(shared=len(counts), worst_pf=max(totals.values(), default=0.0),
+                above_default_pf=sorted(k for k, total in totals.items() if total > 0.3))
+
+
+def parasitics(work, timing, trial, deps, change, edits):
+    branches = {r["branch"].encode() for r in edits["edits"]}
+    moves = edits.get("moves", [])
+    removed = {m["removed"].encode() for m in moves}
     out = work / "extraction"
     out.mkdir()
     rcx.stage(out, trial, deps, "current")
     design = (work / "route/design.def", change["hashes"]["design.def"])
+    require(b"Via1_DC2L" not in design[0].read_bytes(), "Review changed Metal1 via enclosure")
     plan = stage_plan(out / "inputs", {"design.def": design}, False)
     execute(out, deps, plan)
     models = {}
@@ -97,10 +126,11 @@ def parasitics(work, timing, trial, deps, change, branches):
                 and not re.search(r"^(?:Error[: ]|\[ERROR)", text, re.M), "Incomplete RCX")
         spef = out / "results" / (rc + ".spef")
         before = rcx.inventory((timing / "inputs" / spef.name).read_bytes())
-        after = rcx.inventory(spef.read_bytes(), expected=len(before) + len(branches))
-        require(after.keys() == before.keys() | {b.encode() for b in branches},
+        after = rcx.inventory(spef.read_bytes(), expected=len(before) + len(branches) - len(removed))
+        require(after.keys() == (before.keys() - removed) | branches,
                 f"Missing or extra extracted net at {rc}")
         models[rc] = dict(nets=len(after), extracted_sha256=digest(spef), log_sha256=digest(log),
+                          resets=reset_loads(after, moves),
                           normalized_sha256=rcx.spef_data(spef.read_bytes()),
                           reference_sha256=original["models"][rc]["reference_sha256"])
     write(out / "receipt.json", dict(plan_sha256=plan, models=models, route=change,
@@ -112,8 +142,8 @@ def run(work, timing, trial, deps):
     tc.baseline(timing)
     route = timing_readback.check(work, timing)
     request, _ = sta.authority(trial)
-    edits = read_json(work / "route/edits.json")["edits"]
-    models = parasitics(work, timing, trial, deps, route, [r["branch"] for r in edits])
+    edits = read_json(work / "route/edits.json")
+    models = parasitics(work, timing, trial, deps, route, edits)
     out = work / "timing"
     rcx.stage_timing(out, work / "extraction", deps, request, models, trial)
     netlist = (work / "route/implemented.v", route["hashes"]["implemented.v"])
@@ -163,10 +193,14 @@ def measured(work, timing, trial):
     require(route == extraction["route"], "Route changed after measurement")
     extract_plan = validate_files(work / "extraction", extraction["plan_sha256"])
     plan = validate_files(out, info["plan_sha256"])
+    check_plan(extract_plan, False)
+    check_plan(plan, True)
     require(extract_plan["inputs"]["/work/design.def"] == route["hashes"]["design.def"]
             and plan["inputs"]["/work/implemented.v"] == route["hashes"]["implemented.v"]
             and (out / "inputs/alternate.tcl").read_text() == probe(), "Derived inputs changed")
+    require(set(extraction["models"]) == set(tc.RC), "Incomplete parasitic matrix")
     for model, data in extraction["models"].items():
+        file_record(work / "extraction/results", model + ".log", data["log_sha256"])
         file_record(work / "extraction/results", model + ".spef", data["extracted_sha256"])
         file_record(out / "inputs", model + ".spef", data["extracted_sha256"])
     edits = read_json(work / "route/edits.json")["edits"]
@@ -181,6 +215,8 @@ def measured(work, timing, trial):
             data = sta.measure(log, row, request["endpoint_expectations"])
             data["shifts"] = shift_checks(text, row["corner"], delays)
             data["limits"] = shifts.read_limits(text)
+            if scenario == "stock":
+                data["sdf_sha256"] = digest(log.with_suffix(".sdf"))
             matrix[key] = tc.read_case(text)
             checks[key] = data
     return matrix, checks, route
@@ -227,11 +263,15 @@ def review(work, timing, trial, out):
     write(out / "checks.json", checks)
     limits = Counter({kind: max(r["limits"][kind]["violations"] for r in checks.values())
                       for kind in shifts.LIMITS})
+    models = read_json(work / "extraction/receipt.json")["models"]
+    resets = {k: m["resets"] for k, m in models.items() if "resets" in m}
+    if route.get("reset_moves"):
+        require(len(resets) == len(models), "Missing reset checks")
     summary = dict(schema="pinwheel.timing-derivative.v1", attempt=work.name, matrix_sha256=tc.matrix_hash(matrix),
                    route=route, guard_fs=guard, edited=len(deltas["edited"]),
                    missed_guard=len(deltas["edited_missing_guard"]), surprised=len(deltas["outside_assumptions"]),
                    newly_negative=len(deltas["newly_negative"]), repaired=len(deltas["repaired"]),
-                   scenarios=result["scenarios"], worst_limit_counts=dict(limits),
+                   scenarios=result["scenarios"], worst_limit_counts=dict(limits), reset_loads=resets,
                    evidence={name: digest(out / name) for name in ("effects.json", "checks.json", "screen.json")},
                    qualified_timing=False, tapeout_ready=False)
     write(out / "report.json", summary)

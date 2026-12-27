@@ -57,6 +57,29 @@ class Readback(unittest.TestCase):
     edit = dict(pin="r/D", driver=["src", "Y"], instance="extra", kind="buf_1",
                 source="data[4]", branch="delayed")
 
+    def test_shared_reset(self):
+        from timing_readback import resets, netlist
+        from timing_measure import reset_loads
+        move = dict(pin="r/D", tie="hi", removed="n", donor="q/D", kept="other", net="m")
+        nets = {"n": b" - n ( r RESET_B ) ( hi L_HI ) + USE SIGNAL",
+                "m": b" - m ( q RESET_B ) ( other L_HI ) + USE SIGNAL"}
+        self.assertEqual(resets(nets, [move], 1),
+                         ({"n"}, {"m": {("r", "RESET_B"), ("q", "RESET_B"), ("other", "L_HI")}}))
+        for bad, cap in [([move], 0), ([move, move], 2), ([dict(move, donor="r/D")], 1),
+                         ([dict(move, kept="hi")], 1), ([dict(move, tie="other")], 1)]:
+            with self.assertRaises(ValueError):
+                resets(nets, bad, cap)
+        old = ("module test; wire m; sg13cmos5l_tiehi other (.L_HI(m)); sg13cmos5l_dfrbpq_1 r (.RESET_B(n)); "
+               "wire n; sg13cmos5l_tiehi hi (.L_HI(n)); endmodule")
+        new = old.replace("wire n; sg13cmos5l_tiehi hi (.L_HI(n)); ", "").replace("RESET_B(n)", "RESET_B(m)")
+        changes = dict(edits=[], moves=[move], removed=[], refill=[])
+        netlist(old, new, changes)
+        for a, b in [("RESET_B(m)", "RESET_B(n)"), ("tiehi", "tielo"), ("wire m", "wire n")]:
+            with self.assertRaises(ValueError):
+                netlist(old, new.replace(a, b), changes)
+        self.assertEqual(reset_loads({b"m": 0.29}, [move])["above_default_pf"], ["m"])
+        self.assertEqual(reset_loads({b"m": 0.28}, [move])["above_default_pf"], [])
+
     def test_exact_leaf(self):
         from timing_readback import splits
 

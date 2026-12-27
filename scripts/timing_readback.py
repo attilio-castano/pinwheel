@@ -26,6 +26,28 @@ def splits(before, changes):
     return expected
 
 
+def resets(before, moves, capacity):
+    """Prove by enumeration that only private, constant HIGH reset trees coalesce."""
+    removed, loads, expected = set(), set(), {}
+    require(0 <= capacity <= 7, "Unexpected reset policy")
+    for move in moves:
+        source, donor = move["removed"], move["net"]
+        pin, kept = move["pin"], move["donor"]
+        load = (pin[:-2], "RESET_B")
+        original = {(kept[:-2], "RESET_B"), (move["kept"], "L_HI")}
+        require(kept.endswith("/D") and pin.endswith("/D") and source != donor and pin != kept
+                and source not in removed and load not in loads
+                and terminals(before[source]) == {load, (move["tie"], "L_HI")}
+                and terminals(before[donor]) == original and
+                all(b"+ USE SIGNAL" in before[n] for n in (source, donor)), "Unexpected reset source")
+        removed.add(source)
+        loads.add(load)
+        expected.setdefault(donor, original.copy()).add(load)
+        require(len(expected[donor]) <= 2 + capacity, "Excess reset fanout")
+    require(not removed & expected.keys(), "Removed live donor")
+    return removed, expected
+
+
 def geometry(original, candidate, edits):
     left, old = def_components(original)
     right, new = def_components(candidate)
@@ -33,14 +55,20 @@ def geometry(original, candidate, edits):
     new_header, new_tail, current = def_nets(right)
     require((header, tail) == (new_header, new_tail), "Non-signal geometry changed")
     removed = {k.encode() for k in edits["removed"]}
+    moves = edits.get("moves", [])
+    ties = {m["tie"].encode() for m in moves}
+    discarded, joined = resets(previous, moves, edits.get("capacity", 0))
     added = {r["instance"].encode(): (PREFIX + r["kind"]).encode() for r in edits["edits"]}
     added.update({f"pw_tail_{i}".encode(): (PREFIX + "fill_1").encode() for i in range(len(edits["refill"]))})
-    require(old.keys() - new.keys() == removed and new.keys() - old.keys() == added.keys()
+    require(old.keys() - new.keys() == removed | ties and new.keys() - old.keys() == added.keys()
             and all(old[k][0].decode() in PASSIVE for k in removed)
+            and all(old[k][0].decode() == PREFIX + "tiehi" for k in ties) and len(ties) == len(moves)
             and all(new[k][0] == v for k, v in added.items())
             and all(old[k] == new[k] for k in old.keys() & new.keys()), "Unexpected cell change")
     expected = splits(previous, edits["edits"])
-    require(current.keys() == previous.keys() | expected.keys(), "Changed net inventory")
+    require(not expected.keys() & (joined.keys() | discarded), "Overlapping reset and data trees")
+    expected.update(joined)
+    require(current.keys() == (previous.keys() - discarded) | expected.keys(), "Changed net inventory")
     collateral, clocks = [], []
     for k, record in current.items():
         if k in expected:
@@ -55,9 +83,11 @@ def geometry(original, candidate, edits):
                 clocks.append(k)
             else:
                 require(all(b"+ USE SIGNAL" in v for v in (record, previous[k])), "Protected net changed")
-    removed_counts = Counter(old[k][0].decode() for k in removed)
-    return dict(instances=len(new), nets=len(current), retained=len(old) - len(removed),
-                split_nets=len(expected) // 2, collateral=sorted(collateral), clocks=sorted(clocks),
+    removed_counts = Counter(old[k][0].decode() for k in removed | ties)
+    extra = dict(reset_moves=len(moves), donors=len(joined),
+                 max_reset_loads=max(len(v) - 1 for v in joined.values())) if moves else {}
+    return dict(instances=len(new), nets=len(current), retained=len(old) - len(removed | ties),
+                split_nets=len(edits["edits"]), collateral=sorted(collateral), clocks=sorted(clocks), **extra,
                 removed=dict(removed_counts), added=dict(Counter(v.decode() for v in added.values())))
 
 
@@ -80,7 +110,17 @@ def netlist(original, candidate, edits):
     before, outer = statements(original)
     after, actual = statements(candidate)
     wires = {f"wire {r['branch']}" for r in edits["edits"]}
-    require(Counter(outer) + Counter(wires) == Counter(actual), "Changed declarations or assignments")
+    deleted = [f"wire {m['removed']}" for m in edits.get("moves", [])]
+    require(Counter(outer) + Counter(wires) == Counter(actual) + Counter(deleted),
+            "Changed declarations or assignments")
+    for row in edits.get("moves", []):
+        name, net, donor = row["pin"][:-2], row["removed"], row["net"]
+        master, body = before[name]
+        require(before.pop(row["tie"]) == (PREFIX + "tiehi", f"(.L_HI({net}))")
+                and before[row["kept"]] == (PREFIX + "tiehi", f"(.L_HI({donor}))")
+                and master == PREFIX + "dfrbpq_1" and body.count(f".RESET_B({net})") == 1,
+                "Reset moved from a nonconstant source or unexpected pin")
+        before[name] = master, body.replace(f".RESET_B({net})", f".RESET_B({donor})")
     for name in edits["removed"]:
         master, body = before.pop(name)
         require(master in PASSIVE and body == "()", "Removed a signal instance")
@@ -105,6 +145,7 @@ def check(out, timing):
     run = read_json(route / "execution.json")
     request = read_json(out / "request.json")
     edits = read_json(route / "edits.json")
+    edits["capacity"] = request.get("share", 0)
     choices = {r["pin"]: r["kind"] for r in edits["edits"]}
     require(run["status"] == "completed" and run["exit_code"] == 0
             and run["container_termination"]["status"] == "absent", "Unfinished route")
