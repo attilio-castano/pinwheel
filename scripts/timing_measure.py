@@ -270,23 +270,32 @@ def review(work, timing, trial, out):
     # Price each new stage relative to the chip where its window was
     # chosen. A second stage is not covered by a one-stage estimate.
     pads = set(request.get("pads", []))
-    deltas = changes(before, matrix, {k: v for k, v in choices.items() if k not in pads}, guard, options)
-    if pads:
+    leaves = request.get("leaves", {})
+    deltas = changes(before, matrix, {k: v for k, v in choices.items() if k not in pads and k not in leaves},
+                     guard, options)
+    for field, change, stage_cells in (("pads", "reserve", dict.fromkeys(pads - leaves.keys(), "buf_1")),
+                                       ("leaves", "extend", leaves)):
+        if not request.get(field):
+            continue
         original = work
         seen = set()
         while True:
             node = read_json(original / "request.json")
-            require(original.name not in seen and node.get("pads") == request["pads"], "Missing reserve source")
+            require(original.name not in seen and node.get(field) == request[field], f"Missing {field} source")
             seen.add(original.name)
             original = tc.BASE / node["parent"]
-            require(original.resolve() == original and original.parent == tc.BASE, "Wrong reserve parent")
+            require(original.resolve() == original and original.parent == tc.BASE, "Wrong repair parent")
             file_record(original, "request.json", node["parent_request_sha256"])
-            if node.get("reserve"):
+            if node.get(change):
                 break
         parent, _, _ = measured(original, timing, trial)
-        stage = changes(parent, matrix, dict.fromkeys(pads, "buf_1"), guard, options)
-        deltas["reserve_parent"] = original.name
-        deltas["reserve_pins"] = sorted(pads)
+        # These are net changes, including the simultaneous input edit.
+        stage = changes(parent, matrix, stage_cells, guard, options)
+        if field == "pads":
+            deltas.update(reserve_parent=original.name, reserve_pins=sorted(pads))
+        else:
+            require(node["extend"]["leaves"] == leaves, "Changed D choices")
+            deltas.update(input_parent=original.name, input_leaves=sorted(leaves))
         deltas["edited"].update(stage["edited"])
         for key in ("outside_assumptions", "edited_missing_guard"):
             deltas[key] = sorted(deltas[key] + stage[key])
