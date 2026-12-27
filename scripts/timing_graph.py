@@ -20,6 +20,7 @@ from streaming_tt_signoff import write
 from submission_precheck import ROOT, TOP
 import timing_closure as tc
 import timing_measure as tm
+from timing_transitions import read_edges
 
 FS = 100000
 NS = 1000000 * FS
@@ -102,7 +103,7 @@ def pair(text):
     return int(a.replace(".", "")), int(b.replace(".", ""))
 
 
-def arcs(text, library, functions):
+def arcs(text, library, functions, transitions=None):
     """Use pin transitions as nodes. A clock pin is a sink in the clock
     tree and a separate virtual source in the data graph. Constant resets
     cannot launch data. Other constant nets are unreachable from a launch.
@@ -112,6 +113,7 @@ def arcs(text, library, functions):
     edges = defaultdict(list)
     apertures, registers, masters, wires = {}, set(), {}, {}
     condition = ""
+    nonunate = set()
     count = 0
     for raw in text.replace(r"\.", ".").splitlines():
         line = raw.strip()
@@ -148,6 +150,8 @@ def arcs(text, library, functions):
                 senses_here = library[kind, src, dst, condition]
                 src, dst = name + "/" + src, name + "/" + dst
                 condition = ""
+                if len(senses_here) > 1:
+                    nonunate.add((src, dst))
             for edge, record in enumerate((rise, fall or rise)):
                 lo, hi = pair(record)
                 require(0 <= lo <= hi, "Reversed or negative propagation arc")
@@ -157,6 +161,15 @@ def arcs(text, library, functions):
     require(len(registers) == 6039 and len(apertures) == 4 * len(registers)
             and count == text.count("(INTERCONNECT ") + text.count("(IOPATH ") and not condition,
             "Incomplete SDF graph")
+    if transitions:
+        seen, active = read_edges(transitions)
+        require(nonunate and seen == nonunate, "Incomplete transition inventory")
+        for src, dst in seen:
+            for edge in (0, 1):
+                key = src, edge
+                require(all(v[0] == dst for v, _, _ in edges[key]), "Ambiguous output pin")
+                edges[key] = [(target, lo, hi) for target in ((dst, 0), (dst, 1))
+                              for lo, hi in active.get((key, target), ())]
     constants = constant_pins(masters, wires, functions)
     for pin in constants:
         for edge in (0, 1):
@@ -187,10 +200,10 @@ def order(edges, starts, clock=False):
     return {v: i + 1 for i, v in enumerate(result)}
 
 
-def compile_case(sdf, lib, endpoints, out):
+def compile_case(sdf, lib, endpoints, out, transitions=None):
     text = sdf.read_text()
     library, functions = senses(lib.read_text(), set(re.findall(r'\(CELLTYPE "(\w+)"\)', text)))
-    edges, registers, times, fixed = arcs(text, library, functions)
+    edges, registers, times, fixed = arcs(text, library, functions, transitions)
     clocks = order(edges, {(CLOCK, 0)}, True)
     starts = {(n + "/launch", 0) for n in registers} | {(n, i) for n in PORTS for i in (0, 1)}
     data = order(edges, starts)
@@ -235,7 +248,7 @@ def compare(lines, expected, tolerance_fs=10):
         rows[pin][edge] = int(h), launch, int(s), setup_launch, int(count)
     require(rows.keys() == expected.keys() and all(len(t) == 2 for t in rows.values()),
             "Different endpoints or missing transition")
-    stats = dict(launch_checks=sum(v[4] for row in rows.values() for v in row.values()))
+    stats = dict(retained_scores=sum(v[4] for row in rows.values() for v in row.values()))
     details = {}
     for mode, ix in [("hold", 0), ("setup", 2)]:
         delta, slacks, changed, disagreements = {}, {}, [], []
@@ -292,8 +305,27 @@ def inputs(directory, review):
     return matrix, hashes
 
 
-def replay(work, review, out, corner=None):
+def evaluate(solver, graph, exhaustive=False):
+    start = time.monotonic()
+    extra = ["--exhaustive"] if exhaustive else []
+    result = subprocess.run([str(solver), *extra, str(graph)], cwd=ROOT, check=True, text=True, capture_output=True)
+    return result.stdout, time.monotonic() - start
+
+
+def same_extrema(actual, exhaustive):
+    def values(text):
+        return [row.rsplit("\t", 1)[0] for row in text.splitlines()]
+    require(values(actual) == values(exhaustive), "Launch, clock correction or extrema differ after pruning")
+
+
+def replay(work, review, out, corner=None, sidecar=None, audit=False):
     matrix, hashes = inputs(work, review)
+    if sidecar:
+        require(sidecar.resolve() == sidecar and sidecar.parent == tc.BASE, "Invalid transition directory")
+        raw = read_json(sidecar / "report.json")
+        require(raw["schema"] == "pinwheel.transitions.v1" and raw["matrix_sha256"] == tc.matrix_hash(matrix),
+                "Different chip or timing matrix")
+        tm.validate_files(sidecar, raw["plan"])
     subprocess.run(["lake", "build", "timing_graph"], cwd=ROOT, check=True)
     solver = ROOT / ".lake/build/bin/timing_graph"
     cases = {}
@@ -306,16 +338,28 @@ def replay(work, review, out, corner=None):
         lib = work / "inputs" / ("sg13cmos5l_stdcell_" + key.split("nom_")[1] + ".lib")
         start = time.monotonic()
         graph = case / "graph.tsv"
-        metadata = compile_case(work / "results" / (key + ".sdf"), lib, matrix[key], graph)
+        transitions = None
+        if sidecar:
+            correction = raw["cases"][key]
+            require(correction["sdf"] == hashes[key], "Transition data refer to another SDF")
+            file_record(sidecar / "results", key + ".edges", correction["edges"])
+            file_record(sidecar / "results", key + ".log", correction["log"])
+            transitions = sidecar / "results" / (key + ".edges")
+        metadata = compile_case(work / "results" / (key + ".sdf"), lib, matrix[key], graph, transitions)
+        metadata["transitions"] = digest(transitions) if transitions else None
         compiled = time.monotonic()
-        result = subprocess.run([str(solver), str(graph)], cwd=ROOT, check=True, text=True, capture_output=True)
-        finished = time.monotonic()
-        (case / "replay.tsv").write_text(result.stdout)
-        stats, details = compare(result.stdout, matrix[key])
+        result, seconds = evaluate(solver, graph)
+        (case / "replay.tsv").write_text(result)
+        if audit:
+            exhaustive, duration = evaluate(solver, graph, exhaustive=True)
+            (case / "exhaustive.tsv").write_text(exhaustive)
+            same_extrema(result, exhaustive)
+            metadata.update(exhaustive_seconds=duration, exhaustive=digest(case / "exhaustive.tsv"))
+        stats, details = compare(result, matrix[key])
         write(case / "differences.json", details)
         cases[key] = dict(**stats, **metadata, sdf=hashes[key], liberty=digest(lib),
                           replay=digest(case / "replay.tsv"), differences=digest(case / "differences.json"),
-                          compile_seconds=compiled - start, lean_seconds=finished - compiled)
+                          compile_seconds=compiled - start, lean_seconds=seconds)
         print(key, *(f"{mode}: {stats[mode]['negative']} < 0, {stats[mode]['outside_tolerance']} outside 10 fs,"
                      f" {len(stats[mode]['sign_changes'])} sign changes" for mode in ("hold", "setup")), flush=True)
     write(out / "report.json", dict(schema="pinwheel.timing-graph.v1", measurement=digest(review / "report.json"),
@@ -328,10 +372,13 @@ if __name__ == "__main__":
     parser.add_argument("--tag", required=True)
     parser.add_argument("--attempt", required=True, help="Reference or route tag")
     parser.add_argument("--review", help="Derivative review tag. Omit for a frozen reference")
+    parser.add_argument("--transitions", help="Supplement SDF with transition-specific cell delays")
+    parser.add_argument("--audit", action="store_true", help="Also run an exhaustive traversal per launch")
     parser.add_argument("--corner", choices=tc.CORNERS, help="One corner for rapid local diagnosis")
     args = parser.parse_args()
     work = tc.BASE / args.attempt
     review = tc.BASE / args.review if args.review else work
     for path in (work, review):
         require(path.resolve() == path and path.parent == tc.BASE, "Invalid replay directory")
-    replay(work / "timing" if args.review else work, review, tc.fresh(args.tag), args.corner)
+    replay(work / "timing" if args.review else work, review, tc.fresh(args.tag), args.corner,
+           tc.BASE / args.transitions if args.transitions else None, args.audit)

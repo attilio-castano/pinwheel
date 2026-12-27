@@ -1,6 +1,7 @@
 """Negative controls for the board-independent delay interchange."""
 from pathlib import Path
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
@@ -8,6 +9,27 @@ import timing_graph as tg
 
 
 class Graph(unittest.TestCase):
+    def test_transition_inventory_and_polarity(self):
+        lines = [f"i/S\ti/X\t{u}\t{v}\t{k}\t0.010000000\t0.020000000\n"
+                 for u in "^v" for v in "^v" for k in (0, 1)]
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "values"
+            path.write_text("".join(lines))
+            seen, active = tg.read_edges(path)
+            self.assertEqual(seen, {("i/S", "i/X")})
+            self.assertEqual(len(active), 4)
+            self.assertEqual(active[("i/S", 1), ("i/X", 0)], [(950000000, 2100000000)])
+            for bad in (lines[:-1], lines + lines[:1], lines[:-1] + lines[:1], []):
+                path.write_text("".join(bad))
+                with self.assertRaises(ValueError):
+                    tg.read_edges(path)
+
+    def test_frontier_must_preserve_launch_and_credit(self):
+        tg.same_extrema("a\t0\t1\tq\t8\t7\tr\t3\t2", "a\t0\t1\tq\t8\t7\tr\t3\t4")
+        for bad in ("w\t8", "q\t7"):
+            with self.assertRaises(ValueError):
+                tg.same_extrema("a\t0\t1\tq\t8\t7\tr\t3\t2", f"a\t0\t1\t{bad}\t7\tr\t3\t4")
+
     def test_ties_do_not_constrain_free_logic(self):
         cells = {"g": "nor2b", "m": "mux"}
         functions = {"nor2b": tg.truth_table("!(A+!B_N)"), "mux": tg.truth_table("(!S*A0)+(S*A1)")}
@@ -33,7 +55,7 @@ class Graph(unittest.TestCase):
         self.assertEqual(stats["hold"]["negative"], 1)
         self.assertEqual(stats["hold"]["outside_tolerance"], 0)
         self.assertEqual(stats["hold"]["sign_changes"], ["a"])
-        self.assertEqual(stats["launch_checks"], 6)
+        self.assertEqual(stats["retained_scores"], 6)
         self.assertEqual(extra["a"]["hold"]["native_start"], "q")
         self.assertEqual(stats["setup"]["worst_fs"], 77)
         for broken in (lines.splitlines()[0], lines.replace("a\t1", "a\t0"), lines.replace("a\t1", "b\t1")):
