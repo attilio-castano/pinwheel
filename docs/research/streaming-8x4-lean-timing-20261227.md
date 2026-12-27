@@ -1867,6 +1867,24 @@ respectively. The complete alternate graphs at 6% have minima of
 the same physical traces are enclosed. It supplies no probability
 of either stress case.
 
+On the 42-edit chip, enlarging the mixed model brings back
+18 hold failures. All three complete alternate networks still
+pass at every PVT. Applying the same graph and endpoint checks
+to both sets of wires gives the following comparison in ps.
+
+| `shield-03` | Hold | Setup | Missed hold | Missed setup |
+| --- | ---: | ---: | ---: | ---: |
+| Intact alternate, 5% | +25.202 | +308.476 | 0 | 0 |
+| Mixed primary, 5% | +1.017936 | +128.862255 | 0 | 0 |
+| Mixed both, 5% | −10.656312 | +115.653149 | 18 | 0 |
+| Intact alternate, 6% | +20.280 | +107.953 | 0 | 0 |
+| Mixed primary, 6% | −12.009330 | −41.127431 | 29 | 2 |
+| Mixed both, 6% | −31.840454 | −54.197493 | 102 | 3 |
+
+The two controlling paths for both enlarged rates start on reset
+and end at `engine.core._0979_/D` for hold and
+`engine.core._2918_/D` for setup. These are different registers.
+
 ### Pricing the wider set of wire choices
 
 Retain the 25 ps and 0 ps targets at 5% and 6% on each complete
@@ -1891,6 +1909,25 @@ the site on net10632. Give the reset on `_1109_` to net5618
 and use net10259 for `_1103_` instead of net9102. Before
 routing, replaying the five proposed swaps against the two DEF
 files preserves the seven-load cap on every shared reset.
+
+The native screen on `drive-01` left 5,986 endpoints unchanged.
+It selected 55 ordinary buffers, four D1s, one nearby buffer,
+the four original matched sites and the extra bit-56 buffer.
+The prior menu rejected bit 56. It needed 2.602 ps of gain with
+187.830 ps to spend. With the new price the fixed 65 choices
+have just 0.156 ps extra at untouched `_0919_`. Among the
+proposed edits, `_1432_` has 2.527 ps extra. Reoptimizing with
+every price available everywhere would give 7.830 ps, requiring
+612 changes to the choices. The ideal integer-delay ceiling is
+75.168 ps and the unchanged output limit is 166.050 ps.
+
+The plan was selected before the enlarged result on `shield-03`.
+Relative to that earlier plan it picks D1 instead of a buffer at
+`_0397_` and `_0822_` and adds 23 targets. Those 23 are **exactly**
+the endpoints that were below 1 ps in the enlarged 5% result
+on `shield-03`, including the 18 negative ones. None was among
+the original 42. This checks where to intervene on a different
+routing result. The new circuit still has to survive re-extraction.
 
 ## Streamout control
 
@@ -2840,6 +2877,20 @@ netlist, logs, SPEFs and SDFs used by any promoted measurement.
   `calibration-shield-03` compares the 882 measured sample pairs
   with `joint-drive-01`. `itf-shield-03` gives +25.203 ps and
   +308.480 ps on the direct stock checks.
+
+- `arcs-itf-shield-03`, `cert-itf-shield-03` and
+  `networks-shield-03` cover the alternate and both mixed
+  models. The 27 alternate direct cases have no sign changes.
+  Nine setup differences exceed 10 fs, at most 12.223 fs.
+  `wide-drive-01` retains all 39 adjusted measurements per pin,
+  its rejected `general/` control and the 65 cell choices.
+- `widen-01` routed in 825 s with zero markers. It preserved
+  the five planned distances, with the extra nearby buffer at
+  `engine.core._4962_/D` 15.243 µm away. The longest of the
+  five new reset moves measures 30.735 µm. At
+  `engine.frontend._1424_/D`, now on `pw_delayed_5399`, the
+  same 223.94 versus 200 antenna failure returned. Do not
+  use this intermediate route for timing acceptance.
 
 - `phase-drive-01` records both rising paths under all four wire
   assumptions, the leaf-pair survey, the kernel proof and the
