@@ -14,6 +14,8 @@ from streaming_tt_signoff import write
 import timing_closure as tc
 import timing_measure as tm
 
+SCHEMA = "pinwheel.transitions.v2"
+
 # Use the pinned OpenSTA timing graph after all timing updates. Record each
 # transition of every arc set on pins with a non-unate arc, including any
 # disabled conditional arcs. The diagnostic does not change the STA graph.
@@ -32,11 +34,15 @@ DUMP = r"""
             set src [get_full_name [[$edge from] pin]]
             if {![dict exists $relevant $src]} {continue}
             set dst [get_full_name [[$edge to] pin]]
+            # A true conditional can disable the whole default edge even
+            # when each of its individual transitions looks enabled.
+            set fallback [expr {[$edge is_disabled_cond_default] ? 1 : 0}]
+            set tied [expr {[$edge is_disabled_constant] ? 1 : 0}]
             foreach arc [$edge timing_arcs] {
                 set d [$edge arc_delay_strings $arc 0 9]
                 if {[llength $d] != 2} {error "Expected early and late delays"}
                 set disabled [sta::timing_arc_disabled $edge $arc]
-                puts $fp [join [list $src $dst [$arc from_edge] [$arc to_edge] $disabled {*}$d] "\t"]
+                puts $fp [join [list $src $dst [$arc from_edge] [$arc to_edge] $disabled $fallback $tied {*}$d] "\t"]
             }
         }
     }
@@ -49,8 +55,9 @@ def read_edges(path):
     directions = {"^": 0, "v": 1}
     seen, active, counts = set(), {}, Counter()
     for line in path.read_text().splitlines():
-        src, dst, src_edge, dst_edge, disabled, early, late = line.split("\t")
-        require(disabled in ("0", "1") and src_edge in directions and dst_edge in directions
+        src, dst, src_edge, dst_edge, disabled, fallback, tied, early, late = line.split("\t")
+        flags = (disabled, fallback, tied)
+        require(all(f in ("0", "1") for f in flags) and src_edge in directions and dst_edge in directions
                 and all(re.fullmatch(r"\d+\.\d{9}", v) for v in (early, late)),
                 "Unexpected timing arc")
         u, v = (src, directions[src_edge]), (dst, directions[dst_edge])
@@ -58,7 +65,7 @@ def read_edges(path):
         counts[u, v] += 1
         a, b = int(early.replace(".", "")) * 95, int(late.replace(".", "")) * 105
         require(0 <= a <= b, "Unexpected cell delay")
-        if disabled == "0":
+        if "1" not in flags:
             active.setdefault((u, v), []).append((a, b))
     # For these CMOS5L mux/XOR/XNOR inputs the positive and negative
     # conditional arcs plus the non-unate set give two of each polarity.
@@ -101,7 +108,7 @@ def run(out, work, review, deps, corner=None):
         seen, active = read_edges(data)
         cases[key] = dict(sdf=hashes[key], edges=digest(data), log=digest(log),
                           pairs=len(seen), active=len(active))
-    write(out / "report.json", dict(schema="pinwheel.transitions.v1", plan=plan_sha, cases=cases,
+    write(out / "report.json", dict(schema=SCHEMA, plan=plan_sha, cases=cases,
                                      matrix_sha256=tc.matrix_hash(matrix), qualified_timing=False))
     print(out, len(cases), "transition exports")
 

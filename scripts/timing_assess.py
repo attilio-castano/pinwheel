@@ -123,7 +123,7 @@ def native(work, review, folder, matrix, transitions):
     require(record["measurement"] == digest(review / "report.json") and record["matrix_sha256"] == tc.matrix_hash(matrix)
             and record["schema"] == "pinwheel.timing-graph.v1" and record["qualified_timing"] is False,
             "Wrong timing replay")
-    require(sidecar["schema"] == "pinwheel.transitions.v1" and sidecar["matrix_sha256"] == record["matrix_sha256"],
+    require(sidecar["schema"] == graph.TRANSITION_SCHEMA and sidecar["matrix_sha256"] == record["matrix_sha256"],
             "Different transition export")
     tm.validate_files(transitions, sidecar["plan"])
     _, sdf = graph.inputs(work / "timing", review)

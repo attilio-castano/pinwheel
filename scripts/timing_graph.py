@@ -20,7 +20,7 @@ from streaming_tt_signoff import write
 from submission_precheck import ROOT, TOP
 import timing_closure as tc
 import timing_measure as tm
-from timing_transitions import read_edges
+from timing_transitions import SCHEMA as TRANSITION_SCHEMA, read_edges
 
 FS = 100000
 NS = 1000000 * FS
@@ -366,7 +366,7 @@ def replay(work, review, out, corner=None, sidecar=None, audit=False, trace=(), 
     if sidecar:
         require(sidecar.resolve() == sidecar and sidecar.parent == tc.BASE, "Invalid transition directory")
         raw = read_json(sidecar / "report.json")
-        require(raw["schema"] == "pinwheel.transitions.v1" and raw["matrix_sha256"] == tc.matrix_hash(matrix),
+        require(raw["schema"] == TRANSITION_SCHEMA and raw["matrix_sha256"] == tc.matrix_hash(matrix),
                 "Different chip or timing matrix")
         tm.validate_files(sidecar, raw["plan"])
     subprocess.run(["lake", "build", "timing_graph"], cwd=ROOT, check=True)

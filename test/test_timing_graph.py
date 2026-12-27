@@ -26,7 +26,7 @@ class Graph(unittest.TestCase):
                 decode(bad)
 
     def test_transition_inventory_and_polarity(self):
-        lines = [f"i/S\ti/X\t{u}\t{v}\t{k}\t0.010000000\t0.020000000\n"
+        lines = [f"i/S\ti/X\t{u}\t{v}\t{k}\t0\t0\t0.010000000\t0.020000000\n"
                  for u in "^v" for v in "^v" for k in (0, 1)]
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "values"
@@ -35,7 +35,12 @@ class Graph(unittest.TestCase):
             self.assertEqual(seen, {("i/S", "i/X")})
             self.assertEqual(len(active), 4)
             self.assertEqual(active[("i/S", 1), ("i/X", 0)], [(950000000, 2100000000)])
-            for bad in (lines[:-1], lines + lines[:1], lines[:-1] + lines[:1], []):
+            for flag in ("0\t1\t0", "0\t0\t1"):
+                path.write_text("".join(lines).replace("1\t0\t0\t0.010", flag + "\t0.001"))
+                self.assertEqual(tg.read_edges(path), (seen, active))
+            for bad in (lines[:-1], lines + lines[:1], lines[:-1] + lines[:1], [],
+                        [s.replace("1\t0\t0\t0.010", "0\t2\t0\t0.010") for s in lines],
+                        [s.replace("1\t0\t0\t0.010", "1\t0.010") for s in lines]):
                 path.write_text("".join(bad))
                 with self.assertRaises(ValueError):
                     tg.read_edges(path)
