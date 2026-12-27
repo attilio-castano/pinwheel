@@ -1514,6 +1514,53 @@ gives −120 ps on both sides of the reset-to-register setup bound.
 The late potential exactly removes 80 ps at each endpoint in this
 control. The method detects the claimed gain was absent.
 
+### Two buffers on the physical chip
+
+In `drive-01`, change `fanout1114` and `fanout27` from
+`sg13cmos5l_buf_1` to `sg13cmos5l_buf_2`. Keep every terminal
+and consume exactly one 480 nm filler site to the left of each
+original cell. Independent DEF and Verilog checks recovered both
+swaps and all earlier edits. The router took 739 s. Ten of the
+46,409 route records changed relative to `aperture-01`, including
+`clknet_leaf_75_clk`. No terminals changed, and no routing marker or
+antenna violation remained. The 263 changed clock routes in the
+full readback are relative to the **frozen** design. Both supplies
+were connected and all 11 supplementary enclosure checks passed.
+
+All 6,039 register boundaries and 24 outputs passed the logic checks,
+including initialization and rejection controls. Both demonstration
+traces were unchanged from the previous derivative. The 18 original
+timing cases and the 18 early-input cases passed without electrical
+violations. With the frozen constraints the minima are +88.658 ps
+hold and +966.379 ps setup. The stock constraints give +25.212 ps
+and +312.420 ps. As before, these measurements supersede delay
+estimates. The old one-stage price assumptions miss at 581 edited
+pins when compared with this layout.
+
+Six final output interconnect transitions reverse by at most 2 as
+in the raw SDF. All meet the existing two tolerance tests. Across
+nine primary graphs the native and exhaustive traversals agreed.
+The largest differences from OpenSTA are 2.22815 fs hold and
+12.20865 fs setup. Three setup comparisons exceed 10 fs on the
+stock profile. No sign changes occurred. The controlling hold path
+is still the self-loop at `engine.core._0653_`. The controlling
+setup path is reset to `engine.core._2918_/D`.
+
+| Macro derate | Aperture hold | Drive hold | Aperture setup | Drive setup |
+| --- | ---: | ---: | ---: | ---: |
+| 5% | 25.212355 | 25.212355 | 82.540797 | 312.417933 |
+| 6% | 16.269174 | 16.283184 | −91.510419 | 140.556158 |
+
+These are graph minima in ps for the intact networks and the
+launch limits of the cut experiment. The resize recovered 229.877 ps
+of setup at 5% and 232.067 ps at 6%. Under the edge profile the
+kernel-checked clock limits are U + G ≤ 275.21235530 ps and
+P − U − G ≥ 19,437.58206720 ps. The propagation sweep predicts the
+first setup crossing around 6.754% at `engine.frontend._1131_/D`
+and the first hold crossing around 7.549% on CRC. Eight endpoints
+already miss setup at 7%. This concerns fixed arc values and the
+original driver and load.
+
 ### How sensitive is the result to local wire changes?
 
 [Mixing delays](../../scripts/timing_mixed.py) holds PVT fixed and
@@ -2253,6 +2300,16 @@ netlist, logs, SPEFs and SDFs used by any promoted measurement.
   complete graph replay reproduced the rejection.
 - `cut-aperture-01` contains the 252 rows, graph identities,
   four checked ranges and negative controls for the admitted trial.
+- `drive-01`, `drive-review-01`, `drive-logic-01`,
+  `select-drive-01` and `host-drive-01` contain the resized route,
+  both logic demonstrations and the first 36 timing cases.
+  `arcs-drive-01`, `cert-drive-01`, `budget-drive-01`,
+  `proof-drive-01`, `derate-drive-01` and `rate-drive-01` contain
+  the physical transfer data, native checks and clock and rate proofs.
+  `cut-drive-01` repeats the marked experiment on the new graph.
+- `views-drive-01`, `grid-drive-01` and `enclosure-drive-01` retain
+  the geometric checks. GDS SHA-256
+  `77c939aea82567b8273e64cf80e8c5347cb6eb35d94574f49cc6ad4cc321ea93`.
 - `mixed-aperture-01` contains per-endpoint minima for both rates,
   the combined graph hashes and the class comparison with the
   three intact wire networks. The smaller class table is tracked.
