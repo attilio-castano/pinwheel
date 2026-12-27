@@ -19,7 +19,8 @@ measurement loop for physical derivatives. Neither changes the submission
 selection. For a portable check of the timing code, run
 
 ```sh
-lake build timing_screen timing_graph Pinwheel.Timing.Envelope
+lake build timing_screen timing_graph Pinwheel.Timing.Envelope Pinwheel.Timing.Sensitivity
+python3 -B scripts/timing_budget.py --compare
 lake env lean -DwarningAsError=true --run test/TimingClosure.lean
 .lake/build/bin/timing_graph --test
 python3 -B -m unittest discover -s test -p 'test_timing_*.py'
@@ -29,7 +30,13 @@ python3 -B scripts/timing_proof.py --benchmark protect
 ```
 
 The [benchmark tables](../test/fixtures/streaming-8x4-timing/) contain
-the routed path class minima. The last command checks the uncertainty
+the routed path class minima. The comparison shows the limiting launch
+and capture under stock delays, 0 ps input and 200 ps output minimums,
+and zero minimums on both sides. A negative result is a model failure
+under the specified constraints. Pass timing flags such as
+`--uncertainty-ps 266 --min-input-ps 0 --min-output-ps 200` to compare
+a single budget. Omitted parameters retain the stock values.
+The last command checks the uncertainty
 and period theorem in the Lean kernel and rejects an incorrect bound.
 It assumes fixed delays. New layouts need fresh physical measurements.
 

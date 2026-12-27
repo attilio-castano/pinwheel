@@ -238,11 +238,27 @@ def saved(folder, params):
     return query(folder / "classes.tsv", params, show=True)
 
 
+def compare_benchmarks(custom=None):
+    """Replay chip variants side by side under identical external assumptions."""
+    presets = {"stock": STOCK, "edge": REPLAY["edge"], "zero": (20000, 250, 0, 4000, 0, 4000)}
+    print("Fixed arcs, times in ps. Input and output minimums are relative to the macro clock.")
+    for label, params in (presets if custom is None else {"custom": custom}).items():
+        p, u, i, j, o, q = params
+        print(f"\n{label}   period {p}   uncertainty {u}   input [{i}, {j}]   output [{o}, {q}]")
+        print("design        hold (ps)     setup (ps)   limit   controlling path")
+        for name in BENCHMARKS:
+            h, s = query(benchmark(name), params)["worst"]
+            kind, (_, corner, launch, pin) = ("hold", h) if h[0] <= s[0] else ("setup", s)
+            print(f"{name:10} {h[0] / PS:12.6f} {s[0] / PS:14.6f}   {kind:5}   "
+                  f"{launch} -> {pin}  {corner}")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--tag")
     group.add_argument("--benchmark", choices=BENCHMARKS, help="Query a portable chip fixture")
+    group.add_argument("--compare", action="store_true", help="Compare all chip fixtures at matched budgets")
     parser.add_argument("--attempt")
     parser.add_argument("--review")
     parser.add_argument("--graph")
@@ -254,11 +270,13 @@ if __name__ == "__main__":
         parser.add_argument("--" + key.replace("_", "-") + "-ps", type=int)
     args = parser.parse_args()
     values = [getattr(args, k + "_ps") for k in params]
-    if args.query or args.benchmark:
+    if args.query or args.benchmark or args.compare:
         require(not any([args.attempt, args.graph, args.interface, args.review, args.trial]),
                 "Do not mix a table query with build arguments")
         params = [x if x is not None else y for x, y in zip(values, STOCK, strict=True)]
-        if args.benchmark:
+        if args.compare:
+            compare_benchmarks(params if any(v is not None for v in values) else None)
+        elif args.benchmark:
             query(benchmark(args.benchmark), params, show=True)
         else:
             saved(directory(args.tag), params)
