@@ -149,7 +149,8 @@ def native():
 
     out = Path("/work/export")
     plan = read("/work/request.json")
-    require(sha("/work/input.odb") == plan["odb_sha256"] and sha("/work/typ.lib") == plan["lib_sha256"]
+    require(sha("/work/input.odb") == plan.get("parent_odb_sha256", plan["odb_sha256"])
+            and sha("/work/typ.lib") == plan["lib_sha256"]
             and sha(__file__) == plan["worker_sha256"], "Worker inputs changed")
     tech = Tech()
     tech.readLiberty("/work/typ.lib")
@@ -161,14 +162,26 @@ def native():
     blocked = blocked_sites(block)
     sites = Sites(fillers, blocked)
     journal, edits, dirty = [], [], set()
-    locations, moves = {}, []
-    if plan.get("share"):
-        require(sha(timing_placement.__file__) == plan["placement_sha256"], "Placement code changed")
-        locations, moves = shared_sites(block, sites, plan["choices"], plan["share"])
 
     def tcl(command):
         print(command[:150], flush=True)
         return checked_tcl(design, command, journal)
+
+    if plan.get("parent_odb_sha256"):
+        require(sha("/work/parent.json") == plan["parent_edits_sha256"], "Parent edits changed")
+        original = read("/work/parent.json")
+        antenna = tcl("check_antennas -report_file /work/export/before.rpt")
+        require(int(antenna) == plan["parent_antenna"], "Parent antenna count changed")
+        if plan["inspect"]:
+            write(out / "native.json", dict(antenna=antenna, markers=None, journal=journal))
+            return
+        write(out / "edits.json", original)
+        return reroute(block, tcl, journal, set(plan["reroute"]), True, plan["adjustment"])
+
+    locations, moves = {}, []
+    if plan.get("share"):
+        require(sha(timing_placement.__file__) == plan["placement_sha256"], "Placement code changed")
+        locations, moves = shared_sites(block, sites, plan["choices"], plan["share"])
 
     def place(master, name, x, y, orient):
         instance = odb.dbInst_create(block, master, name)
@@ -216,6 +229,14 @@ def native():
         place(db.findMaster(PREFIX + "fill_1"), f"pw_tail_{ix}", x, y, orient)
     require(len(dirty) == 2 * len(edits) > 0, "Inconsistent edit count")
     dirty.update(m["net"] for m in moves)
+    write(out / "edits.json", dict(edits=edits, removed=sorted(sites.touched), refill=refill, moves=moves))
+    reroute(block, tcl, journal, dirty, bool(moves), 0.3)
+
+
+def reroute(block, tcl, journal, dirty, allow, adjustment):
+    import odb
+    out = Path("/work/export")
+    require(dirty and adjustment in (0, 0.1, 0.2, 0.3), "Unknown route policy")
     for name in sorted(dirty):
         require(re.fullmatch(r"[A-Za-z0-9_.\[\]]+", name), "Unsafe net spelling")
         net = block.findNet(name)
@@ -225,18 +246,17 @@ def native():
             odb.dbWire.destroy(net.getWire())
         net.clearGuides()
         net.setWireType("ROUTED")
-    write(out / "edits.json", dict(edits=edits, removed=sorted(sites.touched), refill=refill, moves=moves))
     tcl("set_thread_count 1")
     tcl("check_placement -verbose")
     tcl("write_db /work/export/placed.odb")
     tcl("set_routing_layers -signal Metal2-Metal4 -clock Metal2-Metal4")
-    tcl("set_global_routing_layer_adjustment * 0.3")
+    tcl(f"set_global_routing_layer_adjustment * {adjustment}")
     tcl("set_nets_to_route {" + " ".join(sorted(dirty)) + "}")
-    tcl("global_route -guide_file /work/export/eco.guide" + (" -allow_congestion" if moves else ""))
+    tcl("global_route -guide_file /work/export/eco.guide" + (" -allow_congestion" if allow else ""))
     tcl("detailed_route -droute_end_iter 16 -or_seed 42 -verbose 1 -output_drc /work/export/route.drc")
     tcl("check_placement -verbose")
     markers = int(tcl("drt::detailed_route_num_drvs"))
-    antenna = tcl("check_antennas")
+    antenna = tcl("check_antennas -report_file /work/export/after.rpt")
     for name in dirty:
         require(block.findNet(name).getWire() is not None, f"Unrouted edited net {name}")
     for i in block.getInsts():

@@ -66,6 +66,12 @@ def run(out, odb, timing, deps):
             digest(WORKER) == request["worker_sha256"] and digest(PLACEMENT) == request["placement_sha256"]
             and 0 <= request["share"] <= 7 and (not request["share"] or request["scope"] == "all"),
             "Source inputs changed")
+    launch(out, odb, liberty, deps)
+    require(digest(odb) == release.ODB and digest(WORKER) == request["worker_sha256"]
+            and digest(PLACEMENT) == request["placement_sha256"], "Inputs changed")
+
+
+def launch(out, odb, liberty, deps, *, edits=None):
     work = out / "route"
     work.mkdir()
     owner = str(uuid.uuid4())
@@ -79,6 +85,8 @@ def run(out, odb, timing, deps):
                        (ROOT / "scripts", "scripts"), (work, "export")):
         command.extend(["--mount", f"type=bind,source={path},target=/work/{name}" +
                         ("" if name == "export" else ",readonly")])
+    if edits:
+        command.extend(["--mount", f"type=bind,source={edits},target=/work/parent.json,readonly"])
     command.extend(["--workdir", "/work/export", "--entrypoint", "openroad", IMAGE,
                     "-exit", "-python", "/work/scripts/" + WORKER.name])
     with (deps / "heavy.lock").open("rb") as handle:
@@ -87,8 +95,6 @@ def run(out, odb, timing, deps):
         result = owned_native(command, work, owner, 3600)
     require(result["status"] == "completed" and result["exit_code"] == 0
             and result["container_termination"]["status"] == "absent", "See route/container.log")
-    require(digest(odb) == release.ODB and digest(WORKER) == request["worker_sha256"]
-            and digest(PLACEMENT) == request["placement_sha256"], "Inputs changed")
     native = read_json(work / "native.json")
     print(out, native["markers"], "route markers, antenna result", native["antenna"])
 

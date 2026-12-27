@@ -1,0 +1,107 @@
+"""Inspect antenna findings and retry selected routes on an immutable parent."""
+import argparse
+from pathlib import Path
+import re
+import subprocess
+
+from streaming_8x4_e982_fanout_trial import def_nets, terminals
+from streaming_8x4_tt_rehearsal import digest, file_record, read_json, require
+from streaming_tt_signoff import write
+from submission_precheck import ROOT
+from submission_extract import inventory
+import timing_closure as tc
+import timing_readback
+import timing_route as route
+
+
+def select(work, review, inspection, threshold):
+    """Prefer a wire-only repair. Never alter the clock or the STA derate."""
+    report = read_json(review / "report.json")
+    require(report["attempt"] == work.name and report["route"]["request_sha256"] == digest(work / "request.json"),
+            "Wrong route review")
+    file_record(review, "checks.json", report["evidence"]["checks.json"])
+    files = report["route"]["hashes"]
+    for k in ("edits.json", "design.def", "design.odb"):
+        file_record(work / "route", k, files[k])
+    _, _, records = def_nets((work / "route/design.def").read_bytes())
+    pins = {i + "/" + port: name for name, rec in records.items() for i, port in terminals(rec) if i != "PIN"}
+    flagged = set()
+    for key, check in read_json(review / "checks.json").items():
+        name = key + ".log"
+        file_record(work / "timing/results", name, check["log_sha256"])
+        log = (work / "timing/results" / name).read_text()
+        for line in log.splitlines():
+            if "(VIOLATED)" in line and line.split()[0] in pins:
+                flagged.add(pins[line.split()[0]])
+    edits = read_json(work / "route/edits.json")
+    split = {r[k] for r in edits["edits"] for k in ("source", "branch")}
+    model = read_json(work / "extraction/receipt.json")["models"]["MAX"]
+    folder = work / "extraction/results"
+    file_record(folder, "MAX.spef", model["extracted_sha256"])
+    caps = {k.decode().replace(r"\.", "."): c for k, c in
+            inventory((folder / "MAX.spef").read_bytes(), model["nets"]).items()}
+    long = {name for name in split if caps[name] >= threshold}
+    if inspection:
+        prior = read_json(inspection / "request.json")
+        require(prior["parent_odb_sha256"] == files["design.odb"] and prior["inspect"], "Wrong antenna inspection")
+        antenna = inspection / "route/before.rpt"
+    else:
+        antenna = work / "route/after.rpt"
+    antennas = set(re.findall(r"^Net: (\S+)$", antenna.read_text(), re.M)) if report["route"]["antenna"] else set()
+    require(len(antennas) == report["route"]["antenna"], "Antenna coverage mismatch")
+    print(len(long), "long", len(flagged), "electrical", len(antennas), "antenna", flush=True)
+    result = sorted(long | flagged | antennas)
+    require(result and all(b"+ USE SIGNAL" in records[k] and b"+ ROUTED" in records[k] for k in result),
+            "Unexpected or protected route")
+    return result
+
+
+def run(work, timing, deps, out, nets=(), adjustment=0.0):
+    current = timing_readback.check(work, timing)
+    require(current["markers"] == 0, "Start from a completed route")
+    plan = read_json(work / "request.json")
+    parent = work / "route"
+    liberty = timing / "inputs/sg13cmos5l_stdcell_typ_1p20V_25C.lib"
+    require(digest(liberty) == route.TYP == plan["lib_sha256"], "Unexpected Liberty")
+    request = dict(plan, parent=work.name, parent_request_sha256=current["request_sha256"],
+                   parent_odb_sha256=current["hashes"]["design.odb"],
+                   parent_edits_sha256=current["hashes"]["edits.json"], parent_antenna=current["antenna"],
+                   worker_sha256=digest(route.WORKER), inspect=not nets, reroute=sorted(nets),
+                   adjustment=adjustment, source_commit=subprocess.check_output(
+                       ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip())
+    write(out / "request.json", request)
+    route.launch(out, parent / "design.odb", liberty, deps, edits=parent / "edits.json")
+    for k, sha in current["hashes"].items():
+        file_record(parent, k, sha)
+    require(digest(route.WORKER) == request["worker_sha256"], "Routing program changed")
+    if nets:
+        new = timing_readback.check(out, timing)
+        require(new["hashes"]["edits.json"] == request["parent_edits_sha256"] and
+                new["hashes"]["implemented.v"] == current["hashes"]["implemented.v"],
+                "Wire repair changed the netlist")
+        print(out, len(nets), "selected nets", new["antenna"], "antenna")
+    else:
+        print(out, "see route/before.rpt")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--attempt", required=True)
+    parser.add_argument("--tag", required=True)
+    parser.add_argument("--timing", required=True, type=Path)
+    parser.add_argument("--deps", required=True, type=Path)
+    parser.add_argument("--adjustment", type=float, choices=[0.0, 0.1, 0.2, 0.3], default=0.0)
+    parser.add_argument("--nets", type=Path)
+    parser.add_argument("--review")
+    parser.add_argument("--inspection")
+    parser.add_argument("--threshold", type=float, default=0.08, help="MAX wire pF on edited D branches")
+    args = parser.parse_args()
+    work = tc.BASE / args.attempt
+    require(work.resolve() == work and work.parent == tc.BASE, "Invalid route")
+    require(not (args.review and args.nets), "Choose a measured selection or a fixed list")
+    names = read_json(args.nets) if args.nets else []
+    if args.review:
+        names = select(work, tc.BASE / args.review, tc.BASE / args.inspection if args.inspection else None,
+                       args.threshold)
+    require(type(names) is list and len(set(names)) == len(names) <= 500, "Check net selection")
+    run(work, args.timing.resolve(), args.deps.resolve(strict=True), tc.fresh(args.tag), names, args.adjustment)
