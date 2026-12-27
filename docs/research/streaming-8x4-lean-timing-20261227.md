@@ -1101,24 +1101,28 @@ clock. Every case covers 6,051 endpoints and both timing checks.
 | Macro | 54 | Two resistance models, three input profiles, nine corners |
 | Aligned pads | 45 | One unscaled and four stressed parent projections, nine corners |
 | Zero output minimum | 27 | Macro edge and both stressed drivers using the earlier edge, nine corners |
+| Loaded outputs, after output repair | 72 | Zero output minimum, two drivers, two resistance models, two load sets, nine corners |
 
 Exclude the deliberately shifted pad cases, the original 200 ps
-uncertainty run and the deliberate boundary failures. The 63 pad-driven
-cases use the primary wire resistance model. The other 63 cases have no
-projected pad displacement. These are distinct engineering tests.
+uncertainty run and the deliberate boundary failures. The first
+126 cases have 63 projected pad cases on the primary resistance
+model and 63 macro cases. With both sets of return loads there
+are 198 cases, 135 with pad projections. These are engineering
+tests. Some share identical parasitics or controlling paths.
 
-For each of the 126 rows, take the global hold and setup minima.
-For each of the 63 pad-driven rows also take the worst measured
+For each row, take the global hold and setup minima.
+For each pad-driven row also take the worst measured
 data or reset hold and the gap between the 4 ns maximum and the
 latest projected input. Call the four overall minima H, S, A and L.
 For clock period P, uncertainty U, common slack reserve G and
-independent pad timing error bounded by ±J around zero, the
+independent pad timing error bounded by ±J around offset D,
+require alignment and all times between D−J and D+J. The
 conditions in ps are
 
     U + G ≤ 250 + H
     P − U − G ≥ 19,750 − S
-    U + G + J ≤ 250 + A
-    J ≤ L
+    U + G + max(0, J − D) ≤ 250 + A
+    max(0, J + D) ≤ L
 
 At zero pad error every global check must pass. An early launch can
 reduce only the affected input holds. A late launch must remain
@@ -1131,6 +1135,44 @@ the tabulated OpenSTA observations. It does not account for new
 slews, new path exceptions, duty-cycle changes, changed wiring or
 delay model error. Pulse and electrical checks apply at the measured
 settings alone.
+
+## How much further can register-only repairs go?
+
+For each of the 6,039 D inputs, retain the minimum hold h and
+minimum setup s across every case in the comparison, even when they
+come from different paths. Leave the 12 timed outputs fixed. For one
+cell with net hold gain at least a and setup cost at most b, the
+largest guaranteed common reserve at that pin is min(h + a, s − b).
+Include doing nothing. Maximize over the supplied catalogue and
+then take the smallest such result across pins. Compare against
+an ideal nonnegative delay of any integer number of femtoseconds
+on all paths into that register. Its exact optimum is
+min(s, ⌊(h + s) / 2⌋). The output floor applies separately.
+
+[Reserve.lean](../../Pinwheel/Timing/Reserve.lean) proves both
+directions, including the reduction of all cases to two minima.
+For these common cell options a harder pin in both coordinates
+can represent an easier pin. The [benchmark](../../scripts/timing_capacity.py)
+groups the measured rows and passes **all** pairs to Lean.
+The kernel checks the grouping, both claimed optima and an attempted
+1 fs overclaim for each. The native solver independently runs the
+requested reserve and checks every cell choice against the input
+data. The result assumes independent net effects and free choice
+of cells. Placement, connection sharing, simultaneous load changes
+and electrical restrictions can make this optimistic. Conservative
+costs can also reject a cell that would have worked.
+
+The frozen table uses the original 18 observations per pin under
+the two constraint sets. Just 18 pairs suffice as representatives
+of the 6,039 D windows. The cell estimates give **26.517 ps**
+at `engine.frontend._1100_/D` compared with an ideal **277.552 ps**
+at `engine.frontend._1105_/D`. At 15 ps the portable screen
+matches all 6,039 decisions of the first compact route, including
+879 unchanged, 4,986 ordinary and two nearby buffers, and 172 D1
+delays. Fifteen calls on the reduced windows with the binaries
+already built took 20.6–26.5 ms each, median 21.3 ms, including
+temporary table writing, process launch and independent verification.
+This time excludes loading the raw reports and kernel checking.
 
 ## Local iteration
 
@@ -1150,7 +1192,18 @@ do
 done
 python3 -B scripts/timing_launch.py --benchmark margin --guard-ps 25 --jitter-ps 100
 python3 -B scripts/timing_peer.py --benchmark margin --cycles 5 --guard-ps 25
+python3 -B scripts/timing_capacity.py --benchmark frozen --guard-fs 15000 \
+  --screen-only --pin engine.frontend._1100_/D
+python3 -B scripts/timing_capacity.py --benchmark frozen --guard-fs 30000
 ```
+
+Use `--timing "$timing"` in place of `--benchmark frozen` on
+`timing_capacity.py` to recompute the 18-case summary from checked
+logs. In a `-pins.tsv` file each line labels the first of up to 16
+successive pins in sorted order. Each remaining field is a pair of
+signed hold and setup minima in fs. The register ranges and the
+full pin-list hash are checked on read. The 15 ps frozen example
+also requires the saved digest over every choice, including keep.
 
 The [fixtures](../../test/fixtures/streaming-8x4-timing/) preserve the
 exact `classes.tsv` from `budget-ref-03`, `budget-protect-01` and
@@ -1375,15 +1428,29 @@ python3 -B scripts/timing_detour.py --attempt "$run" --tag "$run-return" \
   --outputs "$run-output"
 ```
 
+Update `run` to the output-repaired attempt. Repeat the measurement,
+projection and zero-minimum challenge. Check the combined effect of
+both resistance models and projected output loading. Use the same
+two archives as for the pad study. Omit `--deps` to replay.
+
+```sh
+assets=build/readiness/20261226/parent-run-98
+python3 -B scripts/timing_load.py --output "$run-output" --resistance "$run-itf" \
+  --trial "$trial" --assets "$assets" --deps "$deps" --tag "$run-load" --guard-fs 25000
+```
+
 To check the complete aligned envelope on a measured chip, use its
-own score, pad projection and output challenge. Supply `--recheck`
+own score, pad projection and output challenge. Omit both `--load`
+and `--assets` for the 126-case control. Supply `--recheck`
 to verify a saved result. `--require-pass` makes a missed budget fail
 the command even if the proof of its limits is valid.
 
 ```sh
 python3 -B scripts/timing_stress.py --score "$run-score" --trial "$trial" \
   --timing "$timing" --projection "$run-pads" --output "$run-output" \
+  --load "$run-load" --assets "$assets" \
   --tag "$run-stress" --guard-ps 25 --require-pass
+python3 -B scripts/timing_capacity.py --stress "$run-stress" --guard-fs 30000
 ```
 
 Only use the incremental reserve pass on a complete, measured route.

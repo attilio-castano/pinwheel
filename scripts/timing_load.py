@@ -123,6 +123,7 @@ def project(assets, host):
 DRIVERS = ("pads", "muxpads")
 MODELS = ("base", "itf")
 LEVELS = ("light", "heavy")
+PROFILES = tuple(f"{m}_{level}_{d}" for m in MODELS for level in LEVELS for d in DRIVERS)
 
 
 def constraints(before, values, index):
@@ -191,6 +192,11 @@ def experiment(output, resistance, assets, trial, out, deps):
     early, _, _, _ = ti.evidence(host, work / "timing", review, trial)
     route = read_json(review / "report.json")["route"]
     itf.reopen(work, resistance, original, trial, route, early)
+    return challenge(work, host, output, resistance, assets, trial, out, deps)
+
+
+def challenge(work, host, output, resistance, assets, trial, out, deps):
+    """Run or replay after the complete output and wire cases have been verified."""
     values = project(assets, host)
     plan, texts = derive(output, values)
     spec = dict(unit="aF", loads=values, output=digest(output / "report.json"),
@@ -218,11 +224,10 @@ def experiment(output, resistance, assets, trial, out, deps):
     require(tm.validate_files(out, sha) == plan, "Changed load investigation")
     request, _ = tm.sta.authority(trial)
     edits = read_json(work / "route/edits.json")["edits"]
-    profiles = [f"{m}_{level}_{d}" for m in MODELS for level in LEVELS for d in DRIVERS]
-    matrix, checks = tm.observations(out, request, edits, profiles)
+    matrix, checks = tm.observations(out, request, edits, PROFILES)
     shifts = {d: compare(matrix, d) for d in DRIVERS}
     summary = {}
-    for name in profiles:
+    for name in PROFILES:
         group = {c: matrix[name + "-" + c] for c in tc.CORNERS}
         totals = tc.summarize(group)
         ports = {c: {p: row[p] for p in to.OUTPUTS} for c, row in group.items()}

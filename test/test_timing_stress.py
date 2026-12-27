@@ -13,6 +13,26 @@ def observations():
 
 
 class Stress(unittest.TestCase):
+    def test_additional_loads_need_the_complete_cross_product(self):
+        loads = [f"{g}\t{c}\t25001\t125000\t30200\t2300000"
+                 for g in ts.load.PROFILES for c in ts.tc.CORNERS]
+        lines = observations() + loads
+        rows, pads = ts.parse("\n".join(lines))
+        self.assertEqual((len(rows), len(pads)), (198, 135))
+        self.assertEqual(ts.limits(rows, pads), (275001, 19625000, 280100, 2300000))
+        for bad in (lines[:-1], lines[1:], lines + loads, loads, observations()[72:] + loads):
+            with self.assertRaises(ValueError):
+                ts.parse("\n".join(bad))
+
+    def test_offset_charges_maximum_delay_and_preserves_alignment(self):
+        b = 275000, 19625000, 283261, 2400000
+        room = ts.margin(b, 20000000, 250000, 25000, 100000, 100000)
+        self.assertEqual(room, dict(hold=0, setup=100000, pad_hold=8261, pad_latest=2200000))
+        self.assertEqual(ts.margin(b, 20000000, 250000, 25000, 100000, 91738)["pad_hold"], -1)
+        self.assertEqual(ts.margin(b, 20000000, 250000, 25000, 0, 2400001)["pad_latest"], -1)
+        self.assertEqual(ts.margin(b, 20000000, 250000, 25000, 0, -8261)["pad_hold"], 0)
+        self.assertEqual(ts.margin(b, 20000000, 250000, 25000, 0, -8261)["pad_latest"], 2400000)
+
     def test_exact_minima_can_come_from_four_different_cases(self):
         lines = observations()
         lines[2] = lines[2].replace("25153", "25011")

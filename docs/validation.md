@@ -25,7 +25,8 @@ budget limits separately.
 To run individual checks or change the assumptions, use
 
 ```sh
-lake build timing_screen timing_graph Pinwheel.Timing.Envelope Pinwheel.Timing.Sensitivity Pinwheel.Timing.Aperture
+lake build timing_screen timing_graph Pinwheel.Timing.Envelope Pinwheel.Timing.Sensitivity \
+  Pinwheel.Timing.Aperture Pinwheel.Timing.Reserve
 python3 -B scripts/timing_budget.py --compare
 lake env lean -DwarningAsError=true --run test/TimingClosure.lean
 .lake/build/bin/timing_graph --test
@@ -35,6 +36,8 @@ python3 -B scripts/timing_budget.py --benchmark protect --min-input-ps 0 --min-o
 python3 -B scripts/timing_proof.py --benchmark protect
 python3 -B scripts/timing_launch.py --benchmark margin --guard-ps 25 --jitter-ps 100
 python3 -B scripts/timing_peer.py --benchmark margin --cycles 5 --guard-ps 25
+python3 -B scripts/timing_capacity.py --benchmark frozen --guard-fs 15000 --screen-only
+python3 -B scripts/timing_capacity.py --benchmark frozen --guard-fs 30000 --pin engine.frontend._1100_/D
 ```
 
 The [benchmark tables](../test/fixtures/streaming-8x4-timing/) contain
@@ -49,7 +52,14 @@ interval and SPI/JTAG return window in the Lean kernel. Each rejects an
 incorrect bound. The launch calculation applies to data and reset under the
 specified parent and macro models. It requires separate checks for
 internal paths and enable.
-It assumes fixed delays. New layouts need fresh physical measurements.
+
+The capacity command works in integer femtoseconds. The 15 ps example
+reproduces all 6,039 register decisions of the original compact screen.
+Omit `--screen-only` to check both reserve ceilings in the kernel. The
+first uses the measured windows and candidate cell estimates. The
+second permits any ideal nonnegative delay per register. A missing choice
+identifies a limit of the assumed options. Both calculations assume the
+stated net effects. New layouts need fresh physical measurements.
 
 The [integration record](history/branch-integration.md) identifies retained interfaces,
 experimental backends and proof obligations at consolidation. When integrating

@@ -1,7 +1,7 @@
 """Check a simultaneous timing budget on direct observations of the 8×4.
 
-In the pad cases the launch is nominally aligned, with an unknown deviation
-of up to J fs on each data and reset channel. Keep the 4 ns maximum. G fs
+In the pad cases require both alignment and a launch offset D with an unknown
+deviation of up to J fs on each data and reset channel. Keep the 4 ns maximum. G fs
 of reserve is required on all setup and hold paths, including enable and
 internal launches. Clock parameters are varied on the recorded fixed arcs.
 """
@@ -11,8 +11,10 @@ from pathlib import Path
 from streaming_8x4_tt_rehearsal import digest, file_record, read_json, require
 from streaming_tt_signoff import write
 import timing_assess as ta
+import timing_capacity as capacity
 import timing_closure as tc
 import timing_interface as ti
+import timing_load as load
 import timing_output as to
 import timing_parent as tp
 import timing_proof as proof
@@ -31,8 +33,7 @@ def benchmark(name):
     return (fixture / filename).read_text()
 
 
-def sample(text, windows=None):
-    points = tc.read_case(text)
+def sample(points, text, windows):
     hold, setup = (min(row[i] for row in points.values()) for i in (1, 2))
     if windows is None:
         return hold, setup, None, None
@@ -42,22 +43,29 @@ def sample(text, windows=None):
     return hold, setup, early, late
 
 
-def data(work, host, resistance, pads, output):
+def data(work, host, resistance, pads, output, loads):
     bounds = read_json(pads / "prediction.json")["forecasts"]
     sources = {"stock": work / "timing", "early": host, "edge": host,
                "itf_stock": resistance / "timing", "itf_early": resistance / "interface",
                "itf_edge": resistance / "interface", **dict.fromkeys(PROJECTED, pads),
                **dict.fromkeys(to.PAIRS, output)}
-    lines = []
-    for name in GROUPS:
+    if loads:
+        sources.update(dict.fromkeys(load.PROFILES, loads))
+    lines, extrema = [], {}
+    for name, folder in sources.items():
         for corner in tc.CORNERS:
-            key = name.removeprefix("itf_") + "-" + corner
-            text = (sources[name] / "results" / (key + ".log")).read_text()
+            prefix = name if name in load.PROFILES else name.removeprefix("itf_")
+            key = prefix + "-" + corner
+            text = (folder / "results" / (key + ".log")).read_text()
             model = bounds["raw" if name == "aligned" else "stress"]
-            windows = model["ports"][corner.split("-", 1)[1]] if name in EXTERNAL else None
-            row = sample(text, windows)
+            windows = model["ports"][corner.split("-", 1)[1]] if name in EXTERNAL + load.PROFILES else None
+            points = tc.read_case(text)
+            for pin, (_, h, s) in points.items():
+                low, high = extrema.get(pin, (h, s))
+                extrema[pin] = min(h, low), min(s, high)
+            row = sample(points, text, windows)
             lines.append("\t".join([name, corner, *("-" if n is None else str(n) for n in row)]))
-    return "\n".join(lines) + "\n"
+    return "\n".join(lines) + "\n", capacity.pack(extrema)
 
 
 def parse(text):
@@ -65,14 +73,15 @@ def parse(text):
     for line in text.splitlines():
         group, corner, hold, setup, early, late = line.split("\t")
         key = group, corner
-        require(group in GROUPS and corner in tc.CORNERS and key not in rows, "Unexpected stress case")
+        require(group in GROUPS + load.PROFILES and corner in tc.CORNERS and key not in rows, "Unexpected stress case")
         rows[key] = int(hold), int(setup)
-        if group in EXTERNAL:
+        if group in EXTERNAL + load.PROFILES:
             pads[key] = int(early), int(late)
             require(int(early) >= int(hold) - 5, "Input worse than global hold")
         else:
             require(early == late == "-", "Unexpected pad data on macro case")
-    require(len(rows) == len(GROUPS) * len(tc.CORNERS), "Missing stress cases")
+    expected = GROUPS + load.PROFILES if any(k[0] in load.PROFILES for k in rows) else GROUPS
+    require(len(rows) == len(expected) * len(tc.CORNERS), "Missing stress cases")
     return rows, pads
 
 
@@ -82,11 +91,13 @@ def limits(rows, pads):
     return (250000 + hold, 19750000 - setup, 250000 + early, late)
 
 
-def margin(bounds, period, uncertainty, guard, jitter):
+def margin(bounds, period, uncertainty, guard, jitter, offset=0):
+    """Include zero in the tested interval even when the host shifts the whole launch."""
     require(period > 0 and min(uncertainty, guard, jitter) >= 0, "Invalid timing budget")
     ceiling, cycle, launch, latest = bounds
+    early, late = max(0, jitter - offset), max(0, jitter + offset)
     return dict(hold=ceiling - uncertainty - guard, setup=period - cycle - uncertainty - guard,
-                pad_hold=launch - uncertainty - guard - jitter, pad_latest=latest - jitter)
+                pad_hold=launch - uncertainty - guard - early, pad_latest=latest - late)
 
 
 def table(name, values):
@@ -112,12 +123,12 @@ theorem allChip : joint 0 chip chipTail = ⟨{250000 - ceiling}, {19750000 - cyc
 theorem allPad : joint 0 pad padTail = ⟨{250000 - launch}, {latest}⟩ := by
   decide +kernel
 
-theorem simultaneous (p u : Int) (g j : Nat) :
+theorem simultaneous (p u : Int) (g early late : Nat) :
     ((∀ m ∈ chip :: chipTail, ∀ x, Effect.Covers ⟨250000 - u - g, 19750000 + u + g - p⟩ m x →
         x.Meets 0) ∧
-     (∀ m ∈ pad :: padTail, ∀ x, Effect.Covers ⟨250000 - u - j - g, j⟩ m x →
+     (∀ m ∈ pad :: padTail, ∀ x, Effect.Covers ⟨250000 - u - early - g, late⟩ m x →
         x.Meets 0)) ↔
-    u + g ≤ {ceiling} ∧ {cycle} + u + g ≤ p ∧ u + g + j ≤ {launch} ∧ (j : Int) ≤ {latest} := by
+    u + g ≤ {ceiling} ∧ {cycle} + u + g ≤ p ∧ u + g + early ≤ {launch} ∧ (late : Int) ≤ {latest} := by
   rw [← joint_robust, ← joint_robust, allChip, allPad, Window.accepts_iff, Window.accepts_iff]
   dsimp only
   omega
@@ -146,7 +157,7 @@ def check(text):
     return bounds, files
 
 
-def certify(score, projection, output, timing, trial, out, create):
+def certify(score, projection, output, timing, trial, out, create, loads, assets):
     inputs = dict.fromkeys(("attempt", "review", "transitions", "tag", *ta.OPTIONAL))
     args = argparse.Namespace(**inputs, replay=score.name, timing=timing, trial=trial, require_all=True)
     report = ta.assess(args)
@@ -158,16 +169,22 @@ def certify(score, projection, output, timing, trial, out, create):
             and all(v["electrical"] == 0 and v["pulse_ns"] > 0
                     for r in (projected, measured) for v in r["results"].values()),
             "Incomplete, electrically invalid or pulse width failure")
-    text = data(work, host, resistance, projection, output)
+    sources = [score, projection, output]
+    if loads:
+        load.challenge(work, host, output, resistance, assets, trial, loads, None)
+        sources.append(loads)
+    text, summary = data(work, host, resistance, projection, output, loads)
     bounds, files = check(text)
     files["stress.tsv"] = text
+    files["pins.tsv"] = summary
     for name, value in files.items():
         path = out / name
         if create:
             path.write_text(value)
         require(path.read_text() == value, "Changed combined proof or table")
     record = dict(schema="pinwheel.timing-stress.v1", attempt=work.name, gds=report["checks"]["views"]["gds"],
-                  evidence={p.name: digest(p / "report.json") for p in (score, projection, output)},
+                  evidence={p.name: digest(p / "report.json") for p in sources},
+                  cases=len(text.splitlines()),
                   limits_fs=list(bounds), artifacts={n: digest(out / n) for n in files},
                   qualified_timing=False, tapeout_ready=False)
     if create:
@@ -185,24 +202,30 @@ if __name__ == "__main__":
         parser.add_argument("--" + name)
     for name in ("timing", "trial"):
         parser.add_argument("--" + name, type=Path)
+    parser.add_argument("--load", help="Add both sets of mux return loads and wire models")
+    parser.add_argument("--assets", type=Path, help="Directory of archived mux and shuttle runs for --load")
     parser.add_argument("--recheck", action="store_true")
     parser.add_argument("--require-pass", action="store_true")
+    parser.add_argument("--offset-ps", type=int, default=0, help="Also test this signed nominal pad launch with jitter")
     for name, default in (("period", 20000), ("uncertainty", 250), ("guard", 0), ("jitter", 0)):
         parser.add_argument("--" + name + "-ps", type=int, default=default)
     args = parser.parse_args()
     needed = (args.projection, args.output, args.tag, args.timing, args.trial)
     if args.benchmark:
-        require(not any(needed) and not args.recheck, "No local runs with a portable benchmark")
+        require(not any(needed) and not (args.recheck or args.load or args.assets), "No local runs with a portable benchmark")
         bounds, _ = check(benchmark(args.benchmark))
     else:
         require(all(needed), "Supply --projection, --output, --tag, --timing and --trial")
+        require(bool(args.load) == bool(args.assets), "Use --load and --assets together")
         out = ta.directory(args.tag) if args.recheck else tc.fresh(args.tag)
         bounds = certify(ta.directory(args.score), ta.directory(args.projection), ta.directory(args.output),
-                         args.timing.resolve(strict=True), args.trial.resolve(strict=True), out, not args.recheck)
-    room = margin(bounds, args.period_ps * 1000, args.uncertainty_ps * 1000, args.guard_ps * 1000, args.jitter_ps * 1000)
+                         args.timing.resolve(strict=True), args.trial.resolve(strict=True), out, not args.recheck,
+                         ta.directory(args.load) if args.load else None, args.assets)
+    room = margin(bounds, args.period_ps * 1000, args.uncertainty_ps * 1000, args.guard_ps * 1000,
+                  args.jitter_ps * 1000, args.offset_ps * 1000)
     passed = min(room.values()) >= 0
     print("Fixed timing model. Kernel verified both tables and rejected both 1 fs relaxations.")
-    for expr, bound in zip(("U + G ≤", "P − U − G ≥", "U + G + J ≤", "J ≤"), bounds, strict=True):
+    for expr, bound in zip(("U + G ≤", "P − U − G ≥", "U + G + max(0,J−D) ≤", "max(0,J+D) ≤"), bounds, strict=True):
         print(expr, f"{bound / 1000:.3f} ps")
     print("PASS" if passed else "FAIL", "remaining margin (fs)", room)
     if args.require_pass:
