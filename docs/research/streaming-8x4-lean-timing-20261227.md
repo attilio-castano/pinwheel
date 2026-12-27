@@ -1941,6 +1941,49 @@ the alternate intact extrema and the enclosing mixed class
 limits. The compact tables keep the per-pin minima. The
 full observations and extraction correspondence are local.
 
+### Protected result of the 65 edits
+
+`widen-02` passed equivalence, initialization and the public
+trace on the final 100,667 instances. `select-widen-02` also
+reproduced the separately prepared select lead of 2,282 cycles.
+Both rails connect and all eleven supplementary enclosure checks
+pass. Its initial nine-case hold and setup minima were +88.658
+and +961.380 ps. On the nine stock cases they were **+25.212
+and +222.514 ps**, with no endpoint missing either target.
+
+All 65 net effects on these 18 cases fit their assumed prices
+relative to `drive-01`. This claim is specific to the latest
+pass. Across the earlier stages the review still found 584
+misses of other estimates. Hold and setup minima in the last
+two columns concern only the edited pins of that kind, in ps.
+
+| Added cells | Count | Least gain | Greatest cost | Least hold | Least setup |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ordinary buffer | 55 | 33.831 | 945.157 | 71.179 | 668.251 |
+| Nearby buffer | 1 | 41.393 | 124.091 | 71.427 | 1,031.845 |
+| NOR bank, 30 µm | 2 | 37.686 | 175.103 | 68.434 | 807.598 |
+| NOR bank, 8 µm | 2 | 38.537 | 172.585 | 65.657 | 279.622 |
+| Bit 56 | 1 | 37.651 | 165.503 | 81.325 | 222.514 |
+| D1 | 4 | 120.959 | 609.963 | 152.725 | 633.201 |
+
+At zero input and output minima the checked clock limits are
+U + G ≤ 275.21236765 ps and P − U − G ≥ 19,527.48726125 ps.
+The hold limit is a self-feedback path on `engine.core._0653_`.
+Setup goes from `engine.core._2199_/Q` to the second-stage
+bit 56. The stock, early and edge comparisons had no sign
+disagreements. The largest errors were 1.718 fs hold and
+12.344 fs setup, rounded up. Across 15 queries against the
+already built table the median latency was 4.642 ms.
+
+| Local view | SHA-256 |
+| --- | --- |
+| Implemented Verilog | `49c2a2c18595a5932b875e9fb704675eef8e38b6b93138228742990de127e900` |
+| Filled ODB | `55ec3187bfe57e60e5d0ec7e0f83ef4f18e2a070290c67349c4b9f62ea19bf3f` |
+| Reference CDL | `974b7c7c754121df51bf6337840504491ff8b31a107b87939b75d78c414855e9` |
+| Abstract LEF | `0a1d4097539a2644b615014613860037bb3ab33185afdadbf6b1a5699dca1d0f` |
+| GDS as exported | `d1a97f816163a39674f35a487c28b8adc64c05ebee5f4784b05a0e708ed3dfc0` |
+| GDS after timestamp normalization | `54c0e7065d874896a7ee3e1d83236c82a172976593d59882efae83fb2d6123c1` |
+
 ## Streamout control
 
 Re-exporting the original ODB with the December PDK yielded the exact
