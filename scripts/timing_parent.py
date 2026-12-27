@@ -7,6 +7,7 @@ host phase remain unknown. These are engineering stress tests.
 import argparse
 from collections import defaultdict
 import hashlib
+import json
 from pathlib import Path
 import re
 from zipfile import ZipFile
@@ -31,6 +32,9 @@ MUX = "top_I.branch[1].check_mask.mux_I."
 PAD = "sg13cmos5l_IOPadIn"
 AND = "sg13cmos5l_and2_2"
 BUF = "sg13cmos5l_buf_8"
+# Canonical trace derived by intake. Permit downstream replays from the
+# bound paths even without the entire shuttle archive in the route job.
+PATHS = "a3c22a86f8e3c9325b9342bf4e4c993cfc8f38ece5d8c6e7bb6492ce41464ba3"
 
 
 def path(j):
@@ -104,6 +108,12 @@ def arrival(clock, data, derate):
     return dict(earliest=start, latest=end)
 
 
+def checked(paths):
+    raw = json.dumps(paths, sort_keys=True, separators=(",", ":")).encode()
+    require(hashlib.sha256(raw).hexdigest() == PATHS, "Changed archive paths")
+    return paths
+
+
 def window(parent, table, derate):
     """Intersect arrival constraints across all matching PVT and macro RC cases."""
     ports = {k: {p: arrival(v["clk"]["ps"], v[p]["ps"], derate) for p in ORDER[1:]}
@@ -128,11 +138,17 @@ def window(parent, table, derate):
 
 
 # Spread only on the pad-to-mux arcs. All on-chip timings use stock derates.
-# The two collapsed profiles put the earlier of rise and fall on both edges.
-PROFILES = ("aligned", "stress", "split", "offset", "driver")
+# Keep the five-profile pilot replayable. New runs exercise both drivers
+# directly at zero phase and at the proposed offset, with both polarities.
+PILOT = ("aligned", "stress", "split", "offset", "driver")
+PROFILES = (*PILOT, "mux", "muxstress", "muxoffset")
+MUX_DRIVEN = {"driver", "mux", "muxstress", "muxoffset"}
+COLLAPSED = {"aligned", "stress", "offset", "muxstress", "muxoffset"}
+DELAYED = {"driver", "offset", "muxoffset"}
 
 
 def constraints(base, values, profile, offset):
+    require(profile in PROFILES and (offset == 0 or profile in DELAYED), "Unexpected signal phase")
     spec = "set_input_delay -min 0.0 -clock $clocks $all_inputs_wo_clk_rst"
     require(base.count(spec) == 1, "Missing edge profile")
     unused = " ".join(f"uio_in[{i}]" for i in range(8))
@@ -140,12 +156,12 @@ def constraints(base, values, profile, offset):
     for port in ORDER[1:]:
         earliest = values[port]["earliest"]
         for direction, start in zip(("rise", "fall"), earliest, strict=True):
-            if profile in ("aligned", "stress", "offset"):
+            if profile in COLLAPSED:
                 start = min(earliest)
             when = (start + offset) / 1_000_000
             lines.append(f"set_input_delay -{direction} -min {when:.6f} -clock $clocks [get_ports {{{port}}}]")
     updated = base.replace(spec, "\n".join(lines))
-    if profile == "driver":
+    if profile in MUX_DRIVEN:
         # As a separate sensitivity, drive both clock and data with an AND2.
         # The selected cell is positive-unate through A with B enabled.
         require(updated.count("set_driving_cell ") == 2, "Unexpected drivers")
@@ -154,15 +170,15 @@ def constraints(base, values, profile, offset):
     return updated
 
 
-def derive(host, forecasts):
+def derive(host, forecasts, profiles):
     original = read_json(host / "inputs/plan.json")
     base = (host / "inputs/edge.sdc").read_text()
     source = {task["name"][5:]: task for task in original["tasks"] if task["name"].startswith("edge-")}
     require(set(source) == set(tc.CORNERS), "Incomplete edge measurement")
     jobs, texts = [], {}
-    for profile in PROFILES:
+    for profile in profiles:
         window = forecasts["raw" if profile == "aligned" else "stress"]
-        phase = window["phase_fs"] if profile in ("offset", "driver") else 0
+        phase = window["phase_fs"] if profile in DELAYED else 0
         for corner, task in source.items():
             pvt = corner.split("-", 1)[1]
             sdc = profile + "-" + pvt + ".sdc"
@@ -171,17 +187,17 @@ def derive(host, forecasts):
             require(env["_SDC_IN"] == "/work/edge.sdc" and env["SYNTH_DRIVING_CELL"] == "sg13cmos5l_buf_4/X"
                     and "SYNTH_CLK_DRIVING_CELL" not in env, "Unexpected edge task")
             env["_SDC_IN"] = "/work/" + sdc
-            if profile == "driver":
+            if profile in MUX_DRIVEN:
                 env["SYNTH_DRIVING_CELL"] = AND + "/X"
             jobs.append(dict(task, name=profile + "-" + corner, env=env))
     return dict(original, tasks=jobs), texts
 
 
-def launch_checks(out, matrix, checks, original, forecasts):
+def launch_checks(out, matrix, checks, original, forecasts, profiles):
     results = {}
-    for profile in PROFILES:
+    for profile in profiles:
         window = forecasts["raw" if profile == "aligned" else "stress"]
-        phase = window["phase_fs"] if profile in ("offset", "driver") else 0
+        phase = window["phase_fs"] if profile in DELAYED else 0
         cases, inputs, residual = {}, {}, []
         for corner in tc.CORNERS:
             key = profile + "-" + corner
@@ -189,7 +205,13 @@ def launch_checks(out, matrix, checks, original, forecasts):
             cases[key] = matrix[key]
             inputs[key] = ti.ports((out / "results" / (key + ".log")).read_text())
             bounds = window["ports"][corner.split("-", 1)[1]]
-            if profile == "driver":
+            if profile in MUX_DRIVEN:
+                if profile in DELAYED and "mux" in profiles:
+                    ref = ("mux" if profile == "driver" else "muxstress") + "-" + corner
+                    at_zero = ti.ports((out / "results" / (ref + ".log")).read_text())
+                    for pin, (_, h, s) in inputs[key].items():
+                        _, h0, s0 = at_zero[pin]
+                        residual.append(max(abs(h - h0 - (phase if pin != "ena" else 0)), abs(s - s0)))
                 continue
             for pin, (_, h, s) in inputs[key].items():
                 _, hold, setup = original[reference][pin]
@@ -207,18 +229,22 @@ def launch_checks(out, matrix, checks, original, forecasts):
     return results
 
 
-
 def experiment(work, review, host, budget, trial, assets, selector, out, deps):
+    profiles = PROFILES
+    if not deps and read_json(out / "report.json")["schema"] == "pinwheel.pad-projection.v1":
+        profiles = PILOT
     _, _, original, _ = ti.evidence(host, work / "timing", review, trial)
     record = read_json(budget / "report.json")
     require(record["interface"] == digest(host / "report.json") and tb.summary(record)["passed"]
             and record["solver"] == digest(tb.SOLVER), "Use a checked passing edge budget")
     file_record(budget, "classes.tsv", record["table"])
-    parent = intake(assets, selector)
+    require(assets and selector or not deps and assets is None and selector is None,
+            "Need the archive and selector for new measurements")
+    parent = checked(intake(assets, selector) if assets else read_json(out / "prediction.json")["paths"])
     forecasts = {k: window(parent, budget / "classes.tsv", d) for k, d in (("raw", 0), ("stress", 5))}
     prediction = dict(interface=record["interface"], budget=digest(budget / "report.json"), sdf=SDFS,
                       archive=ARCHIVES["GDS"][1], wrapper=WRAPPER, paths=parent, forecasts=forecasts)
-    plan, texts = derive(host, forecasts)
+    plan, texts = derive(host, forecasts, profiles)
     if deps:
         write(out / "prediction.json", prediction)
         ti.stage_inputs(out, host, plan)
@@ -236,16 +262,19 @@ def experiment(work, review, host, budget, trial, assets, selector, out, deps):
     require(tm.validate_files(out, sha) == plan, "Changed parent timing study")
     request, _ = tm.sta.authority(trial)
     edits = read_json(work / "route/edits.json")["edits"]
-    matrix, checks = tm.observations(out, request, edits, PROFILES)
-    results = launch_checks(out, matrix, checks, original, forecasts)
-    report = dict(schema="pinwheel.pad-projection.v1", attempt=work.name, plan=sha, matrix=tc.matrix_hash(matrix),
+    matrix, checks = tm.observations(out, request, edits, profiles)
+    results = launch_checks(out, matrix, checks, original, forecasts, profiles)
+    schema = "pinwheel.pad-projection.v1" if profiles == PILOT else "pinwheel.pad-projection.v2"
+    report = dict(schema=schema, attempt=work.name, plan=sha, matrix=tc.matrix_hash(matrix),
                   prediction=digest(out / "prediction.json"), results=results, qualified_timing=False,
                   logs={k: v["log_sha256"] for k, v in checks.items()})
     if deps:
         write(out / "report.json", report)
     require(read_json(out / "report.json") == report, "Different results")
-    require(all(r["max_shift_error_fs"] <= 5 for k, r in results.items() if k != "driver"),
+    require(all(r["max_shift_error_fs"] <= 5 for k, r in results.items()
+                if k not in MUX_DRIVEN or k in DELAYED and profiles != PILOT),
             "Measured launch shift escaped the fixed-driver envelope")
+    return report, forecasts
 
 
 if __name__ == "__main__":

@@ -45,3 +45,18 @@ class Parent(unittest.TestCase):
         self.assertNotIn("[get_ports {clk}]", sdc)
         with self.assertRaises(ValueError):
             tp.constraints(base, ports, "driver", 0)
+
+    def test_mux_driver_pairs_and_trace_binding(self):
+        base = ("set_driving_cell -pin X clock\nset_driving_cell -pin X data\n"
+                "set_input_delay -min 0.0 -clock $clocks $all_inputs_wo_clk_rst")
+        ports = {k: {"earliest": [-123400, -305600]} for k in tp.ORDER[1:]}
+        zero = tp.constraints(base, ports, "mux", 0)
+        self.assertEqual(zero.count("set_driving_cell -from_pin A"), 2)
+        self.assertEqual(zero.count("-fall -min -0.305600"), 9)
+        self.assertEqual(zero.count("-rise -min -0.123400"), 9)
+        self.assertEqual(tp.constraints(base, ports, "muxstress", 0).count("-min -0.305600"), 18)
+        self.assertEqual(tp.constraints(base, ports, "muxoffset", 500000).count("-min 0.194400"), 18)
+        with self.assertRaises(ValueError):
+            tp.constraints(base, ports, "mux", 500000)
+        with self.assertRaises(ValueError):
+            tp.checked(ports)

@@ -579,6 +579,29 @@ appear at the mux output 416 ps before the clock, including rounding.
 With the extra spread the estimate becomes 594 ps. Testing a zero
 arrival **at the macro** alone does not cover this projection.
 
+The 45 OpenSTA cases in `pads-protect-01` use two driver models.
+The baseline drives clock and data with `buf_4`. The mux sensitivity
+uses the selected AND2 from A to X for clock and data and a `buf_2`
+for enable. “Both” applies the earlier estimate to both polarities.
+“Split” constrains rising and falling transitions separately.
+
+| Parent spread | Model | Pad offset | Worst hold (ps) | Failing endpoints |
+| ---: | --- | ---: | ---: | ---: |
+| 0% | Baseline, both | 0 ps | −185.041 | 32 |
+| 5% | Baseline, both | 0 ps | −416.009 | 480 |
+| 5% | Baseline, split | 0 ps | −416.009 | 145 |
+| 5% | Baseline, both | 500 ps | 15.150 | 0 |
+| 5% | Mux, split | 500 ps | 15.150 | 0 |
+
+Against a 50 ps input target, the class table selected a 500 ps
+shared launch offset in 50 ps increments. An offset beyond 2,535.4 ps
+would exceed the projected 4 ns maximum on at least one channel.
+The measured input floor at 500 ps was +83.991 ps on reset with the
+baseline driver and +60.564 ps on data bit 0 with the mux driver.
+Setup stayed at or above +434.266 ps. The baseline translations
+agreed to 1 fs. This result assumes the launch guarantee applies
+to **reset as well as data**, including host skew and jitter.
+
 The control supplies neither a pad-to-Pinwheel route nor a host
 contract. It lacks the last wire and actual macro load. Pad slew,
 board launch, correlation, mux selection and power-up remain assumptions.
