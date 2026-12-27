@@ -35,15 +35,15 @@ def atRisk : List Triple :=
 
 #print axioms rateLimit
 """
-    # With no exposed endpoint there is no failing control inside [7%,8%].
+    # With no exposed endpoint there is no failing control inside this interval.
     negative = common + f"""example : ∀ t ∈ atRisk, 0 ≤ t.atRate {numerator + 1} {denominator} := by
   decide +kernel
 """
     return positive, negative if triples else None
 
 
-def certificate(rows):
-    limit = td.boundary(rows)
+def certificate(rows, base=7):
+    limit = td.boundary(rows, base)
     critical = {k: v for k, v in sorted(rows.items()) if v[2] < 0}
     require(all(a + c == 2 * b for a, b, c in critical.values()), "An exposed path changed slope")
     numerator, denominator = limit.get("numerator", 1), limit.get("denominator", 1)
@@ -65,8 +65,9 @@ def prove(folder, out, create):
     require(record["schema"] == "pinwheel.derate.v1" and record["solver"] == digest(tb.SOLVER),
             "Unexpected source")
     results = {}
+    base = td.center(record["tests"])
     for mode, rows in zip(("hold", "setup"), td.chords(folder, record["tests"]), strict=True):
-        limit, files = certificate(rows)
+        limit, files = certificate(rows, base)
         target = out / mode
         if create:
             target.mkdir()

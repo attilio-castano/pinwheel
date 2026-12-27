@@ -87,9 +87,23 @@ def parse(rows):
     return expected
 
 
+def center(tests):
+    """Bracket the first loss of joint closure, including a 5% to 6% crossing."""
+    pairs = [tuple(v[0] for v in tests[str(i)]["worst"]) for i in (5, 6, 7, 8)]
+    require(all(len(p) == 2 for p in pairs) and
+            all(a >= b for v in zip(*pairs, strict=True) for a, b in zip(v, v[1:])),
+            "Expected two nonincreasing slack curves")
+    for base in (7, 6, 5):
+        if min(v[0] for v in tests[str(base)]["worst"]) >= 0:
+            require(str(base - 1) in tests and str(base + 1) in tests, "Missing adjacent prediction")
+            return base
+    raise ValueError("Stock derates already fail")
+
+
 def chords(forecast, tests):
     circuits = []
-    for value in (6, 7, 8):
+    base = center(tests)
+    for value in (base - 1, base, base + 1):
         proof = tests[str(value)]
         for name, key in (("endpoints", "endpoints"), ("classes", "table")):
             file_record(forecast, f"{name}-{value}.tsv", proof[key])
@@ -104,33 +118,33 @@ def chords(forecast, tests):
     return [{k: (a[k][i], b[k][i], c[k][i]) for k in b} for i in range(2)]
 
 
-def boundary(rows):
-    """For a minimum of affine paths, the chord from 7% to 8% is a lower bound.
+def boundary(rows, base=7):
+    """For a minimum of affine paths, the last chord is a lower bound.
     If the first limiting endpoint is collinear across all three observations,
-    its path attained at 7% attains the entire chord. See the timing study.
+    its path attained at the middle attains the entire chord. See the timing study.
     """
     require(rows and all(a >= b >= c and b >= 0 and a + c <= 2 * b for a, b, c in rows.values()),
-            "Outside the passing, concave interval starting at 7 percent")
+            "Outside the passing, concave interval")
     negative = [(Fraction(b, b - c), k) for k, (a, b, c) in rows.items() if c < 0]
     if not negative:
-        return dict(safe_through_bp=800, pairs=len(rows))
+        return dict(safe_through_bp=100 * (base + 1), pairs=len(rows))
     t, key = min(negative)
     a, b, c = rows[key]
     require(a + c == 2 * b, "Limiting chord is conservative. Refine the sweep")
-    return dict(pairs=len(rows), safe_through_bp=700 + int(t * 100), corner=key[0], pin=key[1],
+    return dict(pairs=len(rows), safe_through_bp=100 * base + int(t * 100), corner=key[0], pin=key[1],
                 numerator=t.numerator, denominator=t.denominator,
                 non_affine=sum(x + z != 2 * y for x, y, z in rows.values()), at_risk=len(negative))
 
 
-def band(abc, bp):
+def band(abc, bp, base=7):
     """Return lower and upper slack in hundredths of graph units."""
     a, b, c = abc
-    t = bp - 700
+    t = bp - 100 * base
     require(0 <= t <= 100 and a + c <= 2 * b, "Invalid secant")
     return (100 - t) * b + t * c, (100 + t) * b - t * a
 
 
-def compare(predictions, bp, observed):
+def compare(predictions, bp, observed, base=7):
     """An agreement tolerance can never mask a change of sign."""
     actual = {(corner, pin): (h, s) for corner, points in observed.items() for pin, (_, h, s) in points.items()}
     result = {}
@@ -139,7 +153,7 @@ def compare(predictions, bp, observed):
         require(actual and actual.keys() == rows.keys(), "Missing or unexpected endpoint")
         error, flips = 0, []
         for k, pair in actual.items():
-            lo, hi = band(rows[k], bp)
+            lo, hi = band(rows[k], bp, base)
             measured = pair[i] * tg.FS * 100
             error = max(error, lo - measured, measured - hi)
             if (lo >= 0 and measured < 0) or (hi < 0 and measured >= 0):
@@ -159,8 +173,9 @@ def measure(out, work, review, host, forecast, trial, deps):
             and record["review"] == digest(review / "report.json") and record["interface"] == digest(host / "report.json")
             and record["solver"] == digest(tb.SOLVER), "Derate forecast for another run")
     predicted = chords(forecast, record["tests"])
-    limits = {name: boundary(rows) for name, rows in zip(("hold", "setup"), predicted, strict=True)}
-    tests = sorted({min(800, r["safe_through_bp"] + i) for r in limits.values() for i in (0, 1)})
+    base = center(record["tests"])
+    limits = {name: boundary(rows, base) for name, rows in zip(("hold", "setup"), predicted, strict=True)}
+    tests = sorted({min(100 * (base + 1), r["safe_through_bp"] + i) for r in limits.values() for i in (0, 1)})
     jobs = {"d" + str(bp): dict(TIME_DERATING_CONSTRAINT=f"{bp // 100}.{bp % 100:02d}") for bp in tests}
     plan = tl.edge_plan(host, jobs)
     prediction = digest(forecast / "forecast.json")
@@ -178,7 +193,7 @@ def measure(out, work, review, host, forecast, trial, deps):
     results = {}
     for value in tests:
         cases = {c: data[f"d{value}-{c}"] for c in tc.CORNERS}
-        results[str(value)] = compare(predicted, value, cases)
+        results[str(value)] = compare(predicted, value, cases, base)
         print(value, results[str(value)])
     report = dict(schema="pinwheel.derate-test.v1", forecast=prediction, attempt=work.name, plan=sha, results=results,
                   measured=tc.matrix_hash(data), logs={k: c["log_sha256"] for k, c in checks.items()},
@@ -206,7 +221,7 @@ if __name__ == "__main__":
     work, review = tb.directory(args.attempt), tb.directory(args.review)
     if args.graph:
         require(args.budget and not (args.interface or args.trial or args.deps), "Use an existing graph and budget")
-        predict(tc.fresh(args.tag), work, review, tb.directory(args.graph), tb.directory(args.budget), (5, 6, 7, 8))
+        predict(tc.fresh(args.tag), work, review, tb.directory(args.graph), tb.directory(args.budget), (4, 5, 6, 7, 8))
     else:
         require(args.trial and args.interface and not args.budget, "Supply --interface and --trial")
         measure(tc.fresh(args.tag) if args.deps else tb.directory(args.tag), work, review, tb.directory(args.interface),

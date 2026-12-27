@@ -39,6 +39,21 @@ class Budget(unittest.TestCase):
             with self.assertRaises(ValueError):
                 td.boundary({("c", "r"): row})
 
+    def test_joint_derate_crossing_can_move_toward_stock(self):
+        def series(first):
+            return {str(i): {"worst": [[10 - i], [first - i]]} for i in range(4, 9)}
+        for i in (5, 6, 7):
+            self.assertEqual(td.center(series(i)), i)
+            self.assertEqual(td.boundary({("c", "p"): (7, 2, -3)}, i)["safe_through_bp"], i * 100 + 40)
+            self.assertEqual(td.band((7, 2, -3), i * 100 + 40, i), (0, 0))
+            self.assertEqual(td.boundary({("c", "p"): (3, 2, 1)}, i)["safe_through_bp"], (i + 1) * 100)
+        self.assertEqual(td.center(series(9)), 7)
+        broken = series(5)
+        del broken["4"]
+        for bad in (broken, series(4), series(5) | {"7": {"worst": [[2], [5]]}}):
+            with self.assertRaises(ValueError):
+                td.center(bad)
+
     def test_real_chip_class_counts_and_edge_bounds(self):
         expected = {"frozen": (-15122269365, 1925691499785), "protect": (26515046595, 1931563559915)}
         period, uncertainty = tb.REPLAY["edge"][:2]

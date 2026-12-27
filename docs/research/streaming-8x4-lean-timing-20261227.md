@@ -592,6 +592,14 @@ determined the sign. A different path family, clock tree, slew or
 delay model needs a new analysis. The numerical resolution of this
 comparison says nothing about the accuracy of fabricated delays.
 
+For later derivatives, also include a 4% observation. Select the last
+passing whole percentage in 5–7%, common to both hold and setup,
+and the immediately adjacent observations. This permits a crossing
+between 5% and 6% after an edit consumes setup room. The path theorem
+takes the middle rate as a parameter. If a mode remains safe to the
+right edge, report only that bound. Reject incomplete triples or a
+critical chord that cannot establish equality.
+
 ## What reaches the selected slot
 
 The [selector replay](streaming-8x4-submission-20261226.md#address-selection)

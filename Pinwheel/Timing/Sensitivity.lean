@@ -7,8 +7,8 @@ over a family need not be affine. Derive two bounds on that minimum from
 three equally spaced measurements, and an exact test for the first violation.
 
 For a fraction n / d of the interval from middle to right, evaluate slack
-multiplied by d. This avoids rounding. For the 8×4 the three anchors are
-6%, 7% and 8%, and d = 100 for a whole basis point test. -/
+multiplied by d. This avoids rounding. For the 8×4 one example uses
+6%, 7% and 8%. Use d = 100 for a whole basis point test. -/
 
 namespace Pinwheel.Timing.Sensitivity
 
@@ -30,22 +30,22 @@ def Triple.affine (s : Triple) : Prop :=
 open Pinwheel.Timing.Propagation Pinwheel.Timing.Closure
 
 /-- Scale data and clock suffixes. Fixed port offsets can be included
-in the check constants. At rate (7 + n/d)%, use d copies of the units
+in the check constants. At rate (base + n/d)%, use d copies of the units
 in the graph for every fixed aperture, uncertainty and period. -/
-def rateSpan (x : Span) (n d : Int) : Span :=
-  ⟨(93 * d - n) * x.lo, (107 * d + n) * x.hi⟩
+def rateSpan (base : Int) (x : Span) (n d : Int) : Span :=
+  ⟨((100 - base) * d - n) * x.lo, ((100 + base) * d + n) * x.hi⟩
 
-def rateSlack (c : Clock.Constraints) (data capture shared : Span) (n d : Int) : Margin :=
+def rateSlack (base : Int) (c : Clock.Constraints) (data capture shared : Span) (n d : Int) : Margin :=
   let scaled : Clock.Constraints :=
     ⟨d * c.period, d * c.uncertainty, d * c.hold, d * c.setup⟩
-  let common := rateSpan shared n d
-  Clock.margin scaled (common.add (rateSpan data n d)) (common.add (rateSpan capture n d)) common
+  let common := rateSpan base shared n d
+  Clock.margin scaled (common.add (rateSpan base data n d)) (common.add (rateSpan base capture n d)) common
 
 def sample (f : Int → Int → Margin) (value : Margin → Int) : Triple :=
   ⟨value (f (-1) 1), value (f 0 1), value (f 1 1)⟩
 
-theorem path_rate (c : Clock.Constraints) (data capture shared : Span) (n d : Int) :
-    let f := rateSlack c data capture shared
+theorem path_rate (base : Int) (c : Clock.Constraints) (data capture shared : Span) (n d : Int) :
+    let f := rateSlack base c data capture shared
     let h := sample f Margin.hold
     let s := sample f Margin.setup
     h.affine ∧ s.affine ∧ f n d = ⟨h.atRate n d, s.atRate n d⟩ := by
