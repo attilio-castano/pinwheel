@@ -246,6 +246,48 @@ of any external input at +119.981 ps. Of the data pins, bit 4 was
 tightest at +199.390 ps. Bit 5 reached +374.774 ps. The margin now
 depends on the internal path at the 15.150 ps register.
 
+## Protected route
+
+`protect-01` derives from `compact-01` through `channel-01`. It has
+100,026 instances and 46,178 signal nets. The last two detailed
+routes took 789 s and 736 s. The final three diodes are 1.942, 9.362
+and 8.277 µm from their target pin by the placement cost. Readback
+confirmed zero router markers and zero OpenROAD antenna findings.
+
+Comparing `channel-01` with `protect-01`, the only changed DEF nets
+are `engine.frontend._2012_.Y[169]`, `pw_delayed_131` and
+`pw_delayed_171`. Comparing total capacitances on matching MAX SPEF
+nets shows 142 changes, including 139 without a DEF route change.
+Six endpoints changed hold slack by more than 1 ps in at least one
+of the 18 original and stock cases. Setup moved by more than 1 ps
+at 226 endpoints. The largest setup loss was 46.242 ps. Local edits
+need a fresh full-chip comparison.
+
+| Timing cases | Worst hold (ps) | Worst setup (ps) | Negative endpoints |
+| --- | ---: | ---: | ---: |
+| Original constraints | 77.989 | 1,483.111 | 0 |
+| Stock constraints | 15.150 | 434.360 | 0 |
+
+The minimum pulse width slack over both sets is 9.686058 ns. The
+CRC and request hold slacks are +30.098 and +64.606 ps. There were
+no electrical violations. The 914 shared reset sources have an upper
+load estimate of 0.0902921 pF under the assumptions above. The exposed
+gate interface, all 6,039 next-state bits, output and reset logic,
+initialization checks and monitored public replay passed again.
+
+Eight of the 172 internal delay cells exceeded the **hypothesized**
+1.5 ns ceiling on setup cost. The largest consumed 1.821767 ns on
+`engine.frontend._0614_/D`. Each had enough measured slack. These
+observations reject the cost bound as a universal physical guarantee
+even though the measured implementation met the 15 ps reserve.
+
+| Protected route input or output | SHA-256 |
+| --- | --- |
+| Routed ODB | `8f6b7eafbf6ae971fce69dc879fcdcf4c51abf2467b3a820eb32c72718ea7fe4` |
+| DEF | `97655a4e41f07c9b958c0aca36ccf83268c7f3b9f4d7e96bd8150c673f960e98` |
+| Gate Verilog | `a65e74eef998e422a21baad19ffde25011326de3cd04b19262fec17f72f8a555` |
+| Original and stock matrix | `24f56214b41c3262e8d50e5c720ed757d652b3a1413216564610402533f10297` |
+
 ## What the graph check establishes
 
 [Frontier.lean](../../Pinwheel/Timing/Frontier.lean) keeps a launch
@@ -482,6 +524,8 @@ netlist, logs, SPEFs and SDFs used by any promoted measurement.
   the direct boundary stress runs and the failed assessment.
 - `channel-01`, `channel-review-01`, `channel-logic-01` and
   `host-channel-01` record the reroute and input delays.
+- `protect-01`, `protect-review-01` and `protect-logic-01` bind
+  the diode placement, route, timing observations and equivalence.
 - `cert-frozen-02` and `budget-ref-01` preserve the unexpected
   zero-arrival discrepancy with `arcs-frozen-01`.
 - `arcs-frozen-02`, `cert-frozen-03` and `budget-ref-02` record the
