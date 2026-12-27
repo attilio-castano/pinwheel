@@ -10,6 +10,24 @@ import timing_limit as tl
 
 
 class Budget(unittest.TestCase):
+    def test_real_chip_class_counts_and_edge_bounds(self):
+        expected = {"frozen": (-15122269365, 1925691499785), "protect": (26515046595, 1931563559915)}
+        period, uncertainty = tb.REPLAY["edge"][:2]
+        self.assertEqual(tb.BENCHMARKS.keys(), expected.keys())
+        for name, bounds in expected.items():
+            corners = {k: [] for k in tb.tc.CORNERS}
+            for row in tb.benchmark(name).read_text().splitlines():
+                corner, measurement = row.split("\t", 1)
+                corners[corner].append(measurement)
+            holds, setups = [], []
+            for rows in corners.values():
+                for group, (h, s) in tb.unpack("\n".join(rows)).items():
+                    dh, ds = tb.changes(tb.REPLAY["edge"], group)
+                    holds.append(h[0] + dh)
+                    setups.append(s[0] + ds)
+            self.assertEqual((min(holds) + uncertainty * tb.PS,
+                              (period - uncertainty) * tb.PS - min(setups)), bounds)
+
     def test_uncertainty_bracket_needs_a_measured_failure(self):
         unit = tb.PS
         def query(params):

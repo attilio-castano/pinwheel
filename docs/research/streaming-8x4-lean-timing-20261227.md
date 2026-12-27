@@ -467,7 +467,28 @@ streamout needs fresh physical checks even when the top is unchanged.
 ## Local iteration
 
 From the repository root, use the [portable checks](../validation.md)
-without any physical files. For a measurement start with the
+without any physical files. For example, after building those targets,
+compare the same clock budget at the edge on both chips.
+
+```sh
+for chip in frozen protect
+do
+  python3 -B scripts/timing_budget.py --benchmark "$chip" \
+    --min-input-ps 0 --min-output-ps 200 --uncertainty-ps 265
+  python3 -B scripts/timing_proof.py --benchmark "$chip" --profile edge
+done
+```
+
+The [fixtures](../../test/fixtures/streaming-8x4-timing/) preserve the
+exact `classes.tsv` from `budget-ref-03` and `budget-protect-01`.
+Each row gives the corner, launch group, capture type, transition
+count, hold minimum, capture with transition, launch, then the same
+three fields for setup. Minima use 100,000,000 units per ps. Compare
+the fixtures byte for byte against the source tables when available.
+They make the fixed-arc query and kernel replay reproducible. Auditing
+the path reductions and physical timing also needs the local runs.
+
+For a measurement start with the
 [December workspace](streaming-8x4-submission-20261226.md#receipts).
 The paths below refer to the retained input copies. Use fresh tags in
 `build/lean-timing/` each time. Preserve the source run, the approved

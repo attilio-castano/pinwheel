@@ -1,6 +1,6 @@
 """Compile a verified graph into path classes, then query budgets in native Lean.
 
-Build with --graph and the corresponding --attempt, --interface and
+Query a tracked --benchmark or build with --graph and the corresponding --attempt, --interface and
 --trial. Use --review for a derivative. Query with --query and a saved
 tag, without any CAD tools or raw observations. CLI time arguments are ps.
 All comparisons use unrounded integers. Physical delays and slew are fixed.
@@ -26,6 +26,17 @@ REPLAY = dict(stock=STOCK, early=(20000, 250, 200, 4000, 200, 4000), edge=(20000
 # Counts include both endpoint transitions. Two D pins have only external launches.
 COUNTS = {(s, d): n for s in ("internal", "rst_n", "ena") for d, n in (("register", 12074), ("port", 24))}
 COUNTS.update({(f"ui_in[{i}]", "register"): n for i, n in enumerate((872, 400, 34, 2, 2, 34, 34, 34))})
+BENCHMARKS = {
+    "frozen": "2c497bd0fc3e5f4224c2f67798c1cd9bb2441817e99289cbaa7ecf0f9ce6d047",
+    "protect": "ea0cd11e648469fa6edadc0963d3cf9aea5dde98466dc053b9b83fc16be42af6",
+}
+
+
+def benchmark(name):
+    """Small fixed-arc regression inputs, independent of any local run or binary."""
+    folder = tc.ROOT / "test/fixtures/streaming-8x4-timing"
+    file_record(folder, name + ".tsv", BENCHMARKS[name])
+    return folder / (name + ".tsv")
 
 
 def directory(name):
@@ -222,7 +233,9 @@ def saved(folder, params):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--tag", required=True)
+    group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument("--tag")
+    group.add_argument("--benchmark", choices=BENCHMARKS, help="Query a portable chip fixture")
     parser.add_argument("--attempt")
     parser.add_argument("--review")
     parser.add_argument("--graph")
@@ -234,10 +247,14 @@ if __name__ == "__main__":
         parser.add_argument("--" + key.replace("_", "-") + "-ps", type=int)
     args = parser.parse_args()
     values = [getattr(args, k + "_ps") for k in params]
-    if args.query:
+    if args.query or args.benchmark:
         require(not any([args.attempt, args.graph, args.interface, args.review, args.trial]),
-                "Supply only --tag and budget parameters with --query")
-        saved(directory(args.tag), [x if x is not None else y for x, y in zip(values, STOCK, strict=True)])
+                "Do not mix a table query with build arguments")
+        params = [x if x is not None else y for x, y in zip(values, STOCK, strict=True)]
+        if args.benchmark:
+            query(benchmark(args.benchmark), params, show=True)
+        else:
+            saved(directory(args.tag), params)
     else:
         require(args.attempt and args.graph and args.interface and args.trial and all(v is None for v in values),
                 "Supply --attempt, --graph, --interface and --trial when building")
