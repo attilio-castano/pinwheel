@@ -1256,6 +1256,27 @@ U ≤ 275.21236765 ps and P − U ≥ 19,654.57718070 ps. The controlling
 paths were still the self-loop of `_0653_` and reset into
 `_2918_` in the core.
 
+Across the four stressed zero-offset pad profiles reset reached
+a D pin with at least **+144.509 ps** hold. The worst destination
+was now `engine.frontend._0661_/D` on the mux driver with both
+polarities early. For data the minimum was +208.356 ps on bit 7
+to `engine.frontend._0232_/D`. The shared delay estimates had
+no reset or data hold misses at the measured register destinations,
+or setup misses at the 150 selected leaves. They still missed
+2,372 reset setup estimates at 456 pins and 2,560 setup estimates
+at 299 unedited pins. At the inputs, 60 setup estimates on three
+channels were optimistic, by as much as 683.642 ps on bit 5.
+
+Under the baseline driver with projected early launches `uo_out[5]`
+held by only 3.448 ps. The zero output minimum tested in
+`output-jitter-01` exposed −78.972 ps from enable at zero input
+minimum, −196.552 ps from reset with the stressed baseline driver
+and −193.409 ps with the stressed mux driver. The measured shifts
+differed by at most 1 fs from the predictions. Twelve outputs
+failed under both projected drivers. Register hold remained at
+least +25.212 ps. The bank screen again called for two stages on
+each active output.
+
 ## Streamout control
 
 Re-exporting the original ODB with the December PDK yielded the exact
@@ -1854,6 +1875,9 @@ netlist, logs, SPEFs and SDFs used by any promoted measurement.
   bind the route, equivalence and primary interface cases.
   `arcs-jitter-01`, `cert-jitter-01`, `budget-jitter-01` and
   `proof-jitter-01` contain the detailed replay and clock proof.
+- `pads-jitter-01`, `feedback-jitter-01` and `output-jitter-01`
+  hold the pad projections, comparison with the 150-leaf plan,
+  negative zero-output results and new bank selection.
 - `score-protect-01/report.json` with SHA-256
   `1ced5db4c4efd26147224786e6debbf4c561861f6d6b52939674b42f252a09c1`
   passed the full local assessment with no missing checks. Its scope
