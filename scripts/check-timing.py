@@ -22,8 +22,49 @@ def run(*args):
     subprocess.run(args, cwd=ROOT, check=True)
 
 
+def quick(period, uncertainty, guard, jitter, offset):
+    """Use the two built solvers, without a CAD job, rebuild or proof elaboration."""
+    require(period > 0 and min(uncertainty, guard, jitter) >= 0, "Invalid timing assumptions")
+    require(budget.SOLVER.is_file() and (ROOT / ".lake/build/bin/timing_screen").is_file(),
+            "Build both native programs first with python3 -B scripts/check-timing.py")
+    budget.compare_benchmarks((period, uncertainty, 0, 4000, 0, 4000))
+    if not stress.BENCHMARKS:
+        print("No combined pad benchmarks available.")
+        return
+    print(f"\nMeasured cases with {guard} ps reserve, pad launch {offset} ± {jitter} ps and alignment")
+    print("Remaining ps after reserve. A negative value fails the requested budget.")
+    print("design       cases     hold     setup    pad hold   pad late   result   allowed offset (ps)")
+    args = period * 1000, uncertainty * 1000, guard * 1000, jitter * 1000
+    for name in stress.BENCHMARKS:
+        text = stress.benchmark(name)
+        bounds = stress.fast(text)
+        if name in capacity.BENCHMARKS:
+            capacity.reconcile(capacity.benchmark(name), bounds)
+        room = stress.margin(bounds, *args, offset * 1000)
+        plan = stress.phase_plan(bounds, *args)
+        interval = "alignment fails" if not plan else "none"
+        if plan and plan["offsets"]:
+            lo, hi = plan["offsets"]
+            interval = f"[{lo/1000:.3f}, {hi/1000:.3f}]"
+        status = "PASS" if min(room.values()) >= 0 else "FAIL"
+        print(f"{name:10} {len(text.splitlines()):7} {room['hold']/1000:9.3f} {room['setup']/1000:9.3f}"
+              f" {room['pad_hold']/1000:11.3f} {room['pad_latest']/1000:10.3f}   {status:6}   {interval}")
+    print("Local engineering models only. Use the full command for tests and kernel proofs.")
+
+
 def main():
-    argparse.ArgumentParser(description=__doc__).parse_args()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--quick", action="store_true", help="Compare the routed chips with the built Lean binaries")
+    defaults = dict(period=20000, uncertainty=250, guard=25, jitter=100, offset=0)
+    for field, value in defaults.items():
+        parser.add_argument("--" + field + "-ps", type=int, dest=field, help=f"With --quick, default {value} ps")
+    args = parser.parse_args()
+    custom = {k: v for k, v in vars(args).items() if k in defaults and v is not None}
+    if args.quick:
+        quick(**(defaults | custom))
+        return
+    if custom:
+        parser.error("Set --quick for custom budgets")
     run("lake", "build", "timing_screen", "timing_graph", proof.MODULE, "Pinwheel.Timing.Sensitivity",
         "Pinwheel.Timing.Aperture", capacity.MODULE)
     run("lake", "env", "lean", "-DwarningAsError=true", "--run", "test/TimingClosure.lean")
