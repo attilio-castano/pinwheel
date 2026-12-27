@@ -1,4 +1,5 @@
 import Pinwheel.Timing.Attainment
+import Pinwheel.Timing.Calibration
 import Pinwheel.Timing.Spillover
 import Pinwheel.Timing.Envelope
 import Pinwheel.Timing.Sensitivity
@@ -11,6 +12,11 @@ private def ensure (ok : Bool) (message : String) : IO Unit :=
   unless ok do throw (IO.userError message)
 
 def main : IO Unit := do
+  -- Both observed endpoints meet zero. The second hold gain is
+  -- too small to cover the first register's pre-route deficit.
+  let family := Pinwheel.Timing.Calibration.jointLimits
+    ⟨⟨-3, 5⟩, ⟨6, 1⟩⟩ [⟨⟨0, 7⟩, ⟨2, 2⟩⟩]
+  ensure (family.peak == -1) "one effect cannot explain both edits"
   -- Early and late changes can reverse order. Charge 190 units at
   -- the endpoint and undo that potential in the setup check.
   let signed := Pinwheel.Timing.Spillover.step ⟨400, 600⟩ ⟨300, 390⟩
