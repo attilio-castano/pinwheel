@@ -1,17 +1,22 @@
 # Competition brief
 
-Announcement rechecked **2026-11-14**. The November 9 organizer update
+Announcement rechecked **2026-12-26**. The November 9 organizer update
 confirms 8×4 for the March 2027 CMOS5L shuttle. The current Verilog template
 targets CMOS5L from `main`. The September inventory below records the earlier
 6×4 phase. [Official announcement and FAQ](https://blog.janestreet.com/protocol-emulator-asic-competition/) ·
-[Pinwheel entry draft](jane-street-8x4-entry.md)
+[Pinwheel write-up](jane-street-8x4-entry.md) · [Local rehearsal and release](submission.md)
 
 Jane Street asks for a public repository with RTL, tests, a passing Tiny
 Tapeout GDS and precheck, architecture and instruction documentation,
 toolchain and example programs, and a verification write-up. The FAQ
 allows the Tiny Tapeout custom-GDS action for designs that exceed hosted
 hardening time and recommends gate-level simulation. The public
-submission deadline is January 18, 2027. [Submission and judging](https://blog.janestreet.com/protocol-emulator-asic-competition/#submission-and-judging)
+submission deadline is January 18, 2027 at 11:59 pm Anywhere on Earth.
+The December 23 organizer email says the latest entry per team received
+by the deadline will be judged. The entry form confirms that no separate
+shuttle submission or tile purchase is needed. It accepts links to
+technical pages and files in the public repository.
+[Submission and judging](https://blog.janestreet.com/protocol-emulator-asic-competition/#submission-and-judging)
 
 ## Official challenge and rules
 
@@ -42,7 +47,7 @@ These are suggestions and stated interests, not Pinwheel commitments. Source: [a
 
 Formal verification is welcomed, not required. Lean is Pinwheel's selected specification and modeling language; it is not an organizer requirement. The [architecture plan](architecture.md) records our design choices separately from the competition rules.
 
-Final submission form: forthcoming. Questions: `asic-competition@janestreet.com`.
+Use the form linked by the organizers. Direct questions to `asic-competition@janestreet.com`.
 
 ## Primary resources
 
@@ -79,10 +84,10 @@ Checked 2026-09-18 against support commit
   [8×4 allocation receipt](../physical/streaming_8x4/allocation.json) identifies
   the template used for the frozen candidate.
 
-Consequences for Pinwheel are recorded in
-[status](research/status.md#the-official-outline-2026-09-18).
+See the [current 8×4 decision](research/status.md#fabrication-blockers)
+for the frozen layout and its remaining integration questions.
 
-## Open project questions
+## Original design questions
 
 These are questions for the broader Pinwheel project, not additional competition rules. The bounded first experiment is described in [the UART plan](history/uart-experiment.md).
 

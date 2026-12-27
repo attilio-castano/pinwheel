@@ -1,8 +1,36 @@
 # Research status
 
-Updated 2026-12-03. This page owns the **active decision and next evidence
+Updated 2026-12-26. This page owns the **active decision and next evidence
 gates**. Read [results](results.md) for conclusions, [journal](journal.md) for
 receipts and linked studies for measurements and reproduction.
+
+## Jane Street entry
+
+The [December rehearsal](streaming-8x4-submission-20261226.md) keeps the
+November reference in this repository. A release asset supplies the exact
+physical files to the [manual workflow](../submission.md#release-day).
+Regeneration, gate equivalence, functional replay, transistor LVS, antenna
+and all ten current local prechecks passed. The HDL and gates also ran
+a new load-cell converter program after the layout was frozen.
+
+On the [December 25 project list](streaming-8x4-submission-20261226.md#local-shuttle-configuration),
+the upstream placer could add Pinwheel even with all 51 existing macros
+fixed. The automatically generated user wrapper reproduced the full
+four-upload trace. The [controller test](streaming-8x4-submission-20261226.md#address-selection)
+also selected the fixed placement at exactly one of 1,024 addresses and
+matched the trace. Both placements were local experiments. The
+[assembled control](streaming-8x4-submission-20261226.md#power-connections-in-the-december-shuttle)
+confirmed 1,590 contact locations. The switch and rail contacts for
+Pinwheel remain projected until the parent includes this macro.
+
+The [competition](../competition.md) still needs a confirmed submission
+route and a public revision with a passing hosted GDS and precheck.
+The [December standard build](streaming-8x4-submission-20261226.md#stock-routing)
+timed out locally after 6½ hours in detailed routing. The last complete
+pass had 192 markers. Verify that the long local run and the additional
+physical repairs on the frozen layout qualify for the custom-GDS option.
+The organizer deadline is January 18, 2027 at 11:59 pm Anywhere on Earth.
+No filing or shuttle allocation is implied.
 
 ## Fabrication blockers
 
@@ -69,7 +97,7 @@ The release model also matched clean RTL across 22,323 edges of successive
 UART, I²C, SPI and JTAG uploads in one instance with a single cold reset.
 [Exact release behavior](streaming-8x4-jane-street-behavior-20261115.md)
 
-A clean build with the stock Tiny Tapeout template has compiled the four
+The November build with the stock Tiny Tapeout template compiled the four
 byte-matched release sources. The resulting synthesis netlist passes the
 four public-pin fixtures and the same successive-upload test. All 509,678
 edges of the retained positive corpus match the exact release traces. The
@@ -104,6 +132,13 @@ improved the MIN and TYP cases. The MAX control exactly reproduced the worst
 five-layer result, with +31.572 ps global hold and +1.554538 ns setup.
 All eight fresh diagnostics had zero capacitance, slew or fanout violations.
 [Timing intake and margins](streaming-8x4-hold-cap-timing-intake-20261114.md)
+
+In December, the current OpenROAD and OpenSTA on the same geometry gave
++31.644 ps worst hold with the provisional constraints and −56.632 ps
+under stock LibreLane 3.1.0 settings. A longer period alone cannot
+repair same-edge hold. Keep the full failure list even where the digital
+model blocks a direct data path. [Constraint comparison and reply
+controls](streaming-8x4-submission-20261226.md#what-changed-in-the-timing-result)
 
 The limiting path from `ui_in[3]` ends at the first sampler for protocol input 0.
 A one-edge-late UART start sample preserved the byte and delayed BUSY by one

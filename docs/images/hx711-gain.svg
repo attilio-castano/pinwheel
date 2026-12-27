@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="308" viewBox="0 0 900 308" role="img" aria-labelledby="title desc">
+<title id="title">Same 24-bit result, different next conversion</title>
+<desc id="desc">Simulated PD_SCK beginning at the fall of pulse 22. The extra rising edge of the pulse program selects channel B at gain 32. The wait program ends at 25 and selects channel A at gain 128. Both read minus 123456.</desc>
+<rect width="900" height="308" fill="#f7fafb" rx="10"/>
+<g font-family="DejaVu Sans, Arial, sans-serif">
+<text x="27" y="37" font-size="23" fill="#122c3a" font-weight="700" text-anchor="start">Both programs read −123456</text>
+<text x="868" y="36" font-size="15" fill="#435e6b" font-weight="400" text-anchor="end">HX711   /   PD_SCK at 4 MHz core clock</text>
+<path d="M226 66V246" stroke="#d5e2e7"/>
+<text x="226" y="270" font-size="14" fill="#435e6b" font-weight="400" text-anchor="middle">0 µs</text>
+<path d="M290 66V246" stroke="#d5e2e7"/>
+<path d="M354 66V246" stroke="#d5e2e7"/>
+<text x="354" y="270" font-size="14" fill="#435e6b" font-weight="400" text-anchor="middle">2 µs</text>
+<path d="M418 66V246" stroke="#d5e2e7"/>
+<path d="M482 66V246" stroke="#d5e2e7"/>
+<text x="482" y="270" font-size="14" fill="#435e6b" font-weight="400" text-anchor="middle">4 µs</text>
+<path d="M546 66V246" stroke="#d5e2e7"/>
+<path d="M610 66V246" stroke="#d5e2e7"/>
+<text x="610" y="270" font-size="14" fill="#435e6b" font-weight="400" text-anchor="middle">6 µs</text>
+<path d="M674 66V246" stroke="#d5e2e7"/>
+<path d="M738 66V246" stroke="#d5e2e7"/>
+<text x="738" y="270" font-size="14" fill="#435e6b" font-weight="400" text-anchor="middle">8 µs</text>
+<path d="M802 66V246" stroke="#d5e2e7"/>
+<path d="M866 66V246" stroke="#d5e2e7"/>
+<text x="866" y="270" font-size="14" fill="#435e6b" font-weight="400" text-anchor="middle">10 µs</text>
+<text x="27" y="270" font-size="14" fill="#435e6b" font-weight="400" text-anchor="start">From fall of pulse 22</text>
+<text x="27" y="101" font-size="16" fill="#435e6b" font-weight="400" text-anchor="start">Word 3   /   pulse</text>
+<text x="27" y="130" font-size="21" fill="#ad421e" font-weight="700" text-anchor="start">Next B ×32</text>
+<text x="338" y="81" font-size="16" fill="#ad421e" font-weight="700" text-anchor="middle">23</text>
+<text x="498" y="81" font-size="16" fill="#ad421e" font-weight="700" text-anchor="middle">24</text>
+<text x="674" y="81" font-size="16" fill="#ad421e" font-weight="700" text-anchor="middle">25</text>
+<rect x="795" y="58" width="30" height="82" fill="#ffe4cf" rx="5"/>
+<text x="810" y="81" font-size="16" fill="#ad421e" font-weight="700" text-anchor="middle">26</text>
+<path d="M226 134H290V94H386V134H450V94H546V134H610V94H738V134H802V94H818V134H866" stroke="#ad421e" fill="none" stroke-width="3.5"/>
+<text x="27" y="201" font-size="16" fill="#435e6b" font-weight="400" text-anchor="start">Word 3   /   drive_wait</text>
+<text x="27" y="230" font-size="21" fill="#006a60" font-weight="700" text-anchor="start">Next A ×128</text>
+<text x="338" y="181" font-size="16" fill="#006a60" font-weight="700" text-anchor="middle">23</text>
+<text x="498" y="181" font-size="16" fill="#006a60" font-weight="700" text-anchor="middle">24</text>
+<text x="650" y="181" font-size="16" fill="#006a60" font-weight="700" text-anchor="middle">25</text>
+<path d="M226 234H290V194H386V234H450V194H546V234H610V194H690V234H866" stroke="#006a60" fill="none" stroke-width="3.5"/>
+</g>
+</svg>

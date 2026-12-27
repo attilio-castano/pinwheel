@@ -1,6 +1,7 @@
-"""Stage frozen Pinwheel views and replay the current Tiny Tapeout precheck."""
+"""Reproduce the November handoff. New rehearsals supply their own precheck pins."""
 
 import argparse
+from dataclasses import dataclass
 import fcntl
 import os
 from pathlib import Path
@@ -51,6 +52,20 @@ RELEASE_INPUTS = {f"release/{Path(ASSETS[role]).name}": ASSETS[role] for role in
 RELEASE_OVERLAY = {*RELEASE_INPUTS, "info.yaml", "LICENSE", "docs/info.md", "docs/jane-street-8x4-entry.md",
                    ".github/workflows/gds.yml", *(f"src/{name}" for name in RTL)}
 PRECHECK_SOURCE = ("precheck", TEMPLATE_DEF, f"tech/{PDK}/tile_sizes.yaml", "project_checks.py", "project_info.py")
+
+
+@dataclass(frozen=True)
+class PrecheckRevision:
+    action: str
+    support: str
+    pdk: str
+    action_files: dict
+    precheck_sha: str
+    # Newer IHP pin checks take the top cell, technology and host CPU count.
+    pin_label: bool = False
+
+
+NOVEMBER = PrecheckRevision(ACTION, SUPPORT, PDK_REVISION, REVISION_FILES, PRECHECK_SCRIPT_SHA)
 
 
 def record(root, path):
@@ -148,6 +163,12 @@ def layouts_equal(gds, oasis):
 
 def convert(out, bundle, deb):
     checked_stage(out, bundle)
+    convert_staged_gds(out, deb)
+
+
+def convert_staged_gds(out, deb):
+    """Run the action's converter on the reviewed GDS, independent of the bundle layout."""
+    file_spec(out, {"path": ASSETS["gds"], "sha256": GDS})
     require(digest(deb) == UPSTREAM_DEB_SHA, "Wrong upstream Tiny Tapeout converter package")
     path = out / "tt_submission"
     oasis = path / f"{TOP}.oas"
@@ -300,21 +321,22 @@ def verify_release(out, bundle, expected):
     print(f"Verified local release with {len(files)} staged files and {len(receipt['checks'])} current prechecks")
 
 
-def install_support(support, dest):
+def install_support(support, dest, revision=NOVEMBER):
     with tempfile.TemporaryFile() as archive:
-        subprocess.run(["git", "-C", str(support), "archive", SUPPORT, *PRECHECK_SOURCE],
+        subprocess.run(["git", "-C", str(support), "archive", revision.support, *PRECHECK_SOURCE],
                        stdout=archive, check=True, timeout=30)
         archive.seek(0)
         with tarfile.open(fileobj=archive) as tar:
             tar.extractall(dest, filter="data")
     require(digest(dest / TEMPLATE_DEF) == TEMPLATE_SHA, "8×4 template differs from frozen geometry")
+    require(digest(dest / "precheck/precheck.py") == revision.precheck_sha, "Precheck source bytes differ")
     return signoff.inventory(dest)
 
 
-def check_action(action):
+def check_action(action, revision=NOVEMBER):
     commit = subprocess.check_output(["git", "-C", str(action), "rev-parse", "HEAD"], text=True, timeout=10)
-    require(commit.strip() == ACTION, "Wrong Tiny Tapeout action checkout")
-    for name, sha in REVISION_FILES.items():
+    require(commit.strip() == revision.action, "Wrong Tiny Tapeout action checkout")
+    for name, sha in revision.action_files.items():
         file_spec(action, {"path": name, "sha256": sha})
 
 
@@ -323,17 +345,35 @@ def precheck(out, bundle, support, action, pdk, python, lease, timeout):
                         lambda: checked_stage(out, bundle), GDS)
 
 
-def run_precheck(out, support, action, pdk, python, lease, timeout, checked_inputs, gds_sha256):
+def entry_policy(timeout, check_count):
+    """Record this run's checks and supervisor separately from the archived nine-check run."""
+    require(isinstance(timeout, int) and timeout > 0 and check_count == 10, "Unexpected precheck plan")
+    limits = native.policy()
+    return dict(schema="pinwheel.entry-precheck-resources.v1", supervisor_seconds=timeout,
+                complete_selected_checks=check_count, complete_native_calls=3,
+                cpus=limits["cpus"], memory_bytes=limits["memory_bytes"],
+                memory_plus_swap_bytes=limits["memory_plus_swap_bytes"], tmpfs_bytes=limits["tmpfs_bytes"])
+
+
+def entry_klayout(config_path, arguments, timeout):
+    config = read_json(Path(config_path))
+    require(config["schema"] == "pinwheel.entry-precheck-native.v1"
+            and config["resource_policy"] == entry_policy(timeout, 10), "Unexpected native precheck limits")
+    return native.native_function("native_klayout")(config_path, arguments)
+
+
+def run_precheck(out, support, action, pdk, python, lease, timeout, checked_inputs, gds_sha256,
+                 *, revision=NOVEMBER, inventory=None):
     files = checked_inputs()
     gds = out / ASSETS["gds"]
     require(digest(gds) == gds_sha256, "Precheck candidate GDS differs from its recorded identity")
-    check_action(action)
-    require((pdk / PDK).resolve().is_relative_to(pdk / f"ciel/ihp-sg13/versions/{PDK_REVISION}"),
+    check_action(action, revision)
+    require((pdk / PDK).resolve().is_relative_to(pdk / f"ciel/ihp-sg13/versions/{revision.pdk}"),
             "Use the Ciel installation of the action's pinned CMOS5L revision")
     attempt = out / "precheck-run"
     attempt.mkdir(exist_ok=False)
     tools = attempt / "tt"
-    frozen = install_support(support, tools)
+    frozen = install_support(support, tools, revision)
     pdk_dir = (pdk / PDK / "libs.tech/klayout").resolve()
     require(pdk_dir.is_dir(), "Pinned Ciel PDK omits KLayout files")
     pdk_files = signoff.inventory(pdk_dir, aliases={})
@@ -348,19 +388,27 @@ def run_precheck(out, support, action, pdk, python, lease, timeout, checked_inpu
     # Mount the release root for staged inputs and the official report directory.
     owner = str(uuid.uuid4())
     config = out / "native-config.json"
+    precheck_dir = tools / "precheck"
+    expected = (inventory(precheck_dir) if inventory else
+                signoff.selected_checks((precheck_dir / "precheck.py").read_text(), PDK))
+    if revision.pin_label:
+        schema = "pinwheel.entry-precheck-native.v1"
+        limits = entry_policy(timeout, len(expected))
+        adapter = ("from streaming_8x4_jane_street_release import entry_klayout\n"
+                   f"raise SystemExit(entry_klayout({str(config)!r}, sys.argv[1:], {timeout}))\n")
+    else:
+        schema = "pinwheel.closure24-official-budget-native-config.v1"
+        limits = native.policy()
+        adapter = ("from streaming_8x4_closure24_official_budget import native_klayout\n"
+                   f"raise SystemExit(native_klayout({str(config)!r}, sys.argv[1:]))\n")
     write(config, dict(out=str(out), pdk=str(pdk), owner=owner, image_id=image,
-        container_name=signoff.container_name(out), schema="pinwheel.closure24-official-budget-native-config.v1",
-        resource_policy=native.policy()))
+        container_name=signoff.container_name(out), schema=schema, resource_policy=limits))
     binary = attempt / "bin"
     binary.mkdir()
     wrapper = binary / "klayout"
-    wrapper.write_text(f"#!{python}\nimport sys\nsys.path.insert(0, {str(ROOT / 'scripts')!r})\n"
-                       "from streaming_8x4_closure24_official_budget import native_klayout\n"
-                       f"raise SystemExit(native_klayout({str(config)!r}, sys.argv[1:]))\n")
+    wrapper.write_text(f"#!{python}\nimport sys\nsys.path.insert(0, {str(ROOT / 'scripts')!r})\n" + adapter)
     wrapper.chmod(0o755)
     environment["PATH"] = str(binary) + os.pathsep + environment["PATH"]
-    precheck_dir = tools / "precheck"
-    expected = signoff.selected_checks((precheck_dir / "precheck.py").read_text(), PDK)
     runtime = subprocess.check_output([str(python), "-B", "-c", "import sys,importlib.metadata as m;"
         "print(sys.version);print({n:m.version(n) for n in ('klayout','gdstk','yowasp-yosys','numpy','pyyaml')})"],
         env=environment, text=True, timeout=10)
@@ -379,9 +427,12 @@ def run_precheck(out, support, action, pdk, python, lease, timeout, checked_inpu
     command.extend(f"{name}={environment[name]}" for name in variables)
     command.extend(argv)
     receipt = dict(schema="pinwheel.streaming-8x4-jane-street-precheck.v1", status="incomplete",
-        target_gds_sha256=gds_sha256, action_revision=ACTION, support_revision=SUPPORT, pdk_revision=PDK_REVISION,
+        target_gds_sha256=gds_sha256, action_revision=revision.action, support_revision=revision.support,
+        pdk_revision=revision.pdk,
         template_sha256=TEMPLATE_SHA, expected_checks=expected, runtime=runtime, klayout_image=image,
         klayout=version, checked_project_docs=True, github_artifact_created=False, argv=command)
+    if revision.pin_label:
+        receipt["supervisor_seconds"] = timeout
     started = time.monotonic()
 
     def interrupt(_signum, _frame):
@@ -398,7 +449,8 @@ def run_precheck(out, support, action, pdk, python, lease, timeout, checked_inpu
             receipt["result"] = signoff.precheck_result(precheck_dir / "reports/results.xml", expected,
                                                         result.returncode)
             journal = out / "native-klayout.jsonl"
-            receipt["checks"] = checked_native(out, precheck_dir, pdk, gds, journal, config)
+            receipt["checks"] = checked_native(out, precheck_dir, pdk, gds, journal, config,
+                                               pin_label=revision.pin_label)
             if receipt["result"]["passed"]:
                 require(all(entry["exit_code"] == 0 and entry["report"] for entry in receipt["checks"]),
                         "Passing precheck did not close all native deck calls")
@@ -417,9 +469,10 @@ def run_precheck(out, support, action, pdk, python, lease, timeout, checked_inpu
     require(receipt["status"] == "pass", "Current Tiny Tapeout precheck failed. See precheck.json")
 
 
-def checked_native(out, cwd, pdk, gds, journal, config):
+def checked_native(out, cwd, pdk, gds, journal, config, *, pin_label=False):
     events = [signoff.decode(line) for line in journal.read_text().splitlines()]
-    checks = {"pin_label_purposes_overlapping_drawing": "tech-files/pin_label_purposes_overlapping_drawing.rb.drc",
+    pin = "pin_label" if pin_label else "pin_label_purposes_overlapping_drawing"
+    checks = {pin: "tech-files/pin_label.drc" if pin_label else f"tech-files/{pin}.rb.drc",
         "sg13cmos5l": str(pdk / PDK / "libs.tech/klayout/tech/drc/ihp-sg13cmos5l.drc"),
         "zero_area": "tech-files/zeroarea.rb.drc"}
     require(len(events) == 2 * len(checks), "Missing current native deck calls")
@@ -427,13 +480,15 @@ def checked_native(out, cwd, pdk, gds, journal, config):
     reports = []
     for (name, deck), start, finish in zip(checks.items(), events[::2], events[1::2]):
         report = cwd / "reports" / f"drc_{name}.xml"
+        options = (["-rd", f"thr={os.cpu_count()}", "-rd", f"top_cell={TOP}", "-rd", f"tech={PDK}"]
+                   if name == "pin_label" else ["-rd", "thr=1"])
         expected = ["docker", "run", "--rm", "--pull", "never", "--name", identity["container_name"],
             "--network", "none", "--read-only", "--tmpfs", "/tmp:rw,size=256m", "--cpus", "1",
             "--memory", "6g", "--memory-swap", "6g", "--label", f"org.pinwheel.signoff_owner={identity['owner']}",
             "--mount", f"type=bind,source={out},target={out}",
             "--mount", f"type=bind,source={pdk},target={pdk},readonly", "--workdir", str(cwd),
             "--entrypoint", "klayout", identity["image_id"], "-b", "-r", deck, "-rd", f"{name}=true",
-            "-rd", f"input={gds}", "-rd", "thr=1", "-rd", f"report={report}", "-rd", f"report_file={report}"]
+            "-rd", f"input={gds}", *options, "-rd", f"report={report}", "-rd", f"report_file={report}"]
         require(start["event"] == "intent" and finish["event"] == "result" and start["identity"] == finish["identity"]
                 and start["argv"] == expected and isinstance(finish["exit_code"], int),
                 f"Native call differs for {name}")

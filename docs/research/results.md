@@ -1,9 +1,20 @@
 # Research results
 
-This index records conclusions through 2026-10-27 and what could justify
-reopening them. Start with [status](status.md) for the active decision, then
-choose a topic below. Each linked study owns measurements, assumptions,
-commands, and proof boundaries; the [journal](journal.md) keeps dated receipts.
+Start with [status](status.md) for the active decision. The
+[December entry rehearsal](streaming-8x4-submission-20261226.md) connects
+the RTL, the netlist and the exact frozen layout. It also shows why
+changing the timing assumptions can reverse the hold result. The
+[selector experiment](streaming-8x4-submission-20261226.md#address-selection)
+reaches Pinwheel through the published controller and multiplexers in
+simulation. The [power comparison](streaming-8x4-submission-20261226.md#power-connections-in-the-december-shuttle)
+uses the assembled control layout to project the new contacts.
+The [separate standard build](streaming-8x4-submission-20261226.md#stock-routing)
+reproduced the smaller synthesis but timed out after 6½ hours on four
+local CPUs before completing the route.
+
+The topic index records conclusions through 2026-10-27 and what could
+justify reopening them. Each linked study owns measurements, assumptions,
+commands and proof boundaries. The [journal](journal.md) keeps dated receipts.
 These results do not themselves promote a candidate or establish silicon fit.
 
 | Research question | What the evidence currently says |

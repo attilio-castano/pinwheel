@@ -108,6 +108,11 @@ python3 -B "$SCRIPT" package --out "$RELEASE" --source "$ENTRY/source-02"
 
 ## Hosted handoff and fabrication
 
+**December update.** Use the [current release instructions](../submission.md#release-day).
+Keeping the physical views in a release asset resolves the repository
+size constraint. A development branch and later tag in Pinwheel suffice.
+The overlay and repository options below describe the November rehearsal.
+
 `release-overlay.zip` adds the exact RTL and release views, the reviewed
 draft, and `.github/workflows/gds.yml` to a Pinwheel release checkout.
 The workflow checks exact files and metadata before calling the official

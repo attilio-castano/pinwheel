@@ -1,6 +1,7 @@
 """Build the frozen release RTL through the Tiny Tapeout CMOS5L flow."""
 
 import argparse
+from dataclasses import dataclass
 import fcntl
 import json
 import os
@@ -36,6 +37,20 @@ CONTINUATION_FILE = "route-continuation.json"
 CONTINUATION_SEED = "route-continuation-seed.json"
 
 
+@dataclass(frozen=True)
+class Flow:
+    template: str = TEMPLATE
+    support: str = SUPPORT
+    action: str = ACTION
+    pdk: str = PDK_REVISION
+    image: str = IMAGE
+    version: str = LL
+    handoff: str = HANDOFF_SHA
+
+
+NOVEMBER = Flow()
+
+
 def capture(argv, **kwargs):
     return subprocess.check_output(argv, text=True, timeout=30, **kwargs).strip()
 
@@ -61,18 +76,22 @@ def stage(out, template, support, python):
     require(sha(HANDOFF / "handoff.json") == HANDOFF_SHA, "Wrong reviewed release handoff")
     handoff = read(HANDOFF / "handoff.json")
     files = {item["path"]: item for item in handoff["files"]}
+    stage_project(out, template, support, python, HANDOFF, files, SOURCE, NOVEMBER)
+
+
+def stage_project(out, template, support, python, handoff, files, source_commit, flow):
     for name in BASELINE:
-        file_spec(HANDOFF, files[name])
+        file_spec(handoff, files[name])
     require({name: files[f"src/{name}"]["sha256"] for name in RTL} == RTL, "Wrong generated RTL bytes")
     project = out / "project"
     project.mkdir(parents=True)
-    git_archive(template, TEMPLATE, project, ("src/config.json",))
-    git_archive(support, SUPPORT, project / "tt")
+    git_archive(template, flow.template, project, ("src/config.json",))
+    git_archive(support, flow.support, project / "tt")
     require(sha(project / "tt" / TEMPLATE_DEF) == TEMPLATE_SHA, "Tiny Tapeout 8x4 DEF differs")
     for name in BASELINE:
         dest = project / name
         dest.parent.mkdir(exist_ok=True, parents=True)
-        shutil.copyfile(HANDOFF / name, dest)
+        shutil.copyfile(handoff / name, dest)
         file_spec(project, files[name])
     original = bindings(project, [*BASELINE, "src/config.json", *(
         item.relative_to(project).as_posix() for item in (project / "tt").rglob("*") if item.is_file())])
@@ -91,9 +110,9 @@ def stage(out, template, support, python):
             "Generated Tiny Tapeout build does not match the exact release sources and outline")
     require(bindings(project, original) == original and not (project / "runs").exists(),
             "Stock config generation changed inputs or found an existing run")
-    write(out / "stage.json", dict(schema="pinwheel.streaming-8x4-tt-clean-stage.v1", handoff_sha256=HANDOFF_SHA,
-        source_commit=SOURCE, template_commit=TEMPLATE, support_commit=SUPPORT, action_commit=ACTION,
-        exact_rtl=RTL, config_command=command, pdk_revision=PDK_REVISION,
+    write(out / "stage.json", dict(schema="pinwheel.streaming-8x4-tt-clean-stage.v1", handoff_sha256=flow.handoff,
+        source_commit=source_commit, template_commit=flow.template, support_commit=flow.support, action_commit=flow.action,
+        exact_rtl=RTL, config_command=command, pdk_revision=flow.pdk,
         inputs=bindings(project, [*original, config_file, "src/user_config.json"])))
 
 
@@ -209,17 +228,24 @@ def continuation_inputs_match(out, continuation):
             and bindings(ENTRY, continuation["inputs"]) == continuation["inputs"])
 
 
-def run(out, pdk, lease, timeout, jobs, memory, baseline=None, reserve=0.19):
+def run(out, pdk, lease, timeout, jobs, memory, baseline=None, reserve=0.19, *, flow=NOVEMBER,
+        synthesis_only=False):
     project = out / "project"
     staged = read(out / "stage.json")
     require(staged["schema"] == "pinwheel.streaming-8x4-tt-clean-stage.v1"
-            and staged["handoff_sha256"] == HANDOFF_SHA and bindings(project, staged["inputs"]) == staged["inputs"],
+            and staged["handoff_sha256"] == flow.handoff and bindings(project, staged["inputs"]) == staged["inputs"]
+            and (staged["template_commit"], staged["support_commit"], staged["action_commit"], staged["pdk_revision"])
+            == (flow.template, flow.support, flow.action, flow.pdk),
             "Clean hardening inputs changed")
     require(not (project / "runs").exists(), "Select an unused staged directory for a clean build")
     pdk_source = pdk / PDK / "SOURCES"
-    require(pdk_source.read_text().split() == ["IHP-Open-PDK", PDK_REVISION], "Wrong Ciel PDK revision")
+    require(pdk_source.read_text().split() == ["IHP-Open-PDK", flow.pdk], "Wrong Ciel PDK revision")
     pdk_input = sha(pdk_source)
-    image = capture(["docker", "image", "inspect", IMAGE, "--format", "{{.Id}}"])
+    image = capture(["docker", "image", "inspect", flow.image, "--format", "{{.Id}}"])
+    if flow != NOVEMBER:
+        require(not baseline and not (out / CONTINUATION_FILE).exists(), "Only stock runs support this revision")
+        require("@sha256:" in flow.image, "Pin the new tool image by digest")
+        image = flow.image
     label = "pinwheel-tt-clean-" + out.name
     owner = str(uuid.uuid4())
     mount = ["--mount", f"type=bind,source={project},target=/work/project",
@@ -229,7 +255,11 @@ def run(out, pdk, lease, timeout, jobs, memory, baseline=None, reserve=0.19):
     continuation_receipt = out / CONTINUATION_FILE
     continuation = read(continuation_receipt) if continuation_receipt.is_file() else None
     mode = "stock"
-    if baseline:
+    if synthesis_only:
+        require(not baseline and not continuation, "Synthesis requires unmodified stock inputs")
+        mode = "synthesis-only"
+        extra = ["--to", "Yosys.Synthesis"]
+    elif baseline:
         require(continuation is None, "A staged continuation already selects the route to run")
         require(0 <= reserve < 0.30, "Use a routing reserve below the stock 30 percent")
         mounts, extra, trial_inputs = global_route_trial(project, baseline, staged, reserve)
@@ -306,7 +336,7 @@ def run(out, pdk, lease, timeout, jobs, memory, baseline=None, reserve=0.19):
     require(receipt["status"] == "pass" and receipt["inputs_unchanged"], "Hardening did not complete with intact inputs")
 
 
-def review_candidate(out):
+def review_candidate(out, *, flow=NOVEMBER):
     execution = read(out / "execution.json")
     mode = execution.get("mode", "stock")
     require(mode in ("stock", CONTINUATION) and execution["status"] == "pass" and execution["exit_code"] == 0
@@ -318,7 +348,7 @@ def review_candidate(out):
     run_root = flow_directory(out)
     final = run_root / "final"
     resolved = read(run_root / "resolved.json")
-    require(resolved["meta"]["librelane_version"] == LL and resolved["DESIGN_NAME"] == TOP
+    require(resolved["meta"]["librelane_version"] == flow.version and resolved["DESIGN_NAME"] == TOP
             and resolved["PDK"] == PDK and resolved["RT_MAX_LAYER"] == "Metal4", "Wrong final flow configuration")
     assets = {role: final / kind / name for role, kind, name in (
         ("gds", "gds", f"{TOP}.gds"), ("lef", "lef", f"{TOP}.lef"), ("nl", "nl", f"{TOP}.nl.v"),

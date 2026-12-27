@@ -3,10 +3,12 @@ import copy
 import importlib.util
 import inspect
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
+from historical_evidence import ENVIRONMENT, historical_evidence
 
 ROOT = Path(__file__).resolve().parents[1]
 def module(name):
@@ -20,8 +22,16 @@ GOOD = (ROOT / 'test/fixtures/streaming-8x4-rc-wire-coarse-20261022.log').read_t
 
 class UniformIncoreControls(unittest.TestCase):
     def plan(self):
-        owner = W.CAMPAIGN / 'rc-incore-preparation-02/original-1/preparation'
-        return json.loads((owner / 'plan.json').read_text())
+        if os.environ.get(ENVIRONMENT) == '1':
+            owner = W.CAMPAIGN / 'rc-incore-preparation-02/original-1/preparation'
+            return json.loads((owner / 'plan.json').read_text())
+        # The portable scheduling and parser controls need just policy and case units.
+        profile = W.W.PROFILES[1]
+        names = ['historical_U_new_manual'] + [
+            f'wire_w{width}_L{length}_M{margin}' for margin, lengths in ((20, (10, 20, 30)), (30, (20, 30)))
+            for width in ('0p16', '0p32') for length in lengths]
+        return dict(policy=W.W.policy(profile), cases=[
+            dict(name=name, coordinate_unit_m=W.W.case_unit(profile, name)) for name in names])
 
     def wrapped(self):
         old = self.plan()
@@ -157,6 +167,7 @@ class UniformIncoreControls(unittest.TestCase):
             with patch.object(R, 'readback', return_value=row):
                 with self.assertRaisesRegex(ValueError, 'cannot be promoted'): R.closed_authority(output)
 
+    @historical_evidence
     def test_actual_probe_relocation_keeps_original_path_claims(self):
         owner = W.CAMPAIGN / 'rc-uniform-incore-full-preparation-01'
         intake = W.probe_join(owner)

@@ -197,6 +197,13 @@ def compile_model(compiler, out, name, sources):
     return result, dict(argv=argv, output=artifact(result), exit_code=run.returncode)
 
 
+def model_revision(models):
+    """Record the resolved Ciel installation separately from the pinned model bytes."""
+    match = re.search(r"/ciel/ihp-sg13/versions/([0-9a-f]{40})/ihp-sg13cmos5l/"
+                      r"libs.ref/sg13cmos5l_stdcell/verilog$", models.resolve().as_posix())
+    return match[1] if match else None
+
+
 def run(release, models, compiler, vvp, out, suite):
     paths = {release / f"release/{TOP}.gds": GDS, release / f"release/{TOP}.v": NETLIST}
     paths.update({release / "src" / name: digest for name, digest in RTL.items()})
@@ -207,7 +214,8 @@ def run(release, models, compiler, vvp, out, suite):
     netlist = release / f"release/{TOP}.v"
     out.mkdir(parents=True, exist_ok=False)
     result = dict(schema=SCHEMA, passed=False, scope="Finite functional public-pin simulation",
-                  target_gds_sha256=GDS, netlist_sha256=NETLIST, pdk_revision=PDK_REVISION,
+                  target_gds_sha256=GDS, netlist_sha256=NETLIST, pdk_revision=model_revision(models),
+                  model_reference_revision=PDK_REVISION, model_sha256=PDK_MODELS,
                   inputs={str(path): artifact(path) for path in [*paths, compiler, vvp, Path(__file__)]},
                   stages={}, suite=suite, board_exercised=False)
     started = time.monotonic()
