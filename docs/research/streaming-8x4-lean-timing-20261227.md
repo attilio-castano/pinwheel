@@ -2493,6 +2493,13 @@ netlist, logs, SPEFs and SDFs used by any promoted measurement.
   `proof-drive-01`, `derate-drive-01` and `rate-drive-01` contain
   the physical transfer data, native checks and clock and rate proofs.
   `cut-drive-01` repeats the marked experiment on the new graph.
+- `itf-drive-01` passed the second resistance extraction with
+  +25.203 ps hold and +312.420 ps setup under the stock constraints.
+  `pads-drive-01` and `launch-proof-drive-01` include the two pad
+  drivers and the kernel proof over their input limits. The raw
+  interval is [−146.895, 2,535.400] ps relative to the host clock,
+  limited by reset and `ui_in[5]`. It contracts to [−21.895,
+  2,435.400] ps with 100 ps error and 25 ps hold reserve.
 - `paired-drive-01` contains the matched edge counts, graph hashes
   and potentials. The 504 class bounds are tracked and replayed
   against the original and resized cut tables.
@@ -2517,6 +2524,10 @@ netlist, logs, SPEFs and SDFs used by any promoted measurement.
 - `shield-01/route/container.log` preserves the first rejected
   placement. Omit `--bank-sites` to reproduce the distance check
   on spare fillers alone.
+- `shield-02/route/edits.json` records all four sites above and
+  the four new reset branches. The largest new reset distance is
+  30.199 µm. The two D1 distances are 113.637 and 117.477 µm.
+  The longest ordinary placement is 193.983 µm.
 - `phase-drive-01` records both rising paths under all four wire
   assumptions, the leaf-pair survey, the kernel proof and the
   rejected one-unit change to the sum.
