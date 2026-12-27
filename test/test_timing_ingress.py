@@ -5,6 +5,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import timing_ingress as ti
+import timing_launch as tl
 
 
 def inputs(fast=-274798, slow_room=924814):
@@ -26,6 +27,20 @@ def proposals(raw):
 
 
 class Ingress(unittest.TestCase):
+    def test_two_drivers_every_corner_and_pin(self):
+        lines = [f"{g}-{c}\t{pin}\t-416009\t2535400" for g in tl.GROUPS
+                 for c in ti.tc.CORNERS for pin in ti.tp.ORDER[1:]]
+        lines[-1] = lines[-1].replace("-416009", "-439436")
+        values = tl.parse("\n".join(lines))
+        self.assertEqual(len(values), 324)
+        bounds = tl.limits(values)
+        self.assertEqual(tl.range_fs(bounds, 100000, 50000), (589436, 2435400))
+        for invalid in (lines[1:], [*lines, lines[0]], [*lines[1:], lines[1]]):
+            with self.assertRaises(ValueError):
+                tl.parse("\n".join(invalid))
+        with self.assertRaises(ValueError):
+            tl.range_fs(bounds, -1, 0)
+
     def test_joint_fast_hold_and_slow_setup(self):
         extra, missing = proposals(inputs())
         self.assertFalse(missing)
