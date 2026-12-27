@@ -1,12 +1,28 @@
 import Pinwheel.Timing.Attainment
+import Pinwheel.Timing.Boundary
 
 open Pinwheel.Timing.Closure
 open Pinwheel.Timing.Propagation
+open Pinwheel.Timing.Boundary
 
 private def ensure (ok : Bool) (message : String) : IO Unit :=
   unless ok do throw (IO.userError message)
 
 def main : IO Unit := do
+  -- Stock interface at 20 ns, in fs. The display of the input-5
+  -- hold query on the original chip rounds to 3.598778 ns.
+  let stock : Budget := ⟨20000000, 250000, 4000000, 4000000, 4000000, 4000000⟩
+  let early := { stock with minInput := 200000, minOutput := 200000 }
+  let ui := worst ⟨3598778, 14000000⟩ [⟨3659314, 13266343⟩]
+  ensure (requiredInput ui false stock early 0 == 401222) "earliest admissible input"
+  ensure (shift ui (difference ⟨true, false⟩ stock early) == ⟨-201222, 13266343⟩)
+    "distinguish input hold from setup"
+  ensure (shift ui (difference ⟨false, false⟩ stock early) == ui) "internal path uses no I/O delay"
+  ensure (shift ui (difference ⟨true, true⟩ stock early) == ⟨-4001222, 13266343⟩)
+    "include both port budgets on feedthrough"
+  let slower := { early with period := 250000000, uncertainty := 300000 }
+  ensure (shift ui (difference ⟨false, true⟩ stock slower) == ⟨-251222, 243216343⟩)
+    "period affects setup, uncertainty affects both"
   let tree := #[7, 0, 1, 1, 2, 3, 2]
   let common := Pinwheel.Timing.Ancestry.common tree
   ensure (common 6 5 == 1 && common 6 4 == 2 && common 0 4 == 0 && common 5 5 == 5) "clock ancestry"
