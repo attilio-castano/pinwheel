@@ -111,10 +111,10 @@ def expose(module, state, order):
         module["netnames"][name] = dict(bits=data, hide_name=0, attributes={})
 
 
-def build_cuts(out):
+def build_cuts(out, *, instances_expected=98904):
     modules = [read_json(out / f"{key}.json")["modules"][TOP] for key in ("rtl", "netlist")]
     rtl, src = cut(modules[0], False)
-    gates, dst = cut(modules[1], True)
+    gates, dst = cut(modules[1], True, instances_expected=instances_expected)
     matching = pair(src, dst)
     pairs = [dict(index=i, alias=list(label), rtl_q=a, gate_q=b, instance=gates[b][3])
              for i, (label, a, b) in enumerate(matching)]
@@ -237,10 +237,14 @@ def boolean_model(name):
 
 
 def commands(candidate, lib):
+    return model_commands(candidate / "src", candidate / "release" / (TOP + ".v"), lib)
+
+
+def model_commands(src, netlist, lib):
     # Resolve all used cell types in the second pass. The pinned library has
     # an unused clock gate with no internal function. No unresolved cell may
     # survive hierarchy, flattening and the Boolean-only BLIF check.
-    read = import_designs(candidate / "src", candidate / "release" / (TOP + ".v"), lib)
+    read = import_designs(src, netlist, lib)
     lower = []
     for name in ("gold", "gate"):
         if name == "gate":
@@ -261,19 +265,11 @@ def yosys(out, suite, step, script):
     require(result.returncode == 0 and "Warning:" not in result.stdout + result.stderr, f"Review Yosys {step} log")
 
 
-def compare(out, deps, candidate):
-    out.mkdir(parents=True, exist_ok=False)
-    lib = deps / "pdk" / PDK / "libs.ref/sg13cmos5l_stdcell/lib" / LIBERTY
-    suite = deps / "tools/oss-cad-suite"
-    before = tools(suite)
-    pinned = inputs(candidate)
-    require(digest(lib) == LIB_SHA, "Liberty mismatch")
-    check_ff(lib)
-    read, lower = commands(candidate, lib)
+def compare_models(out, suite, lib, read, lower, *, instances_expected=98904):
     for step, script in (("read", read), ("lower", lower)):
         yosys(out, suite, step, script)
         if step == "read":
-            build_cuts(out)
+            build_cuts(out, instances_expected=instances_expected)
     for name in ("gold", "gate"):
         check_blif((out / f"{name}.blif").read_text(), name)
     reset_check(out, suite / "bin/yosys", lib)
@@ -286,6 +282,18 @@ def compare(out, deps, candidate):
         result = run_captured(cmd, cwd=out, timeout=180, log_path=out / (name + ".log"))
         require(result.returncode == 0 and not result.stderr.strip(), f"Review ABC {name} execution")
         verdict(result.stdout, control)
+
+
+def compare(out, deps, candidate):
+    out.mkdir(parents=True, exist_ok=False)
+    lib = deps / "pdk" / PDK / "libs.ref/sg13cmos5l_stdcell/lib" / LIBERTY
+    suite = deps / "tools/oss-cad-suite"
+    before = tools(suite)
+    pinned = inputs(candidate)
+    require(digest(lib) == LIB_SHA, "Liberty mismatch")
+    check_ff(lib)
+    read, lower = commands(candidate, lib)
+    compare_models(out, suite, lib, read, lower)
     require(tools(suite) == before and digest(lib) == LIB_SHA and inputs(candidate) == pinned, "Inputs changed")
     result = dict(schema="pinwheel.release-equivalence.v2", equivalent=True, netlist=VIEWS[TOP + ".v"],
                   rtl=RTL, liberty=LIB_SHA, tools=before, states=BITS, outputs=24, inputs=19,

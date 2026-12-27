@@ -1,0 +1,125 @@
+"""Reconstruct the allowed changes from frozen DEF and Verilog, independently of OpenDB."""
+from collections import Counter
+import re
+
+from streaming_8x4_e982_fanout_trial import def_nets, terminals
+from streaming_8x4_enclosure_admission import def_components
+from streaming_8x4_tt_rehearsal import digest, file_record, read_json, require
+from submission_precheck import TOP, VIEWS, release
+import submission_extract as extraction
+import timing_closure as tc
+from timing_route_worker import PREFIX, CELLS, PASSIVE
+
+
+def splits(before, changes):
+    """Every edit splits exactly one private net. Return expected changed terminals."""
+    expected = {}
+    for row in changes:
+        pin, cell, driver = row["pin"], row["instance"], tuple(row["driver"])
+        source, branch = row["source"], row["branch"]
+        capture = (pin.removesuffix("/D"), "D")
+        require(pin.endswith("/D") and driver != capture and terminals(before[source]) == {driver, capture}
+                and source not in expected and branch not in expected and branch not in before and
+                row["kind"] in CELLS, "Not a private, unsplit D net")
+        expected[source] = {driver, (cell, "A")}
+        expected[branch] = {(cell, "X"), capture}
+    return expected
+
+
+def geometry(original, candidate, edits):
+    left, old = def_components(original)
+    right, new = def_components(candidate)
+    header, tail, previous = def_nets(left)
+    new_header, new_tail, current = def_nets(right)
+    require((header, tail) == (new_header, new_tail), "Non-signal geometry changed")
+    removed = {k.encode() for k in edits["removed"]}
+    added = {r["instance"].encode(): (PREFIX + r["kind"]).encode() for r in edits["edits"]}
+    added.update({f"pw_tail_{i}".encode(): (PREFIX + "fill_1").encode() for i in range(len(edits["refill"]))})
+    require(old.keys() - new.keys() == removed and new.keys() - old.keys() == added.keys()
+            and all(old[k][0].decode() in PASSIVE for k in removed)
+            and all(new[k][0] == v for k, v in added.items())
+            and all(old[k] == new[k] for k in old.keys() & new.keys()), "Unexpected cell change")
+    expected = splits(previous, edits["edits"])
+    require(current.keys() == previous.keys() | expected.keys(), "Changed net inventory")
+    collateral, clocks = [], []
+    for k, record in current.items():
+        if k in expected:
+            require(terminals(record) == expected[k] and b"+ USE SIGNAL" in record and b"+ ROUTED" in record,
+                    f"Wrong split at {k}")
+        elif record != previous[k]:
+            require(terminals(record) == terminals(previous[k]) and b"+ FIXED" not in previous[k]
+                    and b"+ ROUTED" in record, f"Unexpected collateral change at {k}")
+            collateral.append(k)
+            if b"+ USE CLOCK" in previous[k]:
+                require(b"+ USE CLOCK" in record, "Clock type changed")
+                clocks.append(k)
+            else:
+                require(all(b"+ USE SIGNAL" in v for v in (record, previous[k])), "Protected net changed")
+    removed_counts = Counter(old[k][0].decode() for k in removed)
+    return dict(instances=len(new), nets=len(current), retained=len(old) - len(removed),
+                split_nets=len(expected) // 2, collateral=sorted(collateral), clocks=sorted(clocks),
+                removed=dict(removed_counts), added=dict(Counter(v.decode() for v in added.values())))
+
+
+def statements(text):
+    """Restricted to OpenROAD's flat export. Keep escaped identifiers and bus selects distinct."""
+    calls, other = {}, []
+    for stmt in text.split(";"):
+        line = stmt.strip()
+        if line.startswith(PREFIX):
+            kind, ident, body = line.split(maxsplit=2)
+            name = ident.removeprefix(chr(92))
+            require(name not in calls, f"Duplicate instance {name}")
+            calls[name] = kind, body
+        else:
+            other.append(line)
+    return calls, other
+
+
+def netlist(original, candidate, edits):
+    before, outer = statements(original)
+    after, actual = statements(candidate)
+    wires = {f"wire {r['branch']}" for r in edits["edits"]}
+    require(Counter(outer) + Counter(wires) == Counter(actual), "Changed declarations or assignments")
+    for name in edits["removed"]:
+        master, body = before.pop(name)
+        require(master in PASSIVE and body == "()", "Removed a signal instance")
+    for i in range(len(edits["refill"])):
+        require(after.pop(f"pw_tail_{i}") == (PREFIX + "fill_1", "()"), "Bad refill")
+    for row in edits["edits"]:
+        dst = row["pin"].removesuffix("/D")
+        master, body = before[dst]
+        (net,) = re.findall(r"\.D\(([^()]+)\)", body)
+        require(master == PREFIX + "dfrbpq_1" and net.removeprefix(chr(92)).replace(" ", "") == row["source"],
+                "Wrong capture pin")
+        branch = row["branch"]
+        before[dst] = master, body.replace(f".D({net})", f".D({branch})")
+        require(after.pop(row["instance"]) ==
+                (PREFIX + row["kind"], f"(.A({net}),\n    .X({branch}))"), "Wrong delay connections")
+    require(before == after, "Unplanned signal-netlist change")
+
+
+def check(out, timing):
+    route = out / "route"
+    native = read_json(route / "native.json")
+    run = read_json(route / "execution.json")
+    request = read_json(out / "request.json")
+    edits = read_json(route / "edits.json")
+    choices = {r["pin"]: r["kind"] for r in edits["edits"]}
+    require(run["status"] == "completed" and run["exit_code"] == 0
+            and run["container_termination"]["status"] == "absent", "Unfinished route")
+    require(request["odb_sha256"] == release.ODB and request["matrix_sha256"] == tc.FROZEN_MATRIX
+            and request["choices"] == choices and len(choices) == len(edits["edits"]) > 0
+            and len({r["instance"] for r in edits["edits"]}) == len(choices), "Unexpected edits")
+    file_record(timing.parent / "inputs", "design.def", extraction.DEF)
+    file_record(timing / "inputs", "implemented.v", VIEWS[TOP + ".v"])
+    result = geometry(timing.parent / "inputs/design.def", route / "design.def", edits)
+    require(result["instances"] == native["rail_instances"], "Rail inventory mismatch")
+    netlist((timing / "inputs/implemented.v").read_text(), (route / "implemented.v").read_text(), edits)
+    markers = native["markers"]
+    require((markers == 0) == (not (route / "route.drc").read_text().strip()), "Inconsistent marker count")
+    return dict(**result, markers=markers, antenna=int(native["antenna"]),
+                request_sha256=digest(out / "request.json"),
+                hashes={n: digest(route / n) for n in ("design.def", "implemented.v", "design.odb", "edits.json",
+                                                       "native.json", "execution.json", "route.drc")},
+                qualified_timing=False)

@@ -33,3 +33,44 @@ class Placement(unittest.TestCase):
         for key, kind in [("x", "buf_1"), ("x/D", "none"), ("x/D", "keep"), ("x/D", "inv_1")]:
             with self.assertRaises(ValueError):
                 route.select({}, {key: kind}, "all")
+
+
+class Readback(unittest.TestCase):
+    edit = dict(pin="r/D", driver=["src", "Y"], instance="extra", kind="buf_1",
+                source="data[4]", branch="delayed")
+
+    def test_exact_leaf(self):
+        from timing_readback import splits
+
+        old = {"data[4]": b" - data[4] ( src Y ) ( r D ) + USE SIGNAL"}
+        self.assertEqual(splits(old, [self.edit]), {"data[4]": {("src", "Y"), ("extra", "A")},
+                                                    "delayed": {("extra", "X"), ("r", "D")}})
+        for e in (dict(pin="r/CLK"), dict(branch="data[4]"), dict(kind="inv_1"), dict(driver=["src", "X"])):
+            with self.assertRaises(ValueError):
+                splits(old, [self.edit | e])
+        with self.assertRaises(ValueError):
+            splits(old, [self.edit, self.edit])
+
+    def test_noninverting_only(self):
+        from timing_readback import netlist
+
+        old = "module test; sg13cmos5l_dfrbpq_1 r (.D(data[4]), .CLK(clk)); endmodule"
+        add = "wire delayed; sg13cmos5l_buf_1 extra (.A(data[4]),\n    .X(delayed)); "
+        new = old.replace(".D(data[4])", ".D(delayed)").replace("endmodule", add + "endmodule")
+        edits = dict(edits=[self.edit], removed=[], refill=[])
+        netlist(old, new, edits)
+        for a, b in (("data[4]", "data[3]"), ("buf_1", "inv_1"), ("CLK(clk)", "CLK(rst)"),
+                     (".D(delayed)", ".D(data[4])"), ("X(delayed)", "X(floating)")):
+            with self.assertRaises(ValueError):
+                netlist(old, new.replace(a, b), edits)
+
+    def test_distinguish_failed_bound_new_failure_and_repaired(self):
+        from timing_measure import changes
+
+        before = {"1": {"x": ("a", -1000, 800000), "y": ("b", 1, 5000)}}
+        after = {"1": {"x": ("d", 12000, 400000), "y": ("b", -1, 5000)}}
+        delta = changes(before, after, {"x": "buf_1"}, 5000)
+        self.assertEqual(delta["repaired"], ["x"])
+        self.assertEqual(delta["newly_negative"], ["y"])
+        self.assertEqual(delta["outside_assumptions"], ["x"])
+        self.assertEqual(delta["edited_missing_guard"], [])
