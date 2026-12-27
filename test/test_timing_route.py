@@ -99,6 +99,18 @@ class Readback(unittest.TestCase):
     edit = dict(pin="r/D", driver=["src", "Y"], instance="extra", kind="buf_1",
                 source="data[4]", branch="delayed")
 
+    def test_reserve_rejects_partial_or_unsupported_insertions(self):
+        import timing_reserve as reserve
+        edits = dict(edits=[self.edit])
+        selected = {"r/D": "buf_1", "q/D": "keep"}
+        self.assertTrue(reserve.proposal(selected, edits)["routable"])
+        for k, v in (("q/D", "none"), ("external", "buf_1"), (reserve.tc.CRC, "buf_1"), ("r/D", "keep")):
+            self.assertFalse(reserve.proposal(selected | {k: v}, edits)["routable"])
+        for new in (dict(pads=[self.edit]), dict(diodes=[dict(net="delayed")])):
+            self.assertFalse(reserve.proposal(selected, edits | new)["routable"])
+        with self.assertRaises(ValueError):
+            reserve.proposal({"r/D": "unknown"}, edits)
+
     def test_antenna_report_selects_only_failing_private_pin(self):
         import timing_antenna as ta
         raw = ("Net: data[4]\n  Pin: other/A\n    Layer: Via1\n      Required ratio: 20\n"

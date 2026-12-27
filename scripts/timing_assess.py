@@ -168,36 +168,6 @@ def native(work, review, folder, matrix, transitions):
     return dict(**modes, passed=passed, corners=len(values))
 
 
-def resistance(work, folder, matrix, trial, route_state, original_early):
-    record = read_json(folder / "report.json")
-    require(record["schema"] == "pinwheel.timing-resistance.v2" and record["attempt"] == work.name
-            and record["before"] == tc.matrix_hash(matrix), "Different resistance baseline")
-    file_record(folder / "extraction", "receipt.json", record["extraction"])
-    file_record(folder, "checks.json", record["checks"])
-    receipt = read_json(folder / "extraction/receipt.json")
-    require(receipt["route"] == route_state, "Different resistance experiment route")
-    require(record["itf"] == itf.ITF, "Unexpected resistance source")
-    itf.verify(work, folder / "extraction", trial, receipt["plan_sha256"])
-    plan = tm.validate_files(folder / "timing", record["plan"])
-    tm.check_plan(plan, True)
-    require(plan["inputs"]["/work/implemented.v"] == route_state["hashes"]["implemented.v"] and
-            (folder / "timing/inputs/alternate.tcl").read_text() == tm.probe(), "Different resistance netlist or probe")
-    for k in tc.RC:
-        for sub in ("extraction/results", "timing/inputs"):
-            file_record(folder / sub, k + ".spef", receipt["models"][k]["extracted_sha256"])
-    request, _ = tm.sta.authority(trial)
-    edits = read_json(work / "route/edits.json")["edits"]
-    after, checks = tm.observations(folder / "timing", request, edits)
-    early, extra, _, profiles, sha = interface.experiment(folder / "interface", folder / "timing", after, trial, edits)
-    require(sha == record["interface"] and record["earlier"] == tc.matrix_hash(early)
-            and profiles == record["profiles"]
-            and all(early[k] == original_early[k] for k in early if "-MAX-" in k), "Wrong early resistance control")
-    require(record["after"] == tc.matrix_hash(after) and all(after[k] == matrix[k] for k in matrix if "-MAX-" in k)
-            and json.loads(json.dumps(checks | extra)) == read_json(folder / "checks.json"),
-            "Invalid resistance comparison")
-    return stats(after | early, checks | extra)
-
-
 def physical(mode, folder, views, record):
     data = read_json(folder / "report.json")
     require(data["views"] == digest(views / "report.json") and data["qualified"] is False
@@ -281,7 +251,7 @@ def assess(args):
             results[name] = budget.summary(verified)
         elif name == "resistance":
             require("interface" in results, "Supply --interface to compare the unchanged MAX cases")
-            results[name] = resistance(work, folder, matrix, trial, state, early)
+            results[name] = stats(*itf.reopen(work, folder, matrix, trial, state, early))
         elif name == "interface":
             early, reports, _, data = interface.evidence(folder, work / "timing", review, trial)
             summary = stats(early, reports)

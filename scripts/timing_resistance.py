@@ -5,6 +5,7 @@ and STA cases unchanged. Use the resistance fields of the retained
 per-corner LEFs, checking the MAX case for identity. Sensitivity only.
 """
 import argparse
+import json
 from collections import Counter
 from pathlib import Path
 import re
@@ -75,6 +76,36 @@ def verify(work, out, trial, sha):
         require(path.read_text() == data, "Unexpected ITF or extraction changes")
         expected["inputs"]["/work/" + name] = digest(path)
     require(tm.validate_files(out, sha) == expected, "Different resistance extraction plan")
+
+
+def reopen(work, folder, matrix, trial, route_state, original_early):
+    record = read_json(folder / "report.json")
+    require(record["schema"] == "pinwheel.timing-resistance.v2" and record["attempt"] == work.name
+            and record["before"] == tc.matrix_hash(matrix), "Different resistance baseline")
+    file_record(folder / "extraction", "receipt.json", record["extraction"])
+    file_record(folder, "checks.json", record["checks"])
+    receipt = read_json(folder / "extraction/receipt.json")
+    require(receipt["route"] == route_state, "Different resistance experiment route")
+    require(record["itf"] == ITF, "Unexpected resistance source")
+    verify(work, folder / "extraction", trial, receipt["plan_sha256"])
+    plan = tm.validate_files(folder / "timing", record["plan"])
+    tm.check_plan(plan, True)
+    require(plan["inputs"]["/work/implemented.v"] == route_state["hashes"]["implemented.v"] and
+            (folder / "timing/inputs/alternate.tcl").read_text() == tm.probe(), "Different resistance netlist or probe")
+    for k in tc.RC:
+        for sub in ("extraction/results", "timing/inputs"):
+            file_record(folder / sub, k + ".spef", receipt["models"][k]["extracted_sha256"])
+    request, _ = tm.sta.authority(trial)
+    edits = read_json(work / "route/edits.json")["edits"]
+    after, checks = tm.observations(folder / "timing", request, edits)
+    early, extra, _, profiles, sha = ti.experiment(folder / "interface", folder / "timing", after, trial, edits)
+    require(sha == record["interface"] and record["earlier"] == tc.matrix_hash(early)
+            and profiles == record["profiles"]
+            and all(early[k] == original_early[k] for k in early if "-MAX-" in k), "Wrong early resistance control")
+    require(record["after"] == tc.matrix_hash(after) and all(after[k] == matrix[k] for k in matrix if "-MAX-" in k)
+            and json.loads(json.dumps(checks | extra)) == read_json(folder / "checks.json"),
+            "Invalid resistance comparison")
+    return after | early, checks | extra
 
 
 def evaluate(work, out, deps, timing, trial):
