@@ -20,6 +20,7 @@ from streaming_tt_signoff import write
 from submission_precheck import ROOT, TOP
 import timing_closure as tc
 import timing_measure as tm
+from timing_output_cells import OUTPUTS
 from timing_transitions import SCHEMA as TRANSITION_SCHEMA, read_edges
 from timing_transitions import validate as validate_transitions
 
@@ -122,9 +123,14 @@ def fixed_conditions(nonunate, masters, constants):
 
 
 def wire_hull(mode, src, dst, edge, lo, hi, audit):
-    """One printed unit is one attosecond. Widen both sides on output wires only."""
-    require(mode == "INTERCONNECT" and re.fullmatch(r"(?:(?:uio_oe|uio_out)\[[0-2]\]|uo_out\[[0-5]\])", dst)
-            and lo == hi + 1 and hi >= 0, f"Reversed or negative propagation arc {src} -> {dst} ({lo}, {hi})")
+    """Round outward on the last D3-to-port wire only, and log both printed values.
+
+    Limit inversions to one part per million AND 0.01 fs before derating.
+    A path ends at this wire, so the widening cannot accumulate along it.
+    """
+    require(mode == "INTERCONNECT" and dst in OUTPUTS and src == f"pw_output_{OUTPUTS.index(dst)}_1/X"
+            and edge in (0, 1) and 0 < lo - hi <= 10 and (lo - hi) * 1_000_000 <= hi,
+            f"Reversed or negative propagation arc {src} -> {dst} ({lo}, {hi})")
     audit.append(dict(source=src, output=dst, edge=edge, early_as=lo, late_as=hi))
     return hi, lo
 
@@ -188,6 +194,8 @@ def arcs(text, library, functions, transitions, audit):
     require(len(registers) == 6039 and len(apertures) == 4 * len(registers)
             and count == text.count("(INTERCONNECT ") + text.count("(IOPATH ") and not condition,
             "Incomplete SDF graph")
+    require(all(masters.get(item["source"].split("/")[0]) == "sg13cmos5l_dlygate4sd3_1" for item in audit),
+            "Expected the final delay stage before a reversed output wire")
     constants = constant_pins(masters, wires, functions)
     if transitions:
         seen, active = read_edges(transitions, fixed_conditions(nonunate, masters, constants))

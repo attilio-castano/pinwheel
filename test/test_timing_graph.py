@@ -10,17 +10,27 @@ import timing_graph as tg
 
 
 class Graph(unittest.TestCase):
-    def test_round_out_only_adjacent_printed_output_wire_delays(self):
+    def test_round_out_only_final_wire_inversions_under_both_limits(self):
         audit = []
         def hull(mode="INTERCONNECT", pin="uio_oe[0]", early=4180949, late=4180948):
             return tg.wire_hull(mode, "pw_output_0_1/X", pin, 0, early, late, audit)
         self.assertEqual(hull(), (4180948, 4180949))
         for bad in (dict(mode="IOPATH"), dict(pin="r/D"), dict(pin="uo_out[6]"),
-                    dict(early=4180950), dict(early=0, late=-1), dict(early=-1, late=0)):
+                    dict(pin="uio_oe[1]"), dict(early=4180953), dict(early=0, late=-1),
+                    dict(early=-1, late=0), dict(early=2000001, late=1999999),
+                    dict(early=20000011, late=20000000), dict(early=4180948)):
             with self.assertRaises(ValueError):
                 hull(**bad)
         self.assertEqual(audit, [dict(source="pw_output_0_1/X", output="uio_oe[0]", edge=0,
                                       early_as=4180949, late_as=4180948)])
+
+        self.assertEqual(tg.wire_hull("INTERCONNECT", "pw_output_7_1/X", "uo_out[1]", 1,
+                                     2189279, 2189277, audit), (2189277, 2189279))
+        self.assertEqual(audit[-1]["early_as"], 2189279)
+        self.assertEqual(audit[-1]["late_as"], 2189277)
+        self.assertEqual(hull(early=10000010, late=10000000), (10000000, 10000010))
+        with self.assertRaises(ValueError):
+            tg.wire_hull("INTERCONNECT", "pw_output_7_0/X", "uo_out[1]", 1, 2189279, 2189277, audit)
 
     def test_rebuild_is_read_only_and_rejects_changed_graph(self):
         clk = {("clk", 0): [(("r/CLK", 0), 10, 11)]}

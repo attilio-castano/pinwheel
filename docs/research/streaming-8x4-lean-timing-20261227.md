@@ -1097,8 +1097,9 @@ is `pw_output_0_1/X → uio_oe[0]`, 0.004180949 and 0.004180948 ns.
 That discrepancy is one attosecond. For this case use the smaller
 number as the early bound and the larger as the late bound before
 derating. Keep both raw integers in the receipt. This can only
-widen the range on those final wires. Reject a larger inversion,
-negative increment, reversed cell arc or reversed internal wire.
+widen the range on those final wires. The first adapter rejected a
+larger inversion, negative increment, reversed cell arc or reversed
+internal wire. See the second bank below for the revised wire check.
 These tests do not establish the cause of the discrepancy.
 
 The second replay, `cert-return-02`, recorded three such pairs on
@@ -1276,6 +1277,43 @@ differed by at most 1 fs from the predictions. Twelve outputs
 failed under both projected drivers. Register hold remained at
 least +25.212 ps. The bank screen again called for two stages on
 each active output.
+
+### The second output bank
+
+`aperture-01` added the 24 D3 stages to `jitter-01` in 733 s.
+The successive route totals were 17, 6, 6 and zero violations.
+OpenROAD reported zero antenna findings. Fifteen previous signal
+nets changed, 12 with changed terminals. There are 24 new nets
+and no further clock route change. Relative to frozen the design
+has 262 changed clock routes, 3,613 shared-high reassignments
+and 914 donors. The worst estimated total donor load is 0.0902921 pF.
+The new totals are 100,527 instances and 46,409 nets. The placement
+consumes 8,478 decap sites, or 3.52% of the earlier footprint.
+This counts 994 large and 380 small decoupling cells. The new signal
+cells are 5,094 B, 224 D1, eight D2, 86 D3 and three antenna diodes.
+
+The first 18 cases passed, with **+25.212 ps hold and +82.544 ps
+setup** at stock and +88.658 and +747.455 ps under the earlier
+constraints. All 5,296 edited D pins met the requested reserve.
+The aggregate effect comparison still had 1,151 misses. Electrical
+checks passed. The complete logic check and both public and
+preloaded-select replays passed. The geometric rail checks covered
+201,054 cell terminals plus both boundary terminals. The eleven
+additional enclosure checks passed.
+
+There are six reversed extrema in the nine raw SDFs, all on final
+output wires. Five differ by 1 as. The falling wire from
+`pw_output_7_1/X` to `uo_out[1]` at slow/MAX reads 0.002189279 ns
+early and 0.002189277 ns late, a difference of 2 as. This exceeds
+the first adapter's absolute limit. Require the matching final D3
+instance, pin index and output port. Take the hull of the two
+printed delays only when the difference is at most **both** one
+part per million of the smaller value and 0.01 fs. These thresholds
+are engineering choices. Reject all other reversals. There is at
+most one such arc on a path. The largest widening in this run
+is 0.0021 fs after a 5% derate. No slack tolerance was added.
+All nine `return-01` graphs and audit rows rebuilt identically
+with the revised check.
 
 ### A speed change that can survive a hold check
 
