@@ -27,6 +27,33 @@ def proposals(raw, split=False):
 
 
 class Ingress(unittest.TestCase):
+    def test_early_host_launch_preserves_the_setup_and_internal_constraints(self):
+        case = inputs()
+        base = ti.margins(case, True)
+        early = ti.margins(case, True, 110000)
+        for key, row in base.items():
+            for name, (sink, h, s) in row.items():
+                self.assertEqual(early[key][name], (sink, h - 110000, s))
+        with self.assertRaises(ValueError):
+            ti.margins(case, True, -1)
+        points = {"a/D": ("rst_n", -317899, 2000000), "b/D": ("reg/Q", 25000, 400000)}
+        reset = {"min": {"a/D": -317899, "b/D": 40000}, "max": {"a/D": 3000000, "b/D": 3000000}}
+        adjusted = ti.leaf_case(points, reset, 2500000, 0, 110000)
+        self.assertEqual(adjusted["a/D"], ("rst_n", -157899, 2000000))
+        self.assertEqual(adjusted["b/D"], points["b/D"])
+
+    def test_priority_d3_has_a_different_cost_and_footprint(self):
+        import timing_route_worker as worker
+        import timing_readback as tr
+        choices = {"a/D": ti.D3, "b/D": ti.D1, "c/D": "buf_close", "d/D": "buf_1"}
+        priority, rest = worker.leaf_order(choices)
+        self.assertEqual(priority, {"a/D": ti.D3, "c/D": "buf_1"})
+        self.assertEqual(rest, {"b/D": ti.D1, "d/D": "buf_1"})
+        self.assertEqual(worker.CELL_SITES[ti.D3] * worker.SITE, 4320)
+        self.assertNotIn(ti.D3, ti.LEAVES)
+        self.assertEqual(ti.tm.LONG_LEAF, {ti.D3: (190000, 950000)})
+        tr.check_leaves({"leaves": [dict(pin=p, kind=k) for p, k in (priority | rest).items()]}, choices)
+
     def test_margin_launch_window(self):
         b = tl.limits(tl.parse(tl.benchmark("margin")))
         self.assertEqual(tl.range_fs(b, 0, 0), (451934, 2535400))

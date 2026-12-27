@@ -12,6 +12,7 @@ from pathlib import Path
 from streaming_8x4_tt_rehearsal import digest, file_record, read_json, require
 from streaming_tt_signoff import write
 import timing_closure as tc
+import timing_measure as tm
 import timing_parent as tp
 import timing_reset as tr
 
@@ -40,8 +41,9 @@ def options(pin, split=False):
         yield "mixed", [D3, D1], RESET
 
 
-def margins(raw, split=False):
-    """Subtract each target, then test adjusted hold and setup against zero."""
+def margins(raw, split=False, early=0):
+    """Charge earlier data and reset launches on hold only. Keep the 4 ns maximum."""
+    require(type(early) is int and early >= 0, "Negative launch allowance")
     cases = {}
     for key, values in raw.items():
         _, rc, pvt = key.split("-", 2)
@@ -51,7 +53,7 @@ def margins(raw, split=False):
         for pin, target in TARGET.items():
             sink, h, s = values[pin]
             for name, _, estimates in options(pin, split):
-                rows[pin + "/" + name] = sink, h + estimates[index] - target, s - estimates[3] - target
+                rows[pin + "/" + name] = sink, h + estimates[index] - target - early, s - estimates[3] - target
         cases[key] = rows
     return cases
 
@@ -101,7 +103,7 @@ def register_cases(raw, results, estimates):
 LEAVES = tc.LOCAL
 
 
-def leaf_case(points, reset, data_room, index):
+def leaf_case(points, reset, data_room, index, early=0):
     """Use reset hold and the tighter of all three setup budgets at each D.
 
     Charging the entire input-channel cost even for destinations it never
@@ -113,7 +115,7 @@ def leaf_case(points, reset, data_room, index):
         if not p.endswith("/D"):
             continue
         start, observed, setup = points[p]
-        hold = h + BUFFERED[index]
+        hold = h + BUFFERED[index] - early
         # A mux-driven clock also changes internal paths. Preserve a
         # tighter observed hold on launches outside the input repair.
         if start in tp.ORDER[1:] or hold <= observed:
@@ -124,7 +126,8 @@ def leaf_case(points, reset, data_room, index):
     return result
 
 
-def leaf_screen(folder, raw, extra, projection, create):
+def leaf_screen(folder, raw, extra, projection, create, early, long_leaf):
+    options = LEAVES | tm.LONG_LEAF if long_leaf else LEAVES
     cases = {}
     for key, values in raw.items():
         index = tc.PVT.index(key.split("-", 2)[2])
@@ -132,31 +135,33 @@ def leaf_screen(folder, raw, extra, projection, create):
         points = tc.read_case(text)
         reset = tp.reset_paths(text, points)
         room = min(values[p][2] - len(extra.get(p, [])) * DATA[3] for p in tp.ORDER[2:])
-        cases[key] = leaf_case(points, reset, room, index)
+        cases[key] = leaf_case(points, reset, room, index, early)
     pins = next(iter(cases.values())).keys()
     require(len(pins) == 6037 and all(row.keys() == pins for row in cases.values()), "Changed D inventory")
     guard = TARGET["rst_n"]
     if create:
         folder.mkdir()
-        tc.screen(folder, cases, guard, LEAVES, ("stress", "split", "muxstress", "mux"))
+        tc.screen(folder, cases, guard, options, ("stress", "split", "muxstress", "mux"))
     record = read_json(folder / "screen.json")
     for name, key in (("windows.tsv", "output"), ("matrix.tsv", "input"), ("options.tsv", "options")):
         file_record(folder, name, record[key + "_sha256"])
-    choices = tc.verify_choices((folder / "windows.tsv").read_text(), cases, LEAVES, guard)
+    choices = tc.verify_choices((folder / "windows.tsv").read_text(), cases, options, guard)
     require(record["guard_fs"] == guard and record["matrix_sha256"] == tc.matrix_hash(cases)
-            and record["assumptions_fs"] == {k: list(v) for k, v in LEAVES.items()}
+            and record["assumptions_fs"] == {k: list(v) for k, v in options.items()}
             and record["counts"] == dict(Counter(choices.values())), "Changed D choices")
     return {k: v for k, v in choices.items() if v != "keep"}
 
 
-def screen(out, work, review, host, budget, projection, trial, *, create, reset_study=None, local=False):
+def screen(out, work, review, host, budget, projection, trial, *, create, reset_study=None, local=False,
+           early=0, long_leaf=False):
+    require(not long_leaf or local, "The priority D3 requires register screening")
     raw = measured(projection, work, review, host, budget, trial)
     split = reset_study is not None
     if split:
         tr.experiment(work, review, host, reset_study, trial, None)
         raw = register_cases(raw, read_json(projection / "report.json")["results"],
                              read_json(reset_study / "report.json")["results_fs"])
-    cases = margins(raw, split)
+    cases = margins(raw, split, early)
     if create:
         tc.screen(out, cases, 0, TEST, ("stress", "split", "muxstress", "mux"))
     record = read_json(out / "screen.json")
@@ -173,19 +178,23 @@ def screen(out, work, review, host, budget, projection, trial, *, create, reset_
                   measured=tc.matrix_hash(raw), targets_fs=TARGET, pvt_order=list(tc.PVT), data_fs=list(DATA),
                   reset_fs=list(RESET), screen=digest(out / "screen.json"), qualified_timing=False,
                   extra=extra, missing=missing, routable=bool(extra and not missing))
+    if early:
+        result["early_fs"] = early
+    if long_leaf:
+        result["long_leaf_fs"] = {k: list(v) for k, v in tm.LONG_LEAF.items()}
     if split:
         refs["reset_study"] = dict(tag=reset_study.name, sha256=digest(reset_study / "report.json"))
         result.update(schema="pinwheel.timing-ingress.v2", reset_scope="register-only",
                       output_recheck_required=True, buffered_fs=list(BUFFERED))
     if local:
         require(split and missing == ["rst_n"], "Expected only the reset bottleneck")
-        leaves = leaf_screen(out / "leaves", raw, extra, projection, create)
+        leaves = leaf_screen(out / "leaves", raw, extra, projection, create, early, long_leaf)
         missing = sorted(p for p, kind in leaves.items() if kind == "none")
         require(leaves and not leaves.keys() & {tc.CRC, tc.REQUEST}, "No leaves or a protected link")
         extra["rst_n"] = [D3, "buf_1"]
         result.update(leaves=leaves, missing=missing, routable=not missing,
                       leaf_screen=digest(out / "leaves/screen.json"))
-        print("Reset leaf choices", leaves)
+        print("Reset leaf choices", dict(Counter(leaves.values())))
     if create:
         write(out / "report.json", result)
         print(out, "extra", extra, "uncovered", missing)
@@ -197,7 +206,8 @@ def verify(name, work, trial):
     folder = tp.tb.directory(name)
     report = read_json(folder / "report.json")
     refs = {k: tp.tb.directory(v["tag"]) for k, v in report["inputs"].items()}
-    plan = screen(folder, work, trial=trial, **refs, create=False, local="leaf_screen" in report)
+    plan = screen(folder, work, trial=trial, **refs, create=False, local="leaf_screen" in report,
+                  early=report.get("early_fs", 0), long_leaf="long_leaf_fs" in report)
     require(plan["routable"], "Incomplete or empty input plan")
     return dict(tag=name, sha256=digest(folder / "report.json"), extra=plan["extra"], leaves=plan.get("leaves", {}))
 
@@ -211,7 +221,7 @@ def residuals(old, new, before, after, pvt, repair):
     extra, leaves = repair["extra"], repair["leaves"]
     room = min(before[p][2] - len(extra.get(p, [])) * DATA[3] for p in tp.ORDER[2:])
     for p, (_, _, lower) in leaf_case(a, src, room, index).items():
-        gain, cost = LEAVES[leaves.get(p, "keep")]
+        gain, cost = (LEAVES | tm.LONG_LEAF)[leaves.get(p, "keep")]
         yield "edited_setup" if p in leaves else "other_setup", p, b[p][2] - (lower - cost)
         yield "reset_hold", p, dst["min"][p] - (src["min"][p] + BUFFERED[index] + gain)
         yield "reset_setup", p, dst["max"][p] - (src["max"][p] - BUFFERED[3] - cost)
@@ -264,13 +274,17 @@ if __name__ == "__main__":
     parser.add_argument("--trial", required=True, type=Path)
     parser.add_argument("--reset-study", help="Screen reset only to registers and defer outputs to the next pass")
     parser.add_argument("--reset-leaves", action="store_true", help="Try delays at individual D inputs as well")
+    parser.add_argument("--host-early-ps", type=int, default=0, help="Extra early launch of data and reset in ps")
+    parser.add_argument("--long-leaf", action="store_true", help="Also try a priority D3 on an individual D")
     parser.add_argument("--feedback", help="Compare the measured derivative to this earlier input screen")
     args = parser.parse_args()
     paths = [tp.tb.directory(k) for k in (args.attempt, args.review, args.interface, args.budget, args.projection)]
     trial = args.trial.resolve(strict=True)
     if args.feedback:
-        require(not args.reset_leaves and not args.reset_study, "Separate evaluation from sizing")
+        require(not (args.reset_leaves or args.reset_study or args.host_early_ps or args.long_leaf),
+                "Separate evaluation from sizing")
         feedback(tc.fresh(args.tag), *paths, trial, args.feedback)
     else:
         screen(tc.fresh(args.tag), *paths, trial, create=True, local=args.reset_leaves,
+               early=args.host_early_ps * 1000, long_leaf=args.long_leaf,
                reset_study=tp.tb.directory(args.reset_study) if args.reset_study else None)

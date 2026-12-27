@@ -20,6 +20,10 @@ from streaming_tt_signoff import write
 import timing_closure as tc
 import timing_readback
 
+# Hypothesis for one additional D3 placed before other private D repairs.
+# Keep the frozen and first local catalogues unchanged.
+LONG_LEAF = {"dlygate4sd3_1": (190000, 950000)}
+
 # 8 unused uio inputs and the original open outputs (no physical load).
 UNANNOTATED = "edd4c195c6d88c21873af3fa58cb1a501fe1fcb34f4b67a8df4a579e34c195fe"
 # Unchanged PDK, tool binaries, constraints, scripts and complete task lists.
@@ -290,7 +294,8 @@ def review(work, timing, trial, out):
                 break
         parent, _, _ = measured(original, timing, trial)
         # These are net changes, including the simultaneous input edit.
-        stage = changes(parent, matrix, stage_cells, guard, options)
+        catalogue = options | LONG_LEAF if field == "leaves" else options
+        stage = changes(parent, matrix, stage_cells, guard, catalogue)
         if field == "pads":
             deltas.update(reserve_parent=original.name, reserve_pins=sorted(pads))
         else:

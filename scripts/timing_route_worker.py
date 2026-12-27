@@ -21,7 +21,15 @@ import timing_slide
 PREFIX = "sg13cmos5l_"
 SITE, HEIGHT = 480, 3780
 PASSIVE = FILLERS | {PREFIX + "decap_4", PREFIX + "decap_8"}
-CELLS = {"buf_1", "dlygate4sd1_1", "dlygate4sd2_1"}
+CELL_SITES = {"buf_1": 4, "dlygate4sd1_1": 8, "dlygate4sd2_1": 8, "dlygate4sd3_1": 9}
+CELLS = set(CELL_SITES)
+
+
+def leaf_order(choices):
+    """Reserve local space for the nine-site delay and restricted buffers first."""
+    priority = {p: "buf_1" if k == "buf_close" else k for p, k in choices.items()
+                if k in ("buf_close", timing_input_cells.KIND)}
+    return priority, {p: k for p, k in choices.items() if p not in priority}
 
 
 class Sites:
@@ -199,10 +207,11 @@ def native():
         for ix, (x, y, orient) in enumerate(refill[first:], first):
             place(db.findMaster(PREFIX + "fill_1"), f"pw_tail_{ix}", x, y, orient)
 
-    def add_leaves(rows, choices, locations, offset=0):
+    def add_leaves(rows, choices, locations, offset=0, *, long_leaf=False):
         order = sorted(choices.items(), key=lambda p: (p[1] == "buf_1", p[0]))
         for ix, (pin, kind) in enumerate(order, len(rows) + offset):
             require(kind in CELLS and pin.endswith("/D"), "Unexpected cell or register pin")
+            require(long_leaf or kind != timing_input_cells.KIND, "D3 requires a priority register site")
             instance = block.findInst(pin[:-2])
             require(instance.getMaster().getName() == PREFIX + "dfrbpq_1", "Wrong register")
             sink = instance.findITerm("D")
@@ -211,7 +220,7 @@ def native():
                     and source.getName() not in dirty, "Not a private D leaf")
             driver, = [it for it in source.getITerms() if str(it.getIoType()) == "OUTPUT"]
             master = db.findMaster(PREFIX + kind)
-            require(master.getWidth() == (4 if kind == "buf_1" else 8) * SITE, "Unexpected library width")
+            require(master.getWidth() == CELL_SITES[kind] * SITE, "Unexpected library width")
             x, y, orient, cost = locations[pin] if locations else sites.take(pin_xy(sink), master.getWidth())
             name = f"pw_delay_{ix}"
             cell = place(master, name, x, y, orient)
@@ -265,9 +274,8 @@ def native():
                 offset = len(original["edits"]) + len(original.get("pads", []))
                 original["leaves"] = []
                 # The tighter setup budget gets first choice of passive sites.
-                priority = {p: "buf_1" for p, k in leaves.items() if k == "buf_close"}
-                rest = {p: k for p, k in leaves.items() if p not in priority}
-                add_leaves(original["leaves"], priority, {}, offset)
+                priority, rest = leaf_order(leaves)
+                add_leaves(original["leaves"], priority, {}, offset, long_leaf=True)
                 add_leaves(original["leaves"], rest, {}, offset)
         outputs = plan.get("output_screen")
         if outputs:
