@@ -1,5 +1,6 @@
 import Pinwheel.Timing.Attainment
 import Pinwheel.Timing.Envelope
+import Pinwheel.Timing.Sensitivity
 
 open Pinwheel.Timing.Closure
 open Pinwheel.Timing.Propagation
@@ -9,6 +10,13 @@ private def ensure (ok : Bool) (message : String) : IO Unit :=
   unless ok do throw (IO.userError message)
 
 def main : IO Unit := do
+  -- Actual critical endpoint of the protected 8×4 at 6, 7 and 8 percent.
+  let line : Pinwheel.Timing.Sensitivity.Triple := ⟨837094360, 108595520, -619903320⟩
+  ensure (line.atRate 14 100 == 660568240 && line.atRate 15 100 == -67930600 &&
+    line.atRate 14 100 == line.upper 14 100) "hold limit between 7.14 and 7.15 percent"
+  let changing : Pinwheel.Timing.Sensitivity.Triple := ⟨8, 4, -1⟩
+  ensure (changing.atRate 40 100 == 200 && changing.upper 40 100 == 240)
+    "a change of critical path can separate the bounds"
   -- Stock interface at 20 ns, in fs. The display of the input-5
   -- hold query on the original chip rounds to 3.598778 ns.
   let stock : Budget := ⟨20000000, 250000, 4000000, 4000000, 4000000, 4000000⟩
