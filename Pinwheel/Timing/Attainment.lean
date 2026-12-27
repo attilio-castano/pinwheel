@@ -116,4 +116,21 @@ theorem exact_minimum {late : Bool} {radius p : Nat → Int} {t : Labels}
   exact Int.le_trans (of_decide_eq_true (List.all_eq_true.mp least y hy))
     (Int.add_le_add le (Int.le_refl k))
 
+/-- Recover one realizing path for a retained score, in time order. The
+predecessor must exactly justify the signed time and launch. -/
+def path? (late : Bool) (t : Labels) (byDst : Index) (v : Nat) (target : Label) :
+    Option (List Arc) := Id.run do
+  let mut i := v
+  let mut x := target
+  let mut path := []
+  for _ in [0:v] do
+    let some a := (incoming byDst i).find? (derives late t i x) | return none
+    path := a :: path
+    if a.src == 0 then return some path
+    let some y := (row t a.src).find? fun y =>
+      y.start == x.start && x.cost == y.cost + weight late a | return none
+    i := a.src
+    x := y
+  return none
+
 end Pinwheel.Timing.Attainment

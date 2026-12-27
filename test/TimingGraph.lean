@@ -156,7 +156,18 @@ private def solve (g : Graph) : IO (Array (Option Result)) := do
       times := times.setIfInBounds u none
   return scores
 
-private def fast (g : Graph) : IO (Array (Option Result)) := do
+private def tracePoint (late : Bool) (t : Frontier.Labels) (idx : Attainment.Index)
+    (v : Nat) (e : Endpoint) (capture : Span) (p : Point) : IO Unit := do
+  let k := Attainment.offset late e.checks capture
+  let cost := p.slack - p.correction - k
+  let some path := Attainment.path? late t idx v ⟨p.vertex, cost⟩
+    | throw (IO.userError "cannot recover critical path")
+  let mode := if late then "setup" else "hold"
+  IO.eprintln s!"path\t{e.name}\t{e.edge}\t{mode}\t{p.start}\t{p.slack}\t{p.correction}\t{k}\t{v}"
+  for a in path do
+    IO.eprintln s!"arc\t{a.src}\t{a.dst}\t{a.delay.lo}\t{a.delay.hi}"
+
+private def fast (g : Graph) (tracePins : List String := []) : IO (Array (Option Result)) := do
   let n := g.fanout.size
   let mut bounds := Array.replicate n (0 : Int)
   let mut sources : Array (Option Launch) := Array.replicate n none
@@ -177,6 +188,7 @@ private def fast (g : Graph) : IO (Array (Option Result)) := do
   let some late := Frontier.solve true radius n edges | throw (IO.userError "setup frontier rejected")
   unless Attainment.check false early edges && Attainment.check true late edges do
     throw (IO.userError "no witness path for a retained score")
+  let index := if tracePins.isEmpty then #[] else Attainment.index n edges
   let mut scores : Array (Option Result) := Array.replicate n none
   for i in [0:n] do
     if let some e := g.endpoints[i]! then
@@ -205,6 +217,9 @@ private def fast (g : Graph) : IO (Array (Option Result)) := do
           p.vertex p.slack && credit p.vertex == p.correction
       unless test false early h && test true late s do
         throw (IO.userError s!"unwitnessed timing minimum for {e.name}")
+      if tracePins.contains e.name then
+        tracePoint false early index i e capture h
+        tracePoint true late index i e capture s
       scores := scores.setIfInBounds i (some ⟨h, s, more.length + later.length + 2⟩)
   return scores
 
@@ -230,10 +245,11 @@ private def selfTest : IO Unit := do
 def main (args : List String) : IO Unit := do
   if args == ["--test"] then return ← selfTest
   let exhaustive := args.head? == some "--exhaustive"
-  let [path] := if exhaustive then args.drop 1 else args
-    | throw (IO.userError "usage: timing_graph [--exhaustive] GRAPH.tsv")
+  let path :: pins := if exhaustive then args.drop 1 else args
+    | throw (IO.userError "usage: timing_graph [--exhaustive] GRAPH.tsv [PIN ...]")
+  if exhaustive && !pins.isEmpty then throw (IO.userError "use the frontier to trace paths")
   let g ← readGraph path
-  let scores ← if exhaustive then solve g else fast g
+  let scores ← if exhaustive then solve g else fast g pins
   let mut count := 0
   for i in [0:g.endpoints.size] do
     if let some e := g.endpoints[i]! then

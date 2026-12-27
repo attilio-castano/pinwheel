@@ -200,13 +200,15 @@ def order(edges, starts, clock=False):
     return {v: i + 1 for i, v in enumerate(result)}
 
 
-def compile_case(sdf, lib, endpoints, out, transitions=None):
+def compile_case(sdf, lib, endpoints, out, transitions=None, vertices=None):
     text = sdf.read_text()
     library, functions = senses(lib.read_text(), set(re.findall(r'\(CELLTYPE "(\w+)"\)', text)))
     edges, registers, times, fixed = arcs(text, library, functions, transitions)
     clocks = order(edges, {(CLOCK, 0)}, True)
     starts = {(n + "/launch", 0) for n in registers} | {(n, i) for n in PORTS for i in (0, 1)}
     data = order(edges, starts)
+    if vertices is not None:
+        vertices.update({v: k for k, v in data.items()})
     require(not data.keys() & clocks.keys(), "Clock reaches data directly")
     n_arcs = 0
     with out.open("x") as stream:
@@ -305,11 +307,52 @@ def inputs(directory, review):
     return matrix, hashes
 
 
-def evaluate(solver, graph, exhaustive=False):
+def evaluate(solver, graph, exhaustive=False, pins=()):
     start = time.monotonic()
     extra = ["--exhaustive"] if exhaustive else []
-    result = subprocess.run([str(solver), *extra, str(graph)], cwd=ROOT, check=True, text=True, capture_output=True)
-    return result.stdout, time.monotonic() - start
+    result = subprocess.run([str(solver), *extra, str(graph), *pins], cwd=ROOT, check=True, text=True,
+                            capture_output=True)
+    return result.stdout, time.monotonic() - start, result.stderr
+
+
+def paths(text, vertices, pins, results):
+    """Decode a Lean path, check continuity and rescore it using integer arithmetic."""
+    expected = {}
+    for line in results.splitlines():
+        pin, edge, h, hl, hc, s, sl, sc, _ = line.split("\t")
+        if pin in pins:
+            expected[pin, int(edge), "hold"] = hl, int(h), int(hc)
+            expected[pin, int(edge), "setup"] = sl, int(s), int(sc)
+    require(len(expected) == 4 * len(pins), "Unknown trace endpoint")
+    traces, row = [], None
+    for line in text.splitlines():
+        kind, *fields = line.split("\t")
+        if kind == "path":
+            require(row is None, "Interrupted trajectory")
+            pin, edge, mode, launch, slack, credit, offset, v = fields
+            require(vertices.get(int(v)) == (pin, int(edge)) and (pin, int(edge), mode) in expected and
+                    expected.pop((pin, int(edge), mode)) == (launch, int(slack), int(credit)),
+                    "Path differs from replay")
+            row = dict(pin=pin, edge=int(edge), mode=mode, launch=launch, slack_fs=int(slack) / FS,
+                       correction_fs=int(credit) / FS, offset_fs=int(offset) / FS, steps=[])
+            traces.append(row)
+            current, total = 0, int(offset) + int(credit)
+            continue
+        require(row and kind == "arc", "Unexpected path record")
+        src, dst, lo, hi = map(int, fields)
+        require(current == src < dst <= int(v) and dst in vertices and lo <= hi, "Discontinuous path")
+        target, polarity = vertices[dst]
+        if not src:
+            require(target in (launch, launch.removesuffix("/Q") + "/launch"), "Different launch")
+        delay = lo if mode == "hold" else hi
+        total += delay if mode == "hold" else -delay
+        row["steps"].append(dict(target=target, edge=polarity, delay_fs=delay / FS))
+        current = dst
+        if dst == int(v):
+            require(total == int(slack), "Wrong accumulated path delay")
+            row = None
+    require(row is None and not expected, "Incomplete trace")
+    return traces
 
 
 def same_extrema(actual, exhaustive):
@@ -318,7 +361,7 @@ def same_extrema(actual, exhaustive):
     require(values(actual) == values(exhaustive), "Launch, clock correction or extrema differ after pruning")
 
 
-def replay(work, review, out, corner=None, sidecar=None, audit=False):
+def replay(work, review, out, corner=None, sidecar=None, audit=False, trace=(), worst=0):
     matrix, hashes = inputs(work, review)
     if sidecar:
         require(sidecar.resolve() == sidecar and sidecar.parent == tc.BASE, "Invalid transition directory")
@@ -345,13 +388,21 @@ def replay(work, review, out, corner=None, sidecar=None, audit=False):
             file_record(sidecar / "results", key + ".edges", correction["edges"])
             file_record(sidecar / "results", key + ".log", correction["log"])
             transitions = sidecar / "results" / (key + ".edges")
-        metadata = compile_case(work / "results" / (key + ".sdf"), lib, matrix[key], graph, transitions)
+        pins = set(trace)
+        for ix in (1, 2):
+            pins.update(sorted(matrix[key], key=lambda p: (matrix[key][p][ix], p))[:worst])
+        require(pins <= matrix[key].keys(), "Unknown pin")
+        vertices = {} if pins else None
+        metadata = compile_case(work / "results" / (key + ".sdf"), lib, matrix[key], graph, transitions, vertices)
         metadata["transitions"] = digest(transitions) if transitions else None
         compiled = time.monotonic()
-        result, seconds = evaluate(solver, graph)
+        result, seconds, events = evaluate(solver, graph, pins=sorted(pins))
         (case / "replay.tsv").write_text(result)
+        if pins:
+            write(case / "paths.json", paths(events, vertices, pins, result))
+            metadata["paths"] = digest(case / "paths.json")
         if audit:
-            exhaustive, duration = evaluate(solver, graph, exhaustive=True)
+            exhaustive, duration, _ = evaluate(solver, graph, exhaustive=True)
             (case / "exhaustive.tsv").write_text(exhaustive)
             same_extrema(result, exhaustive)
             metadata.update(exhaustive_seconds=duration, exhaustive=digest(case / "exhaustive.tsv"))
@@ -374,11 +425,14 @@ if __name__ == "__main__":
     parser.add_argument("--review", help="Derivative review tag. Omit for a frozen reference")
     parser.add_argument("--transitions", help="Supplement SDF with transition-specific cell delays")
     parser.add_argument("--audit", action="store_true", help="Also run an exhaustive traversal per launch")
+    parser.add_argument("--trace", action="append", default=[], help="Trace both extrema and transitions on this pin")
+    parser.add_argument("--worst", type=int, default=0, help="Also trace N worst hold and setup endpoints per case")
     parser.add_argument("--corner", choices=tc.CORNERS, help="One corner for rapid local diagnosis")
     args = parser.parse_args()
     work = tc.BASE / args.attempt
     review = tc.BASE / args.review if args.review else work
     for path in (work, review):
         require(path.resolve() == path and path.parent == tc.BASE, "Invalid replay directory")
+    require(0 <= args.worst <= 100, "Choose between 0 and 100 paths per mode")
     replay(work / "timing" if args.review else work, review, tc.fresh(args.tag), args.corner,
-           tc.BASE / args.transitions if args.transitions else None, args.audit)
+           tc.BASE / args.transitions if args.transitions else None, args.audit, args.trace, args.worst)

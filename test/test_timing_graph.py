@@ -9,6 +9,22 @@ import timing_graph as tg
 
 
 class Graph(unittest.TestCase):
+    def test_witness_paths_require_exact_rescore_and_continuity(self):
+        results, events = [], []
+        vertices = {1: ("l/launch", 0), 2: ("r/D", 0), 3: ("r/D", 1)}
+        for e in (0, 1):
+            results.append(f"r/D\t{e}\t7\tl/Q\t2\t9\tl/Q\t2\t2")
+            for mode, slack, offset in [("hold", 7, 1), ("setup", 9, 13)]:
+                events.extend([f"path\tr/D\t{e}\t{mode}\tl/Q\t{slack}\t2\t{offset}\t{e+2}",
+                               "arc\t0\t1\t1\t2", f"arc\t1\t{e+2}\t3\t4"])
+        def decode(rows):
+            return tg.paths("\n".join(rows), vertices, {"r/D"}, "\n".join(results))
+        self.assertEqual(len(decode(events)), 4)
+        for bad in (events[:-1], events[:2] + events[3:], events[:1] + events[2:],
+                    [s.replace("arc\t0\t1\t1", "arc\t0\t1\t0") for s in events]):
+            with self.assertRaises(ValueError):
+                decode(bad)
+
     def test_transition_inventory_and_polarity(self):
         lines = [f"i/S\ti/X\t{u}\t{v}\t{k}\t0.010000000\t0.020000000\n"
                  for u in "^v" for v in "^v" for k in (0, 1)]
