@@ -2331,6 +2331,18 @@ python3 -B scripts/timing_detour.py --attempt "$run" --shield "$run-leaves" \
   --timing "$timing" --deps "$deps" --guide-um 100 --bank-sites --tag "$run-shield"
 ```
 
+If a private branch fails the antenna check, repeat the protection
+step on its own layout, with a fresh name. Repeat extraction and
+all following analyses on the protected result. Run the shield
+screen with `--analyze --bus` on its new mixed result. The
+calibration command accepts a single directly verified protection
+pass between the data delay edit and that second measurement.
+
+```sh
+python3 -B scripts/timing_calibration.py --before "$run-leaves" \
+  --after "$run-protected-leaves" --tag "$run-calibration"
+```
+
 To include the second set of resistance tables in the graph
 sensitivity test, use the matching `timing_resistance.py` result
 as both the attempt and the review. The additional transitions
@@ -2572,6 +2584,14 @@ netlist, logs, SPEFs and SDFs used by any promoted measurement.
   the four new reset branches. The largest new reset distance is
   30.199 µm. The two D1 distances are 113.637 and 117.477 µm.
   The longest ordinary placement is 193.983 µm.
+  It took 1,163 seconds to get zero routing markers. The wire
+  records for `clknet_7_18__leaf_clk` and `clknet_leaf_728_clk`
+  changed without moving clock cells or changing connectivity.
+  The Metal3 cumulative area ratio at
+  `engine.frontend._1424_/D` was 223.94 against 200 on the new
+  171.358 µm placement. The failing net `pw_delayed_5381`
+  and pin are retained in `shield-02/route/after.rpt`. Use
+  the timing of this layout only to diagnose the change.
 - `phase-drive-01` records both rising paths under all four wire
   assumptions, the leaf-pair survey, the kernel proof and the
   rejected one-unit change to the sum.

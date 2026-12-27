@@ -12,6 +12,7 @@ from streaming_tt_signoff import write
 import timing_budget as tb
 import timing_capacity as cap
 import timing_closure as tc
+import timing_detour as detour
 import timing_measure as tm
 import timing_proof as proof
 import timing_readback as tr
@@ -154,6 +155,15 @@ def experiment(before, after, out, create):
     child, new, last, b = screen(after)
     request = read_json(child / "request.json")
     edits = read_json(child / "route/edits.json")
+    if request.get("protection"):
+        # One optional protective pass may change parasitics. Charge it
+        # to the same edits. Check that every delay and reset was kept.
+        stage = tb.directory(request["parent"])
+        file_record(stage, "request.json", request["parent_request_sha256"])
+        file_record(stage / "route", "design.odb", request["parent_odb_sha256"])
+        file_record(stage / "route", "edits.json", request["parent_edits_sha256"])
+        detour.check_protection(stage, child, request)
+        request = read_json(stage / "request.json")
     expected = dict(tag=before.name, sha256=digest(before / "report.json"), cells=old["cells"])
     require(request["parent"] == parent.name and request["parent_odb_sha256"] == digest(parent / "route/design.odb")
             and request["mix_screen"] == expected and new["cells"] is None and old["cells"] == selected(first),
