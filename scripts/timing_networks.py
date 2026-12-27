@@ -70,7 +70,7 @@ def aligned_graphs(base, second, pvt):
     for model in tc.RC:
         key = "stock-" + model + "-" + pvt
         for i, case in enumerate((base, second)):
-            raw, clocks, data, pins = pair.circuit(case, key)
+            raw, clocks, data, pins = pair.circuit(case, key, alternate=i == 1)
             if reference is None:
                 reference = clocks, data, pins
             require((clocks, data, pins) == reference, "Different timing vertices across extractions")
@@ -80,7 +80,8 @@ def aligned_graphs(base, second, pvt):
 
 
 def intact(raw, rate, paths, corner, pins, measured):
-    proc = subprocess.run([tb.SOLVER, "--partition", "/dev/stdin"], input=td.reweight(raw, rate), text=True,
+    graph = td.reweight(raw, rate, terminal="direct")
+    proc = subprocess.run([tb.SOLVER, "--partition", "/dev/stdin"], input=graph, text=True,
                           capture_output=True, check=True, timeout=300)
     check = None
     if rate == 5:
@@ -121,7 +122,8 @@ def experiment(out, folder, host, sent, graphs, arcs, trial, create):
     for pvt in tc.PVT:
         (ordinary, changed), pins = aligned_graphs(base, second, pvt)
         prior = mix.envelope(list(ordinary.values()))
-        merged = mix.hull([prior, mix.envelope(list(changed.values()))])
+        outer = [td.reweight(graph, 5, terminal="enclose") for graph in changed.values()]
+        merged = mix.hull([prior, mix.envelope(outer)])
         for rate in cut.RATES:
             key = f"{rate}-{pvt}"
             old, earlier, sha = mix.test_graph(prior, pins, pvt, rate, paths, singles)

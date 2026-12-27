@@ -135,7 +135,22 @@ def wire_hull(mode, src, dst, edge, lo, hi, audit):
     return hi, lo
 
 
-def arcs(text, library, functions, transitions, audit):
+def directional_wire(mode, src, dst, edge, lo, hi, audit):
+    """Alternate resistance only. Retain the two directional delays for direct replay.
+
+    Restrict this to a final interconnect driven by a D3. The standard
+    derates must already yield a nonempty interval. Recheck the source
+    master and capture type after the full SDF instance inventory.
+    """
+    output = dst in OUTPUTS and src == f"pw_output_{OUTPUTS.index(dst)}_1/X"
+    private = dst.endswith("/D") and re.fullmatch(r"pw_delay_\d+/X", src)
+    require(mode == "INTERCONNECT" and (output or private) and edge in (0, 1)
+            and 0 < hi < lo and lo * 95 <= hi * 105, "Unordered or nonterminal directional delay")
+    audit.append(dict(source=src, output=dst, edge=edge, early_as=lo, late_as=hi, directional=True))
+    return lo, hi
+
+
+def arcs(text, library, functions, transitions, audit, *, alternate=False):
     """Use pin transitions as nodes. A clock pin is a sink in the clock
     tree and a separate virtual source in the data graph. Constant resets
     cannot launch data. Other constant nets are unreachable from a launch.
@@ -187,15 +202,18 @@ def arcs(text, library, functions, transitions, audit):
             for edge, record in enumerate((rise, fall or rise)):
                 lo, hi = pair(record)
                 if not 0 <= lo <= hi:
-                    lo, hi = wire_hull(mode, src, dst, edge, lo, hi, audit)
+                    tiny = dst in OUTPUTS and 0 < lo - hi <= 10 and (lo - hi) * 1_000_000 <= hi
+                    convert = directional_wire if alternate and not tiny else wire_hull
+                    lo, hi = convert(mode, src, dst, edge, lo, hi, audit)
                 for invert in senses_here:
                     source = (src, 0 if src.endswith("/launch") else edge ^ invert)
                     edges[source].append(((dst, edge), lo * 95, hi * 105))
     require(len(registers) == 6039 and len(apertures) == 4 * len(registers)
             and count == text.count("(INTERCONNECT ") + text.count("(IOPATH ") and not condition,
             "Incomplete SDF graph")
-    require(all(masters.get(item["source"].split("/")[0]) == "sg13cmos5l_dlygate4sd3_1" for item in audit),
-            "Expected the final delay stage before a reversed output wire")
+    require(all(masters.get(item["source"].split("/")[0]) == "sg13cmos5l_dlygate4sd3_1"
+                and (item["output"] in OUTPUTS or item["output"][:-2] in registers) for item in audit),
+            "Expected a D3 driver and a terminal wire")
     constants = constant_pins(masters, wires, functions)
     if transitions:
         seen, active = read_edges(transitions, fixed_conditions(nonunate, masters, constants))
@@ -235,11 +253,13 @@ def order(edges, starts, clock=False):
     return {v: i + 1 for i, v in enumerate(result)}
 
 
-def compile_case(sdf, lib, endpoints, out, transitions=None, vertices=None, *, verify=False, clock_vertices=None):
+def compile_case(sdf, lib, endpoints, out, transitions=None, vertices=None, *, verify=False,
+                 clock_vertices=None, alternate=False):
     text = sdf.read_text()
     library, functions = senses(lib.read_text(), set(re.findall(r'\(CELLTYPE "(\w+)"\)', text)))
     audit = []
-    edges, registers, times, fixed = arcs(text, library, functions, transitions, audit)
+    edges, registers, times, fixed = arcs(text, library, functions, transitions, audit, alternate=alternate)
+    require(all(item["output"] in endpoints for item in audit), "Unmeasured endpoint after D3")
     clocks = order(edges, {(CLOCK, 0)}, True)
     starts = {(n + "/launch", 0) for n in registers} | {(n, i) for n in PORTS for i in (0, 1)}
     data = order(edges, starts)
@@ -282,8 +302,10 @@ def compile_case(sdf, lib, endpoints, out, transitions=None, vertices=None, *, v
             require(not stream.read(1), "Unexpected rows after end of circuit")
     record = dict(clocks=len(clocks), vertices=len(data), edges=n_arcs, launches=len(starts),
                   constant_inputs=fixed, graph=digest(out))
-    if audit:
-        record["output_wire_hulls"] = audit
+    if hulls := [a for a in audit if not a.get("directional")]:
+        record["output_wire_hulls"] = hulls
+    if direct := [a for a in audit if a.get("directional")]:
+        record["directional_terminal_wires"] = direct
     return record
 
 
@@ -428,6 +450,7 @@ def same_extrema(actual, exhaustive):
 
 def replay(work, review, out, corner=None, sidecar=None, audit=False, trace=(), worst=0):
     matrix, hashes = inputs(work, review)
+    alternate = read_json(review / "report.json")["schema"] == "pinwheel.timing-resistance.v2"
     if sidecar:
         require(sidecar.resolve() == sidecar and sidecar.parent == tc.BASE, "Invalid transition directory")
         raw = read_json(sidecar / "report.json")
@@ -458,7 +481,8 @@ def replay(work, review, out, corner=None, sidecar=None, audit=False, trace=(), 
             pins.update(sorted(matrix[key], key=lambda p: (matrix[key][p][ix], p))[:worst])
         require(pins <= matrix[key].keys(), "Unknown pin")
         vertices = {} if pins else None
-        metadata = compile_case(work / "results" / (key + ".sdf"), lib, matrix[key], graph, transitions, vertices)
+        metadata = compile_case(work / "results" / (key + ".sdf"), lib, matrix[key], graph, transitions, vertices,
+                                alternate=alternate)
         metadata["transitions"] = digest(transitions) if transitions else None
         compiled = time.monotonic()
         result, seconds, events = evaluate(solver, graph, pins=sorted(pins))

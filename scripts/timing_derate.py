@@ -19,16 +19,28 @@ import timing_limit as tl
 import timing_measure as tm
 
 
-def reweight(raw, percent):
-    """The stock adapter encodes nonnegative arc extrema with factors 95 and 105."""
-    require(0 <= percent < 100, "Invalid derate percentage")
+def reweight(raw, percent, *, terminal="reject"):
+    """The stock adapter encodes nonnegative arc extrema with factors 95 and 105.
+
+    Only the alternate resistance adapter admits crossed directional
+    values, and only on a measured terminal after the 5% derate orders
+    them. Keep that direction for an intact replay. Take their full
+    pre-derate hull when mixing different extraction models.
+    """
+    require(0 <= percent < 100 and terminal in ("reject", "direct", "enclose"), "Invalid derate policy")
+    ends = set() if terminal == "reject" else {r.split("\t")[1] for r in raw.splitlines() if r.startswith("e\t")}
     rows = []
     for row in raw.splitlines(keepends=True):
         if row.startswith(("a\t", "c\t")):
             prefix, lo, hi = row.rsplit("\t", 2)
             low, rem1 = divmod(int(lo), 95)
             high, rem2 = divmod(int(hi), 105)
-            require(rem1 == rem2 == 0 and 0 <= low <= high, "Invalid stock arc")
+            require(rem1 == rem2 == 0 and min(low, high) >= 0, "Invalid stock arc")
+            if low > high:
+                require(percent >= 5 and row.startswith("a\t") and prefix.split("\t")[-1] in ends
+                        and low * 95 <= high * 105, "Invalid stock arc")
+                if terminal == "enclose":
+                    low, high = high, low
             row = f"{prefix}\t{low * (100 - percent)}\t{high * (100 + percent)}\n"
         rows.append(row)
     return "".join(rows)

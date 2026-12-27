@@ -149,7 +149,7 @@ def source(folder):
     return work, info, refs, cut.parse(table)
 
 
-def circuit(case, key):
+def circuit(case, key, *, alternate=False):
     work, _, (review, graphs, transitions, _, _), _ = case
     base = work / "timing"
     library = base / "inputs" / ("sg13cmos5l_stdcell_" + key.split("nom_")[1] + ".lib")
@@ -158,10 +158,13 @@ def circuit(case, key):
     sdf = base / "results" / (key + ".sdf")
     arcs = transitions / "results" / (key + ".edges")
     vertices, clocks = {}, {}
-    built = tg.compile_case(sdf, library, pins, path, arcs, vertices, verify=True, clock_vertices=clocks)
+    built = tg.compile_case(sdf, library, pins, path, arcs, vertices, verify=True, clock_vertices=clocks,
+                            alternate=alternate)
     record = read_json(graphs / "report.json")
     require(record["measurement"] == digest(review / "report.json") and
             built["graph"] == record["cases"][key]["graph"], "Changed graph")
+    for field in ("output_wire_hulls", "directional_terminal_wires"):
+        require(record["cases"][key].get(field) == built.get(field), "Different terminal wire observations")
     return path.read_text(), clocks, vertices, set(pins)
 
 

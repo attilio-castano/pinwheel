@@ -2316,6 +2316,30 @@ each complete alternate at every timing class and endpoint.
 Fixed arc intervals model a deliberate stress. Even a failure
 does not show that a single extraction could realize the path.
 
+Two extra reversed raw wire pairs on `itf-drive-01` also
+occurred on `itf-aperture-01`. They exceed the tiny numerical
+hull allowed for the primary export. The slow MIN rising wire
+from `pw_output_3_1/X` into `uio_out[0]` reads 0.824539
+and 0.793659 ps. Slow TYP rising from `pw_delay_5232/X`
+into `engine.frontend._1594_/D` reads 1.710470 and 1.697698 ps.
+Both are final D3 wires. Their nominal directional delay
+differences are 30.880 and 12.772 fs. These observations alone
+do not establish why the timer printed the pairs in that order.
+
+Only on the alternate input, accept a crossed directional
+pair beyond the original tiny-wire rule if both values are
+positive, it is a final D3 interconnect into a measured capture
+pin or matching output, and multiplying the early and late
+values by 0.95 and 1.05 already orders the interval. Keep both
+values under `directional_terminal_wires` and check that audit
+on reconstruction. The intact replay preserves the two timer
+directions. Before combining extractions, use the lesser raw
+value for the early side and the greater for late, then apply
+the corresponding derates. That widens the first interval by
+29.336 fs early and 32.424 fs late at 5%. It cannot improve
+a reported worst case. The ordinary adapter continues to reject
+both nontrivial reversals.
+
 ## Local receipts
 
 The following paths are relative to `build/lean-timing/` and are ignored

@@ -26,7 +26,7 @@ class Networks(unittest.TestCase):
             nets.contain(narrow, base, [narrow] * 3)
 
     def test_matching_transition_identities_and_max_control(self):
-        def model(case, key):
+        def model(case, key, *, alternate):
             if case and ("MAX-" in key or case == "mismatch"):
                 return case, {}, {1: case == "mismatch"}, {"pin"}
             return "", {}, {1: False}, {"pin"}
@@ -36,6 +36,29 @@ class Networks(unittest.TestCase):
             for case in ("mismatch", "max"):
                 with self.assertRaises(ValueError):
                     nets.aligned_graphs("", case, "pvt")
+
+    def test_direct_replay_and_wider_stress_have_different_semantics(self):
+        audit = []
+        early, late = 824539, 793659
+        args = "INTERCONNECT", "pw_output_3_1/X", "uio_out[0]", 0, early, late, audit
+        with self.assertRaises(ValueError):
+            nets.tg.wire_hull(*args)
+        self.assertEqual(nets.tg.directional_wire(*args), (early, late))
+        self.assertTrue(audit[0]["directional"])
+        for wrong in ("uio_out[1]", "q/D", "out", "q/A"):
+            with self.assertRaises(ValueError):
+                nets.tg.directional_wire(*args[:2], wrong, *args[3:])
+        raw = f"a\t1\t2\t{early*95}\t{late*105}\ne\t2\tend\t0\t1\t0\t0\n"
+        reweight = nets.td.reweight
+        self.assertEqual(reweight(raw, 5, terminal="direct"), raw)
+        self.assertIn(f"{early*94}\t{late*106}", reweight(raw, 6, terminal="direct"))
+        self.assertIn(f"{late*95}\t{early*105}", reweight(raw, 5, terminal="enclose"))
+        for graph, rate, mode in [(raw, 5, "reject"), (raw, 4, "direct"),
+                                  (raw.replace("e\t2", "e\t4"), 6, "enclose"),
+                                  (raw.replace("a\t", "c\t"), 6, "direct"),
+                                  (raw.replace(str(early*95), str(2*early*95)), 5, "enclose")]:
+            with self.assertRaises(ValueError):
+                reweight(graph, rate, terminal=mode)
 
     def test_composing_the_two_envelopes_matches_a_single_pass(self):
         def source(n):
