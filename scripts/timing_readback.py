@@ -81,6 +81,37 @@ def check_mixed(edits, choices):
                 "Unrequested cell or excessive mixed repair distance")
 
 
+def bus_cells(choices, netlist, edits):
+    """Restrict the two extra buffer estimates to the measured NOR bank."""
+    pins = {p: k for p, k in choices.items() if k in ("buf_bus8", "buf_bus30")}
+    if not pins:
+        return
+    original = {}
+    for row in [*edits["edits"], *edits.get("pads", []), *edits.get("leaves", [])]:
+        if row["pin"] in pins:
+            require(row["pin"] not in original and row["kind"] == "buf_1" and pins[row["pin"]] == "buf_bus30",
+                    "Only a single earlier buffer is allowed on a bus repair")
+            original[row["pin"]] = row
+    drivers = {}
+    for cell, (kind, spec) in netlist.items():
+        if kind == PREFIX + "nor2b_1" and cell.startswith("engine.frontend._2028_."):
+            hit = re.search(r"\.Y\(\\engine\.frontend\._2028_\.Y \[(\d+)\]\)", spec)
+            if hit:
+                drivers[hit[1]] = cell
+    for pin in pins:
+        master, body = netlist[pin[:-2]]
+        old = original.get(pin)
+        if old:
+            require(f".D({old['branch']})" in body and netlist[old["instance"]][0] == PREFIX + "buf_1",
+                    "Unexpected bus delay")
+            found = re.fullmatch(r"engine\.frontend\._2028_\.Y\[(\d+)\]", old["source"])
+        else:
+            found = re.search(r"\.D\(\\engine\.frontend\._2028_\.Y \[(\d+)\]\)", body)
+        require(master == PREFIX + "dfrbpq_1" and found and found[1] in drivers
+                and (not old or old["driver"] == [drivers[found[1]], "Y"]),
+                "Matched price used outside the measured NOR bank")
+
+
 def distance(row, register):
     """Recover the centre-to-D distance using the pinned dfrbpq_1 LEF rectangle in nm."""
     master, record = register

@@ -38,7 +38,7 @@ class Shield(unittest.TestCase):
 
     def test_priority_and_limits(self):
         wanted = {"q/D": "buf_1", "s/D": "buf_close", "t/D": "buf_near", "r/D": "buf_local"}
-        groups = list(worker.shield_order(wanted))
+        groups = [g for g in worker.shield_order(wanted) if g]
         self.assertEqual(groups, [{pin + "/D": "buf_1"} for pin in "rstq"])
         for kind in ("none", "buf_local_2", "dlygate4sd3_1", "keep"):
             with self.assertRaises(ValueError):
@@ -51,6 +51,26 @@ class Shield(unittest.TestCase):
                           [dict(row, kind="dlygate4sd1_1")], [dict(row, pin="r/D")]):
                 with self.assertRaises(ValueError):
                     tr.check_mixed(dict(mixed=wrong), plan)
+
+    def test_lower_prices_are_local_to_the_measured_bank(self):
+        src = "engine.frontend._2028_._187_"
+        cells = {src: ("sg13cmos5l_nor2b_1", r"(.Y(\engine.frontend._2028_.Y [58]))"),
+                 "ff": ("sg13cmos5l_dfrbpq_1", r"(.D(\engine.frontend._2028_.Y [58]))")}
+        choice = {"ff/D": "buf_bus8"}
+        tr.bus_cells(choice, cells, {"edits": []})
+        with self.assertRaises(ValueError):
+            tr.bus_cells(choice, {**cells, src: ("sg13cmos5l_buf_1", cells[src][1])}, {"edits": []})
+        prior = dict(pin="ff/D", source="engine.frontend._2028_.Y[58]", branch="branch", kind="buf_1",
+                     instance="earlier", driver=[src, "Y"])
+        buffered = dict(cells, ff=(cells["ff"][0], "(.D(branch))"), earlier=("sg13cmos5l_buf_1", ""))
+        with self.assertRaises(ValueError):
+            tr.bus_cells(choice, buffered, {"edits": [prior]})
+        tr.bus_cells({"ff/D": "buf_bus30"}, buffered, {"edits": [prior]})
+        with self.assertRaises(ValueError):
+            tr.bus_cells({"ff/D": "buf_bus30"}, buffered, {"edits": [dict(prior, driver=["other", "Y"])]})
+        with self.assertRaises(ValueError):
+            sh.proposed(choice, {"edits": []})
+        self.assertEqual(sh.proposed(choice, {"edits": []}, sh.tm.BUS), choice)
 
     def test_distance_floors_after_mirroring(self):
         # Cell centre (960,1890). Normal pin x=427.5, mirrored x=12532.5.

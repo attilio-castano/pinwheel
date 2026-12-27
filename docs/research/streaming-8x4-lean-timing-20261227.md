@@ -1629,6 +1629,27 @@ spend, less than even the shortest buffer estimate. The negative
 run retains the full native screen and stopped before creating a
 route request. No one of the prices above resolves this result.
 
+The additional `--bus` experiment repeats the ordinary screen and
+permits a separate price only on the `engine.frontend._2028_.Y`
+bank. Require the measured netlist to identify the NOR gate and
+its bit on the bus. Allow 240 ps within 8 µm on a direct branch,
+or 700 ps within 30 µm on a direct or once-buffered branch.
+These remain hypotheses. In `compact-01`, bits 54 and 56 of that
+bank gained 34.261 and 37.389 ps of hold and cost 205.924 and
+213.207 ps of setup. Both neighboring D pins for bits 58 and 59
+share the same gate type and the same A net as bit 56. Applying
+the 240 ps assumption generally would be a mistake. Of the 599
+NOR-driven buffers within 8 µm in that trial, 511 exceeded 240 ps
+in at least one complete case. Every prospective result must go
+back through detailed routing and endpoint measurement.
+
+Check the exact achievable extra reserve in the resulting integer
+windows. The [capacity proof](../../Pinwheel/Timing/Reserve.lean)
+allows the entire menu at each register even if the physical sites
+or matched drivers are unavailable. A negative bound rules out that
+menu. A positive bound still needs a legal placement. `--analyze`
+replays both timing and arithmetic without admitting any route.
+
 ## Streamout control
 
 Re-exporting the original ODB with the December PDK yielded the exact
@@ -2149,7 +2170,7 @@ request. The route worker reopens the mixed experiment, checks the
 entire list and reserves the closest sites before running the router.
 
 ```sh
-python3 -B scripts/timing_shield.py --mixed "$run-mixed" --tag "$run-leaves"
+python3 -B scripts/timing_shield.py --mixed "$run-mixed" --tag "$run-leaves" --bus
 python3 -B scripts/timing_detour.py --attempt "$run" --shield "$run-leaves" \
   --timing "$timing" --deps "$deps" --guide-um 100 --tag "$run-shield"
 ```

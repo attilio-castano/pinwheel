@@ -71,61 +71,102 @@ def debit(data, targets):
     return result
 
 
-def proposed(selected, edits):
+def proposed(selected, edits, menu=tm.SHIELD):
     cells = {p: c for p, c in selected.items() if c != "keep"}
     require("mixed" not in edits, "Repeated mixed repair")
     diodes = {d["net"] for d in edits.get("diodes", [])}
     protected = {r["pin"] for r in [*edits["edits"], *tr.secondary(edits)]
                  if r["branch"] in diodes}
-    require(cells and all(p.endswith("/D") and k in tm.SHIELD for p, k in cells.items())
+    require(cells and all(p.endswith("/D") and k in menu for p, k in cells.items())
             and not cells.keys() & protected,
             "Expected new private unprotected register delays only")
     return cells
 
 
-def selection(folder, work, out, create):
-    data = matrices(folder, work)
-    table = debit(data, TARGETS)
-    require(len(table) == 21 and all(row.keys() == set(cap.pin_names()) for row in table.values()),
-            "Incomplete timing matrix")
+def options(table, out, create, menu):
     if create:
-        tc.screen(out, table, 0, tm.SHIELD, TARGETS)
+        tc.screen(out, table, 0, menu, TARGETS)
     screen = read_json(out / "screen.json")
     for name, key in (("windows.tsv", "output"), ("matrix.tsv", "input"), ("options.tsv", "options")):
         file_record(out, name, screen[key + "_sha256"])
-    selected = tc.verify_choices((out / "windows.tsv").read_text(), table, tm.SHIELD, 0)
+    selected = tc.verify_choices((out / "windows.tsv").read_text(), table, menu, 0)
     require(screen["matrix_sha256"] == tc.matrix_hash(table) and screen["guard_fs"] == 0
             and screen["counts"] == dict(Counter(selected.values()))
-            and screen["assumptions_fs"] == {k: list(v) for k, v in tm.SHIELD.items()},
-            "Different repair screen")
+            and screen["assumptions_fs"] == {k: list(v) for k, v in menu.items()}, "Different repair screen")
     for p, cell in selected.items():
         if cell == "none":
             print("No fit", p, tc.margins(table, p, 0))
-    cells = proposed(selected, read_json(work / "route/edits.json"))
+    return selected
+
+
+def reduction(table, selected, menu):
+    points = {}
+    for pin in cap.pin_names():
+        need, room = tc.margins(table, pin, 0)
+        points[pin] = -need, room
+    cells, ideal, outputs, plan = cap.check(points, 0, menu)
+    require(all(selected[p] == v for p, v in plan.items()), "Reduced and full choices differ")
+    print("Register ceiling (fs)", cells, "ideal", ideal, "fixed outputs", outputs)
+    return cap.pack(points)
+
+
+def selection(folder, work, out, create, *, bus=False, analyze=False):
+    data = matrices(folder, work)
+    table = debit(data, TARGETS)
+    pins = set(cap.pin_names())
+    require(len(table) == 21 and all(row.keys() == pins for row in table.values()),
+            "Incomplete timing matrix")
+    control = None
+    if bus:
+        original = out / "general"
+        if create:
+            original.mkdir()
+        first = options(table, original, create, tm.SHIELD)
+        control = digest(original / "screen.json")
+    menu = tm.BUS if bus else tm.SHIELD
+    selected = options(table, out, create, menu)
+    text = reduction(table, selected, menu)
+    path = out / "joint.tsv"
+    if create:
+        path.write_text(text)
+    require(path.read_text() == text, "Changed joint windows")
+    if analyze:
+        cells = None
+    else:
+        edits = read_json(work / "route/edits.json")
+        cells = proposed(selected, edits, menu)
+        if bus:
+            require("none" in first.values(), "The ordinary estimates already fit")
+            netlist, _ = tr.statements((work / "route/implemented.v").read_text())
+            tr.bus_cells(cells, netlist, edits)
     raw = {k: tc.summarize(m) for k, m in data.items()}
     record = dict(schema="pinwheel.timing-shield.v1", attempt=work.name, mixed=folder.name,
                   source=digest(folder / "report.json"), parent=digest(work / "route/edits.json"),
-                  timing=raw, targets_fs=TARGETS, screen=digest(out / "screen.json"),
-                  cells=cells, qualified_timing=False)
+                  bus=bus, general=control, timing=raw, targets_fs=TARGETS, screen=digest(out / "screen.json"),
+                  artifacts={"joint.tsv": digest(path)}, cells=cells, qualified_timing=False)
     if create:
         write(out / "report.json", record)
     require(read_json(out / "report.json") == record, "Different shield request")
-    print("Private D repairs", dict(Counter(cells.values())), flush=True)
+    print("Screen counts", dict(Counter(selected.values())), flush=True)
     return dict(tag=out.name, sha256=digest(out / "report.json"), cells=cells)
 
 
 def verify(tag, work):
     out = tb.directory(tag)
-    return selection(tb.directory(read_json(out / "report.json")["mixed"]), work, out, False)
+    report = read_json(out / "report.json")
+    require(report["cells"], "No admissible repair")
+    return selection(tb.directory(report["mixed"]), work, out, False, bus=report["bus"])
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mixed", required=True)
     parser.add_argument("--tag", required=True)
+    parser.add_argument("--bus", action="store_true", help="Also try two local estimates on the NOR bank")
+    parser.add_argument("--analyze", action="store_true", help="Check windows without requesting a route")
     parser.add_argument("--recheck", action="store_true")
     args = parser.parse_args()
     source = tb.directory(args.mixed)
     attempt = tb.directory(read_json(source / "report.json")["attempt"])
     dest = tb.directory(args.tag) if args.recheck else tc.fresh(args.tag)
-    selection(source, attempt, dest, not args.recheck)
+    selection(source, attempt, dest, not args.recheck, bus=args.bus, analyze=args.analyze)
