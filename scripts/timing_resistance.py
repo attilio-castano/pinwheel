@@ -14,6 +14,7 @@ from streaming_8x4_tt_rehearsal import digest, file_record, read_json, require
 from streaming_tt_signoff import write
 import submission_extract as rcx
 import timing_closure as tc
+import timing_interface as ti
 import timing_measure as tm
 
 TECH = "sg13cmos5l_tech.lef"
@@ -37,6 +38,19 @@ def overlay(current, legacy_max, legacy):
     return "".join(lines)
 
 
+def variants(inputs, trial):
+    old = trial / "itf-resistance-01"
+    for name, sha in ITF.items():
+        file_record(old, name + "/tech.lef", sha)
+    current = (inputs / TECH).read_text()
+    for name in tc.RC:
+        variant = overlay(current, (old / "MAX/tech.lef").read_text(), (old / name / "tech.lef").read_text())
+        require((variant == current) == (name == "MAX"), "MAX alone must match unchanged LEF")
+        yield name + ".lef", variant
+    require(rcx.RCX.count("read_lef -tech " + TECH) == 1, "Review extraction probe")
+    yield "extract.tcl", rcx.RCX.replace("read_lef -tech " + TECH, 'read_lef -tech "$::env(MODEL).lef"')
+
+
 def stage(work, out, deps, trial, route):
     out.mkdir()
     rcx.stage(out, trial, deps, "current")
@@ -46,21 +60,21 @@ def stage(work, out, deps, trial, route):
     plan = read_json(inputs / "plan.json")
     tm.check_plan(plan, False)
     plan["inputs"]["/work/design.def"] = route["hashes"]["design.def"]
-    old = trial / "itf-resistance-01"
-    for name, sha in ITF.items():
-        file_record(old, name + "/tech.lef", sha)
-    current = (inputs / TECH).read_text()
-    for name in tc.RC:
-        variant = overlay(current, (old / "MAX/tech.lef").read_text(), (old / name / "tech.lef").read_text())
-        require((variant == current) == (name == "MAX"), "MAX alone must match unchanged LEF")
-        path = inputs / (name + ".lef")
-        path.write_text(variant)
-        plan["inputs"]["/work/" + path.name] = digest(path)
-    (inputs / "extract.tcl").write_text(rcx.RCX.replace("read_lef -tech " + TECH,
-                                                        'read_lef -tech "$::env(MODEL).lef"'))
-    plan["inputs"]["/work/extract.tcl"] = digest(inputs / "extract.tcl")
+    for name, data in variants(inputs, trial):
+        (inputs / name).write_text(data)
+        plan["inputs"]["/work/" + name] = digest(inputs / name)
     write(inputs / "plan.json", plan)
     return digest(inputs / "plan.json")
+
+
+def verify(work, out, trial, sha):
+    expected = read_json(work / "extraction/inputs/plan.json")
+    tm.check_plan(expected, False)
+    for name, data in variants(work / "extraction/inputs", trial):
+        path = out / "inputs" / name
+        require(path.read_text() == data, "Unexpected ITF or extraction changes")
+        expected["inputs"]["/work/" + name] = digest(path)
+    require(tm.validate_files(out, sha) == expected, "Different resistance extraction plan")
 
 
 def evaluate(work, out, deps, timing, trial):
@@ -70,7 +84,7 @@ def evaluate(work, out, deps, timing, trial):
     extraction = out / "extraction"
     plan = stage(work, extraction, deps, trial, route)
     tm.execute(extraction, deps, plan)
-    tm.validate_files(extraction, plan)
+    verify(work, extraction, trial, plan)
     reference = read_json(work / "extraction/receipt.json")["models"]
     models = {}
     for k, ref in reference.items():
@@ -95,9 +109,14 @@ def evaluate(work, out, deps, timing, trial):
     plan = tm.stage_plan(path / "inputs", {key: (work / "route" / key, route["hashes"][key])}, True)
     tm.execute(path, deps, plan)
     tm.check_plan(tm.validate_files(path, plan), True)
-    after, checks = tm.observations(path, request, read_json(work / "route/edits.json")["edits"])
+    edits = read_json(work / "route/edits.json")["edits"]
+    after, checks = tm.observations(path, request, edits)
     require(after.keys() == before.keys() and all(after[k] == before[k] for k in before if "-MAX-" in k),
             "Identical control failed")
+    print("Resistance-only replay complete. Checking both earlier input times.", flush=True)
+    (out / "interface").mkdir()
+    early, extra, _, profiles, interface_plan = ti.experiment(out / "interface", path, after, trial, edits, deps)
+    checks.update(extra)
     write(out / "checks.json", checks)
     shifts = {}
     for key in sorted(before):
@@ -107,7 +126,8 @@ def evaluate(work, out, deps, timing, trial):
         shifts[key] = {mode: [min(row), max(row)] for mode, row in zip(("hold", "setup"), moves, strict=True)}
     limits = Counter({k: max(v["limits"][k]["violations"] for v in checks.values()) for k in tm.shifts.LIMITS})
     _, result = tc.screen(out, after, 0)
-    write(out / "report.json", dict(schema="pinwheel.timing-resistance.v1", attempt=work.name, itf=ITF,
+    write(out / "report.json", dict(schema="pinwheel.timing-resistance.v2", attempt=work.name, itf=ITF,
+                                    interface=interface_plan, earlier=tc.matrix_hash(early), profiles=profiles,
                                     plan=plan, extraction=digest(extraction / "receipt.json"),
                                     before=tc.matrix_hash(before), after=tc.matrix_hash(after), shifts_fs=shifts,
                                     scenarios=result["scenarios"], worst_limit_counts=dict(limits),

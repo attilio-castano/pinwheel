@@ -89,9 +89,8 @@ def choices(out, inputs, *, create):
     return {k: int(v[-1]) for k, v in cells.items() if v != "keep"}
 
 
-def results(out, source, original, trial):
+def results(out, original, trial, edits):
     request, _ = tm.sta.authority(trial)
-    edits = [] if source.name != "timing" else read_json(source.parent / "route/edits.json")["edits"]
     matrix, checks = tm.observations(out, request, edits, PROFILES)
     inputs, report = {}, {}
     for key, case in matrix.items():
@@ -111,8 +110,8 @@ def results(out, source, original, trial):
     return matrix, checks, inputs, report
 
 
-def evidence(out, source, review, trial, *, deps=None):
-    original, _ = tg.inputs(source, review)
+def experiment(out, source, original, trial, edits, deps=None):
+    """Repeat both early-input profiles on the supplied extracted chip."""
     create = deps is not None
     plan, texts = derive(source)
     root = out / "inputs"
@@ -135,7 +134,15 @@ def evidence(out, source, review, trial, *, deps=None):
         tm.execute(out, deps, digest(root / "plan.json"))
     sha = digest(root / "plan.json")
     require(tm.validate_files(out, sha) == plan, "Wrong interface measurement plan")
-    matrix, checks, inputs, report = results(out, source, original, trial)
+    matrix, checks, inputs, report = results(out, original, trial, edits)
+    return matrix, checks, inputs, report, sha
+
+
+def evidence(out, source, review, trial, *, deps=None):
+    original, _ = tg.inputs(source, review)
+    create = deps is not None
+    edits = [] if source == review else read_json(source.parent / "route/edits.json")["edits"]
+    matrix, checks, inputs, report, sha = experiment(out, source, original, trial, edits, deps)
     chains = choices(out, inputs, create=create)
     record = dict(schema="pinwheel.timing-interface.v1", source=digest(review / "report.json"),
                   original=tc.matrix_hash(original), matrix=tc.matrix_hash(matrix), plan=sha,
