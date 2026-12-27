@@ -35,7 +35,7 @@ def plan(hits, edits):
     """One diode per newly flagged input on these low-fanout signal branches."""
     previous = edits.get("diodes", [])
     sinks = {}
-    for row in [*edits["edits"], *edits.get("pads", [])]:
+    for row in [*edits["edits"], *edits.get("pads", []), *edits.get("leaves", [])]:
         sinks[row["source"]] = row["instance"] + "/A"
         sinks[row["branch"]] = row["pin"]
     result = []

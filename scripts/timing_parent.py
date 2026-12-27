@@ -166,7 +166,7 @@ def reset_probe(original):
     return original.replace(end, block + end)
 
 
-def reset_classes(text, endpoints, total):
+def reset_paths(text, endpoints):
     values = {"min": {}, "max": {}}
     for line in text.splitlines():
         if not line.startswith("PINWHEEL_RESET_PATH"):
@@ -176,6 +176,11 @@ def reset_classes(text, endpoints, total):
                 "Missing or unexpected reset endpoint")
         values[mode][endpoint] = tc.fs(slack)
     require(values["min"].keys() == values["max"].keys(), "Different setup and hold reset pins")
+    return values
+
+
+def reset_classes(text, endpoints, total):
+    values = reset_paths(text, endpoints)
     groups = {}
     for dest in ("register", "port"):
         pins = {pin for pin in values["min"] if pin.endswith("/D") == (dest == "register")}

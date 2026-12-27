@@ -53,7 +53,8 @@ def lineage(work, matrix, trial=None):
         if not protect:
             require(request.get("protected") == old.get("protected"), "Changed protection plan")
         if not extend:
-            require(request.get("extension") == old.get("extension"), "Changed extra input stages")
+            require(request.get("extension") == old.get("extension") and request.get("leaves") == old.get("leaves"),
+                    "Changed extra input stages or local delays")
         if not outputs:
             require(request.get("output_depth") == old.get("output_depth"), "Changed output depth")
         if not reserve:
@@ -89,7 +90,7 @@ def lineage(work, matrix, trial=None):
                   "screen_sha256", "odb_sha256", "lib_sha256"):
             require(old.get(k) == request.get(k), f"Wire pass changed {k}")
         work, request = parent, old
-    require(not any(request.get(k) for k in ("chains", "protected", "pads", "reserve_fs", "extension", "output_depth")),
+    require(not any(request.get(k) for k in ("chains", "protected", "pads", "reserve_fs", "extension", "leaves", "output_depth")),
             "Unexpected initial edits")
     file_record(work, "screen.json", request["screen_sha256"])
     screen = read_json(work / "screen.json")

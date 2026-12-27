@@ -259,6 +259,16 @@ def native():
                     and sha(timing_input_cells.__file__) == plan["input_worker_sha256"], "Bad extension request")
             original["inputs"] = timing_input_cells.apply(
                 block, db, plan["chains"], sites, place, pin_xy, dirty, plan["extension"], original["inputs"])
+            leaves = extension.get("leaves", {})
+            if leaves:
+                require("leaves" not in original and leaves == plan["leaves"], "Unexpected local repair")
+                offset = len(original["edits"]) + len(original.get("pads", []))
+                original["leaves"] = []
+                # The tighter setup budget gets first choice of passive sites.
+                priority = {p: "buf_1" for p, k in leaves.items() if k == "buf_close"}
+                rest = {p: k for p, k in leaves.items() if p not in priority}
+                add_leaves(original["leaves"], priority, {}, offset)
+                add_leaves(original["leaves"], rest, {}, offset)
         outputs = plan.get("output_screen")
         if outputs:
             require(not (protect or plan.get("insert_inputs") or reserve or extension or "outputs" in original)

@@ -43,7 +43,7 @@ def select(work, review, inspection, threshold):
             if "(VIOLATED)" in line and line.split()[0] in pins:
                 flagged.add(pins[line.split()[0]])
     edits = read_json(work / "route/edits.json")
-    split = {r[k] for r in [*edits["edits"], *edits.get("pads", [])] for k in ("source", "branch")}
+    split = {r[k] for r in [*edits["edits"], *timing_readback.secondary(edits)] for k in ("source", "branch")}
     model = read_json(work / "extraction/receipt.json")["models"]["MAX"]
     folder = work / "extraction/results"
     file_record(folder, "MAX.spef", model["extracted_sha256"])
@@ -141,8 +141,12 @@ def check_extension(parent, work, request):
     old, new = [read_json(root / "route/edits.json") for root in (parent, work)]
     previous = read_json(parent / "request.json")
     extra = request["extend"]["extra"]
+    leaves = request["extend"].get("leaves", {})
+    require("leaves" not in old and leaves == request.get("leaves", {}), "Different D request")
+    timing_readback.check_leaves(new, leaves)
     require(extra and not previous.get("extension") and extra == request["extension"]
-            and request["chains"] == previous["chains"] and old.keys() == new.keys()
+            and request["chains"] == previous["chains"]
+            and new.keys() == old.keys() | ({"leaves"} if leaves else set())
             and all(old[k] == new[k] for k in old.keys() - {"inputs", "removed", "refill"})
             and new["refill"][:len(old["refill"])] == old["refill"]
             and set(old["removed"]) <= set(new["removed"])
@@ -191,6 +195,8 @@ def run(work, timing, deps, out, nets=(), adjustment=0.0, guide_um=0, insertion=
     if extend:
         require(plan.get("chains") and not plan.get("extension"), "Expected a single measured prefix")
         request.update(extension=extend["extra"])
+        if extend.get("leaves"):
+            request.update(leaves=extend["leaves"])
     if outputs:
         require(not plan.get("output_depth"), "Output delays already present")
         request.update(output_depth=outputs["depth"])

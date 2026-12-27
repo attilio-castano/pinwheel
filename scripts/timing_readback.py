@@ -63,8 +63,20 @@ def output_splits(before, depth):
     return changed
 
 
+def secondary(edits):
+    return [*edits.get("pads", []), *edits.get("leaves", [])]
+
+
+def check_leaves(edits, requested):
+    rows = edits.get("leaves", [])
+    expected = {p: "buf_1" if k == "buf_close" else k for p, k in requested.items()}
+    require(len(rows) == len(expected) and {r["pin"]: r["kind"] for r in rows} == expected
+            and not expected.keys() & {tc.CRC, tc.REQUEST}
+            and all(k in CELLS for k in expected.values()), "Wrong additional register delays")
+
+
 def additions(edits):
-    return [*edits["edits"], *edits.get("pads", []), *edits.get("inputs", []), *edits.get("outputs", [])]
+    return [*edits["edits"], *secondary(edits), *edits.get("inputs", []), *edits.get("outputs", [])]
 
 
 def placed(edits):
@@ -156,7 +168,7 @@ def geometry(original, candidate, edits, lef):
             if any(n.encode() in moved for n, _ in terminals(record)):
                 require(b"+ USE SIGNAL" in record and b"+ FIXED" not in record and b"( PIN " not in record,
                         "Shifted a protected connection")
-    expected = splits(previous, edits["edits"], edits.get("pads", []))
+    expected = splits(previous, edits["edits"], secondary(edits))
     for row in edits.get("diodes", []):
         ends = expected[row["net"]]
         require(len(ends) == 2 and tuple(row["pin"].split("/")) in ends, "Unexpected protected branch")
@@ -239,7 +251,7 @@ def netlist(original, candidate, edits):
         (net,) = re.findall(r"\." + pin + r"\(([^()]+)\)", after[instance][1])
         require(net.removeprefix(chr(92)).replace(" ", "") == row["net"] and
                 after.pop(row["instance"]) == (timing_antenna.MASTER, f"(.A({net}))"), "Wrong diode connection")
-    for row in [*edits["edits"], *edits.get("pads", [])]:
+    for row in [*edits["edits"], *secondary(edits)]:
         dst = row["pin"].removesuffix("/D")
         master, body = before[dst]
         (net,) = re.findall(r"\.D\(([^()]+)\)", body)
@@ -282,6 +294,7 @@ def check(out, timing):
     edits["capacity"] = request.get("share", 0)
     choices = {r["pin"]: r["kind"] for r in edits["edits"]}
     pads = edits.get("pads", [])
+    check_leaves(edits, request.get("leaves", {}))
     pins = [r["pin"] for r in pads]
     require(pins == request.get("pads", []) and pins == sorted(set(pins)) and
             all(r["kind"] == "buf_1" and r["pin"] not in (tc.CRC, tc.REQUEST) for r in pads) and
