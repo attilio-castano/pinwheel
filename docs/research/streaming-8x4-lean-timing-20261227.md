@@ -213,6 +213,21 @@ different response or a physical failure. Expect a few minutes per
 18-case timing run and one additional detailed route in the same offline
 budget. Recheck the original constraints as well.
 
+| Design | Earliest input (ps) | Negative hold endpoints | Worst hold (ps) | Worst setup (ps) |
+| --- | ---: | ---: | ---: | ---: |
+| Reference | 200 | 4,303 | −201.223 | 493.092 |
+| Reference | 0 | 4,317 | −401.223 | 493.092 |
+| Shorter placement | 200 | 9 | −239.724 | 24.995 |
+| Shorter placement | 0 | 24 | −439.724 | 24.995 |
+
+The worst early launch for both layouts is bit 5. The 200 ps reference
+measurement agrees to 1 fs with the prediction from the stock input
+report. The internal repair made this particular miss larger. For
+`channel-01`, Lean selected three stages each on bits 1, 3 and 5,
+two on each remaining bit and two new private D buffers from the
+earlier 15 ps screen. The 19 stages sit within 16.762 µm of the existing
+input buffers. The two new internal buffers are about 76 µm from D.
+
 ## What the graph check establishes
 
 [Frontier.lean](../../Pinwheel/Timing/Frontier.lean) keeps a launch
@@ -370,6 +385,8 @@ netlist, logs, SPEFs and SDFs used by any promoted measurement.
 - `compact-01`, `compact-review-01`, `compact-logic-01` and
   `trace-compact-01` bind the 15 ps experiment. The trace used the SDF
   alone for diagnosis and retains the differences from the timer.
+- `host-ref-01`, `host-compact-01` and `compact-score-01` contain
+  the direct boundary stress runs and the failed assessment.
 - `arcs-frozen-01` and `cert-frozen-01` contain the detailed arc export
   and checked fast and exhaustive results. `views-ref-01` and
   `control-01` retain the GDS comparison.

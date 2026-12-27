@@ -1,0 +1,40 @@
+"""Check fixed-arc budget arithmetic and group integrity without CAD files."""
+from pathlib import Path
+import sys
+from unittest.mock import patch
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import timing_budget as tb
+
+
+class Budget(unittest.TestCase):
+    def test_signed_terms(self):
+        for key in tb.COUNTS:
+            self.assertEqual(tb.changes(tb.STOCK, key), (0, 0))
+        self.assertEqual(tb.changes(tb.REPLAY["edge"], ("internal", "register")), (0, 0))
+        self.assertEqual(tb.changes(tb.REPLAY["edge"], ("internal", "port")), (-3800 * tb.PS, 0))
+        self.assertEqual(tb.changes(tb.REPLAY["early"], ("rst_n", "port")), (-7600 * tb.PS, 0))
+        change = (25000, 300, -20, 4100, 300, 3900)
+        self.assertEqual(tb.changes(change, ("ena", "port")), (-7770 * tb.PS, 4950 * tb.PS))
+        self.assertEqual(tb.changes(change, ("ena", "register")), (-4070 * tb.PS, 4850 * tb.PS))
+
+    def test_witness_matches_covered_class(self):
+        paths = ("internal\tregister\tb/D\t0\t-1\tx/Q\t35\ty/Q\n"
+                 "internal\tregister\tb/D\t1\t2\ty/Q\t20\tx/Q\n"
+                 "ena\tregister\tb/D\t0\t400000000001\tena\t1000000\tena\n")
+        limits = ("internal\tregister\t2\t-1\tb/D@0\tx/Q\t20\tb/D@1\tx/Q\n"
+                  "ena\tregister\t1\t400000000001\tb/D@0\tena\t1000000\tb/D@0\tena\n")
+        reference = {k: {"b/D": ("x/Q", 0, 0)} for k in tb.REPLAY}
+        with patch.object(tb, "COUNTS", {("internal", "register"): 2, ("ena", "register"): 1}):
+            got = tb.compare(paths, limits, reference)
+            # A sub-femtosecond negative stays negative even if the timer displays zero.
+            self.assertEqual(got["edge"]["hold"]["sign_changes"], ["b/D"])
+            self.assertEqual(got["stock"]["setup"]["minimum"], 20)
+            for wrong in (limits.replace("b/D@1", "b/D@0"), limits.replace("-1", "1"), limits + limits):
+                with self.assertRaises(ValueError):
+                    tb.compare(paths, wrong, reference)
+            for wrong in (paths + paths, paths.replace("ena\t1000000", "x/Q\t1000000"),
+                          paths.replace("b/D\t1", "b/D\t0"), paths.replace("register", "port")):
+                with self.assertRaises(ValueError):
+                    tb.compare(wrong, limits, reference)
