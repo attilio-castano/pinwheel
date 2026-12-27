@@ -235,7 +235,7 @@ def order(edges, starts, clock=False):
     return {v: i + 1 for i, v in enumerate(result)}
 
 
-def compile_case(sdf, lib, endpoints, out, transitions=None, vertices=None, *, verify=False):
+def compile_case(sdf, lib, endpoints, out, transitions=None, vertices=None, *, verify=False, clock_vertices=None):
     text = sdf.read_text()
     library, functions = senses(lib.read_text(), set(re.findall(r'\(CELLTYPE "(\w+)"\)', text)))
     audit = []
@@ -245,6 +245,8 @@ def compile_case(sdf, lib, endpoints, out, transitions=None, vertices=None, *, v
     data = order(edges, starts)
     if vertices is not None:
         vertices.update({v: k for k, v in data.items()})
+    if clock_vertices is not None:
+        clock_vertices.update({v: k for k, v in clocks.items()})
     require(not data.keys() & clocks.keys(), "Clock reaches data directly")
     n_arcs = 0
     with out.open("r" if verify else "x") as stream:
