@@ -1,5 +1,5 @@
 import Pinwheel.Timing.Attainment
-import Pinwheel.Timing.Boundary
+import Pinwheel.Timing.Envelope
 
 open Pinwheel.Timing.Closure
 open Pinwheel.Timing.Propagation
@@ -14,6 +14,16 @@ def main : IO Unit := do
   let stock : Budget := ⟨20000000, 250000, 4000000, 4000000, 4000000, 4000000⟩
   let early := { stock with minInput := 200000, minOutput := 200000 }
   let ui := worst ⟨3598778, 14000000⟩ [⟨3659314, 13266343⟩]
+  -- Two distinct controlling paths, using rounded measured margins.
+  let control : Pinwheel.Timing.Envelope.Row := ⟨⟨false, false⟩, ⟨15150, 11758201⟩⟩
+  let window := Pinwheel.Timing.Envelope.joint stock early control
+    [⟨⟨false, false⟩, ⟨92000, 434360⟩⟩]
+  ensure (window.maxUncertainty == 265150 && window.minCycle == 19315640)
+    "separate hold ceiling and setup period floor"
+  ensure (window.ceiling stock.period 15000 == 250150 && window.ceiling 19500000 0 == 184360)
+    "active limit changes at a shorter period"
+  let impossible := Pinwheel.Timing.Envelope.joint stock early control [⟨⟨true, false⟩, ui⟩]
+  ensure (impossible.ceiling 40000000 0 == 48778) "long period cannot recover early input hold"
   ensure (requiredInput ui false stock early 0 == 401222) "earliest admissible input"
   ensure (shift ui (difference ⟨true, false⟩ stock early) == ⟨-201222, 13266343⟩)
     "distinguish input hold from setup"
