@@ -37,13 +37,18 @@ def pack(points):
     return "\n".join(lines) + "\n"
 
 
-def unpack(text):
+def pin_names():
     # Frozen register name ranges, checked against the full endpoint digest.
     pins = [f"engine.{region}._{n:04d}_/D"
             for region, first, last in (("core", 387, 5022), ("frontend", 218, 1620))
             for n in range(first, last + 1)]
     pins.extend(f"{name}[{n}]" for name, count in (("uio_oe", 3), ("uio_out", 3), ("uo_out", 6))
                 for n in range(count))
+    return pins
+
+
+def unpack(text):
+    pins = pin_names()
     values = [tuple(map(int, pair.split(","))) for line in text.splitlines() for pair in line.split("\t")[1:]]
     points = dict(zip(pins, values, strict=True))
     require(pack(points) == text, "Noncanonical endpoint order or encoding")

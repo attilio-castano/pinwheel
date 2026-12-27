@@ -16,6 +16,7 @@ import timing_assess as ta
 import timing_capacity as capacity
 import timing_closure as tc
 import timing_interface as ti
+import timing_launch as launch
 import timing_load as load
 import timing_output as to
 import timing_parent as tp
@@ -36,13 +37,18 @@ def benchmark(name):
 
 
 def sample(points, text, windows):
-    hold, setup = (min(row[i] for row in points.values()) for i in (1, 2))
+    """Keep one actual witness per constraint, with deterministic tie breaks."""
+    hold, end = min((v[1], p) for p, v in points.items())
+    setup, capture = min((v[2], p) for p, v in points.items())
+    paths = points[end][0], end, capture
     if windows is None:
-        return hold, setup, None, None
+        return hold, setup, None, None, *paths, None, None, None
     ports = ti.ports(text)
-    early = min(ports[pin][1] for pin in tp.ORDER[1:])
-    late = 4_000_000 - max(max(windows[pin]["latest"]) for pin in tp.ORDER[1:])
-    return hold, setup, early, late
+    early, pin = min((ports[p][1], p) for p in tp.ORDER[1:])
+    late, last = min((4_000_000 - max(windows[p]["latest"]), p) for p in tp.ORDER[1:])
+    dest = ports[pin][0]
+    require(early >= points[dest][1] - 5, "Input beats the hold minimum at its destination")
+    return hold, setup, early, late, *paths, pin, dest, last
 
 
 def data(work, host, resistance, pads, output, loads):
@@ -70,21 +76,56 @@ def data(work, host, resistance, pads, output, loads):
     return "\n".join(lines) + "\n", capacity.pack(extrema)
 
 
-def parse(text):
-    rows, pads = {}, {}
+def cases(text):
+    rows, pads, paths = {}, {}, {}
+    ends = set(capacity.pin_names())
+    starts = {"ena", *tp.ORDER[1:], *(p[:-1] + "Q" for p in ends if p.endswith("/D"))}
     for line in text.splitlines():
-        group, corner, hold, setup, early, late = line.split("\t")
+        group, corner, hold, setup, early, late, src, dst, capture, pin, dest, last = line.split("\t")
         key = group, corner
         require(group in GROUPS + load.PROFILES and corner in tc.CORNERS and key not in rows, "Unexpected stress case")
         rows[key] = int(hold), int(setup)
+        require(src in starts and dst in ends and capture in ends, "Unknown hold path or setup endpoint")
+        paths[key] = src, dst, capture, pin, dest, last
         if group in EXTERNAL + load.PROFILES:
+            require(pin in tp.ORDER[1:] and last in tp.ORDER[1:] and dest in ends, "Unknown pad witness")
             pads[key] = int(early), int(late)
             require(int(early) >= int(hold) - 5, "Input worse than global hold")
         else:
-            require(early == late == "-", "Unexpected pad data on macro case")
+            require(early == late == pin == dest == last == "-", "Unexpected pad data on macro case")
     expected = GROUPS + load.PROFILES if any(k[0] in load.PROFILES for k in rows) else GROUPS
     require(len(rows) == len(expected) * len(tc.CORNERS), "Missing stress cases")
-    return rows, pads
+    return rows, pads, paths
+
+
+def parse(text):
+    return cases(text)[:2]
+
+
+def witnesses(text, *, points=None, channels=None):
+    """Cross-check compact observations, then name the active inequality for any budget."""
+    rows, pads, paths = cases(text)
+    if points is not None:
+        capacity.reconcile(points, limits(rows, pads))
+        for key, (h, s) in rows.items():
+            _, end, capture, _, dest, _ = paths[key]
+            require(points[end][0] <= h and points[capture][1] <= s
+                    and (key not in pads or points[dest][0] <= pads[key][0] + 5), "Different pin minima")
+    if channels is not None:
+        for g in launch.GROUPS:
+            for c in tc.CORNERS:
+                key = g, c
+                _, _, _, first, _, last = paths[key]
+                checks = {p: channels[g + "-" + c, p] for p in tp.ORDER[1:]}
+                require(pads[key] == tuple(map(min, zip(*checks.values(), strict=True)))
+                        == (checks[first][0], checks[last][1]), "Different channel limits")
+    result = {}
+    for metric, values, i, columns in (("hold", rows, 0, (0, 1)), ("setup", rows, 1, (2,)),
+                                        ("pad_hold", pads, 0, (3, 4)), ("pad_latest", pads, 1, (5,))):
+        key = min(values, key=lambda k: values[k][i])
+        witness = " -> ".join(paths[key][n] for n in columns)
+        result[metric] = f"{witness}  {key[0]}  {key[1]}"
+    return result
 
 
 def limits(rows, pads):
@@ -250,6 +291,7 @@ def certify(score, projection, output, timing, trial, out, create, loads, assets
         load.challenge(work, host, output, resistance, assets, trial, loads, None)
         sources.append(loads)
     text, summary = data(work, host, resistance, projection, output, loads)
+    witnesses(text, points=capacity.unpack(summary))
     response = None
     if shifted:
         require(loads, "Shifted results require the aligned output loads")
@@ -330,5 +372,8 @@ if __name__ == "__main__":
     else:
         print("Alignment already fails. No offset can pass the combined test.")
     print("PASS" if passed else "FAIL", "remaining margin (fs)", room)
+    paths = witnesses(measurements if args.benchmark else (out / "stress.tsv").read_text())
+    for key in sorted(room, key=room.get):
+        print(f"{key:12} {room[key] / 1000:+10.3f} ps  {paths[key]}")
     if args.require_pass:
         require(passed, "Simultaneous timing budget failed")

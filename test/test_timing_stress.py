@@ -1,5 +1,6 @@
 """Exercise joint budget bounds and coverage without a routed workspace."""
 from pathlib import Path
+from unittest.mock import patch
 import sys
 import unittest
 
@@ -7,12 +8,51 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import timing_stress as ts
 
 
+HOLD = "engine.core._0420_/D"
+SETUP = "engine.core._0422_/D"
+PATH = f"engine.core._0420_/Q\t{HOLD}\t{SETUP}"
+PADS = f"rst_n\t{SETUP}\tui_in[5]"
+
+
 def observations():
-    return [f"{g}\t{c}\t25153\t402743\t" + ("30100\t2535400" if g in ts.EXTERNAL else "-\t-")
+    return [f"{g}\t{c}\t25153\t402743\t" + (f"30100\t2535400\t{PATH}\t{PADS}" if g in ts.EXTERNAL
+                                                  else f"-\t-\t{PATH}\t-\t-\t-")
             for g in ts.GROUPS for c in ts.tc.CORNERS]
 
 
 class Stress(unittest.TestCase):
+    def test_independent_chip_and_pad_witnesses(self):
+        lines = observations()
+        text = "\n".join(lines)
+        pins = {HOLD: (25153, 505000), SETUP: (30000, 402743)}
+        ports = {(g + "-" + c, p): (30100 + (p != "rst_n"), 2535400 + (p != "ui_in[5]"))
+                 for g in ts.launch.GROUPS for c in ts.tc.CORNERS for p in ts.tp.ORDER[1:]}
+        why = ts.witnesses(text, points=pins, channels=ports)
+        self.assertIn(f"engine.core._0420_/Q -> {HOLD}", why["hold"])
+        self.assertIn(SETUP, why["setup"])
+        self.assertIn(f"rst_n -> {SETUP}", why["pad_hold"])
+        self.assertIn("ui_in[5]", why["pad_latest"])
+        # Keep all arithmetic unchanged while corrupting the declared paths.
+        for before, after in (("_0420_/Q", "_0000_/Q"), (HOLD, SETUP), (SETUP, HOLD),
+                              ("rst_n", "ena"), ("rst_n", "ui_in[5]"), ("ui_in[5]", "ui_in[4]")):
+            with self.assertRaises(ValueError):
+                ts.witnesses(text.replace(before, after), points=pins, channels=ports)
+        ports["mux-" + ts.tc.CORNERS[-1], "rst_n"] = 30101, 2535401
+        with self.assertRaises(ValueError):
+            ts.witnesses(text, channels=ports)
+
+    def test_choose_a_real_hold_path_and_separate_latest_input(self):
+        points = {SETUP: ("ena", 30000, 402743), HOLD: ("engine.core._0420_/Q", 25153, 505000)}
+        ports = {p: (SETUP, 30100 + (p != "rst_n"), 505000) for p in ts.tp.ORDER[1:]}
+        windows = {p: dict(latest=[1100000, 1464600 - (p != "ui_in[5]")]) for p in ports}
+        with patch.object(ts.ti, "ports", return_value=ports):
+            row = ts.sample(points, "", windows)
+            self.assertEqual(row[:4], (25153, 402743, 30100, 2535400))
+            self.assertEqual("\t".join(row[4:]), PATH + "\t" + PADS)
+            ports["rst_n"] = SETUP, 29994, 505000
+            with self.assertRaises(ValueError):
+                ts.sample(points, "", windows)
+
     def test_best_host_offset_against_every_small_integer_interval(self):
         for a in range(-1, 7):
             for b in range(-1, 7):
@@ -35,7 +75,7 @@ class Stress(unittest.TestCase):
             ts.phase_plan(bounds, 20000000, 250000, 25000, -1)
 
     def test_additional_loads_need_the_complete_cross_product(self):
-        loads = [f"{g}\t{c}\t25001\t125000\t30200\t2300000"
+        loads = [f"{g}\t{c}\t25001\t125000\t30200\t2300000\t{PATH}\t{PADS}"
                  for g in ts.load.PROFILES for c in ts.tc.CORNERS]
         lines = observations() + loads
         rows, pads = ts.parse("\n".join(lines))
@@ -46,7 +86,7 @@ class Stress(unittest.TestCase):
                 ts.parse("\n".join(bad))
 
     def test_direct_launch_control_matches_the_loaded_subset_not_the_whole_chip_table(self):
-        out = [f"{g}\t{c}\t26000\t82544\t144509\t2535400" for g in ts.load.PROFILES for c in ts.tc.CORNERS]
+        out = [f"{g}\t{c}\t26000\t82544\t144509\t2535400\t{PATH}\t{PADS}" for g in ts.load.PROFILES for c in ts.tc.CORNERS]
         text = "\n".join(observations() + out)
         result = dict(cases=72, endpoints=6051, hold_fs=26000, setup_fs=82544, failing_hold_endpoints=0,
                       failing_setup_endpoints=0)

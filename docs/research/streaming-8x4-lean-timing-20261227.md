@@ -1650,6 +1650,15 @@ They make the fixed-arc query and kernel replay reproducible. Auditing
 the path reductions and physical timing also needs the local runs.
 The `-launch.tsv` fixtures use one row per case and channel followed
 by signed hold and remaining late allowance in fs.
+The `-stress.tsv` rows are profile, corner, H, S, A and L in fs,
+hold launch and destination, setup destination, earliest limiting
+input and destination and the input with the smallest late allowance.
+A dash marks an inapplicable field. The four limits can come from
+different events. Cross-check the chip minima against `-pins.tsv`
+and all 36 shared cases against the channel limits in `-launch.tsv`.
+The kernel checks the numerical bounds. The local replay reads the
+path labels and observations again from the timer. A tracked table
+on its own cannot establish the physical path.
 The `-peer.tsv` rows are corner, polarity, raw input hold at zero
 minimum, raw input setup and clock output setup in graph units.
 Use `--budget budget-margin-02 --benchmark margin` together on

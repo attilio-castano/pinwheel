@@ -26,7 +26,11 @@ After that first build, `python3 -B scripts/check-timing.py --quick`
 runs the two native Lean programs against the tracked chip tables.
 The first comparison uses zero input and output minima and fixed
 4 ns maxima. The combined comparison charges a 25 ps reserve and
-a ±100 ps pad launch interval in addition to alignment. Change
+a ±100 ps pad launch interval in addition to alignment. Each row
+names a controlling path or endpoint, measurement and corner for
+the smallest allowance. The two checks with a late edge use
+the same 4 ns maximum input constraint as the direct measurements.
+Change
 the assumptions with `--period-ps`, `--uncertainty-ps`, `--guard-ps`,
 `--jitter-ps` or `--offset-ps`. A failed row flags that design and
 budget. This command does not rerun CAD or kernel proofs.
@@ -35,7 +39,7 @@ To run individual checks or change the assumptions, use
 
 ```sh
 lake build timing_screen timing_graph Pinwheel.Timing.Envelope Pinwheel.Timing.Sensitivity \
-  Pinwheel.Timing.Aperture Pinwheel.Timing.Reserve
+  Pinwheel.Timing.Aperture Pinwheel.Timing.Reserve Pinwheel.Timing.Cut
 python3 -B scripts/timing_budget.py --compare
 lake env lean -DwarningAsError=true --run test/TimingClosure.lean
 .lake/build/bin/timing_graph --test

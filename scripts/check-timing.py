@@ -23,6 +23,11 @@ def run(*args):
     subprocess.run(args, cwd=ROOT, check=True)
 
 
+def tracked_paths(name, text):
+    pins = capacity.benchmark(name) if name in capacity.BENCHMARKS else None
+    return stress.witnesses(text, points=pins, channels=launch.parse(launch.benchmark(name)))
+
+
 def quick(period, uncertainty, guard, jitter, offset):
     """Use the two built solvers, without a CAD job, rebuild or proof elaboration."""
     require(period > 0 and min(uncertainty, guard, jitter) >= 0, "Invalid timing assumptions")
@@ -36,12 +41,14 @@ def quick(period, uncertainty, guard, jitter, offset):
     print("Remaining ps after reserve. A negative value fails the requested budget.")
     print("design       cases     hold     setup    pad hold   pad late   result   allowed offset (ps)")
     args = period * 1000, uncertainty * 1000, guard * 1000, jitter * 1000
+    limiting = []
     for name in stress.BENCHMARKS:
         text = stress.benchmark(name)
         bounds = stress.fast(text)
-        if name in capacity.BENCHMARKS:
-            capacity.reconcile(capacity.benchmark(name), bounds)
+        paths = tracked_paths(name, text)
         room = stress.margin(bounds, *args, offset * 1000)
+        key = min(room, key=room.get)
+        limiting.append(f"{name:10} {key:12} {room[key] / 1000:+10.3f} ps   {paths[key]}")
         plan = stress.phase_plan(bounds, *args)
         interval = "alignment fails" if not plan else "none"
         if plan and plan["offsets"]:
@@ -50,6 +57,7 @@ def quick(period, uncertainty, guard, jitter, offset):
         status = "PASS" if min(room.values()) >= 0 else "FAIL"
         print(f"{name:10} {len(text.splitlines()):7} {room['hold']/1000:9.3f} {room['setup']/1000:9.3f}"
               f" {room['pad_hold']/1000:11.3f} {room['pad_latest']/1000:10.3f}   {status:6}   {interval}")
+    print("\nSmallest remaining allowance and one controlling observation", *limiting, sep="\n")
     print("Local engineering models only. Use the full command for tests and kernel proofs.")
 
 
@@ -90,6 +98,7 @@ def main():
         bounds = None
         if name in stress.BENCHMARKS:
             timing = stress.benchmark(name)
+            tracked_paths(name, timing)
             bounds, _ = stress.check(timing)
             require(stress.fast(timing) == bounds, "Native and kernel clock or host bounds differ")
             peak, cycle, early, late = (x/1000 for x in bounds)
