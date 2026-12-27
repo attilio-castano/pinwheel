@@ -1976,6 +1976,64 @@ Changing the launch offset cannot rescue a failed alignment
 control. These calculations assume the host can actually supply
 the requested timing.
 
+### How much does slot placement change the timing budget?
+
+The [slot replay](../../scripts/timing_slots.py) borrows traces
+from the occupied blocks on the December control. The wrapper
+SPEF contains 51 instances with 18 mux inputs each. Eleven
+use the same row as the vacant block (1, 17). Reconstruct all
+1,530 SDF paths from the ten pads to clock, reset and data at
+these slots across three PVTs. Require the correct side of
+the controller, row, block, bit, positive-unate gates and final
+receiver for each. Check the vacant reference separately against
+the exact [original projection](#what-reaches-the-selected-slot).
+
+There are two perturbations per slot.
+
+- Keep the unloaded final AND delay of the vacant slot and
+  substitute the first eleven terms from the occupied route.
+- Use all twelve terms from the occupied route, including its
+  own AND delay, and the final wire to the buffer input.
+  Each of these wires reads 0 ps at the archive's precision.
+  Charge the extra half ps of rounding to clock and data anyway.
+
+At 5% parent spread combine the late rising clock and earliest
+data edge at the **same** slot. Use the corresponding opposite
+extrema for setup. Take the worst of these signed differences
+over slots, retaining the controlling pair. Include the vacant
+slot in both experiments. The complete perturbation includes
+the prior user's loading in the final AND delay. The subsequent
+Pinwheel driver model is kept fixed in both tests. Borrowing
+these timings tests sensitivity to the arrival constraints.
+It does not calculate a new loaded cell delay or slew.
+
+For each collapsed input profile, translate measured hold by
+the difference in earliest arrival, without changing the macro
+clock, input maximum or any internal timing. Check the 4 ns
+limit against the new latest arrival. This gives 162 pairs
+of constraints per experiment, from two drivers, nine corners
+and nine ports. The kernel checks their common window and
+rejects an extra 1 fs of early allowance. It starts at the
+reduced table. The path reading, reduction and translation
+remain separate checks.
+
+| Chip | Same-row launch range (ps) | All-row launch range (ps) |
+| --- | ---: | ---: |
+| `margin-02` | 581.734 to 2,433.500 | 683.759 to 2,297.450 |
+| `return-01` | 95.605 to 2,433.500 | 238.605 to 2,297.450 |
+| `aperture-01` | −18.794 to 2,433.500 | 124.206 to 2,297.450 |
+| `drive-01` | −18.795 to 2,433.500 | 124.205 to 2,297.450 |
+
+These are nominal offsets **for data and reset** including
+25 ps input reserve and ±100 ps launch uncertainty. On `drive-01`
+the nearest early limit comes from reset at (1, 16) in the
+same-row set and (26, 19) in the whole control. The latest
+limits come from bit 5 at (1, 18) and (24, 19). The all-row
+interval excludes zero. It would take a guaranteed offset to
+use it. If alignment is also required that experiment fails.
+A real slot can be outside either sample. Retain the requirement
+for its own timing and a host contract.
+
 ## How much further can register-only repairs go?
 
 For each of the 6,039 D inputs, retain the minimum hold h and
@@ -2036,6 +2094,7 @@ do
   python3 -B scripts/timing_proof.py --benchmark "$chip" --profile edge
 done
 python3 -B scripts/timing_launch.py --benchmark margin --guard-ps 25 --jitter-ps 100
+python3 -B scripts/timing_slots.py --benchmark drive
 python3 -B scripts/timing_peer.py --benchmark margin --cycles 5 --guard-ps 25
 python3 -B scripts/timing_capacity.py --benchmark frozen --guard-fs 15000 \
   --screen-only --pin engine.frontend._1100_/D

@@ -19,6 +19,7 @@ import timing_peer as peer
 import timing_phase as phase
 import timing_proof as proof
 import timing_shield as shield
+import timing_slots as slots
 import timing_spillover as spillover
 import timing_stress as stress
 from streaming_8x4_tt_rehearsal import require
@@ -115,6 +116,7 @@ def main():
     require(phase.BENCHMARKS.keys() | networks.BENCHMARKS.keys() <= mixed.BENCHMARKS.keys(),
             "Orphaned phase or resistance result")
     require(calibration.BENCHMARKS.keys() <= shield.BENCHMARKS.keys(), "Orphaned calibration")
+    profiles = slots.benchmark()
     for name in budget.BENCHMARKS:
         hi, lo, *_ = proof.check(budget.benchmark(name), budget.REPLAY["edge"])
         print(f"{name:9} macro edge         U + G ≤ {hi/budget.PS:.8f}, P − U − G ≥ {lo/budget.PS:.8f}")
@@ -123,6 +125,8 @@ def main():
         if name in launch.BENCHMARKS:
             limits, _ = launch.check(launch.benchmark(name))
             low, high = launch.range_fs(limits, 0, 0)
+            for same_row in (True, False):
+                slots.compare(profiles, name, same_row)
             print(f"{name:9} data and reset     {low/1000:.3f} + G + J ≤ launch ≤ {high/1000:.3f} − J")
         bounds = None
         if name in stress.BENCHMARKS:
