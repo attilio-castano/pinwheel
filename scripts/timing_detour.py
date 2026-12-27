@@ -1,4 +1,4 @@
-"""Inspect antenna findings and retry selected routes on an immutable parent."""
+"""Retry selected routes and optionally add screened interface chains on a copy."""
 import argparse
 from pathlib import Path
 import re
@@ -10,8 +10,11 @@ from streaming_tt_signoff import write
 from submission_precheck import ROOT
 from submission_extract import inventory
 import timing_closure as tc
+import timing_interface
 import timing_readback
 import timing_route as route
+
+INPUT_WORKER = ROOT / "scripts/timing_input_cells.py"
 
 
 def select(work, review, inspection, threshold):
@@ -51,12 +54,30 @@ def select(work, review, inspection, threshold):
     require(len(antennas) == report["route"]["antenna"], "Antenna coverage mismatch")
     print(len(long), "long", len(flagged), "electrical", len(antennas), "antenna", flush=True)
     result = sorted(long | flagged | antennas)
-    require(result and all(b"+ USE SIGNAL" in records[k] and b"+ ROUTED" in records[k] for k in result),
+    require(all(b"+ USE SIGNAL" in records[k] and b"+ ROUTED" in records[k] for k in result),
             "Unexpected or protected route")
     return result
 
 
-def run(work, timing, deps, out, nets=(), adjustment=0.0, guide_um=0):
+def input_evidence(work, review, report, trial):
+    for path in (review, report):
+        require(path.parent == tc.BASE and path.resolve() == path, "Invalid input evidence directory")
+    data = timing_interface.evidence(report, work / "timing", review, trial)[-1]
+    require(data["chains"], "No new input cells required")
+    return dict(review=review.name, report=report.name, sha256=digest(report / "report.json"),
+                chains=data["chains"])
+
+
+def check_insertion(parent, work, chains):
+    old, new = [read_json(root / "route/edits.json") for root in (parent, work)]
+    require("inputs" not in old and new.keys() == old.keys() | {"inputs"}
+            and all(old[k] == new[k] for k in old.keys() - {"removed", "refill"})
+            and new["refill"][:len(old["refill"])] == old["refill"]
+            and set(old["removed"]) <= set(new["removed"]), "Disturbed a previous repair")
+    timing_readback.inputs.verify(new, chains)
+
+
+def run(work, timing, deps, out, nets=(), adjustment=0.0, guide_um=0, insertion=None):
     current = timing_readback.check(work, timing)
     require(current["markers"] == 0, "Start from a completed route")
     plan = read_json(work / "request.json")
@@ -67,21 +88,29 @@ def run(work, timing, deps, out, nets=(), adjustment=0.0, guide_um=0):
     request = dict(plan, parent=work.name, parent_request_sha256=current["request_sha256"],
                    parent_odb_sha256=current["hashes"]["design.odb"],
                    parent_edits_sha256=current["hashes"]["edits.json"], parent_antenna=current["antenna"],
-                   worker_sha256=digest(route.WORKER), inspect=not nets, reroute=sorted(nets),
+                   worker_sha256=digest(route.WORKER), inspect=not (nets or insertion), reroute=sorted(nets),
+                   insert_inputs=insertion, input_worker_sha256=digest(INPUT_WORKER),
                    guide_um=guide_um, guides_sha256=digest(route.GUIDES),
                    adjustment=adjustment, source_commit=subprocess.check_output(
                        ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip())
+    if insertion:
+        require(not plan.get("chains"), "The input chains are already present")
+        request["chains"] = insertion["chains"]
     write(out / "request.json", request)
     route.launch(out, parent / "design.odb", liberty, deps, edits=parent / "edits.json")
     for k, sha in current["hashes"].items():
         file_record(parent, k, sha)
     require(digest(route.WORKER) == request["worker_sha256"] and
-            digest(route.GUIDES) == request["guides_sha256"], "Routing program changed")
-    if nets:
+            digest(route.GUIDES) == request["guides_sha256"] and
+            digest(INPUT_WORKER) == request["input_worker_sha256"], "Routing program changed")
+    if not request["inspect"]:
         new = timing_readback.check(out, timing)
-        require(new["hashes"]["edits.json"] == request["parent_edits_sha256"] and
-                new["hashes"]["implemented.v"] == current["hashes"]["implemented.v"],
-                "Wire repair changed the netlist")
+        if insertion:
+            check_insertion(work, out, request["chains"])
+        else:
+            require(new["hashes"]["edits.json"] == request["parent_edits_sha256"] and
+                    new["hashes"]["implemented.v"] == current["hashes"]["implemented.v"],
+                    "Wire repair changed the netlist")
         print(out, len(nets), "selected nets", new["antenna"], "antenna")
     else:
         print(out, "see route/before.rpt")
@@ -97,6 +126,8 @@ if __name__ == "__main__":
     parser.add_argument("--nets", type=Path)
     parser.add_argument("--review")
     parser.add_argument("--inspection")
+    parser.add_argument("--interface", help="Add the input chains from this parent's early input experiment")
+    parser.add_argument("--trial", type=Path, help="Original trial authority for --interface")
     parser.add_argument("--threshold", type=float, default=0.08, help="MAX wire pF on edited D branches")
     parser.add_argument("--guide-um", type=int, default=0, help="Localize long detours above this length")
     args = parser.parse_args()
@@ -108,5 +139,10 @@ if __name__ == "__main__":
         names = select(work, tc.BASE / args.review, tc.BASE / args.inspection if args.inspection else None,
                        args.threshold)
     require(type(names) is list and len(set(names)) == len(names) <= 500, "Check net selection")
+    insertion = None
+    if args.interface:
+        require(args.review and args.trial, "Supply --review and --trial for --interface")
+        insertion = input_evidence(work, tc.BASE / args.review, tc.BASE / args.interface, args.trial.resolve())
+    require(not args.review or names or insertion, "No route changes selected")
     run(work, args.timing.resolve(), args.deps.resolve(strict=True), tc.fresh(args.tag), names,
-        args.adjustment, args.guide_um)
+        args.adjustment, args.guide_um, insertion)

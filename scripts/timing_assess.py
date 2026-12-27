@@ -13,7 +13,9 @@ from streaming_tt_signoff import write
 import submission_equivalence as eq
 import submission_precheck as precheck
 import timing_closure as tc
+import timing_detour as detour
 import timing_graph as graph
+import timing_interface as interface
 import timing_measure as tm
 import timing_route as route
 import timing_views as tv
@@ -25,23 +27,33 @@ def directory(tag):
     return folder
 
 
-def lineage(work, matrix):
-    """Bind wire-only passes back to the original Lean decision."""
+def lineage(work, matrix, trial=None):
+    """Reopen every Lean decision including any later input edit."""
     chain, request = [], read_json(work / "request.json")
     while "parent" in request:
-        require(work.name not in chain and request["reroute"] and not request["inspect"], "Bad route lineage")
+        insert = request.get("insert_inputs")
+        require(work.name not in chain and (request["reroute"] or insert) and not request["inspect"],
+                "Bad route lineage")
         chain.append(work.name)
         parent = directory(request["parent"])
         file_record(parent, "request.json", request["parent_request_sha256"])
         file_record(parent / "route", "design.odb", request["parent_odb_sha256"])
-        for path in [work, parent]:
-            file_record(path / "route", "edits.json", request["parent_edits_sha256"])
-        file_record(work / "route", "implemented.v", digest(parent / "route/implemented.v"))
+        file_record(parent / "route", "edits.json", request["parent_edits_sha256"])
         old = read_json(parent / "request.json")
+        if insert:
+            require(trial and not old.get("chains") and request["chains"] == insert["chains"]
+                    and detour.input_evidence(parent, directory(insert["review"]), directory(insert["report"]),
+                                              trial) == insert, "Wrong input screen")
+            detour.check_insertion(parent, work, request["chains"])
+        else:
+            require(request.get("chains") == old.get("chains"), "Wire pass changed input choices")
+            file_record(work / "route", "edits.json", request["parent_edits_sha256"])
+            file_record(work / "route", "implemented.v", digest(parent / "route/implemented.v"))
         for k in ("guard_fs", "choices", "scope", "share", "slide", "close", "catalogue", "matrix_sha256",
                   "screen_sha256", "odb_sha256", "lib_sha256"):
             require(old.get(k) == request.get(k), f"Wire pass changed {k}")
         work, request = parent, old
+    require(not request.get("chains"), "Unscreened input delays")
     file_record(work, "screen.json", request["screen_sha256"])
     screen = read_json(work / "screen.json")
     for name, key in (("windows.tsv", "output"), ("options.tsv", "options"), ("matrix.tsv", "input")):
@@ -191,7 +203,7 @@ def physical(mode, folder, views, record):
                 antenna=antenna["violation_items"], lvs_pairs=len(lvs["circuits"]))
 
 
-OPTIONAL = ("logic", "graph", "resistance", "views", "layout", "enclosure", "precheck")
+OPTIONAL = ("logic", "graph", "interface", "resistance", "views", "layout", "enclosure", "precheck")
 
 
 def assess(args):
@@ -201,7 +213,7 @@ def assess(args):
     timing, trial = args.timing.resolve(strict=True), args.trial.resolve(strict=True)
     report = read_json(review / "report.json")
     before = tc.baseline(timing)
-    chain, guard = lineage(work, before)
+    chain, guard = lineage(work, before, trial)
     matrix, checks, state = tm.measured(work, timing, trial)
     require(report["attempt"] == work.name and report["route"] == state and
             report["matrix_sha256"] == tc.matrix_hash(matrix), "Reopen the correct route review")
@@ -231,6 +243,12 @@ def assess(args):
             results[name] = native(work, review, folder, matrix, folder_arcs)
         elif name == "resistance":
             results[name] = resistance(work, folder, matrix, trial, state)
+        elif name == "interface":
+            early, reports, _, data = interface.evidence(folder, work / "timing", review, trial)
+            summary = stats(early, reports)
+            summary.update(additional_chains=data["chains"], input_guard_fs=interface.GUARD,
+                           passed=summary["passed"] and not data["chains"])
+            results[name] = summary
         elif name == "views":
             views, record = folder, tv.validate(folder, timing)
             require(record["attempt"] == work.name and state["instances"] == record["instances"], "Wrong GDS")

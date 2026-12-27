@@ -12,6 +12,7 @@ from streaming_8x4_e982_fanout_trial import FILLERS, blocked_sites, pin_xy
 from streaming_8x4_e982_native import read, require, sha, write
 from streaming_tt_apply_fanout import checked_tcl
 import timing_guides
+import timing_input_cells
 import timing_placement
 import timing_slide
 
@@ -164,7 +165,7 @@ def native():
     design.readDb("/work/input.odb")
     block, db = design.getBlock(), design.getDb()
     fillers = {i.getName(): (*i.getLocation(), i.getMaster().getWidth(), str(i.getOrient()))
-               for i in block.getInsts() if i.getMaster().getName() in PASSIVE}
+               for i in block.getInsts() if i.getMaster().getName() in PASSIVE and not i.getName().startswith("pw_tail_")}
     blocked = blocked_sites(block)
     sites = Sites(fillers, blocked)
     journal, edits, dirty = [], [], set()
@@ -172,24 +173,6 @@ def native():
     def tcl(command):
         print(command[:150], flush=True)
         return checked_tcl(design, command, journal)
-
-    if plan.get("parent_odb_sha256"):
-        require(sha("/work/parent.json") == plan["parent_edits_sha256"], "Parent edits changed")
-        original = read("/work/parent.json")
-        antenna = tcl("check_antennas -report_file /work/export/before.rpt")
-        require(int(antenna) == plan["parent_antenna"], "Parent antenna count changed")
-        if plan["inspect"]:
-            write(out / "native.json", dict(antenna=antenna, markers=None, journal=journal))
-            return
-        write(out / "edits.json", original)
-        return reroute(block, db, tcl, journal, set(plan["reroute"]), True, plan)
-
-    locations, moves, slides, refill = {}, [], [], []
-    if plan.get("share"):
-        require(sha(timing_placement.__file__) == plan["placement_sha256"] and
-                sha(timing_slide.__file__) == plan["slide_sha256"], "Placement code changed")
-        locations, moves, slides, refill = shared_sites(block, sites, plan["choices"], plan["share"],
-                                                       plan["slide"], plan["close"])
 
     def place(master, name, x, y, orient):
         instance = odb.dbInst_create(block, master, name)
@@ -201,6 +184,43 @@ def native():
             term.connect(block.findNet(rail))
             term.setSpecial()
         return instance
+
+    def restore(refill):
+        first = len(refill)
+        # Recover the free part of each disturbed footprint, preserving all untouched fillers.
+        for name in sorted(sites.touched):
+            x, y, width, orient = fillers[name]
+            odb.dbInst.destroy(block.findInst(name))
+            for pos in range(x, x + width, SITE):
+                if (pos, y) not in sites.used:
+                    refill.append((pos, y, orient))
+        for ix, (x, y, orient) in enumerate(refill[first:], first):
+            place(db.findMaster(PREFIX + "fill_1"), f"pw_tail_{ix}", x, y, orient)
+
+    if plan.get("parent_odb_sha256"):
+        require(sha("/work/parent.json") == plan["parent_edits_sha256"], "Parent edits changed")
+        original = read("/work/parent.json")
+        antenna = tcl("check_antennas -report_file /work/export/before.rpt")
+        require(int(antenna) == plan["parent_antenna"], "Parent antenna count changed")
+        if plan["inspect"]:
+            write(out / "native.json", dict(antenna=antenna, markers=None, journal=journal))
+            return
+        dirty.update(plan["reroute"])
+        if plan.get("insert_inputs"):
+            require("inputs" not in original and plan["insert_inputs"]["chains"] == plan["chains"]
+                    and sha(timing_input_cells.__file__) == plan["input_worker_sha256"], "Input plan changed")
+            original["inputs"] = timing_input_cells.apply(block, db, plan["chains"], sites, place, pin_xy, dirty)
+            restore(original["refill"])
+            original["removed"] = sorted(set(original["removed"]) | sites.touched)
+        write(out / "edits.json", original)
+        return reroute(block, db, tcl, journal, dirty, True, plan)
+
+    locations, moves, slides, refill = {}, [], [], []
+    if plan.get("share"):
+        require(sha(timing_placement.__file__) == plan["placement_sha256"] and
+                sha(timing_slide.__file__) == plan["slide_sha256"], "Placement code changed")
+        locations, moves, slides, refill = shared_sites(block, sites, plan["choices"], plan["share"],
+                                                       plan["slide"], plan["close"])
 
     for ix, (pin, kind) in enumerate(sorted(plan["choices"].items(), key=lambda p: (p[1] == "buf_1", p[0]))):
         require(kind in CELLS and pin.endswith("/D"), "Unexpected cell or register pin")
@@ -225,15 +245,7 @@ def native():
         edits.append(dict(instance=name, pin=pin, kind=kind, x=x, y=y, orient=orient,
                           distance_nm=cost, driver=[driver.getInst().getName(), driver.getMTerm().getName()],
                           source=source.getName(), branch=branch.getName()))
-    # Recover the free part of each disturbed footprint, preserving all untouched fillers.
-    for name in sorted(sites.touched):
-        x, y, width, orient = fillers[name]
-        odb.dbInst.destroy(block.findInst(name))
-        for pos in range(x, x + width, SITE):
-            if (pos, y) not in sites.used:
-                refill.append((pos, y, orient))
-    for ix, (x, y, orient) in enumerate(refill):
-        place(db.findMaster(PREFIX + "fill_1"), f"pw_tail_{ix}", x, y, orient)
+    restore(refill)
     require(len(dirty) == 2 * len(edits) > 0, "Inconsistent edit count")
     dirty.update(m["net"] for m in moves)
     dirty.update(n for m in slides for n in m["nets"])
