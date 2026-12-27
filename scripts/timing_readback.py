@@ -13,6 +13,7 @@ import timing_closure as tc
 import timing_input_cells as inputs
 import timing_output_cells as outputs
 import timing_resize as resize
+import timing_relocate as relocate
 from timing_route_worker import PREFIX, CELLS, CELL_SITES, PASSIVE, LOCAL_LIMITS
 from timing_slide import MOVABLE, SITE
 
@@ -212,6 +213,20 @@ def footprints(old, new, removed, added, edits, lef):
                 and position(new[k], after) == (left, y, orient) and new[k] == (target, expected),
                 "Unexpected resized buffer, footprint or displacement")
         moved.add(k)
+    if edits.get("bank_sites"):
+        for name, target in relocate.SHIFT.items():
+            k = name.encode()
+            master, original = old[k]
+            x, y, orient = relocate.SLOTS[name]
+            tx, ty, facing = relocate.SLOTS[target]
+            prior = f"( {x} {y} ) {orientations[orient]} ;".encode()
+            now = f"( {tx} {ty} ) {orientations[facing]} ;".encode()
+            require(k not in moved and master.decode() == relocate.master(name)
+                    and new[k][0] == master and widths[master] == relocate.WIDTH and prior in original
+                    and position(old[k], before) == (x, y, orientations[orient])
+                    and position(new[k], after) == (tx, ty, orientations[facing])
+                    and new[k] == (master, original.replace(prior, now)), "Wrong bank displacement")
+            moved.add(k)
     require(before == after, "Footprint changed or row hole")
     return moved
 
@@ -379,6 +394,7 @@ def check(out, timing):
     pads = edits.get("pads", [])
     check_leaves(edits, request.get("leaves", {}))
     check_mixed(edits, request.get("mixed_cells", {}))
+    relocate.verify(edits, request.get("bank_sites", False))
     pins = [r["pin"] for r in pads]
     require(pins == request.get("pads", []) and pins == sorted(set(pins)) and
             all(r["kind"] == "buf_1" and r["pin"] not in (tc.CRC, tc.REQUEST) for r in pads) and

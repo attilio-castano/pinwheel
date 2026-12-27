@@ -17,6 +17,7 @@ import timing_input_cells
 import timing_output_cells
 import timing_placement
 import timing_resize
+import timing_relocate
 import timing_slide
 
 PREFIX = "sg13cmos5l_"
@@ -309,12 +310,20 @@ def native():
                     "Expected one private repair on the resized layout")
             offset = sum(len(original[key]) for key in ("edits", "pads", "leaves"))
             rows = original["mixed"] = []
+            reserved = {}
+            if plan.get("bank_sites"):
+                require(sha(timing_relocate.__file__) == plan["relocate_sha256"], "Different bank code")
+                reserved = timing_relocate.apply(block, original, shield["cells"], pin_xy, dirty)
             for group in shield_order(shield["cells"]):
-                add_leaves(rows, group, {}, offset)
+                locations = {p: reserved[p] for p in group if p in reserved}
+                require(not locations or locations.keys() == group.keys(), "Partial bank allocation")
+                add_leaves(rows, group, locations, offset)
+            timing_relocate.verify(original, plan.get("bank_sites", False))
             for row in rows:
                 kind = shield["cells"][row["pin"]]
                 if kind in LOCAL_LIMITS:
-                    require(row["distance_nm"] <= LOCAL_LIMITS[kind], "No sufficiently close buffer site")
+                    require(row["distance_nm"] <= LOCAL_LIMITS[kind],
+                            f"No close buffer at {row['pin']}, {row['distance_nm']} nm")
         if protect or plan.get("insert_inputs") or reserve or extension or outputs or resize or shield:
             restore(original["refill"])
             original["removed"] = sorted(set(original["removed"]) | sites.touched)

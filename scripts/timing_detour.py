@@ -23,6 +23,7 @@ import timing_route as route
 INPUT_WORKER = ROOT / "scripts/timing_input_cells.py"
 OUTPUT_WORKER = ROOT / "scripts/timing_output_cells.py"
 DIODE_WORKER = ROOT / "scripts/timing_antenna.py"
+RELOCATE = ROOT / "scripts/timing_relocate.py"
 RESIZE_WORKER = ROOT / "scripts/timing_resize.py"
 
 
@@ -183,17 +184,23 @@ def check_resize(parent, work, request):
 def check_shield(parent, work, request):
     old, new = [read_json(root / "route/edits.json") for root in (parent, work)]
     cells = request["mix_screen"]["cells"]
+    bank = request.get("bank_sites", False)
+    extra = {"mixed", "bank_sites"} if bank else {"mixed"}
+    count = len(timing_readback.relocate.BANK) if bank else 0
+    require(len(new["moves"]) == len(old["moves"]) + count
+            and new["moves"][:len(old["moves"])] == old["moves"], "Changed prior reset trees")
+    timing_readback.relocate.verify(new, bank)
     require("resized" in old and not read_json(parent / "request.json").get("mixed_cells")
-            and "mixed" not in old and new.keys() == old.keys() | {"mixed"}
+            and "mixed" not in old and new.keys() == old.keys() | extra
             and cells == request["mixed_cells"] and cells
-            and all(old[k] == new[k] for k in old.keys() - {"removed", "refill"})
+            and all(old[k] == new[k] for k in old.keys() - {"removed", "refill", "moves"})
             and new["refill"][:len(old["refill"])] == old["refill"]
             and set(old["removed"]) <= set(new["removed"]), "Changed an earlier repair")
     timing_readback.check_mixed(new, cells)
 
 
 def run(work, timing, deps, out, nets=(), adjustment=0.0, guide_um=0, insertion=None, protect=False,
-        reserve=None, extend=None, outputs=None, resize=None, shield=None):
+        reserve=None, extend=None, outputs=None, resize=None, shield=None, bank=False):
     current = timing_readback.check(work, timing)
     require(current["markers"] == 0, "Start from a completed route")
     plan = read_json(work / "request.json")
@@ -231,6 +238,9 @@ def run(work, timing, deps, out, nets=(), adjustment=0.0, guide_um=0, insertion=
         require(not nets and not current["antenna"] and plan.get("output_depth") == 2
                 and not plan.get("sized_cells"), "Expected an intact output repair")
         request.update(sized_cells=resize["cells"])
+    if bank:
+        require(shield and not plan.get("bank_sites"), "Bank placement requires the shield pass")
+        request.update(bank_sites=True, relocate_sha256=digest(RELOCATE))
     if shield:
         require(not nets and not current["antenna"] and plan.get("sized_cells") and not plan.get("mixed_cells"),
                 "Expected an intact resized layout")
@@ -245,7 +255,8 @@ def run(work, timing, deps, out, nets=(), adjustment=0.0, guide_um=0, insertion=
     route.launch(out, parent / "design.odb", liberty, deps, edits=parent / "edits.json")
     for k, sha in current["hashes"].items():
         file_record(parent, k, sha)
-    require(digest(route.WORKER) == request["worker_sha256"] and
+    require((not bank or digest(RELOCATE) == request["relocate_sha256"]) and
+            digest(route.WORKER) == request["worker_sha256"] and
             digest(route.GUIDES) == request["guides_sha256"] and
             digest(DIODE_WORKER) == request["diode_worker_sha256"] and
             digest(INPUT_WORKER) == request["input_worker_sha256"] and
@@ -289,6 +300,7 @@ if __name__ == "__main__":
     parser.add_argument("--protect", action="store_true", help="Add diodes to flagged private D repairs")
     parser.add_argument("--reserve", help="Use all choices in this checked timing_reserve screen")
     parser.add_argument("--extend", help="Apply a complete timing_ingress screen to this parent")
+    parser.add_argument("--bank-sites", action="store_true", help="Reuse four reset sites for the NOR bank")
     parser.add_argument("--shield", help="Apply a verified timing_shield private register screen")
     parser.add_argument("--resize", help="Apply the two buffers selected by a passing timing_cut screen")
     parser.add_argument("--outputs", help="Apply uniform output delays from a measured timing_output screen")
@@ -322,4 +334,4 @@ if __name__ == "__main__":
     require(not args.review or names or insertion or args.protect or reserve or extend or outputs or resize or shield,
             "No route changes selected")
     run(work, args.timing.resolve(), args.deps.resolve(strict=True), tc.fresh(args.tag), names,
-        args.adjustment, args.guide_um, insertion, args.protect, reserve, extend, outputs, resize, shield)
+        args.adjustment, args.guide_um, insertion, args.protect, reserve, extend, outputs, resize, shield, args.bank_sites)

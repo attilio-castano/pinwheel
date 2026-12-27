@@ -58,7 +58,8 @@ def lineage(work, matrix, trial=None):
             require(request.get("extension") == old.get("extension") and request.get("leaves") == old.get("leaves"),
                     "Changed extra input stages or local delays")
         if not shield:
-            require(request.get("mixed_cells") == old.get("mixed_cells"), "Changed mixed repair plan")
+            require(request.get("mixed_cells") == old.get("mixed_cells")
+                    and request.get("bank_sites") == old.get("bank_sites"), "Changed mixed repair plan")
         if not resize:
             require(request.get("sized_cells") == old.get("sized_cells"), "Changed buffer size plan")
         if not outputs:

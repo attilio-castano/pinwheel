@@ -1729,6 +1729,38 @@ or changing data paths alters the assumptions. The CRC data
 destination `_1439_/D` was selected for one of the two D1 cells.
 A positive sum alone would give no guarantee for other paths.
 
+### Finding space for the four matched buffers
+
+`shield-01` rejected the proposal before routing. Keeping every
+power stripe clear, the greedy four-site filler search would put
+each of the matched buffers 70–113 µm away, beyond both price
+radii. Near `_1104_`, for example, the apparent spare sites at
+x ≈ 613 µm sit on a Metal2 power stripe. Use the original frozen
+DEF and the resized DEF to check four small exchanges. The
+[bank placement](../../scripts/timing_relocate.py) reuses only
+single-load constant-high reset footprints. It gives the
+corresponding RESET_B pin to an existing high driver no further
+than 35 µm away, under the same seven-load limit as the first
+compact placement. No previous sharing assignment changes.
+
+| D pin | Price radius (µm) | New center to D (µm) | Former occupant |
+| --- | ---: | ---: | --- |
+| `_1086_` | 30 | 8.057 | Private tie on net10580 |
+| `_1100_` | 30 | 8.037 | Private tie on net10626 |
+| `_1104_` | 8 | 3.237 | fanout3544 |
+| `_1105_` | 8 | 6.163 | Shared tie on net8459 |
+
+Move fanout3544 by 11.340 µm into the footprint of the shared
+tie on net8102. That tie moves 56.280 µm to the private site
+on net6385. The tie on net8459 moves 31.680 µm to the private
+site on net6312. Recheck the 165 µm radius on every load of the
+two relocated trees. The four original single-load trees are
+eliminated. The readback compares the live netlist to the original
+design, including reset polarities, sources and loads. Reconstruct
+the area of all moves from LEF and both DEF files and check each
+requested center-to-D distance independently. A fit in this model
+still needs legal routing, new extraction and timing.
+
 ## Streamout control
 
 Re-exporting the original ODB with the December PDK yielded the exact
@@ -2252,7 +2284,7 @@ entire list and reserves the closest sites before running the router.
 ```sh
 python3 -B scripts/timing_shield.py --mixed "$run-mixed" --tag "$run-leaves" --bus
 python3 -B scripts/timing_detour.py --attempt "$run" --shield "$run-leaves" \
-  --timing "$timing" --deps "$deps" --guide-um 100 --tag "$run-shield"
+  --timing "$timing" --deps "$deps" --guide-um 100 --bank-sites --tag "$run-shield"
 ```
 
 ## Local receipts
@@ -2429,6 +2461,9 @@ netlist, logs, SPEFs and SDFs used by any promoted measurement.
 - `joint-drive-01` verifies 21 observations per endpoint. Its
   `general/` subdirectory preserves the two standard price
   rejections. The 42 limited edits require new physical evidence.
+- `shield-01/route/container.log` preserves the first rejected
+  placement. Omit `--bank-sites` to reproduce the distance check
+  on spare fillers alone.
 - `phase-drive-01` records both rising paths under all four wire
   assumptions, the leaf-pair survey, the kernel proof and the
   rejected one-unit change to the sum.
