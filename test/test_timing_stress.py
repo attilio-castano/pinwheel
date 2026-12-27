@@ -1,0 +1,51 @@
+"""Exercise joint budget bounds and coverage without a routed workspace."""
+from pathlib import Path
+import sys
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import timing_stress as ts
+
+
+def observations():
+    return [f"{g}\t{c}\t25153\t402743\t" + ("30100\t2535400" if g in ts.EXTERNAL else "-\t-")
+            for g in ts.GROUPS for c in ts.tc.CORNERS]
+
+
+class Stress(unittest.TestCase):
+    def test_exact_minima_can_come_from_four_different_cases(self):
+        lines = observations()
+        lines[2] = lines[2].replace("25153", "25011")
+        lines[4] = lines[4].replace("402743", "25000")
+        lines[-2] = lines[-2].replace("30100", "30101")
+        lines[-1] = lines[-1].replace("2535400", "5100")
+        rows, pads = ts.parse("\n".join(lines))
+        self.assertEqual((len(rows), len(pads)), (126, 63))
+        b = ts.limits(rows, pads)
+        self.assertEqual(b, (275011, 19725000, 280100, 5100))
+        for p, u, g, j, expected in (
+                (20000000, 250000, 25000, 5100, dict(hold=11, setup=0, pad_hold=0, pad_latest=0)),
+                (19999999, 250000, 25000, 5101, dict(hold=11, setup=-1, pad_hold=-1, pad_latest=-1)),
+                (20000012, 250012, 25000, 0, dict(hold=-1, setup=0, pad_hold=5088, pad_latest=5100))):
+            self.assertEqual(ts.margin(b, p, u, g, j), expected)
+        for i in range(4):
+            args = [20000000, 250000, 25000, 0]
+            args[i] = -1
+            with self.assertRaises(ValueError):
+                ts.margin(b, *args)
+
+    def test_reject_incomplete_or_impossible_observations(self):
+        lines = observations()
+        for bad in (lines[1:], [*lines, lines[0]], [*lines[1:], lines[-1]],
+                    [*lines[:-1], lines[-1].replace("30100", "25147")],
+                    [*lines[:-1], lines[-1].replace("30100", "-")],
+                    [*lines[:-1], lines[-1].replace("muxpads", "muxoffset")],
+                    [lines[0].replace("-\t-", "1\t1"), *lines[1:]]):
+            with self.assertRaises(ValueError):
+                ts.parse("\n".join(bad))
+
+    def test_negative_projected_hold_cannot_be_fixed_by_a_long_cycle(self):
+        lines = observations()
+        lines[-1] = lines[-1].replace("30100", "-416009").replace("25153", "-416009")
+        b = ts.limits(*ts.parse("\n".join(lines)))
+        self.assertEqual(ts.margin(b, 50000000, 0, 0, 0)["hold"], -166009)

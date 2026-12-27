@@ -336,6 +336,8 @@ def assess(args):
     print(json.dumps(dossier, indent=2, sort_keys=True))
     if args.require_all:
         require(dossier["local_checks_passed"], "Local checks incomplete or failed")
+        require(dossier["measured_guard_met"], "Measured setup or hold missed the requested reserve")
+    return dossier
 
 
 if __name__ == "__main__":
@@ -349,5 +351,5 @@ if __name__ == "__main__":
         parser.add_argument("--" + name, help=f"Local {name} evidence tag")
     parser.add_argument("--transitions", help="Per-transition export associated with --graph")
     parser.add_argument("--tag", help="Save report under a fresh tag, otherwise inspect only")
-    parser.add_argument("--require-all", action="store_true")
+    parser.add_argument("--require-all", action="store_true", help="Require all checks and the measured reserve")
     assess(parser.parse_args())
