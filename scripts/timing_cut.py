@@ -25,6 +25,7 @@ MARK = 4000 * tb.PS
 RATES = {5: 25, 6: 0}
 BENCHMARKS = {
     "return": "92d25fafdeb0ef93e7c193bc706e8549eed02ea47f903f00a51501a9c6cbc9c3",
+    "aperture": "e94deb872f68e054225a546dd676f35f87267bd4713b6239e71c8413e4c6b728",
 }
 
 

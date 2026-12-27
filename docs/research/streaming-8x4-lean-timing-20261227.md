@@ -1088,7 +1088,7 @@ candidates.
 | GDS as exported | `6ebe1260a1dce76277d3a2f94f1a257039708b2fd1d0715999996276f0fbb5e7` |
 | GDS after timestamp normalization | `aed3706d49dd1f2c344ab1a4bb492261608275eef33a0f88ff7fefde36ac650d` |
 
-### Checking the last graph
+### Checking the first bank graph
 
 The SDF adapter stopped during `cert-return-01`. Across the nine
 SDFs there are five rising output-wire records whose early number
@@ -1134,6 +1134,12 @@ Fifteen endpoints went negative, 14 on feedback paths. No setup
 endpoint went negative. The shifts differed from the expected
 ones by at most 1 fs for hold and 3 fs for setup. Only 212 fs
 would remain above a 25 ps target at the 250 ps setting here.
+
+Removing the output minimum on this route gave +411.724 ps worst
+output hold at zero input minimum, +293.565 ps with the baseline
+pad stress and +296.259 ps with mux stress. All three were at
+`uo_out[5]`. The register floor was +25.092 ps. No further output
+stages were selected.
 
 ### An independent select ordering check
 
@@ -1315,6 +1321,32 @@ is 0.0021 fs after a 5% derate. No slack tolerance was added.
 All nine `return-01` graphs and audit rows rebuilt identically
 with the revised check.
 
+The additional 18 input tests reproduced the stock minima. With
+the macro input minimum set to zero, hold at reset was +625.961 ps,
+at enable +349.576 ps and at the tightest data input +443.282 ps
+on bit 4. The public replay and the preload test both matched,
+again with 2,282 cycles of preparation before select enable.
+
+On the nine graphs the two traversals agreed on all 108,918 checks.
+Native hold differed by at most 1.3193 fs from the direct timer
+and setup by at most 11.89705 fs. Thirty-six setup comparisons
+differed by over 10 fs. All signs matched. Compilation took 18.345 s,
+propagation 14.945 s and exhaustive checking 89.040 s. Preparing the
+launch-class table took 38.307 s. Fifteen budget calls took 4.553 to
+5.932 ms each, median 5.041 ms. The kernel checked U ≤ 275.21235530 ps
+and P − U ≥ 19,667.45920350 ps with the zero input and 200 ps
+output minimums. The five-cycle peer calculation with a 25 ps
+reserve gave 31,962.26849325 ps for return and required stability
+through 59,365.21306150 ps from launch at the raw interface.
+
+| `aperture-01` file | SHA-256 |
+| --- | --- |
+| Filled ODB | `bc07e460292c2b48c228b90487134bd4cc91a4837e004a9216710fcf52a2c516` |
+| Implemented Verilog | `db284050ddc1edb2179f33f7889379a68e6147d5da4805b1b62d51299d6e82a3` |
+| Reference CDL | `1477c713dbe7ebaf3f166f97211e2ea5c04c6841fac2a05b733d2dad001e2a3c` |
+| GDS as exported | `01ffbe784579e1e86a7c9500aa2254cbb1ab6d78e9bca9b42cf72e8b73ca87b7` |
+| GDS after timestamp normalization | `c983785a9386d96c247156b23169483e6d5286627e847b9509acd9c9dfb3309f` |
+
 ### A speed change that can survive a hold check
 
 The extra input stages cost setup. To look for a way to recover
@@ -1336,6 +1368,19 @@ and 633.5 ps. Both have a single ordinary filler on their immediate
 left. Changing the buffer from strength 1 to 2 requires one extra
 480 nm site. That gives a concrete placement hypothesis before
 trying a new route.
+
+The extra output bank and new routing moved slow/MAX setup to
+−91.51041920 ps at 6%. On this `aperture-01` graph there are now
+ten exposed setup pins, five in each group. Hold stays positive
+at +16.26917372 ps. The calculated first crossings at the macro
+edge are below. The hold limit on both variants comes from CRC
+capture at `engine.frontend._1439_/D` at fast/MAX. The setup limit
+is the same reset path to `_2918_` at slow/MAX.
+
+| Candidate | Hold crossing | Setup crossing | Exposed hold / setup pairs |
+| --- | ---: | ---: | ---: |
+| `return-01` | 7.54899% | 5.72016% | 3 / 2 |
+| `aperture-01` | 7.53469% | 5.47423% | 3 / 10 |
 
 #### How two propagations suffice
 
@@ -1391,6 +1436,16 @@ early loss on the selected paths cannot pass. Preserve this result as
 a rejection control. The `return` projection here uses only the
 baseline driver, so its reset bounds cannot replace the combined
 test with the additional mux driver.
+
+With the same 30,392 marked arcs on `aperture-01`, the slow/6%
+minimum gain is 91.51041920 ps. The bypass bound is 189.39274440 ps.
+The tightest early loss allowance is 522.64917120 ps for the
+non-slow group at 5%. With the proposed 200 ps and 120 ps bounds
+the model has +0.21235530 ps above the hold target at 5% and
++28.48958080 ps setup at 6%. The same conditions that reject
+the earlier layout now admit a physical trial. This uses only the
+unchanged parent launch projection from `pads-jitter-01`. The graph
+and all cell, clock and wire delays come from `aperture-01`.
 
 ## Streamout control
 
@@ -1573,6 +1628,7 @@ python3 -B scripts/timing_capacity.py --benchmark frozen --guard-fs 15000 \
   --screen-only --pin engine.frontend._1100_/D
 python3 -B scripts/timing_capacity.py --benchmark frozen --guard-fs 30000
 python3 -B scripts/timing_cut.py --benchmark return
+python3 -B scripts/timing_cut.py --benchmark aperture --require-pass
 ```
 
 Use `--timing "$timing"` in place of `--benchmark frozen` on
@@ -2009,10 +2065,23 @@ netlist, logs, SPEFs and SDFs used by any promoted measurement.
 - `pads-jitter-01`, `feedback-jitter-01` and `output-jitter-01`
   hold the pad projections, comparison with the 150-leaf plan,
   negative zero-output results and new bank selection.
+- `output-return-01` holds all three nine-corner zero-output
+  minimum challenges on the earlier output repair.
+- `aperture-01`, `aperture-logic-01`, `aperture-review-01`,
+  `host-aperture-01` and `select-aperture-01` contain the route,
+  register and output logic, both demonstrations and timing.
+- `arcs-aperture-01`, `cert-aperture-01`, `budget-aperture-01`,
+  `proof-aperture-01`, `derate-aperture-01` and `rate-aperture-01`
+  bind the raw delays, six wire intervals, traversals, clock queries,
+  derate predictions and corresponding kernel checks.
+- `views-aperture-01`, `grid-aperture-01` and `enclosure-aperture-01`
+  bind the second bank streamout, geometric connectivity and enclosure checks.
 - `cut-return-01` binds both original graphs and marked graph
   identities to the 252 class rows and the four checked intervals.
   The original class tables came from `derate-return-01`. The
   complete graph replay reproduced the rejection.
+- `cut-aperture-01` contains the 252 rows, graph identities,
+  four checked ranges and negative controls for the admitted trial.
 - `score-protect-01/report.json` with SHA-256
   `1ced5db4c4efd26147224786e6debbf4c561861f6d6b52939674b42f252a09c1`
   passed the full local assessment with no missing checks. Its scope

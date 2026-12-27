@@ -64,6 +64,21 @@ class Cut(unittest.TestCase):
         self.assertEqual(cut.room(slow, 0, 0, 4858231213)[1], -1)
         self.assertEqual(cut.room(slow, 0, 0, 4858231214)[1], 0)
 
+    def test_second_bank_admits_two_cell_trial_with_sharp_limits(self):
+        groups = cut.sections(cut.benchmark("aperture"))
+        early, late = 200 * cut.tb.PS, 120 * cut.tb.PS
+        for (rate, slow), rows in groups.items():
+            guard = cut.RATES[rate] * cut.tb.PS
+            h, s = cut.room(cut.bounds(rows), guard, early, late if slow else 0)
+            self.assertGreaterEqual(min(h, s), 0)
+        fast = cut.bounds(groups[5, False])
+        slow = cut.bounds(groups[6, True])
+        self.assertEqual(cut.room(fast, 25 * cut.tb.PS, 52264917120, 0)[0], 0)
+        self.assertEqual(cut.room(fast, 25 * cut.tb.PS, 52264917121, 0)[0], -1)
+        self.assertEqual(cut.room(slow, 0, early, 9151041919)[1], -1)
+        self.assertEqual(cut.room(slow, 0, early, 9151041920)[1], 0)
+        self.assertEqual(cut.room(slow, 0, early, late)[1], 2848958080)
+
     def test_table_shape_shift_and_guard(self):
         rows = sample()
         groups = cut.sections("\n".join(rows))
