@@ -154,6 +154,29 @@ detours with local Metal2 to Metal4 guides and preserved their Metal1
 pin access boxes. Several variables changed together, so the result
 cannot isolate the contribution of any one change.
 
+The 34 min 3 s detailed route finished without markers. Original
+settings gave +25.046 ps hold and +698.114 ps setup. Stock gave
+**+13.093 ps hold and +24.995 ps setup**, with no negative timing
+endpoints. Every selected endpoint met 15 ps. Two unedited captures
+fell below 15 ps, `engine.frontend._1274_/D` and
+`engine.frontend._1309_/D`. The smallest gain through an edit was
+28.533 ps. Of 5,160 edits, 271 exceeded the setup cost hypothesis,
+including 263 buffers and eight delay cells. The largest cost was
+2.542471 ns. The Boolean, initialization and public checks passed.
+The 914 shared reset drivers had a worst estimated load of 0.0898005 pF.
+
+This trial still fails 31 slew checks, 16 capacitance checks and 12
+OpenROAD antenna nets. All 16 overloaded nets had a moved logic gate.
+For instance, on the critical path from `rst_n` to `engine.core._4204_/D`,
+the MAX wire load on `engine.core._0192_.Y` grew from about 143 fF to
+409 fF. The preceding cell accounts for 1.893 ns of the setup path.
+The largest MAX wire load on either side of a **new** cell was only
+55 fF. Try a second route for the union of 27 affected nets. Keep
+all 5,160 placements, use the new screen for the two remaining guard
+misses and measure input repair at the same time. This comparison
+tests the whole candidate. Isolating individual causes would take
+separate reroutes.
+
 ## Earlier external data
 
 Stock LibreLane uses a 4 ns input delay for **both** min and max. The
@@ -344,6 +367,9 @@ netlist, logs, SPEFs and SDFs used by any promoted measurement.
   critical path sums.
 - `wire-01`, `wire-review-01`, `wire-logic-01` and `wire-score-01` bind
   the 22 min 7 s reroute and the remaining failures.
+- `compact-01`, `compact-review-01`, `compact-logic-01` and
+  `trace-compact-01` bind the 15 ps experiment. The trace used the SDF
+  alone for diagnosis and retains the differences from the timer.
 - `arcs-frozen-01` and `cert-frozen-01` contain the detailed arc export
   and checked fast and exhaustive results. `views-ref-01` and
   `control-01` retain the GDS comparison.

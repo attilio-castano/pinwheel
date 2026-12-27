@@ -42,14 +42,16 @@ def lineage(work, matrix, trial=None):
         old = read_json(parent / "request.json")
         if insert:
             require(trial and not old.get("chains") and request["chains"] == insert["chains"]
+                    and request["choices"] == old["choices"] | insert["extra"]
                     and detour.input_evidence(parent, directory(insert["review"]), directory(insert["report"]),
-                                              trial) == insert, "Wrong input screen")
-            detour.check_insertion(parent, work, request["chains"])
+                                              trial, bool(insert["extra"])) == insert, "Wrong input screen")
+            detour.check_insertion(parent, work, insert)
         else:
-            require(request.get("chains") == old.get("chains"), "Wire pass changed input choices")
+            require(request.get("chains") == old.get("chains") and request["choices"] == old["choices"],
+                    "Wire pass changed cell choices")
             file_record(work / "route", "edits.json", request["parent_edits_sha256"])
             file_record(work / "route", "implemented.v", digest(parent / "route/implemented.v"))
-        for k in ("guard_fs", "choices", "scope", "share", "slide", "close", "catalogue", "matrix_sha256",
+        for k in ("guard_fs", "scope", "share", "slide", "close", "catalogue", "matrix_sha256",
                   "screen_sha256", "odb_sha256", "lib_sha256"):
             require(old.get(k) == request.get(k), f"Wire pass changed {k}")
         work, request = parent, old

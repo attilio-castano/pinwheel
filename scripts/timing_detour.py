@@ -59,22 +59,42 @@ def select(work, review, inspection, threshold):
     return result
 
 
-def input_evidence(work, review, report, trial):
+def input_evidence(work, review, report, trial, finish=False):
     for path in (review, report):
         require(path.parent == tc.BASE and path.resolve() == path, "Invalid input evidence directory")
     data = timing_interface.evidence(report, work / "timing", review, trial)[-1]
     require(data["chains"], "No new input cells required")
+    extra = {}
+    if finish:
+        parent = read_json(work / "request.json")
+        result = read_json(review / "report.json")
+        file_record(review, "screen.json", result["evidence"]["screen.json"])
+        screen = read_json(review / "screen.json")
+        file_record(review, "windows.tsv", screen["output_sha256"])
+        matrix, _ = timing_interface.tg.inputs(work / "timing", review)
+        options = tc.CATALOGUES[parent["catalogue"]]
+        require(screen["matrix_sha256"] == data["original"] and screen["guard_fs"] == parent["guard_fs"]
+                and screen["assumptions_fs"] == {k: list(v) for k, v in options.items()},
+                "Wrong follow-up screen")
+        cells = tc.verify_choices((review / "windows.tsv").read_text(), matrix, options, parent["guard_fs"])
+        extra = {pin: c for pin, c in cells.items() if c != "keep"}
+        require(extra and all(c == "buf_1" and p.endswith("/D") for p, c in extra.items())
+                and not parent["choices"].keys() & extra.keys(), "Require new private D buffers only")
     return dict(review=review.name, report=report.name, sha256=digest(report / "report.json"),
-                chains=data["chains"])
+                chains=data["chains"], extra=extra)
 
 
-def check_insertion(parent, work, chains):
+def check_insertion(parent, work, insertion):
     old, new = [read_json(root / "route/edits.json") for root in (parent, work)]
+    count = len(old["edits"])
+    extra = new["edits"][count:]
     require("inputs" not in old and new.keys() == old.keys() | {"inputs"}
-            and all(old[k] == new[k] for k in old.keys() - {"removed", "refill"})
+            and all(old[k] == new[k] for k in old.keys() - {"removed", "refill", "edits"})
+            and new["edits"][:count] == old["edits"] and len(extra) == len(insertion["extra"])
+            and {r["pin"]: r["kind"] for r in extra} == insertion["extra"]
             and new["refill"][:len(old["refill"])] == old["refill"]
             and set(old["removed"]) <= set(new["removed"]), "Disturbed a previous repair")
-    timing_readback.inputs.verify(new, chains)
+    timing_readback.inputs.verify(new, insertion["chains"])
 
 
 def run(work, timing, deps, out, nets=(), adjustment=0.0, guide_um=0, insertion=None):
@@ -96,6 +116,7 @@ def run(work, timing, deps, out, nets=(), adjustment=0.0, guide_um=0, insertion=
     if insertion:
         require(not plan.get("chains"), "The input chains are already present")
         request["chains"] = insertion["chains"]
+        request["choices"] = plan["choices"] | insertion["extra"]
     write(out / "request.json", request)
     route.launch(out, parent / "design.odb", liberty, deps, edits=parent / "edits.json")
     for k, sha in current["hashes"].items():
@@ -106,7 +127,7 @@ def run(work, timing, deps, out, nets=(), adjustment=0.0, guide_um=0, insertion=
     if not request["inspect"]:
         new = timing_readback.check(out, timing)
         if insertion:
-            check_insertion(work, out, request["chains"])
+            check_insertion(work, out, insertion)
         else:
             require(new["hashes"]["edits.json"] == request["parent_edits_sha256"] and
                     new["hashes"]["implemented.v"] == current["hashes"]["implemented.v"],
@@ -127,6 +148,8 @@ if __name__ == "__main__":
     parser.add_argument("--review")
     parser.add_argument("--inspection")
     parser.add_argument("--interface", help="Add the input chains from this parent's early input experiment")
+    parser.add_argument("--finish-guard", action="store_true",
+                        help="Also add remaining private D buffers from the parent review")
     parser.add_argument("--trial", type=Path, help="Original trial authority for --interface")
     parser.add_argument("--threshold", type=float, default=0.08, help="MAX wire pF on edited D branches")
     parser.add_argument("--guide-um", type=int, default=0, help="Localize long detours above this length")
@@ -140,9 +163,11 @@ if __name__ == "__main__":
                        args.threshold)
     require(type(names) is list and len(set(names)) == len(names) <= 500, "Check net selection")
     insertion = None
+    require(not args.finish_guard or args.interface, "Use --finish-guard with the input insertion pass")
     if args.interface:
         require(args.review and args.trial, "Supply --review and --trial for --interface")
-        insertion = input_evidence(work, tc.BASE / args.review, tc.BASE / args.interface, args.trial.resolve())
+        insertion = input_evidence(work, tc.BASE / args.review, tc.BASE / args.interface, args.trial.resolve(),
+                                   args.finish_guard)
     require(not args.review or names or insertion, "No route changes selected")
     run(work, args.timing.resolve(), args.deps.resolve(strict=True), tc.fresh(args.tag), names,
         args.adjustment, args.guide_um, insertion)

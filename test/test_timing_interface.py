@@ -66,3 +66,25 @@ class Interface(unittest.TestCase):
         self.assertEqual(updated["pw_stage_5_1"], {("pw_ui_5_1", "X"), ("input8", "A")})
         with self.assertRaises(ValueError):
             tr.input_splits({first: initial.replace(b"input8", b"input7")}, counts)
+
+    def test_follow_up_preserves_all_earlier_edits(self):
+        import json
+        import tempfile
+        import timing_detour as td
+        import timing_input_cells as cells
+        old = {"edits": [{"pin": "x/D", "kind": "buf_1"}], "moves": [], "removed": ["i"], "refill": [1]}
+        plan = {"extra": {"y/D": "buf_1"}, "chains": {"ui_in[0]": 1}}
+        stage = next(cells.describe(plan["chains"]))[-1][0]
+        new = dict(old, edits=[*old["edits"], {"pin": "y/D", "kind": "buf_1"}],
+                   inputs=[dict(stage, x=1, y=2, orient="S", distance_nm=3)], removed=["i", "j"], refill=[1, 2])
+        with tempfile.TemporaryDirectory() as tmp:
+            a, b = (Path(tmp) / k for k in ("a", "b"))
+            for folder, data in ((a, old), (b, new)):
+                (folder / "route").mkdir(parents=True)
+                (folder / "route/edits.json").write_text(json.dumps(data))
+            td.check_insertion(a, b, plan)
+            for bad in ({"edits": old["edits"]}, {"edits": list(reversed(new["edits"]))},
+                        {"removed": []}, {"refill": [2, 1]}, {"moves": ["changed"]}, {"inputs": []}):
+                (b / "route/edits.json").write_text(json.dumps(dict(new, **bad)))
+                with self.assertRaises(ValueError):
+                    td.check_insertion(a, b, plan)

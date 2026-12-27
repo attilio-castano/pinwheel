@@ -197,6 +197,32 @@ def native():
         for ix, (x, y, orient) in enumerate(refill[first:], first):
             place(db.findMaster(PREFIX + "fill_1"), f"pw_tail_{ix}", x, y, orient)
 
+    def add_leaves(rows, choices, locations):
+        order = sorted(choices.items(), key=lambda p: (p[1] == "buf_1", p[0]))
+        for ix, (pin, kind) in enumerate(order, len(rows)):
+            require(kind in CELLS and pin.endswith("/D"), "Unexpected cell or register pin")
+            instance = block.findInst(pin[:-2])
+            require(instance.getMaster().getName() == PREFIX + "dfrbpq_1", "Wrong register")
+            sink = instance.findITerm("D")
+            source = sink.getNet()
+            require(len(list(source.getITerms())) == 2 and not list(source.getBTerms())
+                    and source.getName() not in dirty, "Not a private D leaf")
+            driver, = [it for it in source.getITerms() if str(it.getIoType()) == "OUTPUT"]
+            master = db.findMaster(PREFIX + kind)
+            require(master.getWidth() == (4 if kind == "buf_1" else 8) * SITE, "Unexpected library width")
+            x, y, orient, cost = locations[pin] if locations else sites.take(pin_xy(sink), master.getWidth())
+            name = f"pw_delay_{ix}"
+            cell = place(master, name, x, y, orient)
+            branch = odb.dbNet_create(block, f"pw_delayed_{ix}")
+            branch.setSigType("SIGNAL")
+            cell.findITerm("A").connect(source)
+            cell.findITerm("X").connect(branch)
+            sink.connect(branch)
+            dirty.update((source.getName(), branch.getName()))
+            rows.append(dict(instance=name, pin=pin, kind=kind, x=x, y=y, orient=orient,
+                              distance_nm=cost, driver=[driver.getInst().getName(), driver.getMTerm().getName()],
+                              source=source.getName(), branch=branch.getName()))
+
     if plan.get("parent_odb_sha256"):
         require(sha("/work/parent.json") == plan["parent_edits_sha256"], "Parent edits changed")
         original = read("/work/parent.json")
@@ -210,6 +236,7 @@ def native():
             require("inputs" not in original and plan["insert_inputs"]["chains"] == plan["chains"]
                     and sha(timing_input_cells.__file__) == plan["input_worker_sha256"], "Input plan changed")
             original["inputs"] = timing_input_cells.apply(block, db, plan["chains"], sites, place, pin_xy, dirty)
+            add_leaves(original["edits"], plan["insert_inputs"]["extra"], {})
             restore(original["refill"])
             original["removed"] = sorted(set(original["removed"]) | sites.touched)
         write(out / "edits.json", original)
@@ -222,29 +249,7 @@ def native():
         locations, moves, slides, refill = shared_sites(block, sites, plan["choices"], plan["share"],
                                                        plan["slide"], plan["close"])
 
-    for ix, (pin, kind) in enumerate(sorted(plan["choices"].items(), key=lambda p: (p[1] == "buf_1", p[0]))):
-        require(kind in CELLS and pin.endswith("/D"), "Unexpected cell or register pin")
-        instance = block.findInst(pin[:-2])
-        require(instance.getMaster().getName() == PREFIX + "dfrbpq_1", "Wrong register")
-        sink = instance.findITerm("D")
-        source = sink.getNet()
-        require(len(list(source.getITerms())) == 2 and not list(source.getBTerms())
-                and source.getName() not in dirty, "Not a private D leaf")
-        driver, = [it for it in source.getITerms() if str(it.getIoType()) == "OUTPUT"]
-        master = db.findMaster(PREFIX + kind)
-        require(master.getWidth() == (4 if kind == "buf_1" else 8) * SITE, "Unexpected library width")
-        x, y, orient, cost = locations[pin] if locations else sites.take(pin_xy(sink), master.getWidth())
-        name = f"pw_delay_{ix}"
-        cell = place(master, name, x, y, orient)
-        branch = odb.dbNet_create(block, f"pw_delayed_{ix}")
-        branch.setSigType("SIGNAL")
-        cell.findITerm("A").connect(source)
-        cell.findITerm("X").connect(branch)
-        sink.connect(branch)
-        dirty.update((source.getName(), branch.getName()))
-        edits.append(dict(instance=name, pin=pin, kind=kind, x=x, y=y, orient=orient,
-                          distance_nm=cost, driver=[driver.getInst().getName(), driver.getMTerm().getName()],
-                          source=source.getName(), branch=branch.getName()))
+    add_leaves(edits, plan["choices"], locations)
     restore(refill)
     require(len(dirty) == 2 * len(edits) > 0, "Inconsistent edit count")
     dirty.update(m["net"] for m in moves)
