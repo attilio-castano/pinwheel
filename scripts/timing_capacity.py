@@ -68,15 +68,17 @@ def partition(rows):
     return groups
 
 
-def bounds(rows):
+def bounds(rows, menu=tc.LOCAL):
+    require(menu.get("keep") == (0, 0), "Expected the unchanged option")
+
     def score(p):
         h, s = rows[p]
-        return max(min(h + x, s - y) for x, y in tc.LOCAL.values()), min(s, (h + s) // 2)
+        return max(min(h + x, s - y) for x, y in menu.values()), min(s, (h + s) // 2)
 
     return tuple(min((score(p)[i], p) for p in rows) for i in (0, 1))
 
 
-def render(rows, cells, ideal):
+def render(rows, cells, ideal, menu=tc.LOCAL):
     def pair(value):
         return f"⟨{value[0]}, {value[1]}⟩"
 
@@ -97,7 +99,7 @@ def render(rows, cells, ideal):
 
     groups = ",\n  ".join(f"⟨{pair(rows[p])}, {blocks(members)}⟩" for p, members in grouped.items())
     chunks = "\n".join(definitions)
-    options = values(v for k, v in tc.LOCAL.items() if k != "keep")
+    options = values(v for k, v in menu.items() if k != "keep")
     return f"""import {MODULE}
 open Pinwheel.Timing.Closure Pinwheel.Timing.Reserve
 set_option maxHeartbeats 8000000
@@ -129,7 +131,7 @@ theorem reserveLimits (g : Nat) :
 """
 
 
-def native(rows, guard):
+def native(rows, guard, menu=tc.LOCAL):
     """Reproduce the per-pin repair list on the exact reduced windows."""
     require(guard >= 0, "Negative guard")
     exe = tc.ROOT / ".lake/build/bin/timing_screen"
@@ -137,32 +139,32 @@ def native(rows, guard):
     with tempfile.TemporaryDirectory() as scratch:
         table, cells = (Path(scratch) / name for name in ("pairs.tsv", "cells.tsv"))
         table.write_text("endpoint\tminima\n" + "".join(f"{p}\t{h},{s}\n" for p, (h, s) in rows.items()))
-        cells.write_text("".join(f"{c}\t{x}\t{y}\n" for c, (x, y) in tc.LOCAL.items()))
+        cells.write_text("".join(f"{c}\t{x}\t{y}\n" for c, (x, y) in menu.items()))
         result = subprocess.run([exe, table, cells, str(guard)], check=True, capture_output=True,
                                 text=True, timeout=60)
-    return tc.verify_choices(result.stdout, inputs, tc.LOCAL, guard)
+    return tc.verify_choices(result.stdout, inputs, menu, guard)
 
 
-def control(rows, limit, ideal):
+def control(rows, limit, ideal, menu=tc.LOCAL):
     # Relax each frontier bound by one fs. All cells are still available.
     hard = {p: rows[p] for p in partition(rows)}
     for x, y in ((limit + 1, ideal), (limit, ideal + 1)):
-        code = render(hard, x, y).split("theorem reserveLimits", 1)[0]
+        code = render(hard, x, y, menu).split("theorem reserveLimits", 1)[0]
         status, error = proof.kernel(code)
         require(status != 0 and "Tactic `decide` proved" in error and "is false" in error,
                 "Missed a 1 fs reserve overclaim")
 
 
-def check(points, guard):
+def check(points, guard, menu=tc.LOCAL):
     registers = {p: v for p, v in points.items() if p.endswith("/D")}
     outputs = min((min(v), p) for p, v in points.items() if p not in registers)
     require(len(registers) == 6039 and len(points) == 6051, "Wrong chip")
-    cells, ideal = bounds(registers)
-    status, log = proof.kernel(render(registers, cells[0], ideal[0]))
+    cells, ideal = bounds(registers, menu)
+    status, log = proof.kernel(render(registers, cells[0], ideal[0], menu))
     require(status == 0 and log.strip() == "'reserveLimits' depends on axioms: [propext, Classical.choice, Quot.sound]",
             "Capacity proof failed: " + log[:500])
-    control(registers, cells[0], ideal[0])
-    plan = native(registers, guard)
+    control(registers, cells[0], ideal[0], menu)
+    plan = native(registers, guard, menu)
     require(("none" not in plan.values()) == (guard <= cells[0]), "Native screen disagrees with reserve limit")
     return cells, ideal, outputs, plan
 

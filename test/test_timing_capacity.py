@@ -30,6 +30,15 @@ class Capacity(unittest.TestCase):
                 self.assertEqual(listed, (max(min(h, s), min(h + 2, s - 4)), "p"))
                 self.assertEqual(ideal, (max(min(h + d, s - d) for d in range(15)), "p"))
 
+    def test_changed_net_effects_alter_the_catalogue_limit_only(self):
+        rows = {"r/D": (-10, 35)}
+        keep = {"keep": (0, 0)}
+        trial = dict(keep, candidate=(14, 25))
+        self.assertEqual(cap.bounds(rows, keep), ((-10, "r/D"), (12, "r/D")))
+        self.assertEqual(cap.bounds(rows, trial), ((4, "r/D"), (12, "r/D")))
+        with self.assertRaises(ValueError):
+            cap.bounds(rows, {"keep": (100, 200)})
+
     def test_frontier_contains_the_limiting_points(self):
         rows = {"a": (1, 900), "b": (3, 300), "c": (3, 300), "d": (1, 990), "e": (6, 400)}
         groups = cap.partition(rows)
