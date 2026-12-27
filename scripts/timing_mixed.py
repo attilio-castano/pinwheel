@@ -94,8 +94,13 @@ def summary(text, *, fast=False):
 
 
 def envelope(sources):
-    """Also charge the largest check value on each endpoint and polarity."""
     require(len(sources) == len(tc.RC), "Expected one graph for each wire model")
+    return hull(sources)
+
+
+def hull(sources):
+    """Also charge the largest check value on each endpoint and polarity."""
+    require(len(sources) >= 2, "Expected multiple wire models")
     lines = []
     for rows in zip(*(raw.splitlines() for raw in sources), strict=True):
         first = rows[0]

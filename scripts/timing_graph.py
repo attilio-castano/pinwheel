@@ -329,10 +329,28 @@ def inputs(directory, review):
     tm.check_plan(plan, True)
     report = read_json(review / "report.json")
     reference = report["schema"] == "pinwheel.timing-reference.v1"
+    matrix_hash = report.get("matrix_sha256")
     if reference:
         require(report["matrix_sha256"] == tc.FROZEN_MATRIX and directory == review, "Not the reference run")
         tm.validate_files(directory, report["plan_sha256"])
         hashes = report["sdf"]
+    elif report["schema"] == "pinwheel.timing-resistance.v2":
+        # The resistance experiment keeps its second set of timing files
+        # under its own directory. Never substitute the primary arc dump.
+        require(directory == review / "timing", "Wrong resistance timing directory")
+        file_record(review, "checks.json", report["checks"])
+        file_record(review / "extraction", "receipt.json", report["extraction"])
+        receipt = read_json(review / "extraction/receipt.json")
+        verified = tm.validate_files(directory, report["plan"])
+        require(verified == plan and plan["inputs"]["/work/implemented.v"] ==
+                receipt["route"]["hashes"]["implemented.v"]
+                and (directory / "inputs/alternate.tcl").read_text() == tm.probe(),
+                "Different resistance timing inputs")
+        for model in tc.RC:
+            file_record(directory / "inputs", model + ".spef", receipt["models"][model]["extracted_sha256"])
+        checks = read_json(review / "checks.json")
+        hashes = {k: data["sdf_sha256"] for k, data in checks.items() if k.startswith("stock-")}
+        matrix_hash = report["after"]
     else:
         require(report["schema"] == "pinwheel.timing-derivative.v1" and report["attempt"] == directory.parent.name,
                 "Wrong derivative review")
@@ -348,7 +366,7 @@ def inputs(directory, review):
         if not reference:
             file_record(directory / "results", name + ".log", checks[name]["log_sha256"])
         matrix[name] = tc.read_case((directory / "results" / (name + ".log")).read_text())
-    require(tc.matrix_hash(matrix) == report["matrix_sha256"], "Different measurement matrix")
+    require(tc.matrix_hash(matrix) == matrix_hash, "Different measurement matrix")
     for key, sha in hashes.items():
         file_record(directory / "results", key + ".sdf", sha)
     return matrix, hashes

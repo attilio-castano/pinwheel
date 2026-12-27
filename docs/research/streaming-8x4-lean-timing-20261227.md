@@ -2287,6 +2287,35 @@ python3 -B scripts/timing_detour.py --attempt "$run" --shield "$run-leaves" \
   --timing "$timing" --deps "$deps" --guide-um 100 --bank-sites --tag "$run-shield"
 ```
 
+To include the second set of resistance tables in the graph
+sensitivity test, use the matching `timing_resistance.py` result
+as both the attempt and the review. The additional transitions
+must come from that extraction. The new check keeps the original
+host profile, 6 fF receiver loads, 5% parent variation and ±100 ps
+launch error. Supply the original baseline interface under
+`$run-interface`, and the matched primary mixed result under
+`$run-mixed`. All six inputs must have the same clock and data
+vertices. MAX is a repeated control and must produce identical
+graphs. The two MIN and two TYP networks can differ.
+
+```sh
+python3 -B scripts/timing_transitions.py --deps "$deps" \
+  --attempt "$run-itf" --review "$run-itf" --tag "$run-itf-arcs"
+python3 -B scripts/timing_graph.py --attempt "$run-itf" --review "$run-itf" \
+  --transitions "$run-itf-arcs" --audit --worst 3 --tag "$run-itf-graph"
+python3 -B scripts/timing_networks.py --mixed "$run-mixed" --interface "$run-interface" \
+  --resistance "$run-itf" --graph "$run-itf-graph" --transitions "$run-itf-arcs" \
+  --trial "$trial" --tag "$run-networks"
+```
+
+The [comparison](../../scripts/timing_networks.py) checks the
+new complete 5% networks against 27 direct timer cases, including
+two earlier input profiles. For both 5% and 6%, the enlarged
+envelope must be at least as adverse as the previous one and
+each complete alternate at every timing class and endpoint.
+Fixed arc intervals model a deliberate stress. Even a failure
+does not show that a single extraction could realize the path.
+
 ## Local receipts
 
 The following paths are relative to `build/lean-timing/` and are ignored
