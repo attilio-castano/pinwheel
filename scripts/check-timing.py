@@ -9,6 +9,7 @@ import subprocess
 import sys
 
 import timing_budget as budget
+import timing_calibration as calibration
 import timing_capacity as capacity
 import timing_cut as cut
 import timing_launch as launch
@@ -89,7 +90,7 @@ def main():
         parser.error("Set --quick for custom budgets")
     run("lake", "build", "timing_screen", "timing_graph", proof.MODULE, "Pinwheel.Timing.Sensitivity",
         "Pinwheel.Timing.Aperture", cut.MODULE, capacity.MODULE, "Pinwheel.Timing.Spillover",
-        "Pinwheel.Timing.Mixed", "Pinwheel.Timing.Phase")
+        "Pinwheel.Timing.Mixed", "Pinwheel.Timing.Phase", calibration.MODULE)
     run("lake", "env", "lean", "-DwarningAsError=true", "--run", "test/TimingClosure.lean")
     run(budget.SOLVER, "--test")
     run(sys.executable, "-B", "-m", "unittest", "discover", "-s", "test", "-p", "test_timing_*.py")
@@ -104,6 +105,7 @@ def main():
     require(spillover.BENCHMARKS.keys() <= cut.BENCHMARKS.keys(), "Orphaned resize result")
     require(phase.BENCHMARKS.keys() | networks.BENCHMARKS.keys() <= mixed.BENCHMARKS.keys(),
             "Orphaned phase or resistance result")
+    require(calibration.BENCHMARKS.keys() <= shield.BENCHMARKS.keys(), "Orphaned calibration")
     for name in budget.BENCHMARKS:
         hi, lo, *_ = proof.check(budget.benchmark(name), budget.REPLAY["edge"])
         print(f"{name:9} macro edge         U + G ≤ {hi/budget.PS:.8f}, P − U − G ≥ {lo/budget.PS:.8f}")
@@ -140,6 +142,8 @@ def main():
             phase.certify(phase.benchmark(name))
         if name in shield.BENCHMARKS:
             shield.certify(name)
+        if name in calibration.BENCHMARKS:
+            calibration.benchmark(name)
         if name in capacity.BENCHMARKS:
             points = capacity.benchmark(name)
             if bounds:

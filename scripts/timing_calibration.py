@@ -1,0 +1,198 @@
+"""Can one effect per menu entry justify the observed register repairs?
+
+Read two verified joint screens. Each matched row uses whole fs after
+the reserve for its test has already been subtracted. The endpoint
+scores can change their controlling path between the two routes.
+"""
+import argparse
+from collections import defaultdict
+
+from streaming_8x4_tt_rehearsal import digest, file_record, read_json, require
+from streaming_tt_signoff import write
+import timing_budget as tb
+import timing_capacity as cap
+import timing_closure as tc
+import timing_measure as tm
+import timing_proof as proof
+import timing_readback as tr
+import timing_shield as sh
+from timing_route_worker import LOCAL_LIMITS
+
+MODULE = "Pinwheel.Timing.Calibration"
+BENCHMARKS = {}
+CONDITIONS = tuple(sorted(f"{test}-{case}" for test in sh.TARGETS for case in
+                          (tc.PVT if test == "mixed" else tc.CORNERS)))
+
+
+def limits(samples):
+    """Tightest common requirements and tightest bounds on the observed changes."""
+    require(samples, "No measured changes")
+    return (max(-h for h, _, _, _ in samples), min(x - h for h, _, x, _ in samples),
+            max(s - y for _, s, _, y in samples), min(s for _, s, _, _ in samples))
+
+
+def peak(bounds):
+    need, gain, cost, room = bounds
+    return min(gain - need, room - cost)
+
+
+def program(groups, wrong=False):
+    src = f"import {MODULE}\nopen {MODULE}\n"
+    for i, samples in enumerate(groups.values()):
+        need, gain, cost, room = bounds = limits(samples)
+        rows = [f"⟨⟨{a}, {b}⟩, ⟨{x}, {y}⟩⟩" for a, b, x, y in samples]
+        blocks = []
+        for j in range(1, len(rows), 24):
+            block = f"batch{i}_{j}"
+            src += f"def {block} : List Sample := [{', '.join(rows[j:j+24])}]\n"
+            blocks.append(block)
+        src += f"""
+def first{i} : Sample := {rows[0]}
+def rest{i} : List Sample := List.flatten [{', '.join(blocks)}]
+
+theorem limits{i} : jointLimits first{i} rest{i} = ⟨{need}, {gain + int(wrong)}, {cost}, {room}⟩ := by
+  decide +kernel
+"""
+        if wrong:
+            break
+        src += f"""
+theorem ceiling{i} (g : Int) :
+    (∃ e, ∀ s ∈ first{i} :: rest{i}, s.fits g e) ↔ g ≤ {peak(bounds)} := by
+  rw [feasible, limits{i}]
+  rfl
+
+#print axioms ceiling{i}
+"""
+    return src
+
+
+def reduce_pin(series, first=0):
+    return tuple(min(row[i] for row in series) for i in (first, first + 1))
+
+
+def selected(points):
+    return {p: next((k for k, (lo, hi) in tm.BUS.items() if -h <= lo and hi <= s), "none")
+            for p, (h, s) in points.items() if min(h, s) < 0}
+
+
+def parse(text, before, after):
+    header, *rows = text.splitlines()
+    require(header.split("\t") == ["pin", "option", "nm", *CONDITIONS], "Different timing conditions")
+    result = {}
+    for row in rows:
+        pin, option, nm, *observations = row.split("\t")
+        require(pin not in result and pin.endswith("/D") and pin in before and pin in after
+                and option in tm.BUS and option != "keep" and len(observations) == len(CONDITIONS)
+                and 0 <= int(nm) and (option not in LOCAL_LIMITS or int(nm) <= LOCAL_LIMITS[option]),
+                "Wrong register, model, measurement count or radius")
+        samples = [tuple(map(int, sample.split(","))) for sample in observations]
+        require(all(len(s) == 4 for s in samples) and reduce_pin(samples) == before[pin]
+                and reduce_pin(samples, 2) == after[pin], "Different joint endpoint limits")
+        result[pin] = option, int(nm), samples
+    require(result and {p: r[0] for p, r in result.items()} == selected(before), "Different edited pins")
+    return result
+
+
+def certify(text, before, after):
+    groups = defaultdict(list)
+    misses = []
+    for pin, (option, _, samples) in parse(text, before, after).items():
+        groups[option].extend(samples)
+        _, gain, cost, _ = limits(samples)
+        early, late = tm.BUS[option]
+        if gain < early or cost > late:
+            misses.append(pin)
+    groups = dict(sorted(groups.items()))
+    source = program(groups)
+    status, log = proof.kernel(source)
+    expected = [f"'ceiling{i}' depends on axioms: [propext, Classical.choice, Quot.sound]" for i in range(len(groups))]
+    require(status == 0 and log.splitlines() == expected, "Kernel calibration failed: " + log[:400])
+    status, error = proof.kernel(program(groups, True))
+    require(status != 0 and error.count("error:") == 1
+            and ("Tactic `decide` proved" in error and "is false" in error or
+                 "(kernel) application type mismatch" in error and "decide (jointLimits first0 rest0 =" in error),
+            "Wrong gain accepted or unrelated control failure: " + error[:300])
+    for kind, samples in groups.items():
+        b = limits(samples)
+        print(f"{kind:16} {len(samples):3} observations   need/gain/cost/room {b}   common extra {peak(b):+d} fs")
+    print(len(misses), "edits outside the original effect estimates")
+    return {"Certificate.lean": source, "proof.log": log, "control.log": error}
+
+
+def benchmark(name):
+    parent, sha = BENCHMARKS[name]
+    folder = tc.ROOT / "test/fixtures/streaming-8x4-timing"
+    file = name + "-calibration.tsv"
+    file_record(folder, file, sha)
+    return certify((folder / file).read_text(), sh.benchmark(parent), sh.benchmark(name))
+
+
+def screen(folder):
+    report = read_json(folder / "report.json")
+    require(report["bus"] and report["targets_fs"] == sh.TARGETS, "Changed reserves or menu")
+    work = tb.directory(report["attempt"])
+    file_record(work / "route", "edits.json", report["parent"])
+    file_record(folder, "screen.json", report["screen"])
+    file_record(folder, "joint.tsv", report["artifacts"]["joint.tsv"])
+    file_record(folder, "matrix.tsv", read_json(folder / "screen.json")["input_sha256"])
+    points = cap.unpack((folder / "joint.tsv").read_text())
+    header, *rows = (folder / "matrix.tsv").read_text().splitlines()
+    require(header.split("\t") == ["endpoint", *CONDITIONS], "Changed joint experiments")
+    full = {}
+    for row in rows:
+        p, *cases = row.split("\t")
+        values = [tuple(map(int, case.split(","))) for case in cases]
+        require(p not in full and len(values) == len(CONDITIONS) and all(len(v) == 2 for v in values),
+                "Malformed observation")
+        full[p] = values
+    require({p: reduce_pin(v) for p, v in full.items()} == points, "Endpoint reductions changed")
+    return work, report, points, full
+
+
+def experiment(before, after, out, create):
+    parent, old, first, a = screen(before)
+    child, new, last, b = screen(after)
+    request = read_json(child / "request.json")
+    edits = read_json(child / "route/edits.json")
+    expected = dict(tag=before.name, sha256=digest(before / "report.json"), cells=old["cells"])
+    require(request["parent"] == parent.name and request["parent_odb_sha256"] == digest(parent / "route/design.odb")
+            and request["mix_screen"] == expected and new["cells"] is None and old["cells"] == selected(first),
+            "Missing direct repair with these choices")
+    tr.check_mixed(edits, old["cells"])
+    distances = {r["pin"]: r["distance_nm"] for r in edits["mixed"]}
+    lines = ["\t".join(["pin", "option", "nm", *CONDITIONS])]
+    for p, opt in sorted(old["cells"].items()):
+        values = [",".join(map(str, x + y)) for x, y in zip(a[p], b[p], strict=True)]
+        lines.append("\t".join([p, opt, str(distances[p]), *values]))
+    text = "\n".join(lines) + "\n"
+    files = {"samples.tsv": text, **certify(text, first, last)}
+    for name, contents in files.items():
+        if create:
+            (out / name).write_text(contents)
+        require((out / name).read_text() == contents, "Changed calibration artifact")
+    unedited = {p: v for p, v in b.items() if p not in distances}
+    record = dict(schema="pinwheel.timing-calibration.v1", before=parent.name, after=child.name,
+                  inputs={f.name: digest(f / "report.json") for f in (before, after)},
+                  request=digest(child / "request.json"), edited=len(distances),
+                  untouched_below_target=sorted(p for p in unedited if min(last[p]) < 0),
+                  artifacts={k: digest(out / k) for k in files}, qualified_timing=False)
+    if create:
+        write(out / "report.json", record)
+    require(read_json(out / "report.json") == record, "Different calibration result")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--benchmark", choices=BENCHMARKS)
+    parser.add_argument("--before")
+    parser.add_argument("--after")
+    parser.add_argument("--tag")
+    parser.add_argument("--recheck", action="store_true")
+    args = parser.parse_args()
+    if args.benchmark:
+        require(not any((args.before, args.after, args.tag, args.recheck)), "Use a single benchmark")
+        benchmark(args.benchmark)
+    else:
+        require(args.before and args.after and args.tag, "Specify two joint results and a fresh or existing tag")
+        dest = tb.directory(args.tag) if args.recheck else tc.fresh(args.tag)
+        experiment(tb.directory(args.before), tb.directory(args.after), dest, not args.recheck)

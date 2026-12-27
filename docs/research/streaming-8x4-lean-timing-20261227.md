@@ -1693,6 +1693,15 @@ These numbers are in addition to the three different base targets.
 The observed output ceiling is 166.156 ps extra. No physical gain
 or legal site follows from those bounds alone.
 
+The 0.731 ps optimum allows the choice to change. **Holding the
+actual 42 choices fixed leaves only 0.212 ps** on the original
+price assumptions, at the untouched `engine.core._0653_/D`.
+Among the edited registers, `engine.frontend._0822_/D` would
+have just 0.464 ps extra with its ordinary buffer. At 0.731 ps
+the first-fit solver would instead choose D1 there and add
+eight buffers to other registers. A separate regression checks
+both the fixed limit and these nine differences.
+
 ### Can moving the clock tree suffice?
 
 Consider any two shared leaves A and B of the routed clock tree.
@@ -1760,6 +1769,41 @@ design, including reset polarities, sources and loads. Reconstruct
 the area of all moves from LEF and both DEF files and check each
 requested center-to-D distance independently. A fit in this model
 still needs legal routing, new extraction and timing.
+
+### Could a single estimate explain a family of repairs?
+
+For each matched endpoint and condition, let `h,s` be the prior
+hold and setup after subtracting the required reserves, and
+`x,y` the new pair. Keep that condition fixed when computing
+the net changes. The critical paths are free to change. For an
+additional reserve `g`, a common lower bound on hold gain `a` and
+upper bound on setup cost `b` must meet both requirements.
+
+```text
+g ≤ h + a ≤ x
+g ≤ s − b ≤ y
+```
+
+The [calibration proof](../../Pinwheel/Timing/Calibration.lean)
+shows exactly when such an effect exists. The largest `g` is
+
+```text
+min (min(x − h) − max(−h), min(s) − max(s − y)).
+```
+
+The four extrema may be on different pins at different corners.
+All of the new margins could meet their targets even if this
+bound is negative. In that case one pair of estimates cannot
+both explain the observations and justify every original edit
+in the group. This is a limitation of prediction at that
+granularity. It is distinct from a physical timing failure.
+The [adapter](../../scripts/timing_calibration.py) checks the
+original first-fit choices and both sets of per-pin joint minima.
+It replays the 21 pairs per edited register with the kernel, and
+tests that a one-fs overstatement of the gain is rejected. These
+statements concern the whole-fs screen scores, each floored
+before subtraction. A change between two unrounded scores can
+differ from the reported change by less than 1 fs.
 
 ## Streamout control
 
