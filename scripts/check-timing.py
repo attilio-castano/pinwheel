@@ -40,9 +40,27 @@ def quick(period, uncertainty, guard, jitter, offset):
     require(budget.SOLVER.is_file() and (ROOT / ".lake/build/bin/timing_screen").is_file(),
             "Build both native programs first with python3 -B scripts/check-timing.py")
     budget.compare_benchmarks((period, uncertainty, 0, 4000, 0, 4000))
-    if not stress.BENCHMARKS:
-        print("No combined pad benchmarks available.")
-        return
+    if stress.BENCHMARKS:
+        combined(period, uncertainty, guard, jitter, offset)
+    print("\nIndependent wire choices per arc. Baseline driver, 6 fF and a fixed ±100 ps launch range.")
+    print("Raw slack before reserve. Rows marked 'both' include the alternate wire resistances.")
+    print("design     wires      rate    hold (ps)    setup (ps)   controlling path")
+    for name in mixed.BENCHMARKS:
+        for wires, model in (("primary", mixed), ("both", networks)):
+            if name not in model.BENCHMARKS:
+                continue
+            rows = mixed.parse(model.benchmark(name))
+            for rate in sorted({key[0] for key in rows}):
+                h, s = mixed.limits(rows, rate)
+                hold = h[0] + (250 - uncertainty) * budget.PS
+                setup = s[0] + (250 - uncertainty + period - 20000) * budget.PS
+                kind, (_, _, target, start) = ("hold", h) if hold <= setup else ("setup", s)
+                print(f"{name:10} {wires:9} {rate:3}% {hold/budget.PS:12.6f} {setup/budget.PS:13.6f}   "
+                      f"{kind:5}  {start} -> {target}")
+    print("Local engineering models only. Use the full command for tests and kernel proofs.")
+
+
+def combined(period, uncertainty, guard, jitter, offset):
     print(f"\nMeasured cases with {guard} ps reserve, pad launch {offset} ± {jitter} ps and alignment")
     print("Remaining ps after reserve. A negative value fails the requested budget.")
     print("design       cases     hold     setup    pad hold   pad late   result   allowed offset (ps)")
@@ -64,15 +82,6 @@ def quick(period, uncertainty, guard, jitter, offset):
         print(f"{name:10} {len(text.splitlines()):7} {room['hold']/1000:9.3f} {room['setup']/1000:9.3f}"
               f" {room['pad_hold']/1000:11.3f} {room['pad_latest']/1000:10.3f}   {status:6}   {interval}")
     print("\nSmallest remaining allowance and one controlling observation", *limiting, sep="\n")
-    print("\nSeparate stress in ps. Independent wire models per arc at 5%, baseline driver, 6 fF, ±100 ps.")
-    print("Uses the chosen clock, raw slack before reserve. A negative value misses timing in this model.")
-    print("design        hold (ps)    setup (ps)   hold capture")
-    for name in mixed.BENCHMARKS:
-        h, s = mixed.limits(mixed.parse(mixed.benchmark(name)), 5)
-        hold = h[0] / budget.PS + 250 - uncertainty
-        setup = s[0] / budget.PS + 250 - uncertainty + period - 20000
-        print(f"{name:10} {hold:12.6f} {setup:13.6f}   {h[2]}")
-    print("Local engineering models only. Use the full command for tests and kernel proofs.")
 
 
 def main():

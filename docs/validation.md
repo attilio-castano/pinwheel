@@ -30,10 +30,14 @@ a ±100 ps pad launch interval in addition to alignment. Each row
 names a controlling path or endpoint, measurement and corner for
 the smallest allowance. The two checks with a late edge use
 the same 4 ns maximum input constraint as the direct measurements.
-Change
-the assumptions with `--period-ps`, `--uncertainty-ps`, `--guard-ps`,
-`--jitter-ps` or `--offset-ps`. A failed row flags that design and
-budget. This command does not rerun CAD or kernel proofs.
+Change the assumptions with `--period-ps`, `--uncertainty-ps`,
+`--guard-ps`, `--jitter-ps` or `--offset-ps`. A failed row flags
+that design and budget. The final table varies the wire model
+independently at each arc. Read it as a sensitivity test. It uses
+the selected period and uncertainty with fixed pad assumptions and
+shows raw slack before reserve for each tested derate. The `both`
+rows include the alternate resistance extraction. The quick command
+uses the existing results without rerunning CAD or kernel proofs.
 
 To run individual checks or change the assumptions, use
 
