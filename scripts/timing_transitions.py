@@ -50,8 +50,13 @@ DUMP = r"""
 """
 
 
-def read_edges(path):
-    """Reconstruct all input and output polarities, keeping only enabled arcs."""
+def read_edges(path, fixed_conditions):
+    """Reconstruct the enabled polarities for the three checked cell families.
+
+    is_disabled_constant is true even when just one polarity is disabled.
+    In particular a mux with one fixed input can still exercise its default
+    arc. Use this flag for the whole edge only when all side inputs are known.
+    """
     directions = {"^": 0, "v": 1}
     seen, active, counts = set(), {}, Counter()
     for line in path.read_text().splitlines():
@@ -65,7 +70,7 @@ def read_edges(path):
         counts[u, v] += 1
         a, b = int(early.replace(".", "")) * 95, int(late.replace(".", "")) * 105
         require(0 <= a <= b, "Unexpected cell delay")
-        if "1" not in flags:
+        if disabled == fallback == "0" and (tied == "0" or src not in fixed_conditions):
             active.setdefault((u, v), []).append((a, b))
     # For these CMOS5L mux/XOR/XNOR inputs the positive and negative
     # conditional arcs plus the non-unate set give two of each polarity.
@@ -105,7 +110,9 @@ def run(out, work, review, deps, corner=None):
         log = out / "results" / (key + ".log")
         require(tc.read_case(log.read_text()) == matrix[key], f"Measurement changed at {key}")
         data = log.with_suffix(".edges")
-        seen, active = read_edges(data)
+        # The graph reader also has the constant cone and resolves any
+        # conditional defaults when compiling the corresponding SDF.
+        seen, active = read_edges(data, set())
         cases[key] = dict(sdf=hashes[key], edges=digest(data), log=digest(log),
                           pairs=len(seen), active=len(active))
     write(out / "report.json", dict(schema=SCHEMA, plan=plan_sha, cases=cases,

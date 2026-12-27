@@ -103,6 +103,23 @@ def pair(text):
     return int(a.replace(".", "")), int(b.replace(".", ""))
 
 
+def fixed_conditions(nonunate, masters, constants):
+    """Check the side inputs of the conditional timing sets in the pinned Liberty."""
+    sides = {("sg13cmos5l_mux2_1", "S", "X"): ("A0", "A1")}
+    for kind, out in (("sg13cmos5l_xor2_1", "X"), ("sg13cmos5l_xnor2_1", "Y")):
+        sides[kind, "A", out] = ("B",)
+        sides[kind, "B", out] = ("A",)
+    result = set()
+    for src, dst in nonunate:
+        cell, port = src.split("/")
+        target, out = dst.split("/")
+        key = masters[cell], port, out
+        require(cell == target and key in sides, "Review unexpected non-unate arc")
+        if all(cell + "/" + p in constants for p in sides[key]):
+            result.add(src)
+    return result
+
+
 def arcs(text, library, functions, transitions=None):
     """Use pin transitions as nodes. A clock pin is a sink in the clock
     tree and a separate virtual source in the data graph. Constant resets
@@ -161,8 +178,9 @@ def arcs(text, library, functions, transitions=None):
     require(len(registers) == 6039 and len(apertures) == 4 * len(registers)
             and count == text.count("(INTERCONNECT ") + text.count("(IOPATH ") and not condition,
             "Incomplete SDF graph")
+    constants = constant_pins(masters, wires, functions)
     if transitions:
-        seen, active = read_edges(transitions)
+        seen, active = read_edges(transitions, fixed_conditions(nonunate, masters, constants))
         require(nonunate and seen == nonunate, "Incomplete transition inventory")
         for src, dst in seen:
             for edge in (0, 1):
@@ -170,7 +188,6 @@ def arcs(text, library, functions, transitions=None):
                 require(all(v[0] == dst for v, _, _ in edges[key]), "Ambiguous output pin")
                 edges[key] = [(target, lo, hi) for target in ((dst, 0), (dst, 1))
                               for lo, hi in active.get((key, target), ())]
-    constants = constant_pins(masters, wires, functions)
     for pin in constants:
         for edge in (0, 1):
             edges.pop((pin, edge), None)

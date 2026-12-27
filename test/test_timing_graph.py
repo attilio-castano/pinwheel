@@ -31,19 +31,31 @@ class Graph(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "values"
             path.write_text("".join(lines))
-            seen, active = tg.read_edges(path)
+            seen, active = tg.read_edges(path, set())
             self.assertEqual(seen, {("i/S", "i/X")})
             self.assertEqual(len(active), 4)
             self.assertEqual(active[("i/S", 1), ("i/X", 0)], [(950000000, 2100000000)])
             for flag in ("0\t1\t0", "0\t0\t1"):
                 path.write_text("".join(lines).replace("1\t0\t0\t0.010", flag + "\t0.001"))
-                self.assertEqual(tg.read_edges(path), (seen, active))
+                self.assertEqual(tg.read_edges(path, {"i/S"}), (seen, active))
+            # Only one side pinned. A partially disabled default edge has
+            # a second legal transition even though its aggregate flag is set.
+            _, partial = tg.read_edges(path, set())
+            self.assertEqual(partial[("i/S", 1), ("i/X", 0)], [(950000000, 2100000000), (95000000, 2100000000)])
             for bad in (lines[:-1], lines + lines[:1], lines[:-1] + lines[:1], [],
                         [s.replace("1\t0\t0\t0.010", "0\t2\t0\t0.010") for s in lines],
                         [s.replace("1\t0\t0\t0.010", "1\t0.010") for s in lines]):
                 path.write_text("".join(bad))
                 with self.assertRaises(ValueError):
-                    tg.read_edges(path)
+                    tg.read_edges(path, set())
+
+    def test_conditional_defaults_need_all_side_inputs(self):
+        cases = [("u/S", "u/X"), ("v/B", "v/Y")]
+        kinds = {"u": "sg13cmos5l_mux2_1", "v": "sg13cmos5l_xnor2_1"}
+        self.assertEqual(tg.fixed_conditions(cases, kinds, {"u/A1", "v/A"}), {"v/B"})
+        self.assertEqual(tg.fixed_conditions(cases, kinds, {"u/A0", "u/A1", "v/B"}), {"u/S"})
+        with self.assertRaises(ValueError):
+            tg.fixed_conditions([("u/A0", "u/X")], kinds, set())
 
     def test_frontier_must_preserve_launch_and_credit(self):
         tg.same_extrema("a\t0\t1\tq\t8\t7\tr\t3\t2", "a\t0\t1\tq\t8\t7\tr\t3\t4")

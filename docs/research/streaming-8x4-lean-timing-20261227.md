@@ -228,6 +228,24 @@ two on each remaining bit and two new private D buffers from the
 earlier 15 ps screen. The 19 stages sit within 16.762 µm of the existing
 input buffers. The two new internal buffers are about 76 µm from D.
 
+This route cleared all 4,293 failing internal hold endpoints. The
+worst stock hold is +15.150 ps at `engine.frontend._1310_/D` and
+setup is +434.531 ps at `engine.frontend._1102_/D`. All 16 overloaded
+nets and all slew violations cleared. No new fanout violation appeared.
+The clock routes on 261 nets differ from the reference. Three Metal3
+cumulative antenna ratios still exceed 200. The ratios are 236.92,
+264.19 and 215.07. They all concern private branches at repaired
+captures. The [protection pass](../../scripts/timing_antenna.py) reads
+the failing gate pin, places a single `sg13cmos5l_antennanp` nearby and
+verifies the previous and new terminal sets. A diode adds capacitance.
+Repeat the timing and electrical checks, including the input stresses.
+
+Both 200 ps and 0 ps stresses gave the same worst setup and hold as
+stock before diode insertion. At 0 ps, `ena` had the least hold margin
+of any external input at +119.981 ps. Of the data pins, bit 4 was
+tightest at +199.390 ps. Bit 5 reached +374.774 ps. The margin now
+depends on the internal path at the 15.150 ps register.
+
 ## What the graph check establishes
 
 [Frontier.lean](../../Pinwheel/Timing/Frontier.lean) keeps a launch
@@ -275,6 +293,56 @@ independently compared with the measured matrix. A timing witness
 identifies a path through the interval model. Logic sensitization,
 correlation between delays and physical confidence in the model require
 separate evidence.
+
+## Reusing a measured graph
+
+[Boundary.lean](../../Pinwheel/Timing/Boundary.lean) proves that all
+paths with the same change in external delay, uncertainty and period
+admit an exact summary by two minima. Capture their witnesses separately.
+The hold winner can differ from the setup winner. A later query can
+change the critical input or move the minimum to an internal path.
+Partition by launch port or internal launch and by register or output
+capture. The 11 sources yield 14 nonempty classes per corner. Retain
+all 126 rows. The native executable checks that reducing the partition
+gives the original minima. The independent reader checks the coverage,
+witness and arithmetic, then compares every endpoint with OpenSTA in
+each of the three profiles.
+
+Stress testing exposed a distinction hidden by the original stock
+minima. With a zero input delay four hold differences exceeded 10 fs
+at `engine.frontend._0406_/D`. The largest was 30.365146 ps. Both
+data inputs to the mux `engine.frontend._1959_._49_` are constant.
+The original export kept a faster default select arc because the
+individual transition was enabled. The pinned timer marked its **edge**
+disabled. The new export records both levels and rejects the old
+seven-column format.
+
+Blindly removing every flagged edge produced a new error as large as
+51.677 ps. `engine.frontend._1990_._12_` has only one fixed data input.
+The timer's [constant flag](https://github.com/The-OpenROAD-Project/OpenSTA/blob/master/search/Sta.cc#L1860-L1886)
+also covers an edge with just one blocked polarity. A
+[default arc](https://github.com/The-OpenROAD-Project/OpenSTA/blob/master/search/Sim.cc#L843-L880)
+can remain live until a specific condition is known true. The reader
+now uses the separately propagated constants to distinguish these two
+cases for the exact three CMOS5L families in the graph. It rejects an
+unexpected family and retains per-transition checks.
+
+In `cert-frozen-04` and `budget-ref-03` this change brought the
+absolute hold residual to at most 1.539 fs on stock and 1.171 fs
+on both earlier launches. Each comparison covers 54,459 endpoint
+cases, including the same sub-femtosecond sign disagreement at the
+displayed zero. Setup retained the same 13 differences above 10 fs.
+The extra grouping step took 35.635 s for the whole chip. Fifteen
+native queries, including process startup, measured 4.055 to 5.717 ms
+with median 4.356 ms. This excludes loading the physical design or
+rerunning delay calculation. The default-edge error left the class
+minima unchanged in the second trial. Comparing the whole table of
+endpoints is how the regression was found.
+
+The resulting bounds assume the very same delays, input driver, load,
+slews, clock tree, exceptions and derates. A changed net or electrical
+model requires a new extraction and timing run. Changing frequency can
+also affect checks outside these single-cycle setup and hold equations.
 
 ## Streamout control
 
@@ -338,13 +406,38 @@ using another unused name. Skip `timing_logic.py` and omit `--review` for that r
 interface, transition and graph jobs. The existing gate equivalence
 result in the submission rehearsal belongs to that original netlist.
 
+To repeat the two follow-up passes on compatible measured data, use the
+first command after the initial review and interface run. Set `run` to
+the resulting tag and repeat measurement, review, logic and interface
+checks. Use the second command only with the new review and observed
+antenna failures on previously split data nets. Again update `run` and
+repeat the physical measurements and comparisons.
+
+```sh
+python3 -B scripts/timing_detour.py --attempt "$run" --review "$run-review" \
+  --interface "$run-interface" --trial "$trial" --timing "$timing" --deps "$deps" \
+  --finish-guard --guide-um 100 --threshold 0.08 --tag "$run-channels"
+python3 -B scripts/timing_detour.py --attempt "$run" --review "$run-review" \
+  --protect --timing "$timing" --deps "$deps" --guide-um 100 --tag "$run-protect"
+```
+
 ```sh
 python3 -B scripts/timing_transitions.py --attempt "$run" --review "$run-review" \
   --tag "$run-arcs" --deps "$deps"
 python3 -B scripts/timing_graph.py --attempt "$run" --review "$run-review" \
   --tag "$run-graph" --transitions "$run-arcs" --audit --worst 3 \
   --trace engine.frontend._1439_/D --trace engine.frontend._0246_/D
+python3 -B scripts/timing_budget.py --attempt "$run" --review "$run-review" \
+  --graph "$run-graph" --interface "$run-interface" --trial "$trial" --tag "$run-budget"
+python3 -B scripts/timing_budget.py --tag "$run-budget" --query \
+  --min-input-ps 0 --min-output-ps 200
 ```
+
+The query only needs the saved table, report and matching executable.
+Defaults are 20,000 ps period, 250 ps uncertainty and 4,000 ps on
+both input and output min and max delays. The earliest permissible
+input time at each channel is a lower bound from hold alone. Check
+the internal and setup results independently.
 
 One graph can then be replayed locally with the native executable and
 any chosen endpoint names. For example, the command below prints the
@@ -387,6 +480,12 @@ netlist, logs, SPEFs and SDFs used by any promoted measurement.
   alone for diagnosis and retains the differences from the timer.
 - `host-ref-01`, `host-compact-01` and `compact-score-01` contain
   the direct boundary stress runs and the failed assessment.
+- `channel-01`, `channel-review-01`, `channel-logic-01` and
+  `host-channel-01` record the reroute and input delays.
+- `cert-frozen-02` and `budget-ref-01` preserve the unexpected
+  zero-arrival discrepancy with `arcs-frozen-01`.
+- `arcs-frozen-02`, `cert-frozen-03` and `budget-ref-02` record the
+  broader export and the regression at `engine.frontend._0423_/D`.
 - `arcs-frozen-01` and `cert-frozen-01` contain the detailed arc export
   and checked fast and exhaustive results. `views-ref-01` and
   `control-01` retain the GDS comparison.
