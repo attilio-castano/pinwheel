@@ -56,24 +56,27 @@ def select(work, review, inspection, threshold):
     return result
 
 
-def run(work, timing, deps, out, nets=(), adjustment=0.0):
+def run(work, timing, deps, out, nets=(), adjustment=0.0, guide_um=0):
     current = timing_readback.check(work, timing)
     require(current["markers"] == 0, "Start from a completed route")
     plan = read_json(work / "request.json")
     parent = work / "route"
     liberty = timing / "inputs/sg13cmos5l_stdcell_typ_1p20V_25C.lib"
     require(digest(liberty) == route.TYP == plan["lib_sha256"], "Unexpected Liberty")
+    require(guide_um == 0 or 100 <= guide_um <= 1000, "Unexpected guide distance")
     request = dict(plan, parent=work.name, parent_request_sha256=current["request_sha256"],
                    parent_odb_sha256=current["hashes"]["design.odb"],
                    parent_edits_sha256=current["hashes"]["edits.json"], parent_antenna=current["antenna"],
                    worker_sha256=digest(route.WORKER), inspect=not nets, reroute=sorted(nets),
+                   guide_um=guide_um, guides_sha256=digest(route.GUIDES),
                    adjustment=adjustment, source_commit=subprocess.check_output(
                        ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip())
     write(out / "request.json", request)
     route.launch(out, parent / "design.odb", liberty, deps, edits=parent / "edits.json")
     for k, sha in current["hashes"].items():
         file_record(parent, k, sha)
-    require(digest(route.WORKER) == request["worker_sha256"], "Routing program changed")
+    require(digest(route.WORKER) == request["worker_sha256"] and
+            digest(route.GUIDES) == request["guides_sha256"], "Routing program changed")
     if nets:
         new = timing_readback.check(out, timing)
         require(new["hashes"]["edits.json"] == request["parent_edits_sha256"] and
@@ -95,6 +98,7 @@ if __name__ == "__main__":
     parser.add_argument("--review")
     parser.add_argument("--inspection")
     parser.add_argument("--threshold", type=float, default=0.08, help="MAX wire pF on edited D branches")
+    parser.add_argument("--guide-um", type=int, default=0, help="Localize long detours above this length")
     args = parser.parse_args()
     work = tc.BASE / args.attempt
     require(work.resolve() == work and work.parent == tc.BASE, "Invalid route")
@@ -104,4 +108,5 @@ if __name__ == "__main__":
         names = select(work, tc.BASE / args.review, tc.BASE / args.inspection if args.inspection else None,
                        args.threshold)
     require(type(names) is list and len(set(names)) == len(names) <= 500, "Check net selection")
-    run(work, args.timing.resolve(), args.deps.resolve(strict=True), tc.fresh(args.tag), names, args.adjustment)
+    run(work, args.timing.resolve(), args.deps.resolve(strict=True), tc.fresh(args.tag), names,
+        args.adjustment, args.guide_um)

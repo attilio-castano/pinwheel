@@ -203,7 +203,12 @@ def measured(work, timing, trial):
         file_record(work / "extraction/results", model + ".log", data["log_sha256"])
         file_record(work / "extraction/results", model + ".spef", data["extracted_sha256"])
         file_record(out / "inputs", model + ".spef", data["extracted_sha256"])
-    edits = read_json(work / "route/edits.json")["edits"]
+    matrix, checks = observations(out, request, read_json(work / "route/edits.json")["edits"])
+    return matrix, checks, route
+
+
+def observations(out, request, edits):
+    """The same endpoint, path, pulse, annotation and electrical checks on every RC experiment."""
     delays = {r["pin"]: (r["instance"], r["kind"]) for r in edits}
     matrix, checks = {}, {}
     for row in request["cases"]:
@@ -219,10 +224,10 @@ def measured(work, timing, trial):
                 data["sdf_sha256"] = digest(log.with_suffix(".sdf"))
             matrix[key] = tc.read_case(text)
             checks[key] = data
-    return matrix, checks, route
+    return matrix, checks
 
 
-def changes(before, after, choices, guard):
+def changes(before, after, choices, guard, options=tc.OPTIONS):
     """Check actual net effects across cases. Retain surprises even on passing trials."""
     require(before.keys() == after.keys() and all(before[k].keys() == after[k].keys() for k in before),
             "Different case or endpoint coverage")
@@ -240,7 +245,7 @@ def changes(before, after, choices, guard):
             continue
         early = min(after[k][p][1] - before[k][p][1] for k in before)
         late = max(before[k][p][2] - after[k][p][2] for k in before)
-        lo, hi = tc.OPTIONS[choices[p]]
+        lo, hi = options[choices[p]]
         deltas[p] = dict(cell=choices[p], hold_before_fs=-need, hold_after_fs=-post, setup_after_fs=room,
                          hold_gain_min_fs=early, setup_cost_max_fs=late)
         if early < lo or late > hi:
@@ -257,8 +262,13 @@ def review(work, timing, trial, out):
     matrix, checks, route = measured(work, timing, trial)
     request = read_json(work / "request.json")
     guard = request["guard_fs"]
-    deltas = changes(before, matrix, request["choices"], guard)
-    _, result = tc.screen(out, matrix, guard)
+    options = tc.CATALOGUES[request.get("catalogue", "pilot")]
+    choices = request["choices"].copy()
+    for pin in request.get("close", []):
+        require(choices[pin] == "buf_1" and "buf_close" in options, "Unexpected priority site")
+        choices[pin] = "buf_close"
+    deltas = changes(before, matrix, choices, guard, options)
+    _, result = tc.screen(out, matrix, guard, options)
     write(out / "effects.json", deltas)
     write(out / "checks.json", checks)
     limits = Counter({kind: max(r["limits"][kind]["violations"] for r in checks.values())

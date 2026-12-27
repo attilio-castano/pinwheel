@@ -15,10 +15,12 @@ import timing_closure as tc
 
 WORKER = ROOT / "scripts/timing_route_worker.py"
 PLACEMENT = ROOT / "scripts/timing_placement.py"
+SLIDE = ROOT / "scripts/timing_slide.py"
+GUIDES = ROOT / "scripts/timing_guides.py"
 
 
 def select(matrix, cells, scope):
-    targets = {pin: kind for pin, kind in cells.items() if kind != "keep"}
+    targets = {pin: "buf_1" if kind == "buf_close" else kind for pin, kind in cells.items() if kind != "keep"}
     require(targets and all(pin.endswith("/D") and kind in tc.OPTIONS for pin, kind in targets.items()),
             "Cannot implement every selected cell")
     if scope == "all":
@@ -37,13 +39,18 @@ def select(matrix, cells, scope):
     return {p: targets[p] for p in sorted(pins)}
 
 
-def prepare(timing, out, guard, scope, share=0):
+def prepare(timing, out, guard, scope, share=0, slide=0, catalogue="pilot", adjustment=0.3, guide_um=0):
     matrix = tc.baseline(timing)
-    cells, report = tc.screen(out, matrix, guard)
+    cells, report = tc.screen(out, matrix, guard, tc.CATALOGUES[catalogue])
     choices = select(matrix, cells, scope)
     require(0 <= share <= 7 and (not share or scope == "all"), "Use --share only for full-chip experiments")
+    require(0 <= slide <= 6 and (share or not slide and catalogue == "pilot"), "Use a full-chip site assignment")
+    close = sorted(k for k, v in cells.items() if v == "buf_close")
+    require(guide_um == 0 or 100 <= guide_um <= 1000, "Unexpected guide distance")
     write(out / "request.json",
           dict(schema="pinwheel.timing-route.v1", scope=scope, guard_fs=guard, choices=choices,
+               slide=slide, slide_sha256=digest(SLIDE), catalogue=catalogue, close=close, adjustment=adjustment,
+               guides_sha256=digest(GUIDES), guide_um=guide_um,
                share=share, placement_sha256=digest(PLACEMENT),
                odb_sha256=release.ODB, lib_sha256=TYP, worker_sha256=digest(WORKER),
                source_commit=subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
@@ -55,8 +62,12 @@ def run(out, odb, timing, deps):
     request = read_json(out / "request.json")
     report = read_json(out / "screen.json")
     matrix = tc.baseline(timing)
-    cells = tc.verify_choices((out / "windows.tsv").read_text(), matrix, tc.OPTIONS, request["guard_fs"])
+    options = tc.CATALOGUES[request["catalogue"]]
+    cells = tc.verify_choices((out / "windows.tsv").read_text(), matrix, options, request["guard_fs"])
     require(request["choices"] == select(matrix, cells, request["scope"]) and
+            request["close"] == sorted(k for k, v in cells.items() if v == "buf_close") and
+            report["assumptions_fs"] == {k: list(v) for k, v in options.items()} and
+            report["guard_fs"] == request["guard_fs"] and
             request["screen_sha256"] == digest(out / "screen.json") and
             request["matrix_sha256"] == report["matrix_sha256"] == tc.FROZEN_MATRIX and
             report["output_sha256"] == digest(out / "windows.tsv"), "Timing screen changed")
@@ -64,11 +75,16 @@ def run(out, odb, timing, deps):
     require(digest(odb) == request["odb_sha256"] == release.ODB and
             digest(liberty) == request["lib_sha256"] == TYP and
             digest(WORKER) == request["worker_sha256"] and digest(PLACEMENT) == request["placement_sha256"]
+            and digest(GUIDES) == request["guides_sha256"]
+            and digest(SLIDE) == request["slide_sha256"] and 0 <= request["slide"] <= 6
+            and (request["share"] or not request["slide"] and request["catalogue"] == "pilot")
             and 0 <= request["share"] <= 7 and (not request["share"] or request["scope"] == "all"),
             "Source inputs changed")
     launch(out, odb, liberty, deps)
     require(digest(odb) == release.ODB and digest(WORKER) == request["worker_sha256"]
-            and digest(PLACEMENT) == request["placement_sha256"], "Inputs changed")
+            and digest(GUIDES) == request["guides_sha256"]
+            and digest(PLACEMENT) == request["placement_sha256"] and digest(SLIDE) == request["slide_sha256"],
+            "Inputs changed")
 
 
 def launch(out, odb, liberty, deps, *, edits=None):
@@ -108,11 +124,17 @@ def main():
     parser.add_argument("--scope", choices=("crc", "pilot", "all"), default="pilot")
     parser.add_argument("--share", type=int, default=0,
                         help="Allow up to this many additional RESET_B pins on each retained constant (0-7)")
+    parser.add_argument("--slide", type=int, choices=range(7), default=0, help="Maximum gates in a row pocket")
+    parser.add_argument("--catalogue", choices=tc.CATALOGUES, default="pilot")
+    parser.add_argument("--guide-um", type=int, default=0, help="Localize long global detours above this length")
+    parser.add_argument("--adjustment", type=float, choices=[0.0, 0.1, 0.2, 0.3], default=0.3,
+                        help="Global routing capacity reduction, unrelated to timing derates")
     parser.add_argument("--odb", type=Path)
     parser.add_argument("--deps", type=Path)
     args = parser.parse_args()
     if args.mode == "prepare":
-        prepare(args.timing.resolve(), tc.fresh(args.tag), args.guard_fs, args.scope, args.share)
+        prepare(args.timing.resolve(), tc.fresh(args.tag), args.guard_fs, args.scope, args.share,
+                args.slide, args.catalogue, args.adjustment, args.guide_um)
     else:
         out = tc.BASE / args.tag
         require(out.resolve() == out and out.parent == tc.BASE and args.odb and args.deps, "Check inputs")

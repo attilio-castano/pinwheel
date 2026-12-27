@@ -51,10 +51,12 @@ def auction(costs, step=80):
     raise ValueError("Placement auction exhausted its budget")
 
 
-def assign(slots, data, reset, capacity=6, radius=240000):
+def assign(slots, data, reset, capacity=6, radius=240000, close=()):
     """Slot keys are dedicated reset pins or passive IDs. All coordinates are nm."""
     require(0 < capacity <= 7 and reset and data and set(reset) <= slots.keys(),
             "Invalid reset inventory or capacity")
+    priority = set(close)
+    require(priority <= data.keys(), "Missing priority data pin")
     groups = partition(reset, sorted(reset), capacity)
     centers = {i: tuple(sum(reset[k][j] for k in names) // len(names) for j in (0, 1))
                for i, names in enumerate(groups)}
@@ -80,12 +82,16 @@ def assign(slots, data, reset, capacity=6, radius=240000):
                     if donor and not tie:
                         continue
                     d = distance((x, y), slots[k])
+                    if key in priority and d > 16000:
+                        continue
                     if d <= radius:
                         cost = d * d // 1000000
                         if donor:
                             cost *= 2
                         elif tie:
                             cost += 250
+                        if key in priority:
+                            cost += 100 * (d // 1000) ** 2
                         row.append((cost, k))
         costs[str(key)] = sorted(row)
     placement = auction(costs)

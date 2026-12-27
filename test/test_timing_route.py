@@ -9,6 +9,18 @@ from timing_route_worker import Sites, SITE, HEIGHT
 
 
 class Placement(unittest.TestCase):
+    def test_setup_limited_pins_get_priority(self):
+        import timing_placement as p
+        import timing_closure as tc
+        times = {"a": {"r/D": ("a/Q", 5963, 575518)}}
+        proposed = tc.verify_choices("r/D\t9037\t560518\tbuf_close", times, tc.LOCAL, 15000)
+        self.assertEqual(route.select(times, proposed, "all"), {"r/D": "buf_1"})
+        slots = {"r/D": (0, 0), "s/D": (50000, 0)}
+        with self.assertRaises(ValueError):
+            p.assign(slots, {"r/D": (25000, 0)}, slots, 3, close=["r/D"])
+        with self.assertRaises(ValueError):
+            p.assign(slots, {"r/D": (0, 0)}, slots, 3, close=["s/D"])
+
     def test_bounded_auction(self):
         import timing_placement as p
         slots = {"r1/D": (100, 0), "r2/D": (50000, 0), "r3/D": (90000, 0)}

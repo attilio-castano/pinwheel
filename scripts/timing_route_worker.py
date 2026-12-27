@@ -11,7 +11,9 @@ import re
 from streaming_8x4_e982_fanout_trial import FILLERS, blocked_sites, pin_xy
 from streaming_8x4_e982_native import read, require, sha, write
 from streaming_tt_apply_fanout import checked_tcl
+import timing_guides
 import timing_placement
+import timing_slide
 
 PREFIX = "sg13cmos5l_"
 SITE, HEIGHT = 480, 3780
@@ -90,7 +92,7 @@ def passive_slots(sites):
     return result
 
 
-def shared_sites(block, sites, choices, capacity):
+def shared_sites(block, sites, choices, capacity, slide, close):
     """A surviving reset donor always keeps its original FF. Move displaced loads only."""
     import odb
     reset, sources, positions = {}, {}, {}
@@ -120,16 +122,19 @@ def shared_sites(block, sites, choices, capacity):
         else:
             locations[pin] = sites.take(pin_xy(sink), 8 * SITE)
     positions.update(passive_slots(sites))
+    pockets = timing_slide.candidates(block, sites, slide) if slide else {}
+    positions.update({k: plan["slot"] for k, plan in pockets.items()})
     centers = {k: (x + 2 * SITE, y + HEIGHT // 2) for k, (x, y, _) in positions.items()}
-    chosen, displaced = timing_placement.assign(centers, anchors, reset, capacity, 165000)
+    chosen, displaced = timing_placement.assign(centers, anchors, reset, capacity, 165000, close)
     for pin, slot in chosen.items():
         x, y, orient = positions[slot]
         distance = timing_placement.distance(pin_xy(block.findInst(pin[:-2]).findITerm("D")), centers[slot])
         locations[pin] = x, y, orient, distance
-        if slot not in reset:
+        if slot not in reset and slot not in pockets:
             for p in range(x, x + 4 * SITE, SITE):
                 sites.used.add((p, y))
                 sites.touched.add(sites.free.pop((p, y))[0])
+    slides, refill = timing_slide.apply(block, sites, pockets, chosen.values())
     moves = []
     for pin, donor in sorted(displaced.items()):
         sink, net, tie = sources[pin]
@@ -140,7 +145,7 @@ def shared_sites(block, sites, choices, capacity):
         odb.dbInst.destroy(tie)
         require(not list(net.getITerms()), "Lost reset terminal")
         odb.dbNet.destroy(net)
-    return locations, moves
+    return locations, moves, slides, refill
 
 
 def native():
@@ -151,7 +156,8 @@ def native():
     plan = read("/work/request.json")
     require(sha("/work/input.odb") == plan.get("parent_odb_sha256", plan["odb_sha256"])
             and sha("/work/typ.lib") == plan["lib_sha256"]
-            and sha(__file__) == plan["worker_sha256"], "Worker inputs changed")
+            and sha(__file__) == plan["worker_sha256"]
+            and sha(timing_guides.__file__) == plan["guides_sha256"], "Worker inputs changed")
     tech = Tech()
     tech.readLiberty("/work/typ.lib")
     design = Design(tech)
@@ -176,12 +182,14 @@ def native():
             write(out / "native.json", dict(antenna=antenna, markers=None, journal=journal))
             return
         write(out / "edits.json", original)
-        return reroute(block, tcl, journal, set(plan["reroute"]), True, plan["adjustment"])
+        return reroute(block, db, tcl, journal, set(plan["reroute"]), True, plan)
 
-    locations, moves = {}, []
+    locations, moves, slides, refill = {}, [], [], []
     if plan.get("share"):
-        require(sha(timing_placement.__file__) == plan["placement_sha256"], "Placement code changed")
-        locations, moves = shared_sites(block, sites, plan["choices"], plan["share"])
+        require(sha(timing_placement.__file__) == plan["placement_sha256"] and
+                sha(timing_slide.__file__) == plan["slide_sha256"], "Placement code changed")
+        locations, moves, slides, refill = shared_sites(block, sites, plan["choices"], plan["share"],
+                                                       plan["slide"], plan["close"])
 
     def place(master, name, x, y, orient):
         instance = odb.dbInst_create(block, master, name)
@@ -218,7 +226,6 @@ def native():
                           distance_nm=cost, driver=[driver.getInst().getName(), driver.getMTerm().getName()],
                           source=source.getName(), branch=branch.getName()))
     # Recover the free part of each disturbed footprint, preserving all untouched fillers.
-    refill = []
     for name in sorted(sites.touched):
         x, y, width, orient = fillers[name]
         odb.dbInst.destroy(block.findInst(name))
@@ -229,13 +236,16 @@ def native():
         place(db.findMaster(PREFIX + "fill_1"), f"pw_tail_{ix}", x, y, orient)
     require(len(dirty) == 2 * len(edits) > 0, "Inconsistent edit count")
     dirty.update(m["net"] for m in moves)
-    write(out / "edits.json", dict(edits=edits, removed=sorted(sites.touched), refill=refill, moves=moves))
-    reroute(block, tcl, journal, dirty, bool(moves), 0.3)
+    dirty.update(n for m in slides for n in m["nets"])
+    write(out / "edits.json", dict(edits=edits, removed=sorted(sites.touched), refill=refill, moves=moves,
+                                   slides=slides))
+    reroute(block, db, tcl, journal, dirty, bool(moves or slides), plan)
 
 
-def reroute(block, tcl, journal, dirty, allow, adjustment):
+def reroute(block, db, tcl, journal, dirty, allow, plan):
     import odb
     out = Path("/work/export")
+    adjustment = plan["adjustment"]
     require(dirty and adjustment in (0, 0.1, 0.2, 0.3), "Unknown route policy")
     for name in sorted(dirty):
         require(re.fullmatch(r"[A-Za-z0-9_.\[\]]+", name), "Unsafe net spelling")
@@ -253,6 +263,8 @@ def reroute(block, tcl, journal, dirty, allow, adjustment):
     tcl(f"set_global_routing_layer_adjustment * {adjustment}")
     tcl("set_nets_to_route {" + " ".join(sorted(dirty)) + "}")
     tcl("global_route -guide_file /work/export/eco.guide" + (" -allow_congestion" if allow else ""))
+    if plan["guide_um"]:
+        timing_guides.narrow(block, db, out, dirty, plan["guide_um"] * 1000)
     tcl("detailed_route -droute_end_iter 16 -or_seed 42 -verbose 1 -output_drc /work/export/route.drc")
     tcl("check_placement -verbose")
     markers = int(tcl("drt::detailed_route_num_drvs"))

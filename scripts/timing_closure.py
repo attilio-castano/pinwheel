@@ -33,6 +33,12 @@ REQUEST = "engine.frontend._0246_/D"
 # Never infer these net changes solely from a Liberty delay arc.
 OPTIONS = {"keep": (0, 0), "buf_1": (20000, 500000),
            "dlygate4sd1_1": (60000, 650000), "dlygate4sd2_1": (90000, 800000)}
+# The first 4,950-cell experiment motivates a second hypothesis. Price
+# ordinary buffering more conservatively. Reserve a nearby site when
+# only a very short branch fits. Recheck *all* effects after routing.
+LOCAL = {"keep": (0, 0), "buf_1": (27000, 1300000), "buf_close": (27000, 500000),
+         "dlygate4sd1_1": (80000, 1500000), "dlygate4sd2_1": (90000, 1700000)}
+CATALOGUES = {"pilot": OPTIONS, "local": LOCAL}
 
 
 def fresh(tag):
