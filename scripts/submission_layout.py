@@ -47,10 +47,14 @@ def result(kind, record):
 
 
 def journal(path, native):
+    check_journal(path, native, release.ODB)
+
+
+def check_journal(path, native, source_odb_sha256):
     events = json.loads(path.read_bytes(), object_pairs_hook=json_object, parse_constant=invalid_constant)
     require(native["schema"] == "pinwheel.streaming-8x4-layout-native.v1"
             and native["completed"] is True and native["inputs_unchanged"] is True
-            and native["source_odb_sha256"] == release.ODB and native["qualified"] is False
+            and native["source_odb_sha256"] == source_odb_sha256 and native["qualified"] is False
             and native["physical_acceptance"] is False and type(events) is list and native["events"] == events
             and [e["kind"] for e in events] == ["antenna", "lvs"], "Incomplete native evidence")
     for event, deck, report in zip(events, DECKS, ("antenna.xml", "lvs.lvsdb"), strict=True):

@@ -136,11 +136,17 @@ def run(out, deps, python, lease, timeout=4800):
 def verify(out):
     """Reopen the actual outputs and require all checks, even on a green exit."""
     staged_files(out)
+    return verify_run(out, release.GDS)
+
+
+def verify_run(out, gds_sha256):
+    """Compare native reports to an independently bound input GDS."""
+    require(digest(out / release.ASSETS["gds"]) == gds_sha256, "Precheck GDS changed")
     report = read_json(out / "precheck.json")
     directory = out / "precheck-run/tt/precheck"
     require(report["status"] == "pass" and report["exit_code"] == 0
             and report["cleanup"]["status"] == "absent" and report["checked_project_docs"] is True
-            and report["github_artifact_created"] is False and report["target_gds_sha256"] == release.GDS
+            and report["github_artifact_created"] is False and report["target_gds_sha256"] == gds_sha256
             and report["action_revision"] == CURRENT.action and report["support_revision"] == CURRENT.support
             and report["pdk_revision"] == CURRENT.pdk and report["template_sha256"] == release.TEMPLATE_SHA
             and report["expected_checks"] == inventory(directory), "Precheck execution or revision mismatch")
