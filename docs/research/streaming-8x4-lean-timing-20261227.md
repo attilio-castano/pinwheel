@@ -419,6 +419,40 @@ slews, clock tree, exceptions and derates. A changed net or electrical
 model requires a new extraction and timing run. Changing frequency can
 also affect checks outside these single-cycle setup and hold equations.
 
+### A clock feasibility theorem for this chip
+
+[Envelope.lean](../../Pinwheel/Timing/Envelope.lean) proves that a
+nonempty family of path groups meets both setup and hold for a uniform
+guard `g` exactly when two inequalities hold. For period `P` and
+uncertainty `U`, require `U + g ≤ ceiling` and
+`P − U − g ≥ floor`. This works for every integer choice in the
+graph's units, with a nonnegative guard. The theorem `no_period`
+characterizes when even an arbitrarily long cycle cannot help.
+
+The [kernel replay](../../scripts/timing_proof.py) specializes this
+result to all 14 class minima in all nine corners. It generates a short
+Lean theorem over the 126 pairs of unrounded integers. The kernel reduces
+the bounds using `decide +kernel` and rejects a second claim with the
+hold ceiling overstated by one unit (10⁻⁸ ps). The native traversal and
+physical input correspondence remain separate evidence. The following
+decimals are exact in the graph model. Their digits do not imply physical
+accuracy.
+
+| Graph and I/O profile | Ceiling (ps) | Floor (ps) |
+| --- | ---: | ---: |
+| Reference, stock | 193.36801940 | 19,256.91499785 |
+| Reference, 0 ps input and 200 ps output minimum | −151.22269365 | 19,256.91499785 |
+| Protected, 0 ps input and 200 ps output minimum | 265.15046595 | 19,315.63559915 |
+
+With this earlier interface the reference cannot pass for any positive
+period and nonnegative uncertainty in the model. The protected route at
+20 ns and 250 ps has 15.15046595 ps of hold headroom. Varying only
+uncertainty, the [direct test](../../scripts/timing_limit.py) across nine
+corners at 265 ps measured +0.150 ps. At 266 ps it measured −0.850 ps.
+Five endpoints failed, four on self-feedback, and setup remained
+positive. The protected graph took 36.399 s to partition. Fifteen
+subsequent queries took 4.026–5.218 ms, with a 4.104 ms median.
+
 ## Streamout control
 
 Re-exporting the original ODB with the December PDK yielded the exact
@@ -506,6 +540,7 @@ python3 -B scripts/timing_budget.py --attempt "$run" --review "$run-review" \
   --graph "$run-graph" --interface "$run-interface" --trial "$trial" --tag "$run-budget"
 python3 -B scripts/timing_budget.py --tag "$run-budget" --query \
   --min-input-ps 0 --min-output-ps 200
+python3 -B scripts/timing_proof.py --budget "$run-budget" --tag "$run-proof"
 ```
 
 The query only needs the saved table, report and matching executable.
@@ -536,7 +571,7 @@ done
 python3 -B scripts/timing_assess.py --attempt "$run" --review "$run-review" \
   --trial "$trial" --timing "$timing" --logic "$run-logic" --graph "$run-graph" \
   --transitions "$run-arcs" --interface "$run-interface" --budget "$run-budget" \
-  --resistance "$run-itf" --views "$run-views" --grid "$run-grid" \
+  --proof "$run-proof" --resistance "$run-itf" --views "$run-views" --grid "$run-grid" \
   --layout "$run-layout" --enclosure "$run-enclosure" --precheck "$run-precheck" \
   --tag "$run-score" --require-all
 ```
@@ -544,7 +579,7 @@ python3 -B scripts/timing_assess.py --attempt "$run" --review "$run-review" \
 Without `--tag` the last command is read-only. It reopens the route
 history and timing observations, regenerates the graph in memory against
 the saved rows, repeats the fast native checks, recomputes every class
-and checks the physical receipts. A budget prediction outside 100 fs
+and rechecks the kernel theorem and physical receipts. A budget prediction outside 100 fs
 of the direct measurement or any sign change fails this replay. That
 tolerance only checks agreement. Negative slack always fails.
 
@@ -602,6 +637,15 @@ netlist, logs, SPEFs and SDFs used by any promoted measurement.
 - `grid-protect-01` records a successful geometric check of the
   supply and return on the reopened ODB, with 200,052 internal rail
   terminals and two boundary terminals. This covers connectivity only.
+- `layout-protect-01` reports zero items in the 23 antenna categories.
+  The strict transistor LVS matched all 40 circuit pairs against the
+  exported reference CDL.
+- `budget-ref-03`, `proof-ref-02` and `proof-ref-stock-02` bind the
+  corrected reference graph from `cert-frozen-04` and the two reference
+  bounds. `budget-protect-01`, `proof-protect-02` and `limit-protect-01`
+  bind the protected graph, checked theorem and 18 direct boundary tests.
+  The first proof tags also emitted a secondary error from a dependent
+  theorem on the rejected control. The retry isolates the false premise.
 - `arcs-protect-01` and `cert-protect-01` preserve the transitions,
   graph, numerical comparisons and the critical witnesses in each
   stock corner's `paths.json`.
