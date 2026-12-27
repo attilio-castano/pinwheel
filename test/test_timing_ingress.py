@@ -27,6 +27,12 @@ def proposals(raw, split=False):
 
 
 class Ingress(unittest.TestCase):
+    def test_margin_launch_window(self):
+        b = tl.limits(tl.parse(tl.benchmark("margin")))
+        self.assertEqual(tl.range_fs(b, 0, 0), (451934, 2535400))
+        self.assertEqual(tl.range_fs(b, 100000, 25000), (576934, 2435400))
+        self.assertEqual([pin for _, pin in b["controlling"]], ["ui_in[0]", "ui_in[5]"])
+
     def test_two_drivers_every_corner_and_pin(self):
         lines = [f"{g}-{c}\t{pin}\t-416009\t2535400" for g in tl.GROUPS
                  for c in ti.tc.CORNERS for pin in ti.tp.ORDER[1:]]

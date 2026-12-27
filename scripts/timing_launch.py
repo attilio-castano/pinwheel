@@ -16,7 +16,16 @@ import timing_parent as tp
 import timing_proof as proof
 
 GROUPS = ("stress", "split", "muxstress", "mux")
-BENCHMARKS = {}
+BENCHMARKS = {
+    "margin": "f8d02e253ecf50248253d931fe526245ae66bd00eaa4b40119c4bc084478863a",
+}
+
+
+def benchmark(name):
+    folder = tc.ROOT / "test/fixtures/streaming-8x4-timing"
+    filename = name + "-launch.tsv"
+    file_record(folder, filename, BENCHMARKS[name])
+    return (folder / filename).read_text()
 
 
 def observations(raw, forecasts):
@@ -136,10 +145,7 @@ if __name__ == "__main__":
     needed = (args.review, args.interface, args.budget, args.projection, args.tag, args.trial)
     if args.benchmark:
         require(not any(needed) and not args.recheck, "No local run with a portable benchmark")
-        folder = tc.ROOT / "test/fixtures/streaming-8x4-timing"
-        name = args.benchmark + "-launch.tsv"
-        file_record(folder, name, BENCHMARKS[args.benchmark])
-        result, _ = check((folder / name).read_text())
+        result, _ = check(benchmark(args.benchmark))
     else:
         require(all(needed), "Supply review, interface, budget, projection, trial and tag")
         root = tp.tb.directory
