@@ -10,6 +10,7 @@ import sys
 
 import timing_budget as budget
 import timing_capacity as capacity
+import timing_cut as cut
 import timing_launch as launch
 import timing_peer as peer
 import timing_proof as proof
@@ -66,7 +67,7 @@ def main():
     if custom:
         parser.error("Set --quick for custom budgets")
     run("lake", "build", "timing_screen", "timing_graph", proof.MODULE, "Pinwheel.Timing.Sensitivity",
-        "Pinwheel.Timing.Aperture", "Pinwheel.Timing.Cut", capacity.MODULE)
+        "Pinwheel.Timing.Aperture", cut.MODULE, capacity.MODULE)
     run("lake", "env", "lean", "-DwarningAsError=true", "--run", "test/TimingClosure.lean")
     run(budget.SOLVER, "--test")
     run(sys.executable, "-B", "-m", "unittest", "discover", "-s", "test", "-p", "test_timing_*.py")
@@ -76,6 +77,7 @@ def main():
             "Orphaned chip benchmark")
     require("frozen" in capacity.BENCHMARKS and capacity.BENCHMARKS.keys() - {"frozen"} <= stress.BENCHMARKS.keys(),
             "Orphaned endpoint summary")
+    require(cut.BENCHMARKS.keys() <= budget.BENCHMARKS.keys(), "Orphaned cut benchmark")
     for name in budget.BENCHMARKS:
         hi, lo, *_ = proof.check(budget.benchmark(name), budget.REPLAY["edge"])
         print(f"{name:9} macro edge         U + G ≤ {hi/budget.PS:.8f}, P − U − G ≥ {lo/budget.PS:.8f}")
@@ -93,6 +95,13 @@ def main():
             peak, cycle, early, late = (x/1000 for x in bounds)
             print(f"{name:9} aligned, {len(timing.splitlines())} cases U + G ≤ {peak:.3f}, P − U − G ≥ {cycle:.3f}, "
                   f"U + G + J ≤ {early:.3f}, J ≤ {late:.3f}")
+        if name in cut.BENCHMARKS:
+            probes = cut.benchmark(name)
+            cut.check(probes)
+            six = cut.sections(probes)[6, True]
+            _, s, _, b = cut.bounds(six)
+            print(f"{name:9} slow 6% setup      required gain {max(0, -s)/budget.PS:.6f}, "
+                  f"bypass bound {(b+cut.MARK)/budget.PS:.6f}")
         if name in capacity.BENCHMARKS:
             points = capacity.benchmark(name)
             if bounds:
