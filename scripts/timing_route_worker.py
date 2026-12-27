@@ -11,6 +11,7 @@ import re
 from streaming_8x4_e982_fanout_trial import FILLERS, blocked_sites, pin_xy
 from streaming_8x4_e982_native import read, require, sha, write
 from streaming_tt_apply_fanout import checked_tcl
+import timing_antenna
 import timing_guides
 import timing_input_cells
 import timing_placement
@@ -232,11 +233,19 @@ def native():
             write(out / "native.json", dict(antenna=antenna, markers=None, journal=journal))
             return
         dirty.update(plan["reroute"])
+        protect = plan.get("protection")
+        if protect:
+            hits = timing_antenna.violations((out / "before.rpt").read_text(), int(antenna))
+            require(not plan.get("insert_inputs") and sha(timing_antenna.__file__) == plan["diode_worker_sha256"]
+                    and timing_antenna.plan(hits, original) == protect["cells"], "Changed protection targets")
+            placed = timing_antenna.apply(block, db, protect["cells"], sites, place, pin_xy, dirty)
+            original.setdefault("diodes", []).extend(placed)
         if plan.get("insert_inputs"):
             require("inputs" not in original and plan["insert_inputs"]["chains"] == plan["chains"]
                     and sha(timing_input_cells.__file__) == plan["input_worker_sha256"], "Input plan changed")
             original["inputs"] = timing_input_cells.apply(block, db, plan["chains"], sites, place, pin_xy, dirty)
             add_leaves(original["edits"], plan["insert_inputs"]["extra"], {})
+        if protect or plan.get("insert_inputs"):
             restore(original["refill"])
             original["removed"] = sorted(set(original["removed"]) | sites.touched)
         write(out / "edits.json", original)

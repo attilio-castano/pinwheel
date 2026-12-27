@@ -99,6 +99,39 @@ class Readback(unittest.TestCase):
     edit = dict(pin="r/D", driver=["src", "Y"], instance="extra", kind="buf_1",
                 source="data[4]", branch="delayed")
 
+    def test_antenna_report_selects_only_failing_private_pin(self):
+        import timing_antenna as ta
+        raw = ("Net: data[4]\n  Pin: other/A\n    Layer: Via1\n      Required ratio: 20\n"
+               "  Pin: extra/A\n    Layer: Metal3\n      Required ratio: 200 (Cumulative area) (VIOLATED)\n")
+        hits = ta.violations(raw, 1)
+        self.assertEqual(hits, {"data[4]": [("extra/A", "Metal3")]})
+        request = ta.plan(hits, {"edits": [self.edit]})
+        self.assertEqual(request, [dict(net="data[4]", pin="extra/A", instance="pw_ant_0")])
+        for text in (raw + raw, raw.replace("(VIOLATED)", ""), raw.replace("  Pin: extra/A\n", "Net: y\n")):
+            with self.assertRaises(ValueError):
+                ta.violations(text, 1)
+        for other in ({"delayed": [("r/CLK", "Metal3")]}, {"clk": [("r/D", "Metal3")]}, hits):
+            with self.assertRaises(ValueError):
+                ta.plan(other, dict(edits=[self.edit], diodes=request))
+        diode = dict(request[0], kind="antennanp", distance_nm=1200)
+        ta.verify({"diodes": [diode]}, request)
+        for change in (dict(pin="r/CLK"), dict(kind="buf_1"), dict(distance_nm=100001)):
+            with self.assertRaises(ValueError):
+                ta.verify({"diodes": [diode | change]}, request)
+
+    def test_diode_must_share_the_observed_net(self):
+        from timing_readback import netlist
+        old = "module test; sg13cmos5l_dfrbpq_1 r (.D(data[4]), .CLK(clk)); endmodule"
+        add = ("wire delayed; sg13cmos5l_buf_1 extra (.A(data[4]),\n    .X(delayed)); "
+               "sg13cmos5l_antennanp pw_ant_0 (.A(data[4])); ")
+        new = old.replace(".D(data[4])", ".D(delayed)").replace("endmodule", add + "endmodule")
+        diode = dict(net="data[4]", pin="extra/A", instance="pw_ant_0")
+        edits = dict(edits=[self.edit], removed=[], refill=[], diodes=[diode])
+        netlist(old, new, edits)
+        for bad in (new.replace("antennanp", "buf_1"), new.replace("pw_ant_0 (.A(data[4])", "pw_ant_0 (.A(clk)")):
+            with self.assertRaises(ValueError):
+                netlist(old, bad, edits)
+
     def test_shared_reset(self):
         from timing_readback import resets, netlist
         from timing_measure import reset_loads

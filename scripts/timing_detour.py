@@ -1,4 +1,4 @@
-"""Retry selected routes and optionally add screened interface chains on a copy."""
+"""Retry selected routes with optional interface delays or antenna diodes on a copy."""
 import argparse
 from pathlib import Path
 import re
@@ -9,12 +9,14 @@ from streaming_8x4_tt_rehearsal import digest, file_record, read_json, require
 from streaming_tt_signoff import write
 from submission_precheck import ROOT
 from submission_extract import inventory
+import timing_antenna as antenna
 import timing_closure as tc
 import timing_interface
 import timing_readback
 import timing_route as route
 
 INPUT_WORKER = ROOT / "scripts/timing_input_cells.py"
+DIODE_WORKER = ROOT / "scripts/timing_antenna.py"
 
 
 def select(work, review, inspection, threshold):
@@ -97,7 +99,29 @@ def check_insertion(parent, work, insertion):
     timing_readback.inputs.verify(new, insertion["chains"])
 
 
-def run(work, timing, deps, out, nets=(), adjustment=0.0, guide_um=0, insertion=None):
+def protection(work, count):
+    report = work / "route/after.rpt"
+    hits = antenna.violations(report.read_text(), count)
+    require(hits, "No antenna target")
+    cells = antenna.plan(hits, read_json(work / "route/edits.json"))
+    return dict(cells=cells, report_sha256=digest(report))
+
+
+def check_protection(parent, work, request):
+    old, new = [read_json(root / "route/edits.json") for root in (parent, work)]
+    prior = old.get("diodes", [])
+    addition = protection(parent, request["parent_antenna"])
+    require(request["protection"] == addition and new.keys() == old.keys() | {"diodes"}
+            and all(old[k] == new[k] for k in old.keys() - {"removed", "refill", "diodes"})
+            and new["diodes"][:len(prior)] == prior
+            and new["refill"][:len(old["refill"])] == old["refill"]
+            and set(old["removed"]) <= set(new["removed"])
+            and request["protected"] == read_json(parent / "request.json").get("protected", []) + addition["cells"],
+            "Changed prior edits or protection plan")
+    antenna.verify(new, request["protected"])
+
+
+def run(work, timing, deps, out, nets=(), adjustment=0.0, guide_um=0, insertion=None, protect=False):
     current = timing_readback.check(work, timing)
     require(current["markers"] == 0, "Start from a completed route")
     plan = read_json(work / "request.json")
@@ -105,14 +129,19 @@ def run(work, timing, deps, out, nets=(), adjustment=0.0, guide_um=0, insertion=
     liberty = timing / "inputs/sg13cmos5l_stdcell_typ_1p20V_25C.lib"
     require(digest(liberty) == route.TYP == plan["lib_sha256"], "Unexpected Liberty")
     require(guide_um == 0 or 100 <= guide_um <= 1000, "Unexpected guide distance")
+    require(not (protect and insertion), "Separate the input and antenna passes")
+    diodes = protection(work, current["antenna"]) if protect else None
     request = dict(plan, parent=work.name, parent_request_sha256=current["request_sha256"],
                    parent_odb_sha256=current["hashes"]["design.odb"],
                    parent_edits_sha256=current["hashes"]["edits.json"], parent_antenna=current["antenna"],
-                   worker_sha256=digest(route.WORKER), inspect=not (nets or insertion), reroute=sorted(nets),
+                   worker_sha256=digest(route.WORKER), inspect=not (nets or insertion or diodes), reroute=sorted(nets),
                    insert_inputs=insertion, input_worker_sha256=digest(INPUT_WORKER),
+                   protection=diodes, diode_worker_sha256=digest(DIODE_WORKER),
                    guide_um=guide_um, guides_sha256=digest(route.GUIDES),
                    adjustment=adjustment, source_commit=subprocess.check_output(
                        ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip())
+    if diodes:
+        request["protected"] = plan.get("protected", []) + diodes["cells"]
     if insertion:
         require(not plan.get("chains"), "The input chains are already present")
         request["chains"] = insertion["chains"]
@@ -123,11 +152,14 @@ def run(work, timing, deps, out, nets=(), adjustment=0.0, guide_um=0, insertion=
         file_record(parent, k, sha)
     require(digest(route.WORKER) == request["worker_sha256"] and
             digest(route.GUIDES) == request["guides_sha256"] and
+            digest(DIODE_WORKER) == request["diode_worker_sha256"] and
             digest(INPUT_WORKER) == request["input_worker_sha256"], "Routing program changed")
     if not request["inspect"]:
         new = timing_readback.check(out, timing)
         if insertion:
             check_insertion(work, out, insertion)
+        elif diodes:
+            check_protection(work, out, request)
         else:
             require(new["hashes"]["edits.json"] == request["parent_edits_sha256"] and
                     new["hashes"]["implemented.v"] == current["hashes"]["implemented.v"],
@@ -147,6 +179,7 @@ if __name__ == "__main__":
     parser.add_argument("--nets", type=Path)
     parser.add_argument("--review")
     parser.add_argument("--inspection")
+    parser.add_argument("--protect", action="store_true", help="Add diodes to flagged private D repairs")
     parser.add_argument("--interface", help="Add the input chains from this parent's early input experiment")
     parser.add_argument("--finish-guard", action="store_true",
                         help="Also add remaining private D buffers from the parent review")
@@ -168,6 +201,6 @@ if __name__ == "__main__":
         require(args.review and args.trial, "Supply --review and --trial for --interface")
         insertion = input_evidence(work, tc.BASE / args.review, tc.BASE / args.interface, args.trial.resolve(),
                                    args.finish_guard)
-    require(not args.review or names or insertion, "No route changes selected")
+    require(not args.review or names or insertion or args.protect, "No route changes selected")
     run(work, args.timing.resolve(), args.deps.resolve(strict=True), tc.fresh(args.tag), names,
-        args.adjustment, args.guide_um, insertion)
+        args.adjustment, args.guide_um, insertion, args.protect)

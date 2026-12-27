@@ -8,6 +8,7 @@ from streaming_8x4_enclosure_admission import def_components
 from streaming_8x4_tt_rehearsal import digest, file_record, read_json, require
 from submission_precheck import TOP, VIEWS, release
 import submission_extract as extraction
+import timing_antenna
 import timing_closure as tc
 import timing_input_cells as inputs
 from timing_route_worker import PREFIX, CELLS, PASSIVE
@@ -43,6 +44,10 @@ def input_splits(before, counts):
 
 def additions(edits):
     return [*edits["edits"], *edits.get("inputs", [])]
+
+
+def placed(edits):
+    return additions(edits) + edits.get("diodes", [])
 
 
 def resets(before, moves, capacity):
@@ -85,7 +90,7 @@ def footprints(old, new, removed, added, edits, lef):
 
     for k in removed:
         position(old[k], before)
-    planned = {r["instance"]: (r["x"], r["y"], r["orient"]) for r in additions(edits)}
+    planned = {r["instance"]: (r["x"], r["y"], r["orient"]) for r in placed(edits)}
     planned.update({f"pw_tail_{i}": tuple(row) for i, row in enumerate(edits["refill"])})
     orientations = {"MY": "FN", "MX": "FS", "R0": "N", "R180": "S"}
     for k in added:
@@ -117,7 +122,7 @@ def geometry(original, candidate, edits, lef):
     moves = edits.get("moves", [])
     ties = {m["tie"].encode() for m in moves}
     discarded, joined = resets(previous, moves, edits.get("capacity", 0))
-    added = {r["instance"].encode(): (PREFIX + r["kind"]).encode() for r in additions(edits)}
+    added = {r["instance"].encode(): (PREFIX + r["kind"]).encode() for r in placed(edits)}
     added.update({f"pw_tail_{i}".encode(): (PREFIX + "fill_1").encode() for i in range(len(edits["refill"]))})
     moved = footprints(old, new, removed | ties, added, edits, lef)
     require(old.keys() - new.keys() == removed | ties and new.keys() - old.keys() == added.keys()
@@ -131,6 +136,10 @@ def geometry(original, candidate, edits, lef):
                 require(b"+ USE SIGNAL" in record and b"+ FIXED" not in record and b"( PIN " not in record,
                         "Shifted a protected connection")
     expected = splits(previous, edits["edits"])
+    for row in edits.get("diodes", []):
+        ends = expected[row["net"]]
+        require(len(ends) == 2 and tuple(row["pin"].split("/")) in ends, "Unexpected protected branch")
+        ends.add((row["instance"], "A"))
     interface = input_splits(previous, edits.get("chains", {}))
     require(not expected.keys() & interface.keys(), "Overlapping input and D edits")
     expected.update(interface)
@@ -198,6 +207,12 @@ def netlist(original, candidate, edits):
         require(master in PASSIVE and body == "()", "Removed a signal instance")
     for i in range(len(edits["refill"])):
         require(after.pop(f"pw_tail_{i}") == (PREFIX + "fill_1", "()"), "Bad refill")
+    for row in edits.get("diodes", []):
+        instance, pin = row["pin"].split("/")
+        require(pin in ("A", "D"), "Unexpected protected port")
+        (net,) = re.findall(r"\." + pin + r"\(([^()]+)\)", after[instance][1])
+        require(net.removeprefix(chr(92)).replace(" ", "") == row["net"] and
+                after.pop(row["instance"]) == (timing_antenna.MASTER, f"(.A({net}))"), "Wrong diode connection")
     for row in edits["edits"]:
         dst = row["pin"].removesuffix("/D")
         master, body = before[dst]
@@ -226,6 +241,7 @@ def check(out, timing):
     edits = read_json(route / "edits.json")
     edits["chains"] = request.get("chains", {})
     inputs.verify(edits, edits["chains"])
+    timing_antenna.verify(edits, request.get("protected", []))
     edits["capacity"] = request.get("share", 0)
     choices = {r["pin"]: r["kind"] for r in edits["edits"]}
     require(run["status"] == "completed" and run["exit_code"] == 0

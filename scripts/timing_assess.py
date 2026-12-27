@@ -32,7 +32,9 @@ def lineage(work, matrix, trial=None):
     chain, request = [], read_json(work / "request.json")
     while "parent" in request:
         insert = request.get("insert_inputs")
-        require(work.name not in chain and (request["reroute"] or insert) and not request["inspect"],
+        protect = request.get("protection")
+        require(work.name not in chain and (request["reroute"] or insert or protect) and not request["inspect"]
+                and not (insert and protect),
                 "Bad route lineage")
         chain.append(work.name)
         parent = directory(request["parent"])
@@ -40,6 +42,8 @@ def lineage(work, matrix, trial=None):
         file_record(parent / "route", "design.odb", request["parent_odb_sha256"])
         file_record(parent / "route", "edits.json", request["parent_edits_sha256"])
         old = read_json(parent / "request.json")
+        if not protect:
+            require(request.get("protected") == old.get("protected"), "Changed protection plan")
         if insert:
             require(trial and not old.get("chains") and request["chains"] == insert["chains"]
                     and request["choices"] == old["choices"] | insert["extra"]
@@ -49,13 +53,16 @@ def lineage(work, matrix, trial=None):
         else:
             require(request.get("chains") == old.get("chains") and request["choices"] == old["choices"],
                     "Wire pass changed cell choices")
-            file_record(work / "route", "edits.json", request["parent_edits_sha256"])
-            file_record(work / "route", "implemented.v", digest(parent / "route/implemented.v"))
+            if protect:
+                detour.check_protection(parent, work, request)
+            else:
+                file_record(work / "route", "edits.json", request["parent_edits_sha256"])
+                file_record(work / "route", "implemented.v", digest(parent / "route/implemented.v"))
         for k in ("guard_fs", "scope", "share", "slide", "close", "catalogue", "matrix_sha256",
                   "screen_sha256", "odb_sha256", "lib_sha256"):
             require(old.get(k) == request.get(k), f"Wire pass changed {k}")
         work, request = parent, old
-    require(not request.get("chains"), "Unscreened input delays")
+    require(not request.get("chains") and not request.get("protected"), "Unexpected initial edits")
     file_record(work, "screen.json", request["screen_sha256"])
     screen = read_json(work / "screen.json")
     for name, key in (("windows.tsv", "output"), ("options.tsv", "options"), ("matrix.tsv", "input")):
