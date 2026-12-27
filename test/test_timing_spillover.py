@@ -24,6 +24,16 @@ def read(raw):
 
 
 class Paired(unittest.TestCase):
+    def test_reroute_meets_target_and_refutes_some_unchanged_path_estimates(self):
+        stats = pair.summarize(pair.benchmark("drive"))
+        for rate in (5, 6):
+            for mode, totals in (("hold", (27, 11, 88)), ("setup", (0, 63, 63))):
+                row = stats[rate, mode]
+                self.assertEqual(row[:3], totals)
+                self.assertLessEqual(row[3], row[4])
+                self.assertLess(row[4], 0)
+                self.assertGreaterEqual(row[-1], pair.cut.RATES[rate] * pair.tb.PS)
+
     def test_ordered_deltas_handle_clock_inversions_and_parallel_arcs(self):
         before, after = read(toy(False)), read(toy(True))
         raw, potential = pair.delta(before, after, [(1, 2)], 200, 120)

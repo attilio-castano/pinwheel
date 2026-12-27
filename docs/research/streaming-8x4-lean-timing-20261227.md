@@ -1561,6 +1561,19 @@ and the first hold crossing around 7.549% on CRC. Eight endpoints
 already miss setup at 7%. This concerns fixed arc values and the
 original driver and load.
 
+Did the estimate cover the path changes? Matching the two layouts
+found 315,488 distinct data transitions per graph. At **each** of
+5% and 6%, 27 hold classes supported the proposed changes on every
+path, 11 refuted them and 88 were undecided. For setup, 63 classes
+refuted them and 63 were undecided. These are the 14 classes at nine
+corners per mode. In the worst 5% example the internal-to-port setup
+minimum at slow/MIN was 2.701 ps below the prediction. It still had
+8,795 ps of setup. Even the controlling reset class gained more than
+predicted without establishing a 120 ps gain on *every* selected path.
+The estimate justified running the experiment. The actual pass rests
+on the new measurements. Zero adverse change elsewhere is unsound
+even for this small two-buffer edit.
+
 ### How sensitive is the result to local wire changes?
 
 [Mixing delays](../../scripts/timing_mixed.py) holds PVT fixed and
@@ -2344,6 +2357,9 @@ netlist, logs, SPEFs and SDFs used by any promoted measurement.
   `proof-drive-01`, `derate-drive-01` and `rate-drive-01` contain
   the physical transfer data, native checks and clock and rate proofs.
   `cut-drive-01` repeats the marked experiment on the new graph.
+- `paired-drive-01` contains the matched edge counts, graph hashes
+  and potentials. The 504 class bounds are tracked and replayed
+  against the original and resized cut tables.
 - `views-drive-01`, `grid-drive-01` and `enclosure-drive-01` retain
   the geometric checks. GDS SHA-256
   `77c939aea82567b8273e64cf80e8c5347cb6eb35d94574f49cc6ad4cc321ea93`.

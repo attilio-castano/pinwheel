@@ -16,6 +16,7 @@ import timing_mixed as mixed
 import timing_peer as peer
 import timing_proof as proof
 import timing_shield as shield
+import timing_spillover as spillover
 import timing_stress as stress
 from streaming_8x4_tt_rehearsal import require
 from timing_closure import ROOT
@@ -98,6 +99,7 @@ def main():
             "Orphaned endpoint summary")
     require(shield.BENCHMARKS.keys() <= mixed.BENCHMARKS.keys() <= cut.BENCHMARKS.keys()
             <= budget.BENCHMARKS.keys(), "Orphaned cut benchmark")
+    require(spillover.BENCHMARKS.keys() <= cut.BENCHMARKS.keys(), "Orphaned resize result")
     for name in budget.BENCHMARKS:
         hi, lo, *_ = proof.check(budget.benchmark(name), budget.REPLAY["edge"])
         print(f"{name:9} macro edge         U + G ≤ {hi/budget.PS:.8f}, P − U − G ≥ {lo/budget.PS:.8f}")
@@ -123,6 +125,8 @@ def main():
             _, s, _, b = cut.bounds(six)
             print(f"{name:9} slow 6% setup      required gain {max(0, -s)/budget.PS:.6f}, "
                   f"bypass bound {(b+cut.MARK)/budget.PS:.6f}")
+        if name in spillover.BENCHMARKS:
+            spillover.show(spillover.benchmark(name))
         if name in mixed.BENCHMARKS:
             mixed.summary(mixed.benchmark(name))
         if name in shield.BENCHMARKS:

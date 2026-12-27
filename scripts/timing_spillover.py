@@ -9,7 +9,7 @@ import argparse
 import hashlib
 import subprocess
 
-from streaming_8x4_tt_rehearsal import digest, read_json, require
+from streaming_8x4_tt_rehearsal import digest, file_record, read_json, require
 from streaming_tt_signoff import write
 import timing_budget as tb
 import timing_capacity as capacity
@@ -17,6 +17,20 @@ import timing_closure as tc
 import timing_cut as cut
 import timing_derate as td
 import timing_graph as tg
+
+
+# Parent cut and digest of the score changes on this specific child.
+BENCHMARKS = {
+    "drive": ("aperture", "cb2c044e22b5aa0bbc6f6b82af21d89d590e1071eb97dd1144d81abc12dec8ff"),
+}
+
+
+def benchmark(name):
+    parent, sha = BENCHMARKS[name]
+    root = tc.ROOT / "test/fixtures/streaming-8x4-timing"
+    path = name + "-paired.tsv"
+    file_record(root, path, sha)
+    return check((root / path).read_text(), cut.parse(cut.benchmark(parent)), cut.parse(cut.benchmark(name)))
 
 
 def renumber(before, after):
