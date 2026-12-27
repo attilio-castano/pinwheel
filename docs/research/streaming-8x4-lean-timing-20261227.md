@@ -290,6 +290,26 @@ Eight of the 172 internal delay cells exceeded the **hypothesized**
 observations reject the cost bound as a universal physical guarantee
 even though the measured implementation met the 15 ps reserve.
 
+### The two limiting paths
+
+In the stock fast/MIN case, the least hold slack is a **self-loop**
+through two gates from `engine.frontend._1310_/Q` to the falling
+transition at `engine.frontend._1310_/D`. No delay was inserted at
+this leaf. The native sum is 15.150466 ps, including 67.845341 ps of
+common-clock credit. Moving the same clock pin at launch and capture
+cannot add slack in this model. A further reserve needs a data change.
+The least setup slack in slow/MAX is on an entirely different path
+from `engine.core._2199_/Q` to `engine.frontend._1102_/D`. Its final
+buffer `pw_delay_4991` costs 126.088 ps of cell delay. Keeping the two
+short wires on either side was important to that budget.
+
+Native pruning and the exhaustive algorithm agreed on the minima,
+launches and shared-clock credits in all 108,918 endpoint transitions.
+The two algorithms took 14.348 s and 82.512 s, with 16.613 s of graph
+compilation. Relative to the timer, all hold launches and signs
+agreed. The largest hold discrepancy was 1.0501 fs. Setup signs
+agreed, with one difference above 10 fs and a maximum of 11.2089 fs.
+
 | Protected route input or output | SHA-256 |
 | --- | --- |
 | Routed ODB | `8f6b7eafbf6ae971fce69dc879fcdcf4c51abf2467b3a820eb32c72718ea7fe4` |
@@ -494,6 +514,40 @@ both input and output min and max delays. The earliest permissible
 input time at each channel is a lower bound from hold alone. Check
 the internal and setup results independently.
 
+Use a fresh output tag at every step. For the protected route the
+following commands use the final `run`, its measured interfaces and
+the native replays above. The uncertainty experiment is a diagnostic
+with an intentional failing control. The assessment below requires
+the non-stressed design to clear every engineering check.
+
+```sh
+python3 -B scripts/timing_limit.py --attempt "$run" --review "$run-review" \
+  --interface "$run-interface" --budget "$run-budget" --trial "$trial" \
+  --deps "$deps" --tag "$run-limit"
+python3 -B scripts/timing_resistance.py --attempt "$run" --timing "$timing" \
+  --trial "$trial" --deps "$deps" --tag "$run-itf"
+python3 -B scripts/timing_views.py --attempt "$run" --timing "$timing" \
+  --trial "$trial" --deps "$deps" --tag "$run-views"
+for check in enclosure grid layout precheck
+do
+  python3 -B scripts/timing_views.py "--$check" "$run-views" \
+    --timing "$timing" --deps "$deps" --tag "$run-$check" || break
+done
+python3 -B scripts/timing_assess.py --attempt "$run" --review "$run-review" \
+  --trial "$trial" --timing "$timing" --logic "$run-logic" --graph "$run-graph" \
+  --transitions "$run-arcs" --interface "$run-interface" --budget "$run-budget" \
+  --resistance "$run-itf" --views "$run-views" --grid "$run-grid" \
+  --layout "$run-layout" --enclosure "$run-enclosure" --precheck "$run-precheck" \
+  --tag "$run-score" --require-all
+```
+
+Without `--tag` the last command is read-only. It reopens the route
+history and timing observations, regenerates the graph in memory against
+the saved rows, repeats the fast native checks, recomputes every class
+and checks the physical receipts. A budget prediction outside 100 fs
+of the direct measurement or any sign change fails this replay. That
+tolerance only checks agreement. Negative slack always fails.
+
 One graph can then be replayed locally with the native executable and
 any chosen endpoint names. For example, the command below prints the
 complete result on stdout and the requested path witnesses on stderr.
@@ -545,6 +599,12 @@ netlist, logs, SPEFs and SDFs used by any promoted measurement.
   `enclosure-protect-01/container.log` records a Docker mount error
   before checking. The retry mounted the GDS outside the export
   directory and read the same deck from the read-only inputs.
+- `grid-protect-01` records a successful geometric check of the
+  supply and return on the reopened ODB, with 200,052 internal rail
+  terminals and two boundary terminals. This covers connectivity only.
+- `arcs-protect-01` and `cert-protect-01` preserve the transitions,
+  graph, numerical comparisons and the critical witnesses in each
+  stock corner's `paths.json`.
 - `cert-frozen-02` and `budget-ref-01` preserve the unexpected
   zero-arrival discrepancy with `arcs-frozen-01`.
 - `arcs-frozen-02`, `cert-frozen-03` and `budget-ref-02` record the
