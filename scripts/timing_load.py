@@ -138,6 +138,17 @@ def constraints(before, values, index):
     return before.replace(old, "\n".join(new))
 
 
+def derate(plan, rate):
+    """Keep the parent projection fixed. Only change the macro early and late derates."""
+    require(type(rate) is int and rate in (5, 6), "Expected stock or the six-percent sensitivity test")
+    jobs = []
+    for task in plan["tasks"]:
+        env = task["env"]
+        require(env["TIME_DERATING_CONSTRAINT"] == "5", "Expected stock reference case")
+        jobs.append(dict(task, env=dict(env, TIME_DERATING_CONSTRAINT=str(rate))))
+    return dict(plan, tasks=jobs)
+
+
 def derive(output, values):
     plan = read_json(output / "inputs/plan.json")
     tasks = {task["name"]: task for task in plan["tasks"]}
@@ -161,6 +172,10 @@ def derive(output, values):
                     spec = (output / "inputs" / (key + ".sdc")).read_text()
                     require(spec.count("set_output_delay -min 0.0 -clock $clocks [all_outputs]") == 1,
                             "Expected zero output minimum")
+                    commands = [line for line in spec.splitlines() if line.startswith("set_timing_derate")]
+                    require(commands == ["set_timing_derate -early [expr 1-[expr $::env(TIME_DERATING_CONSTRAINT) / 100.0]]",
+                                         "set_timing_derate -late [expr 1+[expr $::env(TIME_DERATING_CONSTRAINT) / 100.0]]"],
+                            "Changed propagation derating commands")
                     sdc = level + "-" + key + ".sdc"
                     texts[sdc] = constraints(spec, values[pvt], i)
                     env["_SDC_IN"] = "/work/" + sdc
@@ -250,22 +265,23 @@ def verified_inputs(output, resistance, trial):
     return work, host, pads
 
 
-def experiment(output, resistance, assets, trial, out, deps, aligned=None, early=0):
+def experiment(output, resistance, assets, trial, out, deps, aligned=None, early=0, rate=5):
     require((aligned is None) == (early == 0) and early >= 0, "Supply both aligned reference and early shift")
     work, host, pads = verified_inputs(output, resistance, trial)
     if aligned:
-        challenge(work, host, output, resistance, assets, trial, aligned, None)
+        challenge(work, host, output, resistance, assets, trial, aligned, None, rate=rate)
         windows = read_json(pads / "prediction.json")["forecasts"]["stress"]["ports"]
         require(all(max(group[pin]["latest"]) + early <= 4_000_000
                     for group in windows.values() for pin in tp.ORDER[1:]), "Late edge escapes 4 ns budget")
-    return challenge(work, host, output, resistance, assets, trial, out, deps, aligned, early)
+    return challenge(work, host, output, resistance, assets, trial, out, deps, aligned, early, rate=rate)
 
 
-def challenge(work, host, output, resistance, assets, trial, out, deps, aligned=None, early=0):
+def challenge(work, host, output, resistance, assets, trial, out, deps, aligned=None, early=0, *, rate=5):
     """Run or replay after the complete output and wire cases have been verified."""
     values = project(assets, host)
     plan, texts = derive(output, values)
-    spec = dict(unit="aF", loads=values, output=digest(output / "report.json"),
+    plan = derate(plan, rate)
+    spec = dict(unit="aF", loads=values, derate_pct=rate, output=digest(output / "report.json"),
                 resistance=digest(resistance / "report.json"))
     if aligned:
         texts = {k: advance(v, early) if k.endswith(".sdc") else v for k, v in texts.items()}
@@ -296,7 +312,12 @@ def challenge(work, host, output, resistance, assets, trial, out, deps, aligned=
     edits = read_json(work / "route/edits.json")["edits"]
     matrix, checks = tm.observations(out, request, edits, PROFILES)
     shifts = {d: compare(matrix, d) for d in DRIVERS}
-    select = {key: sel.arrivals((out / "results" / (key + ".log")).read_text()) for key in matrix}
+    select = {}
+    for key in matrix:
+        log = (out / "results" / (key + ".log")).read_text()
+        require(re.findall(r"^\[INFO\] Setting timing derate to: (.+)%$", log, re.M) == [str(rate)],
+                "Unexpected macro derate")
+        select[key] = sel.arrivals(log)
     window = sel.separation(select, sel.PREPARE)
     print("SPI select", window)
     summary = {}
@@ -307,7 +328,7 @@ def challenge(work, host, output, resistance, assets, trial, out, deps, aligned=
         output_timing = tc.summarize(ports)
         summary[name] = dict(all_paths=totals, outputs=output_timing)
         print(name, totals["hold_fs"], totals["setup_fs"], output_timing["hold_fs"], output_timing["setup_fs"])
-    report = dict(schema="pinwheel.return-load.v1", attempt=work.name, plan=sha, changes=shifts,
+    report = dict(schema="pinwheel.return-load.v1", attempt=work.name, plan=sha, changes=shifts, derate_pct=rate,
                   prediction=digest(out / "prediction.json"), qualified_timing=False,
                   scenarios=summary, matrix=tc.matrix_hash(matrix), select=select, separation=window,
                   violations=max(v["violations"] for x in checks.values() for v in x["limits"].values()),
@@ -339,6 +360,8 @@ if __name__ == "__main__":
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--deps", type=Path, help="Run local tests. Omit to recheck prior measurements.")
     parser.add_argument("--guard-fs", type=int, default=0)
+    parser.add_argument("--derate-pct", type=int, default=5, choices=(5, 6),
+                        help="Macro derating only. The parent projection stays at 5 percent.")
     parser.add_argument("--aligned", help="Reopen these unshifted loaded outputs before testing --early-ps")
     parser.add_argument("--early-ps", type=int, default=0, help="Advance every reset and data input by this amount")
     args = parser.parse_args()
@@ -346,6 +369,6 @@ if __name__ == "__main__":
     totals = experiment(tb.directory(args.output), tb.directory(args.resistance), args.assets.resolve(strict=True),
                         args.trial.resolve(strict=True), tc.fresh(args.tag) if args.deps else tb.directory(args.tag),
                         args.deps.resolve(strict=True) if args.deps else None,
-                        tb.directory(args.aligned) if args.aligned else None, args.early_ps * 1000)
+                        tb.directory(args.aligned) if args.aligned else None, args.early_ps * 1000, args.derate_pct)
     print(totals)
     require(min(totals["hold_fs"], totals["setup_fs"]) >= args.guard_fs, "Missed the requested timing reserve")

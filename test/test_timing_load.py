@@ -19,16 +19,28 @@ class Load(unittest.TestCase):
               patch.object(load, "read_json", return_value=prediction),
               patch.object(load, "challenge") as run):
             load.experiment(*args)
-            self.assertEqual(run.call_args_list, [call(*source, "workdir", "deps", None, 0)])
+            self.assertEqual(run.call_args_list, [call(*source, "workdir", "deps", None, 0, rate=5)])
             run.reset_mock()
-            load.experiment(*args, "baseline", 100000)
+            load.experiment(*args, "baseline", 100000, rate=6)
             self.assertEqual(run.call_args_list, [
-                call(*source, "baseline", None),
-                call(*source, "workdir", "deps", "baseline", 100000)])
+                call(*source, "baseline", None, rate=6),
+                call(*source, "workdir", "deps", "baseline", 100000, rate=6)])
             for aligned, advance in ((None, 1), ("baseline", 0), ("baseline", -1), ("baseline", 100001)):
                 with self.assertRaises(ValueError):
                     load.experiment(*args, aligned, advance)
             self.assertEqual(run.call_count, 3)  # The late miss still reopens its baseline.
+
+    def test_macro_derate_preserves_the_stock_case_and_launch_constraints(self):
+        source = dict(tasks=[dict(name=n, env=dict(TIME_DERATING_CONSTRAINT="5", _SDC_IN=n, CLOCK_PERIOD="20.0"))
+                             for n in ("light", "heavy")])
+        changed = load.derate(source, 6)
+        self.assertEqual(source, load.derate(source, 5))
+        self.assertNotEqual(source, changed)
+        for row in changed["tasks"]:
+            self.assertEqual(row["env"], dict(TIME_DERATING_CONSTRAINT="6", _SDC_IN=row["name"], CLOCK_PERIOD="20.0"))
+        for plan, rate in ((changed, 5), (source, 0), (source, 6.0)):
+            with self.assertRaises(ValueError):
+                load.derate(plan, rate)
 
     def test_shift_only_data_and_reset_at_both_polarities(self):
         lines = [f"set_input_delay -{edge} -min -0.404950 -clock $clocks [get_ports {{{pin}}}]"
