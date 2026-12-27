@@ -3,12 +3,32 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import timing_graph as tg
 
 
 class Graph(unittest.TestCase):
+    def test_rebuild_is_read_only_and_rejects_changed_graph(self):
+        clk = {("clk", 0): [(("r/CLK", 0), 10, 11)]}
+        data = {("r/launch", 0): [(("r/D", 0), 20, 21), (("r/D", 1), 22, 23)]}
+        aperture = {("r/D", i, mode): 3 for i in (0, 1) for mode in ("HOLD", "SETUP")}
+        parsed = clk | data, {"r"}, aperture, 0
+        with tempfile.TemporaryDirectory() as work, patch.object(tg, "arcs", return_value=parsed):
+            source = Path(work) / "source"
+            source.write_text("")
+            path = Path(work) / "graph.tsv"
+            def make(verify):
+                return tg.compile_case(source, source, {"r/D"}, path, verify=verify)
+            self.assertEqual(make(False), make(True))
+            text = path.read_text()
+            for bad in (text + "extra\n", text[:-1], text.replace("\t22\t23", "\t20\t23")):
+                path.write_text(bad)
+                with self.assertRaises(ValueError):
+                    make(True)
+                self.assertEqual(path.read_text(), bad)
+
     def test_witness_paths_require_exact_rescore_and_continuity(self):
         results, events = [], []
         vertices = {1: ("l/launch", 0), 2: ("r/D", 0), 3: ("r/D", 1)}

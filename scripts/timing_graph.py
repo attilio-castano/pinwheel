@@ -21,6 +21,7 @@ from submission_precheck import ROOT, TOP
 import timing_closure as tc
 import timing_measure as tm
 from timing_transitions import SCHEMA as TRANSITION_SCHEMA, read_edges
+from timing_transitions import validate as validate_transitions
 
 FS = 100000
 NS = 1000000 * FS
@@ -217,7 +218,7 @@ def order(edges, starts, clock=False):
     return {v: i + 1 for i, v in enumerate(result)}
 
 
-def compile_case(sdf, lib, endpoints, out, transitions=None, vertices=None):
+def compile_case(sdf, lib, endpoints, out, transitions=None, vertices=None, *, verify=False):
     text = sdf.read_text()
     library, functions = senses(lib.read_text(), set(re.findall(r'\(CELLTYPE "(\w+)"\)', text)))
     edges, registers, times, fixed = arcs(text, library, functions, transitions)
@@ -228,9 +229,13 @@ def compile_case(sdf, lib, endpoints, out, transitions=None, vertices=None):
         vertices.update({v: k for k, v in data.items()})
     require(not data.keys() & clocks.keys(), "Clock reaches data directly")
     n_arcs = 0
-    with out.open("x") as stream:
+    with out.open("r" if verify else "x") as stream:
         def line(*fields):
-            stream.write("\t".join(map(str, fields)) + "\n")
+            row = "\t".join(map(str, fields)) + "\n"
+            if verify:
+                require(stream.readline() == row, "Graph disagrees with rebuilt circuit")
+            else:
+                stream.write(row)
         line("graph", len(clocks) + 1, len(data) + 1, 20 * NS, NS // 4)
         line("c", 0, clocks[CLOCK, 0], 0, 0)
         for family, ids in (("c", clocks), ("a", data)):
@@ -253,6 +258,8 @@ def compile_case(sdf, lib, endpoints, out, transitions=None, vertices=None):
                 else:
                     clk, hold, setup = 0, -4 * NS, 4 * NS
                 line("e", data[pin, edge], pin, edge, clk, hold, setup)
+        if verify:
+            require(not stream.read(1), "Unexpected rows after end of circuit")
     return dict(clocks=len(clocks), vertices=len(data), edges=n_arcs, launches=len(starts),
                 constant_inputs=fixed, graph=digest(out))
 
@@ -385,7 +392,7 @@ def replay(work, review, out, corner=None, sidecar=None, audit=False, trace=(), 
         raw = read_json(sidecar / "report.json")
         require(raw["schema"] == TRANSITION_SCHEMA and raw["matrix_sha256"] == tc.matrix_hash(matrix),
                 "Different chip or timing matrix")
-        tm.validate_files(sidecar, raw["plan"])
+        validate_transitions(sidecar, raw["plan"], work, raw["cases"])
     subprocess.run(["lake", "build", "timing_graph"], cwd=ROOT, check=True)
     solver = ROOT / ".lake/build/bin/timing_graph"
     cases = {}

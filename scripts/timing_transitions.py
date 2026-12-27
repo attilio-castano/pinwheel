@@ -79,6 +79,24 @@ def read_edges(path, fixed_conditions):
     return seen, active
 
 
+def probe():
+    token = "        write_sdf -digits 9 /results/$::env(PINWHEEL_SDF).sdf"
+    require(tm.probe().count(token) == 1, "Probe changed")
+    return tm.probe().replace(token, DUMP)
+
+
+def validate(folder, sha, source, cases):
+    """Verify identical tasks, tools and timing inputs except for the arc dump."""
+    plan = tm.validate_files(folder, sha)
+    expected = read_json(source / "inputs/plan.json")
+    tm.check_plan(expected, True)
+    expected["tasks"] = [t for t in expected["tasks"] if t["name"] in cases]
+    target = folder / "inputs/alternate.tcl"
+    require(target.read_text() == probe(), "Changed transition export")
+    expected["inputs"]["/work/alternate.tcl"] = digest(target)
+    require(plan == expected and len(plan["tasks"]) == len(cases), "Different transition analysis")
+
+
 def run(out, work, review, deps, corner=None):
     import timing_graph as tg
 
@@ -96,14 +114,12 @@ def run(out, work, review, deps, corner=None):
     plan["tasks"] = [t for t in plan["tasks"] if t["name"] in hashes and
                      (not corner or t["name"] == "stock-" + corner)]
     require(len(plan["tasks"]) == (1 if corner else 9), "Wrong transition cases")
-    token = "        write_sdf -digits 9 /results/$::env(PINWHEEL_SDF).sdf"
-    require(tm.probe().count(token) == 1, "Probe changed")
-    (root / "alternate.tcl").write_text(tm.probe().replace(token, DUMP))
+    (root / "alternate.tcl").write_text(probe())
     plan["inputs"]["/work/alternate.tcl"] = digest(root / "alternate.tcl")
     write(root / "plan.json", plan)
     plan_sha = digest(root / "plan.json")
     tm.execute(out, deps, plan_sha)
-    tm.validate_files(out, plan_sha)
+    validate(out, plan_sha, work, {task["name"] for task in plan["tasks"]})
     cases = {}
     for task in plan["tasks"]:
         key = task["name"]

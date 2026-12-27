@@ -125,9 +125,9 @@ def native(work, review, folder, matrix, transitions):
             "Wrong timing replay")
     require(sidecar["schema"] == graph.TRANSITION_SCHEMA and sidecar["matrix_sha256"] == record["matrix_sha256"],
             "Different transition export")
-    tm.validate_files(transitions, sidecar["plan"])
     _, sdf = graph.inputs(work / "timing", review)
     require(record["cases"].keys() == sdf.keys() == sidecar["cases"].keys(), "Incomplete native case inventory")
+    graph.validate_transitions(transitions, sidecar["plan"], work / "timing", sdf)
     solver = tc.ROOT / ".lake/build/bin/timing_graph"
     require(digest(solver) == record["solver"], "Use the same native solver or replay the graphs again")
     values = []
@@ -142,6 +142,12 @@ def native(work, review, folder, matrix, transitions):
                 "Different transition timing")
         for name in ("graph", "replay", "exhaustive"):
             file_record(case, name + ".tsv", entry[name])
+        # Reconstruct the complete graph without trusting or rewriting its saved bytes.
+        lib = work / "timing/inputs" / ("sg13cmos5l_stdcell_" + key.split("nom_")[1] + ".lib")
+        file_record(lib.parent, lib.name, entry["liberty"])
+        rebuilt = graph.compile_case(work / "timing/results" / (key + ".sdf"), lib, matrix[key],
+                                     case / "graph.tsv", transitions / "results" / (key + ".edges"), verify=True)
+        require(all(entry[k] == v for k, v in rebuilt.items()), "Stale graph inventory")
         result = (case / "replay.tsv").read_text()
         current, _, _ = graph.evaluate(solver, case / "graph.tsv")
         require(current == result, "Checked replay changed")
