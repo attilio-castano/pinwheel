@@ -1,5 +1,4 @@
-import Pinwheel.Timing.Clock
-import Pinwheel.Timing.Frontier
+import Pinwheel.Timing.Attainment
 
 open Pinwheel.Timing.Closure
 open Pinwheel.Timing.Propagation
@@ -47,4 +46,11 @@ def main : IO Unit := do
     "an inclusive bound covers a tie"
   ensure (!Pinwheel.Timing.Frontier.check true radius damaged graph)
     "a hold certificate cannot certify setup"
+  let spurious := front.setIfInBounds 3 [⟨1, 0⟩, ⟨2, 13⟩]
+  ensure (Pinwheel.Timing.Frontier.check false radius spurious graph)
+    "coverage alone permits a pessimistic estimate"
+  ensure (Pinwheel.Timing.Attainment.check false front graph &&
+    !Pinwheel.Timing.Attainment.check false spurious graph) "fabricated earlier arrival"
+  let valid := Pinwheel.Timing.Attainment.minimum (Pinwheel.Timing.Frontier.row front 3) radius (-14)
+  ensure (valid 2 (-1) && !valid 1 (-1) && !valid 1 5 && !valid 2 0) "critical path, launch and slack"
   IO.println "Timing windows, feasibility, skew, propagation and damaged certificates passed."

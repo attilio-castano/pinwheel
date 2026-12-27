@@ -1,9 +1,8 @@
-import Pinwheel.Timing.Clock
-import Pinwheel.Timing.Frontier
+import Pinwheel.Timing.Attainment
 
-/-! Native SDF graph replay. One launch at a time so the common clock
-segment depends on the actual launch and capture. Each launch's forward
-cone is relabelled and checked before use. The file adapter, graph coverage,
+/-! Native timing graph replay. By default check both coverage and path
+attainment on the launch frontiers. An optional exhaustive mode checks
+each launch's forward cone separately. The file adapter, graph coverage,
 clock ancestry and correspondence with OpenSTA remain executable checks.
 All input times are integers in one common unit. -/
 
@@ -92,6 +91,7 @@ private structure Point where
   slack : Int
   start : String
   correction : Int
+  vertex : Nat
 
 private structure Result where
   hold : Point
@@ -116,7 +116,7 @@ private def record (g : Graph) (launch : Launch) (e : Endpoint)
   let shared ← lookup g.clocks (common g.parents launch.clock e.clock)
   let capture ← lookup g.clocks e.clock
   let slack := Clock.margin e.checks arrival capture shared
-  let score := fun t => (⟨t, launch.name, shared.hi - shared.lo⟩ : Point)
+  let score := fun t => (⟨t, launch.name, shared.hi - shared.lo, launch.vertex⟩ : Point)
   match previous with
   | none => return ⟨score slack.hold, score slack.setup, 1⟩
   | some p =>
@@ -175,6 +175,8 @@ private def fast (g : Graph) : IO (Array (Option Result)) := do
   let radius (v : Nat) : Int := bounds[v]?.getD 0
   let some early := Frontier.solve false radius n edges | throw (IO.userError "hold frontier rejected")
   let some late := Frontier.solve true radius n edges | throw (IO.userError "setup frontier rejected")
+  unless Attainment.check false early edges && Attainment.check true late edges do
+    throw (IO.userError "no witness path for a retained score")
   let mut scores : Array (Option Result) := Array.replicate n none
   for i in [0:n] do
     if let some e := g.endpoints[i]! then
@@ -187,13 +189,22 @@ private def fast (g : Graph) : IO (Array (Option Result)) := do
         if width < 0 || width > radius l.start then throw (IO.userError "correction out of bounds")
         let time := if hold then l.cost else -l.cost
         let m := Clock.margin e.checks ⟨time, time⟩ capture shared
-        return ⟨if hold then m.hold else m.setup, launch.name, width⟩
+        return ⟨if hold then m.hold else m.setup, launch.name, width, launch.vertex⟩
       let a :: more := Frontier.row early i | throw (IO.userError "no early arrival")
       let b :: later := Frontier.row late i | throw (IO.userError "no late arrival")
       let mut h ← score a true
       for l in more do h := earlier h (← score l true)
       let mut s ← score b false
       for l in later do s := earlier s (← score l false)
+      let credit (u : Nat) : Int := Id.run do
+        let some launch := sources[u]?.join | return 0
+        let some shared := lookup g.clocks (common g.parents launch.clock e.clock) | return 0
+        return shared.hi - shared.lo
+      let test (isLate : Bool) (table : Frontier.Labels) (p : Point) :=
+        Attainment.minimum (Frontier.row table i) credit (Attainment.offset isLate e.checks capture)
+          p.vertex p.slack && credit p.vertex == p.correction
+      unless test false early h && test true late s do
+        throw (IO.userError s!"unwitnessed timing minimum for {e.name}")
       scores := scores.setIfInBounds i (some ⟨h, s, more.length + later.length + 2⟩)
   return scores
 
