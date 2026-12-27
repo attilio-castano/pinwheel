@@ -1,4 +1,5 @@
 import Pinwheel.Timing.Clock
+import Pinwheel.Timing.Frontier
 
 open Pinwheel.Timing.Closure
 open Pinwheel.Timing.Propagation
@@ -36,4 +37,14 @@ def main : IO Unit := do
     "partial shared clock correction"
   ensure (Pinwheel.Timing.Clock.margin bounds (capture.add ⟨231, 500⟩) capture capture ==
     ⟨1, 19170⟩) "a shared leaf clock cancels"
+  let radius := fun v : Nat => if v == 1 then (10 : Int) else 0
+  let some front := Pinwheel.Timing.Frontier.solve false radius 4 graph
+    | throw (IO.userError "invalid frontier")
+  let damaged := front.setIfInBounds 3 [⟨1, 9⟩]
+  ensure (!Pinwheel.Timing.Frontier.check false radius damaged graph)
+    "a 10-unit clock spread can overcome a four-unit lead"
+  ensure (Pinwheel.Timing.Frontier.check false (fun _ => 4) damaged graph)
+    "an inclusive bound covers a tie"
+  ensure (!Pinwheel.Timing.Frontier.check true radius damaged graph)
+    "a hold certificate cannot certify setup"
   IO.println "Timing windows, feasibility, skew, propagation and damaged certificates passed."

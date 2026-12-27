@@ -1,4 +1,5 @@
 import Pinwheel.Timing.Clock
+import Pinwheel.Timing.Frontier
 
 /-! Native SDF graph replay. One launch at a time so the common clock
 segment depends on the actual launch and capture. Each launch's forward
@@ -155,6 +156,47 @@ private def solve (g : Graph) : IO (Array (Option Result)) := do
       times := times.setIfInBounds u none
   return scores
 
+private def fast (g : Graph) : IO (Array (Option Result)) := do
+  let n := g.fanout.size
+  let mut bounds := Array.replicate n (0 : Int)
+  let mut sources : Array (Option Launch) := Array.replicate n none
+  let mut edges := g.fanout.toList.flatten
+  -- Check that the clock width cannot decrease along the unique parent chain.
+  for i in [1:g.clocks.size] do
+    let some a := lookup g.clocks g.parents[i]! | throw (IO.userError "missing parent")
+    let some b := lookup g.clocks i | throw (IO.userError "missing clock")
+    if a.hi - a.lo > b.hi - b.lo then throw (IO.userError "non-monotone clock spread")
+  for launch in g.launches do
+    let some clock := lookup g.clocks launch.clock | throw (IO.userError "floating launch")
+    if sources[launch.vertex]!.isSome then throw (IO.userError "duplicate launch")
+    sources := sources.setIfInBounds launch.vertex (some launch)
+    bounds := bounds.setIfInBounds launch.vertex (clock.hi - clock.lo)
+    edges := ⟨0, launch.vertex, clock.add ⟨launch.offset, launch.offset⟩⟩ :: edges
+  let radius (v : Nat) : Int := bounds[v]?.getD 0
+  let some early := Frontier.solve false radius n edges | throw (IO.userError "hold frontier rejected")
+  let some late := Frontier.solve true radius n edges | throw (IO.userError "setup frontier rejected")
+  let mut scores : Array (Option Result) := Array.replicate n none
+  for i in [0:n] do
+    if let some e := g.endpoints[i]! then
+      let some capture := lookup g.clocks e.clock | throw (IO.userError "missing capture")
+      let score (l : Frontier.Label) (hold : Bool) : IO Point := do
+        let some launch := sources[l.start]! | throw (IO.userError "unrecognized launch")
+        let some shared := lookup g.clocks (common g.parents launch.clock e.clock)
+          | throw (IO.userError "missing shared clock")
+        let width := shared.hi - shared.lo
+        if width < 0 || width > radius l.start then throw (IO.userError "correction out of bounds")
+        let time := if hold then l.cost else -l.cost
+        let m := Clock.margin e.checks ⟨time, time⟩ capture shared
+        return ⟨if hold then m.hold else m.setup, launch.name, width⟩
+      let a :: more := Frontier.row early i | throw (IO.userError "no early arrival")
+      let b :: later := Frontier.row late i | throw (IO.userError "no late arrival")
+      let mut h ← score a true
+      for l in more do h := earlier h (← score l true)
+      let mut s ← score b false
+      for l in later do s := earlier s (← score l false)
+      scores := scores.setIfInBounds i (some ⟨h, s, more.length + later.length + 2⟩)
+  return scores
+
 private def selfTest : IO Unit := do
   -- Launch 1 shares only the trunk. The second shares the clock leaf.
   -- The critical launch changes when common path pessimism is removed.
@@ -166,6 +208,9 @@ private def selfTest : IO Unit := do
     #[⟨1, "q1", 2, 0⟩, ⟨2, "q2", 3, 0⟩], #[none, none, none, none, some sink], 1⟩
   let scores ← solve g
   let some r := scores[4]! | throw (IO.userError "unreachable test")
+  let some f := (← fast g)[4]! | throw (IO.userError "lost pruned test")
+  unless f.hold.slack == r.hold.slack && f.setup.slack == r.setup.slack do
+    throw (IO.userError "frontier and exhaustive results disagree")
   unless r.paths == 2 && r.hold.slack == 3 && r.hold.start == "q1" && r.hold.correction == 7 &&
       r.setup.slack == 117 && r.setup.start == "q2" && r.setup.correction == 22 do
     throw (IO.userError s!"bad common clock correction: {r.hold.slack} {r.setup.slack}")
@@ -173,9 +218,11 @@ private def selfTest : IO Unit := do
 
 def main (args : List String) : IO Unit := do
   if args == ["--test"] then return ← selfTest
-  let [path] := args | throw (IO.userError "usage: timing_graph GRAPH.tsv")
+  let exhaustive := args.head? == some "--exhaustive"
+  let [path] := if exhaustive then args.drop 1 else args
+    | throw (IO.userError "usage: timing_graph [--exhaustive] GRAPH.tsv")
   let g ← readGraph path
-  let scores ← solve g
+  let scores ← if exhaustive then solve g else fast g
   let mut count := 0
   for i in [0:g.endpoints.size] do
     if let some e := g.endpoints[i]! then
