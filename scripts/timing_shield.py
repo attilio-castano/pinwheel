@@ -26,6 +26,7 @@ TARGETS = {"mixed": 1000, "five": 25000, "six": 0}
 
 BENCHMARKS = {
     "aperture": "d7b04a94d425dc7565b4356567c949d515a7f3e39b0291d4b3d4913ba58a11c1",
+    "drive": "eae18eb6e1041ff6d57d906b85c4e968264d8c18c68202dc39dd312dca9084e5",
 }
 
 

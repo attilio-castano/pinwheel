@@ -1679,6 +1679,20 @@ or matched drivers are unavailable. A negative bound rules out that
 menu. A positive bound still needs a legal placement. `--analyze`
 replays both timing and arithmetic without admitting any route.
 
+The intact 6% constraint on `drive-01` leaves only 253.330 and
+254.061 ps at the two short bank repairs. The standard estimates
+reject both pins. With the matched prices, the native solver chooses
+36 ordinary buffers, four distance-limited buffers and two D1s,
+leaving 6,009 endpoints alone. The two D1s go to
+`engine.frontend._1313_/D` and `engine.frontend._1439_/D`.
+Among the 21 observations at each register, the maximum **additional**
+common reserve under the menu is just 0.731 ps, at
+`engine.frontend._1102_/D`. An arbitrary ideal integer delay
+would allow 81.793 ps, limited by `engine.core._2918_/D`.
+These numbers are in addition to the three different base targets.
+The observed output ceiling is 166.156 ps extra. No physical gain
+or legal site follows from those bounds alone.
+
 ## Streamout control
 
 Re-exporting the original ODB with the December PDK yielded the exact
@@ -2375,6 +2389,9 @@ netlist, logs, SPEFs and SDFs used by any promoted measurement.
   extra reserve limit of −98.948 ps, including for ideal nonnegative
   delays. The mixed 5% setup minimum of −97.948 ps is charged a 1 ps
   target. No additional D delay can recover this deficit.
+- `joint-drive-01` verifies 21 observations per endpoint. Its
+  `general/` subdirectory preserves the two standard price
+  rejections. The 42 limited edits require new physical evidence.
 - `score-protect-01/report.json` with SHA-256
   `1ced5db4c4efd26147224786e6debbf4c561861f6d6b52939674b42f252a09c1`
   passed the full local assessment with no missing checks. Its scope
