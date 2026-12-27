@@ -1032,6 +1032,57 @@ load experiment. It omits the drop and delay through those wires,
 correlation, receiving logic delay and all subsequent timing to
 the external pad.
 
+### Routed output bank
+
+The final output pass `return-01` took 752 seconds and added **24
+D3 stages**. The new cells' placement costs were 5.773 to 30.313 µm.
+The router ended its iterations at 9, 7, 7 and zero violations. No
+antenna violation remained. Compared with `launch-01`, 15 existing
+signal nets changed, 12 of them at their terminals, and 24 were
+new. No further clock net changed. The result has 100,212 instances
+and 46,278 nets. Cumulative delay and buffer additions relative to
+frozen are 5,052 B, 175 D1 and 54 D3, plus three antenna cells.
+It displaces 822 eight-unit and 362 four-unit decap cells, 7,202
+placement sites or 2.99% of the frozen decap footprint. This is a
+material change for power review.
+
+All 4,293 initial hold violations by endpoint were repaired at the
+stock settings. The 5,217 distinct repaired register pins met the
+25 ps target. There were 925 deviations from the cell model. Use
+the re-extracted measurements to assess this route. With the
+original constraints the worst hold and setup were +88.658 and
++791.303 ps. Stock, early and zero input minimum cases each gave
+**+25.212 and +125.031 ps**. Compared with the input pass the
+worst setup lost another 8.031 ps. At zero input minimum the
+reset path held by at least +511.429 ps with the usual output
+minimum. These profiles do not include the earlier parent launches.
+
+### An independent select ordering check
+
+An output can meet its own setup and hold requirements and still
+give a peer an unintended select. In the four-upload demonstration
+the only joint data and enable change on a given pin is edge
+15,288. SPI starts with both the internal level and the output
+enable of active-low select rising. If the driver enables first,
+a peer could see a brief low. The ordinary settled replay cannot
+observe a subcycle pulse. Board pull-ups and downstream delay matter.
+
+The [host experiment](../../scripts/timing_select.py) changes
+`idle_levels` from 0 to 4 on the preceding I²C COMMIT. Leave
+`idle_enabled` at zero. Recompute the frame CRC. The code checks
+the entire I²C program and decodes the whole sequence of requests
+before and after. All program words, other frames and peer stimuli
+stay the same. The internal level now rises at edge 13,006. Enable
+rises 2,282 cycles later and select goes low one cycle after that.
+
+Replaying all 22,323 samples against the RTL and the repaired gate
+netlist gave identical revised traces. Against the original, the
+only output change was the disabled internal level at edge 5,670
+and edges 13,006–15,287. Sampled wire values, enables and captured
+inputs were unchanged throughout. This workaround depends on the
+demonstration's upload order. It does not establish safe startup
+for an arbitrary program. No public example or RTL changed.
+
 ## Streamout control
 
 Re-exporting the original ODB with the December PDK yielded the exact
