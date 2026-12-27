@@ -1594,6 +1594,14 @@ At 6%, the bounds are −40.33893762 ps and −270.09920782 ps,
 with 71 hold and 39 setup misses. These results motivate checking
 the effect of the resize on both classes of failure.
 
+On `drive-01` the same challenge gives −29.41124625 ps hold and
++131.92591090 ps setup at 5%. The resize removes all five setup
+failures. Forty endpoints now miss hold, still all between different
+registers. At 6% the minima are −40.29236990 ps and −38.03594792 ps.
+There are 71 hold failures and two setup failures. Both rates retain
+the same two controlling paths as before. This is a data-path
+repair opportunity on a design that already passes the intact models.
+
 ### One choice for three different reserves
 
 The [endpoint screen](../../scripts/timing_shield.py) tests the
@@ -2334,6 +2342,9 @@ netlist, logs, SPEFs and SDFs used by any promoted measurement.
 - `mixed-aperture-01` contains per-endpoint minima for both rates,
   the combined graph hashes and the class comparison with the
   three intact wire networks. The smaller class table is tracked.
+- `mixed-drive-01` records the two mixed rates after the resize.
+  The portable replay checks all intact references against the
+  original graph classes before checking the mixed limits.
 - `score-protect-01/report.json` with SHA-256
   `1ced5db4c4efd26147224786e6debbf4c561861f6d6b52939674b42f252a09c1`
   passed the full local assessment with no missing checks. Its scope

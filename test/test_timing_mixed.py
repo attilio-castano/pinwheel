@@ -22,6 +22,16 @@ class Mixed(unittest.TestCase):
         self.assertGreater(min(v[1] for k, v in rows.items() if k[0] == 5), 0)
         self.assertEqual(mix.limits(rows, 6)[0][0], -4033893762)
 
+    def test_reconcile_mixed_reference_with_complete_models(self):
+        rows = mix.parse(mix.benchmark("aperture"))
+        cases = mix.cut.parse(mix.cut.benchmark("aperture"))
+        mix.match_models(rows, cases)
+        key = next(iter(rows))
+        h, reference, pin, start = rows[key]
+        rows[key] = h, reference + 1, pin, start
+        with self.assertRaises(ValueError):
+            mix.match_models(rows, cases)
+
     def test_merge_clock_data_and_check_endpoints_on_adverse_side(self):
         a, b, c = graph(1, 2, -5, 8), graph(2, 3, -3, 6), graph(1, 5, -4, 7)
         self.assertEqual(mix.envelope([a, b, c]), graph(1, 5, -3, 8))

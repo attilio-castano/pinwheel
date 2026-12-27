@@ -24,6 +24,7 @@ import timing_spillover as pair
 
 BENCHMARKS = {
     "aperture": "5589f684bfd2f01f92d4aa46ae5d5f918c1fd8c01e62067fdc9a22775165960a",
+    "drive": "ae62800722155a333cb96ebb30ccb925387328f2d7e6afc9c7a560ce3ba198cb",
 }
 
 
@@ -31,7 +32,16 @@ def benchmark(name):
     folder = tc.ROOT / "test/fixtures/streaming-8x4-timing"
     filename = name + "-mixed.tsv"
     file_record(folder, filename, BENCHMARKS[name])
-    return (folder / filename).read_text()
+    text = (folder / filename).read_text()
+    match_models(parse(text), cut.parse(cut.benchmark(name)))
+    return text
+
+
+def match_models(rows, singles):
+    """Every saved intact reference must be the tightest of the three original graphs."""
+    for (rate, pvt, src, dst, index), (_, original, _, _) in rows.items():
+        reference = min(singles[rate, model + "-" + pvt, src, dst][index] for model in tc.RC)
+        require(reference == original, "Different complete-model reference")
 
 
 def parse(text):
