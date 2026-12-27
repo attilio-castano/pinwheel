@@ -1207,6 +1207,35 @@ hold loss between zero and 100 ps. Require setup to stay unchanged,
 allow 5 fs of reporting differences and repeat all electrical and
 pulse checks.
 
+### The wider input experiment
+
+`jitter-01` completed in 844 s. Consecutive detailed routing passes
+ended at 675, 109, 96, 2, 2 and zero violations. Antenna checks
+were clean. Independent DEF readback found 164 new signal nets and
+229 changes on existing nets relative to `margin-02`. Of those,
+158 nets changed terminals. Two clock nets had different routing
+records but retained their terminals. The longest new D placement cost was 208.663 µm.
+Despite placement priority, the most distant D3 had a placement
+cost of 138.363 µm. D3 at `engine.frontend._1132_/D` had a cost of
+42.357 µm.
+
+This stage has 100,518 instances, 46,385 nets and 8,243 displaced
+decap sites. Equivalence on all 6,039 state bits and 24 outputs,
+initialization and the original public wire trace passed. All
+5,296 distinct repaired D pins met their target. The total number
+of cost or gain surprises was 1,087. These include the cumulative
+effect of shared input stages. On the 30 D3 leaf pins the minimum
+net hold gain against the parent over the first 18 cases was
+233.651 ps and the least remaining setup was 140.213 ps.
+
+Across the 36 primary cases the original-constraint minima were
++88.658 and +761.903 ps. The stock, early and edge profiles each
+gave **+25.212 ps hold and +95.428 ps setup**. This is 37.634 ps
+less setup slack than `launch-01` before either output repair.
+The zero-input-minimum reset path to an output still had only
+408.398 ps of hold with the original 200 ps minimum output delay.
+The output repair remains a separate decision.
+
 ## Streamout control
 
 Re-exporting the original ODB with the December PDK yielded the exact
