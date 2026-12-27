@@ -12,6 +12,7 @@ import timing_budget as budget
 import timing_capacity as capacity
 import timing_cut as cut
 import timing_launch as launch
+import timing_mixed as mixed
 import timing_peer as peer
 import timing_proof as proof
 import timing_stress as stress
@@ -58,6 +59,14 @@ def quick(period, uncertainty, guard, jitter, offset):
         print(f"{name:10} {len(text.splitlines()):7} {room['hold']/1000:9.3f} {room['setup']/1000:9.3f}"
               f" {room['pad_hold']/1000:11.3f} {room['pad_latest']/1000:10.3f}   {status:6}   {interval}")
     print("\nSmallest remaining allowance and one controlling observation", *limiting, sep="\n")
+    print("\nSeparate stress in ps. Independent wire models per arc at 5%, baseline driver, 6 fF, ±100 ps.")
+    print("Uses the chosen clock, raw slack before reserve. A negative value misses timing in this model.")
+    print("design        hold (ps)    setup (ps)   hold capture")
+    for name in mixed.BENCHMARKS:
+        h, s = mixed.limits(mixed.parse(mixed.benchmark(name)), 5)
+        hold = h[0] / budget.PS + 250 - uncertainty
+        setup = s[0] / budget.PS + 250 - uncertainty + period - 20000
+        print(f"{name:10} {hold:12.6f} {setup:13.6f}   {h[2]}")
     print("Local engineering models only. Use the full command for tests and kernel proofs.")
 
 
@@ -85,7 +94,7 @@ def main():
             "Orphaned chip benchmark")
     require("frozen" in capacity.BENCHMARKS and capacity.BENCHMARKS.keys() - {"frozen"} <= stress.BENCHMARKS.keys(),
             "Orphaned endpoint summary")
-    require(cut.BENCHMARKS.keys() <= budget.BENCHMARKS.keys(), "Orphaned cut benchmark")
+    require(mixed.BENCHMARKS.keys() <= cut.BENCHMARKS.keys() <= budget.BENCHMARKS.keys(), "Orphaned cut benchmark")
     for name in budget.BENCHMARKS:
         hi, lo, *_ = proof.check(budget.benchmark(name), budget.REPLAY["edge"])
         print(f"{name:9} macro edge         U + G ≤ {hi/budget.PS:.8f}, P − U − G ≥ {lo/budget.PS:.8f}")
@@ -111,6 +120,8 @@ def main():
             _, s, _, b = cut.bounds(six)
             print(f"{name:9} slow 6% setup      required gain {max(0, -s)/budget.PS:.6f}, "
                   f"bypass bound {(b+cut.MARK)/budget.PS:.6f}")
+        if name in mixed.BENCHMARKS:
+            mixed.summary(mixed.benchmark(name))
         if name in capacity.BENCHMARKS:
             points = capacity.benchmark(name)
             if bounds:

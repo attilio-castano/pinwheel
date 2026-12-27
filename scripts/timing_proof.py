@@ -26,6 +26,10 @@ def render(text, selected, peak, cycle):
         kind = f"⟨{str(src != 'internal').lower()}, {str(dst == 'port').lower()}⟩"
         rows.append(f"⟨{kind}, ⟨{int(h)}, {int(s)}⟩⟩")
     require(len(rows) == len(tc.CORNERS) * len(tb.COUNTS), "Incomplete table")
+    return program(rows, selected, peak, cycle)
+
+
+def program(rows, selected, peak, cycle):
     rest = ",\n   ".join(rows[1:])
     return f"""import {MODULE}
 
@@ -63,15 +67,21 @@ def check(table, selected):
     h, s = tb.query(table, selected)["worst"]
     peak = h[0] + selected[1] * tb.PS
     floor = (selected[0] - selected[1]) * tb.PS - s[0]
-    actual = render(table.read_text(), selected, peak, floor)
+    text = table.read_text()
+    return peak, floor, h, s, verify(lambda bound: render(text, selected, bound, floor), peak)
+
+
+def verify(make, peak):
+    """Check the exact clock proof and reject the adjacent false claim."""
+    actual = make(peak)
     code, log = kernel(actual)
     require(code == 0 and log.strip() == "'allClocks' depends on axioms: [propext, Classical.choice, Quot.sound]",
             "Kernel rejected certificate or unexpected axioms: " + log[:1500])
     # Loosen the claimed result by one raw graph unit with the same measurements.
-    bad = render(table.read_text(), selected, peak + 1, floor).split("\ntheorem allClocks", 1)[0]
+    bad = make(peak + 1).split("\ntheorem allClocks", 1)[0]
     code, error = kernel(bad)
     require(code != 0 and "Tactic `decide` proved" in error and "is false" in error, "Wrong upper bound escaped")
-    return peak, floor, h, s, {"Certificate.lean": actual, "proof.log": log, "control.log": error}
+    return {"Certificate.lean": actual, "proof.log": log, "control.log": error}
 
 
 def certify(folder, profile, out, *, create=True):

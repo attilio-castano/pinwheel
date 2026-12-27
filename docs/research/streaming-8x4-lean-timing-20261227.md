@@ -1353,6 +1353,13 @@ The first output bank had required at least +92.505 ps. This
 comparison covers the inputs. Recheck the load and the other
 endpoints before using this interval for the chip.
 
+With zero minimum output delay, the worst output hold was
++408.228 ps for the macro test and +291.157 and +294.408 ps
+for the two pad drivers. All three occur at `uio_out[1]`. Enable
+controls the first, reset the other two. The 200 ps change in
+constraint matched the measured response within 1 fs across
+these 27 cases. No additional output cells were requested.
+
 | `aperture-01` file | SHA-256 |
 | --- | --- |
 | Filled ODB | `bc07e460292c2b48c228b90487134bd4cc91a4837e004a9216710fcf52a2c516` |
@@ -1460,6 +1467,85 @@ the model has +0.21235530 ps above the hold target at 5% and
 the earlier layout now admit a physical trial. This uses only the
 unchanged parent launch projection from `pads-jitter-01`. The graph
 and all cell, clock and wire delays come from `aperture-01`.
+
+### Checking what the resize actually changed
+
+Use [paired graphs](../../scripts/timing_spillover.py) to check the
+timing assumption itself. For one hold or setup path define its
+residual as new slack minus the prediction for **that path**. The
+prediction leaves bypasses alone, removes 200 ps early and adds
+120 ps setup at slow on the two selected branches. There is no
+assumed setup gain at fast or typical. Match clock and data vertices
+by pin and transition, require the same edges and multiplicities,
+and compare like launch and capture checks. Between a pair of
+adjacent transitions use the minimum early and maximum late over
+parallel edges separately. This compares paths through pin transitions.
+It does not establish the timing of an individual conditional Liberty
+arc within a parallel group.
+
+For each data edge subtract the old early and late delays from the
+new ones. Add the assumed early loss and late gain on the selected
+edges only. A change can be negative, and the early change can exceed
+the late one. Before native propagation add a potential difference
+to the late column only. Choose zero at starts and
+`v ≥ u + early − late` for every edge from potential u to v. Raise
+all sinks to the largest sink potential and subtract that amount
+from the late delay after propagation. The
+[Lean proof](../../Pinwheel/Timing/Spillover.lean) shows why this
+telescopes on every complete path. Enclose each clock edge's two
+changes by their minimum and maximum. The common clock cancels.
+Only the suffixes may widen this bound. Include the measured change
+in each endpoint's hold and setup check, subtract the stock budget
+constants and compare at the same external settings.
+
+In each of the 252 rows and each mode the signed graph gives a
+**lower** bound on the worst residual. The new class minimum minus
+the predicted class minimum gives an **upper** bound on the same
+quantity. A nonnegative lower bound supports the hypothesis on
+every represented path in that row. A negative upper bound refutes
+it even if the critical path changed. A negative lower bound alone
+is inconclusive. These are tests of a placement estimate. A path can
+miss that estimate and still have ample slack after routing.
+
+As a control, pair slow/MAX at 5% on `aperture-01` with itself.
+With no claimed change, all 14 classes give zero in both modes.
+Asking for 120 ps at the selected buffers with the layout unchanged
+gives −120 ps on both sides of the reset-to-register setup bound.
+The late potential exactly removes 80 ps at each endpoint in this
+control. The method detects the claimed gain was absent.
+
+### How sensitive is the result to local wire changes?
+
+[Mixing delays](../../scripts/timing_mixed.py) holds PVT fixed and
+lets **each transition** use its own wire model. Use the smallest
+early and largest late delay, and the largest check on each pin
+and polarity, across MIN, TYP and MAX. Reconcile graph topology,
+vertex names and launches before combining. Cancel the shared
+clock prefix as before. This admits combinations that may never
+occur together on a wafer. A miss here identifies sensitivity. It
+does not show that any complete extracted network fails.
+
+Use the primary extraction, the baseline driver and 6 fF output
+loads, a zero output minimum and the earlier of zero and the
+5% parent prediction less 100 ps. Require the late side to fit
+4 ns. Use 20 ns period and 250 ps uncertainty. Check the partitioned
+native traversal against the overall result on all 6,051 endpoints.
+Require each class bound to enclose all three separate models. At
+each rate, use the kernel to check the clock region for the 42
+class and PVT pairs. The negative control tightens the uncertainty
+limit by one graph unit (0.01 as). As elsewhere, this proof starts
+at the supplied class table.
+
+On `aperture-01`, all three complete networks at each PVT pass
+at 5%. The independent choices at 5% give −29.45828485 ps hold
+and −97.94787285 ps setup. The limits are U ≤ 220.54171515 ps
+and P − U ≥ 19,847.94787285 ps without extra guard. All 39
+hold failures are between different registers. The tightest is
+`engine.frontend._1435_/Q` to `engine.frontend._1439_/D`.
+Five endpoints miss setup, led by reset to `engine.core._2918_/D`.
+At 6%, the bounds are −40.33893762 ps and −270.09920782 ps,
+with 71 hold and 39 setup misses. These results motivate checking
+the effect of the resize on both classes of failure.
 
 ## Streamout control
 
@@ -1643,6 +1729,7 @@ python3 -B scripts/timing_capacity.py --benchmark frozen --guard-fs 15000 \
 python3 -B scripts/timing_capacity.py --benchmark frozen --guard-fs 30000
 python3 -B scripts/timing_cut.py --benchmark return
 python3 -B scripts/timing_cut.py --benchmark aperture --require-pass
+python3 -B scripts/timing_mixed.py --benchmark aperture
 ```
 
 Use `--timing "$timing"` in place of `--benchmark frozen` on
@@ -1963,6 +2050,17 @@ python3 -B scripts/timing_detour.py --attempt "$run" --resize "$run-bypass" \
   --timing "$timing" --deps "$deps" --guide-um 100 --tag "$run-resized"
 ```
 
+After repeating the measurements and cut experiment on the resized
+chip, match the two cut runs. Use the same screened buffer names and
+the same parent trace. The script reopens both cut experiments. Add
+`--recheck` to require an exact replay of the saved comparison.
+
+```sh
+python3 -B scripts/timing_spillover.py --before "$run-bypass" \
+  --after "$run-resized-bypass" --tag "$run-paired"
+python3 -B scripts/timing_mixed.py --cut "$run-bypass" --tag "$run-mixed" --six
+```
+
 ## Local receipts
 
 The following paths are relative to `build/lean-timing/` and are ignored
@@ -2102,12 +2200,16 @@ netlist, logs, SPEFs and SDFs used by any promoted measurement.
 - `itf-aperture-01`, `pads-aperture-01` and `launch-proof-aperture-01`
   retain the alternate extraction, eight interface profiles and
   proof of the input interval on the second output bank.
+  `output-aperture-01` contains the zero-minimum response.
 - `cut-return-01` binds both original graphs and marked graph
   identities to the 252 class rows and the four checked intervals.
   The original class tables came from `derate-return-01`. The
   complete graph replay reproduced the rejection.
 - `cut-aperture-01` contains the 252 rows, graph identities,
   four checked ranges and negative controls for the admitted trial.
+- `mixed-aperture-01` contains per-endpoint minima for both rates,
+  the combined graph hashes and the class comparison with the
+  three intact wire networks. The smaller class table is tracked.
 - `score-protect-01/report.json` with SHA-256
   `1ced5db4c4efd26147224786e6debbf4c561861f6d6b52939674b42f252a09c1`
   passed the full local assessment with no missing checks. Its scope
