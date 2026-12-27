@@ -185,6 +185,7 @@ import Pinwheel.Hardware.StreamingMapped.All
 import Pinwheel.Hardware.StreamingPhysical.Clock
 import Pinwheel.Timing.Attainment
 import Pinwheel.Timing.Aperture
+import Pinwheel.Timing.Cut
 import Pinwheel.Timing.Envelope
 import Pinwheel.Timing.Reserve
 import Pinwheel.Timing.Sensitivity

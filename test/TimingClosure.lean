@@ -1,4 +1,5 @@
 import Pinwheel.Timing.Attainment
+import Pinwheel.Timing.Cut
 import Pinwheel.Timing.Envelope
 import Pinwheel.Timing.Sensitivity
 
@@ -58,6 +59,10 @@ def main : IO Unit := do
   let good : Effect := ⟨20000, 100000⟩
   ensure (window.choose id [⟨2000, 4000⟩, good, ⟨30000, 90000⟩] == some good) "preference"
   ensure ((joint 0 fast [⟨5000, 1700⟩]).choose id [good, ⟨1700, 1700⟩] == none) "empty interval"
+  -- Selected path (10, −5), bypass (4, 6), with a 20-unit probe.
+  let probe := Pinwheel.Timing.Cut.forecast ⟨4, -5⟩ ⟨10, -14⟩ 20
+  ensure (probe 3 7 == ⟨4, 2⟩ && probe 8 15 == ⟨2, 6⟩) "both controlling paths switch"
+  ensure (probe 0 0 == ⟨4, -5⟩ && probe 20 20 == ⟨-10, 6⟩) "inclusive cut bounds"
   let loop : HoldPath Nat := ⟨4, 4, -14009⟩
   let cross : HoldPath Nat := ⟨4, 5, -14009⟩
   let phase := fun i : Nat => if i == 4 then (15000 : Int) else 0
