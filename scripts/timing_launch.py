@@ -96,10 +96,7 @@ theorem launchWindow (d : Int) (jitter guard : Nat) :
 
 
 def check(text):
-    return check_rows(parse(text))
-
-
-def check_rows(rows):
+    rows = parse(text)
     result = limits(rows)
     lo, hi = range_fs(result, 0, 0)
     code = render(rows, lo, hi)

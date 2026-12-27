@@ -1,5 +1,6 @@
 import Pinwheel.Timing.Attainment
 import Pinwheel.Timing.Calibration
+import Pinwheel.Timing.Launch
 import Pinwheel.Timing.Spillover
 import Pinwheel.Timing.Envelope
 import Pinwheel.Timing.Sensitivity
@@ -12,6 +13,11 @@ private def ensure (ok : Bool) (message : String) : IO Unit :=
   unless ok do throw (IO.userError message)
 
 def main : IO Unit := do
+  -- The critical hold, earliest edge and latest edge can all differ.
+  let c : Pinwheel.Timing.Launch.Channel := ⟨-5, 50, 11, [8], ⟨-7, 9⟩, [⟨-3, 12⟩]⟩
+  ensure (c.window == ⟨-6, 38⟩) "independent launch samples"
+  ensure (c.window.accepts ⟨-6, 38⟩ && !c.window.accepts ⟨-7, 38⟩ &&
+    !c.window.accepts ⟨-6, 39⟩) "closed launch boundaries"
   -- Both observed endpoints meet zero. The second hold gain is
   -- too small to cover the first register's pre-route deficit.
   let family := Pinwheel.Timing.Calibration.jointLimits

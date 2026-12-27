@@ -2012,10 +2012,16 @@ the difference in earliest arrival, without changing the macro
 clock, input maximum or any internal timing. Check the 4 ns
 limit against the new latest arrival. This gives 162 pairs
 of constraints per experiment, from two drivers, nine corners
-and nine ports. The kernel checks their common window and
-rejects an extra 1 fs of early allowance. It starts at the
-reduced table. The path reading, reduction and translation
-remain separate checks.
+and nine ports. The [launch theorem](../../Pinwheel/Timing/Launch.lean)
+checks the common window **before** reducing the arrival and
+hold inputs. For each of 27 port and PVT groups, the input
+contains the reference arrival, six holds and 24 or 104 spans.
+The kernel proves the equivalence for every pairing and every
+launch in the allowed interval. This covers 3,888 or 16,848
+pairings per layout, including the repeated vacant sample.
+It rejects an extra 1 fs of early allowance. The SDF reading,
+identities, original timer values and fixed-delay hypothesis
+remain external premises.
 
 | Chip | Same-row launch range (ps) | All-row launch range (ps) |
 | --- | ---: | ---: |
@@ -2052,8 +2058,9 @@ h − a(r) ≤ x ≤ h − a(q).
 ```
 
 The old winning path gives the upper bound. Reversing the
-shift on the new winner gives the lower bound. These inequalities
-also work for a changed winner and opposing shifts. In addition
+shift on the new winner gives the lower bound. The
+`Launch.winners` theorem includes changed winners and opposing
+shifts. In addition
 check every launch's own minimum, every setup value and the
 exact global minimum to 5 fs. For a prediction that delays some
 launches, require a surviving witness for the global minimum

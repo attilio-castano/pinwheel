@@ -11,11 +11,12 @@ from pathlib import Path
 import re
 from zipfile import ZipFile
 
-from streaming_8x4_tt_rehearsal import digest, file_record, require
+from streaming_8x4_tt_rehearsal import file_record, require
 import timing_closure as tc
 import timing_launch as la
 import timing_load as tl
 import timing_parent as tp
+import timing_proof as proof
 
 SELECTED = (1, 17)
 PAIRS = (("stress", "split"), ("muxstress", "mux"))
@@ -174,14 +175,61 @@ def translate(slots, observations, region):
     return rows, locations
 
 
+def program(slots, observations, same_row, lo, hi):
+    """Send each hold and each borrowed arrival to Lean before taking any minima."""
+    lines = ["import Pinwheel.Timing.Launch", "open Pinwheel.Timing.Launch Pinwheel.Timing.Closure",
+             "set_option maxHeartbeats 8000000", "set_option maxRecDepth 4096",
+             "deriving instance DecidableEq for Window"]
+    names = []
+    for pvt in tc.PVT:
+        for pin in PORTS:
+            key = pvt, pin
+            base = slots[SELECTED][key][0]
+            holds = [observations[group + "-" + c, pin][0] for group, _ in PAIRS
+                     for c in tc.CORNERS if c.endswith(pvt)]
+            spans = []
+            for loc in sorted(slots):
+                if same_row and loc[0] != SELECTED[0]:
+                    continue
+                vals = slots[loc][key]
+                for i in (0, 2):
+                    spans.append(f"⟨{vals[i]}, {vals[i+1]}⟩")
+            name = f"channel{len(names)}"
+            names.append(name)
+            lines.append(f"def {name} : Channel := ⟨{base}, 4000000, {holds[0]}, {holds[1:]}, "
+                         f"{spans[0]}, [{', '.join(spans[1:])}]⟩")
+    lines.append(f"def others := [{', '.join(names[1:])}]")
+    lines.append(f"theorem measured : shared channel0 others = ⟨{lo}, {hi}⟩ := by decide +kernel")
+    return "\n".join(lines) + """
+theorem slotWindow (d : Int) (j g : Nat) :
+    (∀ c ∈ channel0 :: others, c.fits d j g) ↔
+""" + f"    ({lo} : Int) + g + j ≤ d ∧ d + j ≤ {hi} := by" + """
+  rw [← common, measured, Window.accepts_iff]
+  dsimp only
+  omega
+
+#print axioms slotWindow
+"""
+
+def certify(slots, observations, same_row, result):
+    lo, hi = la.range_fs(result, 0, 0)
+    source = program(slots, observations, same_row, lo, hi)
+    status, log = proof.kernel(source)
+    require(status == 0 and log.strip() == "'slotWindow' depends on axioms: [propext, Classical.choice, Quot.sound]",
+            "Could not verify the slot interval: " + log[:350])
+    bad = program(slots, observations, same_row, lo - 1, hi).split("theorem slotWindow", 1)[0]
+    status, error = proof.kernel(bad)
+    require(status != 0 and error.count("error:") == 1 and "Tactic `decide` proved" in error and "is false" in error,
+            "Bad slot interval accepted or wrong error: " + error[:350])
+
+
 def compare(slots, name, same_row, prove=True):
     region = envelope(slots, same_row)
     observations = la.parse(la.benchmark(name))
     rows, sources = translate(slots, observations, region)
     result = la.limits(rows)
     if prove:
-        checked, _ = la.check_rows(rows)
-        require(result == checked, "Different kernel input bound")
+        certify(slots, observations, same_row, result)
     lo, hi = la.range_fs(result, 100000, 25000)
     witnesses = [(key, *sources[tuple(key)][i]) for i, key in enumerate(result["controlling"])]
     print(f"{name:9} {'same row' if same_row else 'all rows':9} launch [{lo/1000:.3f}, {hi/1000:.3f}] ps, "
