@@ -61,6 +61,26 @@ def execute(directory, deps, plan):
     file_record(directory / "inputs", "plan.json", plan)
 
 
+def reference(out, timing, trial, deps):
+    """Capture frozen routed delays once. Reject any departure from the frozen endpoint matrix."""
+    before = tc.baseline(timing)
+    request, _ = sta.authority(trial)
+    models = read_json(timing.parent / "readback.json")["models"]
+    rcx.stage_timing(out, timing.parent, deps, request, models, trial)
+    plan = stage_plan(out / "inputs", {}, True)
+    execute(out, deps, plan)
+    validate_files(out, plan)
+    results = out / "results"
+    for key, expected in before.items():
+        text = (results / (key + ".log")).read_text()
+        annotations(text)
+        require(tc.read_case(text) == expected, f"Frozen timing changed at {key}")
+    files = {k: digest(results / (k + ".sdf")) for k in before if k.startswith("stock-")}
+    write(out / "report.json", dict(schema="pinwheel.timing-reference.v1", plan_sha256=plan,
+                                     matrix_sha256=tc.matrix_hash(before), sdf=files, qualified_timing=False))
+    print(out, len(files), "frozen SDF cases")
+
+
 def parasitics(work, timing, trial, deps, change, branches):
     out = work / "extraction"
     out.mkdir()
@@ -221,13 +241,16 @@ def review(work, timing, trial, out):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("run", "review"))
+    parser.add_argument("mode", choices=("run", "review", "reference"))
     for flag in ("trial", "timing"):
         parser.add_argument("--" + flag, type=Path, required=True)
     parser.add_argument("--attempt", required=True)
     parser.add_argument("--deps", type=Path)
     parser.add_argument("--tag")
     args = parser.parse_args()
+    if args.mode == "reference":
+        return reference(tc.fresh(args.attempt), args.timing.resolve(), args.trial.resolve(),
+                         args.deps.resolve(strict=True))
     work = tc.BASE / args.attempt
     require(work.resolve() == work and work.parent == tc.BASE, "Invalid route directory")
     if args.mode == "run":
