@@ -183,6 +183,7 @@ import Pinwheel.Hardware.StreamingReady.All
 import Pinwheel.Hardware.StreamingUART.All
 import Pinwheel.Hardware.StreamingMapped.All
 import Pinwheel.Hardware.StreamingPhysical.Clock
+import Pinwheel.Timing.Closure
 import Pinwheel.Hardware.StreamingPhysical.Cover
 import Pinwheel.Hardware.StreamingPhysical.Device
 import Pinwheel.Hardware.StreamingPhysical.Input

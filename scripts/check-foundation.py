@@ -30,6 +30,7 @@ SUITES = [
     ('TimedContracts', []), ('FetchChoice', []), ('FetchContract', []), ('Interfaces', []),
     ('StorageCapacity', []), ('StorageRepetition', []), ('PinSampler', []),
     ('StructuralTiming', []), ('Enables', []), ('Latency', []), ('Memory', []),
+    ('TimingClosure', []),
     ('SerialUpload', []),
     ('HostResult', []),
     ('UARTBufferedSupervisor', []), ('UARTBufferedSupervisorPhase', []),
