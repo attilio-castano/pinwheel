@@ -475,6 +475,116 @@ the whole MAX endpoint matrix including early arrivals. This is a
 sensitivity to the extraction inputs. The comparison cannot isolate
 the effect of resistance alone or qualify a process model.
 
+The fresh `itf-protect-02` replay passed all 36 cases. Worst hold
+and setup in ps were +77.987 and +1,483.111 on the original settings
+and +15.149 and +434.360 on stock and both early-input profiles.
+There were no electrical violations. The global hold minimum moved
+by just 1 fs. In the original and stock runs the changes for individual
+endpoint cases ranged from −16.027 to +19.713 ps in hold, and −41.507
+to +8.802 ps in setup. Compare the whole matrix when budgeting reserve.
+
+## Seeking 25 ps of reserve
+
+Run [a second screen](../../scripts/timing_reserve.py) with the
+36 direct cases and the 36 resistance cases. A repeated MAX control
+does not add independent evidence. Allow only keeping the endpoint
+or adding one private buffer with the existing 27 ps minimum gain,
+1.3 ns maximum cost hypothesis. Preserve the input stages, diode
+connections, reset sharing, clock pins and earlier placements.
+
+- `reserve-25-itf` took 0.236 s in native Lean. It selected 42
+  buffers, six after a previous repair. This was the same set as
+  `reserve-25-first`, which had only the first 36 cases.
+- `reserve-30-itf` took 0.242 s. It selected 310 buffers but could
+  not cover `engine.core` registers `_1787_`, `_1862_`, `_2914_`
+  and `engine.frontend._1105_`. All four also blocked `reserve-30-first`.
+  The runner refuses to route the incomplete plan. The 1.3 ns cost
+  assumption excludes some options a specific near-site placement
+  might enable.
+
+## Varying the early and late derates
+
+The 250 ps uncertainty test subtracts a common amount. A percentage
+derate has a different effect on each path. With all propagation
+delays, check values and slews fixed, [the sweep](../../scripts/timing_derate.py)
+reconstructs the unscaled clock and data intervals, then applies
+`100 − r` and `100 + r` percent. Each result uses new native propagation,
+clock credit and path selection across the nine corners. The 5% control
+must reproduce both the exact graph and the stock class table.
+Use the 0 ps input and 200 ps output minimums for the queries.
+
+| Symmetric derate | Protected hold (ps) | Limiting register in frontend | Protected setup (ps) |
+| ---: | ---: | --- | ---: |
+| 5% | 15.150466 | `_1310_` | 434.364401 |
+| 6% | 8.370944 | `_1536_` | 234.615976 |
+| 7% | 1.085955 | `_1536_` | 34.867550 |
+| 8% | −7.691255 | `_1586_` | −164.880875 |
+
+Interpolating the last two **global** numbers gives the wrong crossing.
+For one endpoint, mode and corner let `a,b,c` be the minima at 6%, 7%
+and 8%. Each fixed path, after common-clock cancellation, varies
+affinely. Its minimum over many paths can change slope. At `(7 + t)%`
+for `0 ≤ t ≤ 1`, the chord `b + t(c − b)` bounds the minimum from
+below. The line `b + t(b − a)` bounds it from above because some path
+attains `b`. Equality of the two slopes certifies the exact value
+throughout the interval.
+
+In `derate-protect-01`, 457 hold and 490 setup triples out of 54,459
+per mode changed slope. All 14 hold and eight setup triples going
+negative at 8% have equal slopes. Intersecting their nonnegative
+intervals puts the first hold crossing at about **7.14907%** on
+`engine.frontend._1536_/D` and setup at about **7.17456%** on
+`engine.frontend._1102_/D`. The former is a different-register path
+from `engine.frontend._1145_/Q`. These fixed-delay model limits leave
+statistical variation unquantified.
+
+[Sensitivity.lean](../../Pinwheel/Timing/Sensitivity.lean) derives
+affine slack for each path, cancels the shared clock, proves both
+bounds and reduces the pass condition to the exposed triples. The
+[proof generator](../../scripts/timing_derate_proof.py) checks this
+condition on the measured reduced set for all rational positions in
+the interval. It also challenges the claimed last passing point by
+adding one to the numerator with the denominator held fixed.
+The kernel rejected the false claim in both modes. The validity of
+the input paths and the completeness and accuracy of the supplied
+summaries remain premises.
+
+## What reaches the selected slot
+
+The [selector replay](streaming-8x4-submission-20261226.md#address-selection)
+maps Pinwheel to row mux 1, block 17 in a local placement. That block
+is empty in the December 25 routed shuttle control. Its [retained
+archive](../../scripts/submission_parent_power.py) contains final SDFs
+for the complete wrapper. The [path reader](../../scripts/timing_parent.py)
+requires the matching selector wrapper, the published archive digest
+and three specific SDF hashes. It reconstructs positive-unate paths
+from pad 49 (clock), 48 (reset) and 40–47 (data) through the controller
+and the selected mux. Every path contains six cells and six wires
+ending at the currently unloaded AND output. The reader rejects a
+changed pad, gate, direction, block or populated output.
+
+As a stress, align transitions at the external pads. Subtract the late
+rising clock from early data at the same parent PVT. For the opposite
+bound, subtract the early clock from late data. The SDF uses integer
+ps. Allow 6 ps per path for rounding twelve terms. Repeat with a further
+5% early and late scaling on the **parent** delays. Pair each of the
+three parent cell corners with all three macro extraction cases.
+Hold the macro at 20 ns with 250 ps uncertainty, the stock 5% derates,
+4 ns maximum delays and 200 ps minimum output delay.
+
+For example, at the fast corner the rising clock sum spans
+1,904–1,982 ps and the early falling data sum at bit 0 is 1,578 ps.
+Before the extra spread, an aligned pad transition could therefore
+appear at the mux output 416 ps before the clock, including rounding.
+With the extra spread the estimate becomes 594 ps. Testing a zero
+arrival **at the macro** alone does not cover this projection.
+
+The control supplies neither a pad-to-Pinwheel route nor a host
+contract. It lacks the last wire and actual macro load. Pad slew,
+board launch, correlation, mux selection and power-up remain assumptions.
+The output test keeps the earlier macro requirement without a projected
+return path. This calculation concerns a selected, enabled slot.
+
 ## Streamout control
 
 Re-exporting the original ODB with the December PDK yielded the exact
@@ -635,6 +745,44 @@ python3 -B scripts/timing_assess.py --replay "$run-score" \
   --trial "$trial" --timing "$timing" --require-all
 ```
 
+The derate experiment is separate. Save the predictions before
+running the independent timer. The challenge selects the adjacent
+hundredths of a percentage point around each predicted crossing.
+
+```sh
+python3 -B scripts/timing_derate.py --attempt "$run" --review "$run-review" \
+  --graph "$run-graph" --budget "$run-budget" --tag "$run-sweep"
+lake build Pinwheel.Timing.Sensitivity
+python3 -B scripts/timing_derate_proof.py --forecast "$run-sweep" --tag "$run-cut"
+python3 -B scripts/timing_derate.py --attempt "$run" --review "$run-review" \
+  --forecast "$run-sweep" --interface "$run-interface" --trial "$trial" \
+  --deps "$deps" --tag "$run-crossings"
+```
+
+For the additional pad projection supply the December 25 parent
+archive directory and the replayed selector wrapper. Omit `--deps`
+to recheck the saved measurement without running a container.
+
+```sh
+python3 -B scripts/timing_parent.py --attempt "$run" --review "$run-review" \
+  --interface "$run-interface" --budget "$run-budget" --trial "$trial" \
+  --assets "$ready/parent-run-98" --selector "$ready/selector-05" \
+  --deps "$deps" --tag "$run-pads"
+```
+
+Only use the incremental reserve pass on a complete, measured route.
+All new cells must fit in passive slots. Update `run` to the resulting
+tag and repeat all measurements and checks from the routed design.
+
+```sh
+python3 -B scripts/timing_reserve.py --attempt "$run" --review "$run-review" \
+  --interface "$run-interface" --resistance "$run-itf" --trial "$trial" \
+  --guard-ps 25 --tag "$run-reserve"
+python3 -B scripts/timing_detour.py --attempt "$run" --reserve "$run-reserve" \
+  --trial "$trial" --timing "$timing" --deps "$deps" --guide-um 100 \
+  --tag "$run-margin"
+```
+
 One graph can then be replayed locally with the native executable and
 any chosen endpoint names. For example, the command below prints the
 complete result on stdout and the requested path witnesses on stderr.
@@ -692,6 +840,10 @@ netlist, logs, SPEFs and SDFs used by any promoted measurement.
 - `layout-protect-01` reports zero items in the 23 antenna categories.
   The strict transistor LVS matched all 40 circuit pairs against the
   exported reference CDL.
+- `precheck-protect-01` ran the ten pinned Tiny Tapeout checks on
+  the re-exported GDS, abstract LEF and logical Verilog. All passed
+  locally. The main deck had 332 categories, the pin-label check had
+  21 and neither reported any markers. The zero-area report was empty.
 - `budget-ref-03`, `proof-ref-02` and `proof-ref-stock-02` bind the
   corrected reference graph from `cert-frozen-04` and the two reference
   bounds. `budget-protect-01`, `proof-protect-02` and `limit-protect-01`
@@ -701,6 +853,15 @@ netlist, logs, SPEFs and SDFs used by any promoted measurement.
 - `arcs-protect-01` and `cert-protect-01` preserve the transitions,
   graph, numerical comparisons and the critical witnesses in each
   stock corner's `paths.json`.
+- `derate-protect-01` preserves every endpoint prediction and the
+  reduced class tables at 5%, 6%, 7% and 8%. `rate-protect-01`
+  contains the two kernel proofs and their negative controls.
+- `score-protect-01/report.json` with SHA-256
+  `1ced5db4c4efd26147224786e6debbf4c561861f6d6b52939674b42f252a09c1`
+  passed the full local assessment with no missing checks. Its scope
+  is the 72-case engineering screen and the associated physical and
+  functional checks. The deliberate boundary failures and additional
+  pad projection are reported separately.
 - `cert-frozen-02` and `budget-ref-01` preserve the unexpected
   zero-arrival discrepancy with `arcs-frozen-01`.
 - `arcs-frozen-02`, `cert-frozen-03` and `budget-ref-02` record the
