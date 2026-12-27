@@ -1339,6 +1339,20 @@ output minimums. The five-cycle peer calculation with a 25 ps
 reserve gave 31,962.26849325 ps for return and required stability
 through 59,365.21306150 ps from launch at the raw interface.
 
+The alternate resistance cases had minima of +25.203 ps hold
+and +82.544 ps setup. With the pad projections, all eight profiles
+across three RC and three PVT cases reached +25.212 ps hold and
++82.544 ps setup or better. The smallest pulse-width slack was
+9.645689 ns. The limiting hold input was reset to
+`engine.frontend._0661_/D` at +146.894 ps with the mux driver
+and the earlier of the two stressed polarities. The limiting data
+input was bit 7 at +206.490 ps. Bit 5 permits the least late shift.
+The common launch interval with a 25 ps reserve and ±100 ps error
+is **[−21.894, +2,435.400] ps** over the 324 input observations.
+The first output bank had required at least +92.505 ps. This
+comparison covers the inputs. Recheck the load and the other
+endpoints before using this interval for the chip.
+
 | `aperture-01` file | SHA-256 |
 | --- | --- |
 | Filled ODB | `bc07e460292c2b48c228b90487134bd4cc91a4837e004a9216710fcf52a2c516` |
@@ -2085,6 +2099,9 @@ netlist, logs, SPEFs and SDFs used by any promoted measurement.
   derate predictions and corresponding kernel checks.
 - `views-aperture-01`, `grid-aperture-01` and `enclosure-aperture-01`
   bind the second bank streamout, geometric connectivity and enclosure checks.
+- `itf-aperture-01`, `pads-aperture-01` and `launch-proof-aperture-01`
+  retain the alternate extraction, eight interface profiles and
+  proof of the input interval on the second output bank.
 - `cut-return-01` binds both original graphs and marked graph
   identities to the 252 class rows and the four checked intervals.
   The original class tables came from `derate-return-01`. The
