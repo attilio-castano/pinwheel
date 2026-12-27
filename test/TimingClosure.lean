@@ -1,6 +1,7 @@
-import Pinwheel.Timing.Closure
+import Pinwheel.Timing.Propagation
 
 open Pinwheel.Timing.Closure
+open Pinwheel.Timing.Propagation
 
 private def ensure (ok : Bool) (message : String) : IO Unit :=
   unless ok do throw (IO.userError message)
@@ -21,4 +22,11 @@ def main : IO Unit := do
   let cross : HoldPath Nat := ⟨4, 5, -14009⟩
   let phase := fun i : Nat => if i == 4 then (15000 : Int) else 0
   ensure (loop.rephase phase == -14009 && cross.rephase phase == 991) "same versus different clocks"
-  IO.println "Timing windows: corners, margins, infeasibility, selection and skew passed."
+  let graph : List Arc := [⟨0, 1, ⟨10, 18⟩⟩, ⟨0, 2, ⟨7, 32⟩⟩, ⟨1, 3, ⟨-1, 5⟩⟩, ⟨2, 3, ⟨6, 7⟩⟩]
+  let some table := propagate 5 graph | throw (IO.userError "rejected ordered graph")
+  ensure (lookup table 3 == some ⟨9, 39⟩ && lookup table 4 == none) "diverging extrema and no path"
+  ensure (!check graph (table.setIfInBounds 3 (some ⟨10, 39⟩))) "hidden earliest path"
+  ensure (!check graph (table.setIfInBounds 3 (some ⟨9, 38⟩))) "hidden latest path"
+  ensure (!check graph (table.setIfInBounds 2 none)) "missing intermediate label"
+  ensure ((propagate 5 graph.reverse).isNone && (propagate 3 graph).isNone) "lost reachability"
+  IO.println "Timing windows, feasibility, skew, propagation and damaged certificates passed."
