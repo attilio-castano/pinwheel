@@ -576,6 +576,12 @@ The kernel result for edge arrivals, with all quantities in ps, is
 
     U + g ≤ 275.15300640  and  P − U − g ≥ 19,347.25791415.
 
+Repeating the 36 cases under the alternate resistance rules gave
+**+25.203 ps** hold and **+402.743 ps** setup overall. Neither model
+reported a slew, capacitance or fanout violation. The 25 ps reserve
+has only **153 fs** of headroom in the original extraction. Treat
+this as an engineering pass under the named assumptions.
+
 ## Varying the early and late derates
 
 The 250 ps uncertainty test subtracts a common amount. A percentage
@@ -647,6 +653,15 @@ between 5% and 6% after an edit consumes setup room. The path theorem
 takes the middle rate as a parameter. If a mode remains safe to the
 right edge, report only that bound. Reject incomplete triples or a
 critical chord that cannot establish equality.
+
+With 43 more buffers, the limiting mode changed. On `margin-02`
+the model predicts the first hold failure above **7.52883%** on
+`engine.frontend._1438_/D` and the first setup failure above
+**7.01321%** on `engine.frontend._1102_/D`. Of the 54,459 triples
+per mode, 458 changed slope for hold and 481 for setup. The six
+hold and eight setup triples exposed at 8% have matching slopes.
+The predicted minima at 7% were +5.260013 and +2.642281 ps,
+respectively. Hold improved, but the joint limit went down.
 
 ## What reaches the selected slot
 
@@ -753,6 +768,13 @@ The original five-profile pilot only has the first two comparisons.
 This is a separate return-path stress. The selected slot's loaded
 return path is unavailable.
 
+In `output-protect-01`, all 12 outputs failed hold when both macro
+minimums were zero. The worst direct result was −80.019 ps on
+`ena → uo_out[5]`. With projected pad arrivals the worst was
+−616.009 ps from reset to the same output. The largest discrepancy
+from the predicted 200 ps shift or zero shift was 1 fs. The worst
+register slack was −363.041 ps. Output-only repair cannot fix that.
+
 For a derivative with passing registers, screen all 12 outputs together.
 Consider matching depths of zero, one or two noninverting delays after
 the final AND gates. Use the same one-stage hypothesis and a 25 ps
@@ -785,6 +807,46 @@ It selected ten data stages and the mixed reset pair. That pair had
 just 0.202 ps and 4.814 ps of estimated headroom above the targets.
 Actual route requests require direct zero-phase measurements from both
 drivers. The preliminary screen cannot authorize a route.
+
+### Separate the reset destinations
+
+`pads-margin-02` adds a directed launch probe to every test. From
+`rst_n`, collect one minimum and one maximum for each of 6,037 D
+inputs and 12 outputs. The other two D inputs take external data.
+Require both inventories and check the recombined worst slacks
+against the independent whole-port measurements to within 5 fs.
+In fast/MIN with the earlier baseline edge, the reset path to a D
+pin missed hold by 243.965 ps, the output by 274.798 ps. Their
+slow/MAX setup margins were 888.615 and 7,224.684 ps. The second
+destination has much more room for a separate delay.
+
+The [reset trial](../../scripts/timing_reset.py) keeps the measured
+design and interconnect, including coupling peers. It inserts a
+small chain before the original input buffer in a copy of the
+netlist. Each **new** wire has an estimated 1 fF and 13 Ω at
+fast/MIN or 3.1 fF and 50 Ω at slow/MAX. These are rounded from
+nearby bit 0 segments. A control with no change reproduced the
+original input observations. Eight chain models and the control
+each ran at both corners. D1, D2 and D3 refer to `dlygate4sd1_1`,
+`dlygate4sd2_1` and `dlygate4sd3_1`, and B to `buf_1`.
+
+| Chain | Estimated fast hold gain (ps) | Remaining slow setup (ps) |
+| --- | ---: | ---: |
+| D3, D1 | 323.918 | −8.878 |
+| D1, D3 | 323.640 | −8.630 |
+| D2, D2 | 249.876 | 204.166 |
+| D3, B | 274.566 | 125.889 |
+| B, D3 | 273.774 | 129.067 |
+| D3, B, B | 311.798 | 12.728 |
+| B, D3, B | 310.994 | 15.897 |
+| B, B, D3 | 311.020 | 15.888 |
+
+The register-only screen can use D3, B after reproducing the
+estimate. Assume at least 270, 650 and 390 ps gain and at most
+800 ps cost. The typical value is an interpolation. There is no
+placement guarantee. Require the actual routed reset, output and
+enable paths to be rechecked. The original joint screen remains
+available to expose any unmet output requirement.
 
 ## Streamout control
 
@@ -937,6 +999,8 @@ the saved rows, repeats the fast native checks, recomputes every class
 and rechecks the kernel theorem and physical receipts. A budget prediction outside 100 fs
 of the direct measurement or any sign change fails this replay. That
 tolerance only checks agreement. Negative slack always fails.
+`--require-all` also requires the measured setup and hold minima
+to reach the route's requested reserve across both resistance models.
 
 Once a complete assessment has been saved, use this shortcut to check
 every named input hash, repeat the local readbacks and require the
@@ -1113,6 +1177,11 @@ netlist, logs, SPEFs and SDFs used by any promoted measurement.
   `host-margin-02` cover the 43-buffer route and direct tests.
   `arcs-margin-02`, `cert-margin-02`, `budget-margin-02` and
   `proof-margin-02` bind the traces, table and clock proof.
+- `itf-margin-02` contains the alternate 36 measurements.
+  `derate-margin-02` and `rate-margin-02` preserve the fixed-arc
+  predictions and the two checked crossing limits.
+- `output-protect-01` records both baseline zero-minimum output
+  challenges. `reset-margin-01` records the 18 schematic trials.
 - `score-protect-01/report.json` with SHA-256
   `1ced5db4c4efd26147224786e6debbf4c561861f6d6b52939674b42f252a09c1`
   passed the full local assessment with no missing checks. Its scope
