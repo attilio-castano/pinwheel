@@ -11,6 +11,7 @@ import re
 from streaming_8x4_e982_fanout_trial import FILLERS, blocked_sites, pin_xy
 from streaming_8x4_e982_native import read, require, sha, write
 from streaming_tt_apply_fanout import checked_tcl
+import timing_placement
 
 PREFIX = "sg13cmos5l_"
 SITE, HEIGHT = 480, 3780
@@ -74,6 +75,73 @@ class Sites:
         return x, y, orient, cost
 
 
+def passive_slots(sites):
+    """Disjoint four-site footprints left after placing the wide cells."""
+    result = {}
+    for y, xs in sites.rows.items():
+        end = 0
+        for x in xs:
+            if x < end or (x, y) not in sites.free:
+                continue
+            orient = sites.free[x, y][1]
+            if all(sites.free.get((p, y), (None, None))[1] == orient for p in range(x, x + 4 * SITE, SITE)):
+                result[f"@{x}_{y}"] = (x, y, orient)
+                end = x + 4 * SITE
+    return result
+
+
+def shared_sites(block, sites, choices, capacity):
+    """A surviving reset donor always keeps its original FF. Move displaced loads only."""
+    import odb
+    reset, sources, positions = {}, {}, {}
+    for instance in block.getInsts():
+        if instance.getMaster().getName() != PREFIX + "dfrbpq_1":
+            continue
+        pin = instance.getName() + "/D"
+        sink = instance.findITerm("RESET_B")
+        net = sink.getNet()
+        driver, = [it for it in net.getITerms() if it != sink]
+        tie = driver.getInst()
+        require(tie.getMaster().getName() == PREFIX + "tiehi" and tie.getMaster().getWidth() == 4 * SITE
+                and driver.getMTerm().getName() == "L_HI" and not list(net.getBTerms())
+                and not net.isSpecial() and str(net.getSigType()) == "SIGNAL"
+                and str(net.getWireType()) == "ROUTED", "Unrecognized reset source")
+        reset[pin] = pin_xy(sink)
+        sources[pin] = sink, net, tie
+        positions[pin] = (*tie.getLocation(), str(tie.getOrient()))
+    require(len(reset) == 6039 and choices.keys() <= reset.keys(), "Changed state inventory")
+    locations, anchors = {}, {}
+    for pin, kind in sorted(choices.items()):
+        sink = block.findInst(pin[:-2]).findITerm("D")
+        driver, = [it for it in sink.getNet().getITerms() if it != sink]
+        if kind == "buf_1":
+            anchors[pin] = tuple((a + b) // 2 for a, b in zip(pin_xy(sink), pin_xy(driver)))
+        else:
+            locations[pin] = sites.take(pin_xy(sink), 8 * SITE)
+    positions.update(passive_slots(sites))
+    centers = {k: (x + 2 * SITE, y + HEIGHT // 2) for k, (x, y, _) in positions.items()}
+    chosen, displaced = timing_placement.assign(centers, anchors, reset, capacity, 165000)
+    for pin, slot in chosen.items():
+        x, y, orient = positions[slot]
+        distance = timing_placement.distance(pin_xy(block.findInst(pin[:-2]).findITerm("D")), centers[slot])
+        locations[pin] = x, y, orient, distance
+        if slot not in reset:
+            for p in range(x, x + 4 * SITE, SITE):
+                sites.used.add((p, y))
+                sites.touched.add(sites.free.pop((p, y))[0])
+    moves = []
+    for pin, donor in sorted(displaced.items()):
+        sink, net, tie = sources[pin]
+        _, live, keep = sources[donor]
+        moves.append(dict(pin=pin, tie=tie.getName(), removed=net.getName(), donor=donor, kept=keep.getName(),
+                          net=live.getName(), distance_nm=timing_placement.distance(reset[pin], centers[donor])))
+        sink.connect(live)
+        odb.dbInst.destroy(tie)
+        require(not list(net.getITerms()), "Lost reset terminal")
+        odb.dbNet.destroy(net)
+    return locations, moves
+
+
 def native():
     import odb
     from openroad import Design, Tech
@@ -92,6 +160,10 @@ def native():
     blocked = blocked_sites(block)
     sites = Sites(fillers, blocked)
     journal, edits, dirty = [], [], set()
+    locations, moves = {}, []
+    if plan.get("share"):
+        require(sha(timing_placement.__file__) == plan["placement_sha256"], "Placement code changed")
+        locations, moves = shared_sites(block, sites, plan["choices"], plan["share"])
 
     def tcl(command):
         print(command[:150], flush=True)
@@ -118,7 +190,8 @@ def native():
                 and source.getName() not in dirty, "Not a private D leaf")
         driver, = [it for it in source.getITerms() if str(it.getIoType()) == "OUTPUT"]
         master = db.findMaster(PREFIX + kind)
-        x, y, orient, cost = sites.take(pin_xy(sink), master.getWidth())
+        require(master.getWidth() == (4 if kind == "buf_1" else 8) * SITE, "Unexpected library width")
+        x, y, orient, cost = locations[pin] if locations else sites.take(pin_xy(sink), master.getWidth())
         name = f"pw_delay_{ix}"
         cell = place(master, name, x, y, orient)
         branch = odb.dbNet_create(block, f"pw_delayed_{ix}")
@@ -141,6 +214,7 @@ def native():
     for ix, (x, y, orient) in enumerate(refill):
         place(db.findMaster(PREFIX + "fill_1"), f"pw_tail_{ix}", x, y, orient)
     require(len(dirty) == 2 * len(edits) > 0, "Inconsistent edit count")
+    dirty.update(m["net"] for m in moves)
     for name in sorted(dirty):
         require(re.fullmatch(r"[A-Za-z0-9_.\[\]]+", name), "Unsafe net spelling")
         net = block.findNet(name)
@@ -150,21 +224,20 @@ def native():
             odb.dbWire.destroy(net.getWire())
         net.clearGuides()
         net.setWireType("ROUTED")
-    write(out / "edits.json", dict(edits=edits, removed=sorted(sites.touched), refill=refill))
+    write(out / "edits.json", dict(edits=edits, removed=sorted(sites.touched), refill=refill, moves=moves))
     tcl("set_thread_count 1")
     tcl("check_placement -verbose")
     tcl("write_db /work/export/placed.odb")
     tcl("set_routing_layers -signal Metal2-Metal4 -clock Metal2-Metal4")
     tcl("set_global_routing_layer_adjustment * 0.3")
     tcl("set_nets_to_route {" + " ".join(sorted(dirty)) + "}")
-    tcl("global_route -guide_file /work/export/eco.guide")
+    tcl("global_route -guide_file /work/export/eco.guide" + (" -allow_congestion" if moves else ""))
     tcl("detailed_route -droute_end_iter 16 -or_seed 42 -verbose 1 -output_drc /work/export/route.drc")
     tcl("check_placement -verbose")
     markers = int(tcl("drt::detailed_route_num_drvs"))
     antenna = tcl("check_antennas")
-    for edit in edits:
-        for name in (edit["source"], edit["branch"]):
-            require(block.findNet(name).getWire() is not None, f"Unrouted edited net {name}")
+    for name in dirty:
+        require(block.findNet(name).getWire() is not None, f"Unrouted edited net {name}")
     for i in block.getInsts():
         for pin, rail in (("VDD", "VPWR"), ("VSS", "VGND")):
             require(i.findITerm(pin).getNet().getName() == rail, f"Bad rail {i.getName()}/{pin}")

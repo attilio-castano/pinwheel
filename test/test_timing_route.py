@@ -9,6 +9,24 @@ from timing_route_worker import Sites, SITE, HEIGHT
 
 
 class Placement(unittest.TestCase):
+    def test_bounded_auction(self):
+        import timing_placement as p
+        slots = {"r1/D": (100, 0), "r2/D": (50000, 0), "r3/D": (90000, 0)}
+        choices, moves = p.assign(slots, {"r1/D": slots["r1/D"], "r3/D": slots["r3/D"]}, slots, 3)
+        self.assertEqual(choices, {"r1/D": "r1/D", "r3/D": "r3/D"})
+        self.assertEqual(moves, {"r1/D": "r2/D", "r3/D": "r2/D"})
+        with self.assertRaises(ValueError):
+            p.assign(slots, slots, slots, 2)
+        with self.assertRaises(ValueError):
+            p.assign(slots, {"a/D": (1234567, 0)}, slots, 3)
+        with self.assertRaises(ValueError):
+            p.assign(slots, slots, slots, 8)
+
+    def test_passive_slots(self):
+        from timing_route_worker import passive_slots
+        s = Sites({"a": (0, 0, 11 * SITE, "R0")}, [(3 * SITE, 0, 4 * SITE, HEIGHT)])
+        self.assertEqual(list(passive_slots(s).values()), [(SITE * 4, 0, "R0")])
+
     def test_adjacent_sites_and_split(self):
         f = {"a": (0, 0, SITE * 3, "R0"), "b": (SITE * 3, 0, SITE * 2, "R0")}
         s = Sites(f, [])
