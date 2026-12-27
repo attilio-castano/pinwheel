@@ -8,9 +8,26 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import timing_budget as tb
 import timing_derate as td
 import timing_limit as tl
+import timing_peer as tp
 
 
 class Budget(unittest.TestCase):
+    def test_peer_combines_independent_output_and_input_legs(self):
+        rows = tp.benchmark("margin")
+        paths = tp.pairs(rows)
+        self.assertEqual(len(paths), 324)
+        bounds = tuple(map(min, zip(*paths)))
+        self.assertEqual(tp.window(bounds), (3385602506565, 5959489412525))
+        next_cycle = tp.window(bounds, 6, 25)
+        self.assertEqual(next_cycle, (3385602506565 + 19950 * tb.PS, 5959489412525 + 20025 * tb.PS))
+        for bad in (rows * 2, rows.split("\n", 1)[1], rows.replace("MIN-", "TYP-")):
+            with self.assertRaises(ValueError):
+                tp.pairs(bad)
+        with self.assertRaises(ValueError):
+            tp.window(bounds, 2)
+        with self.assertRaises(ValueError):
+            tp.window(bounds, 5, -1)
+
     def test_derate_moves_propagation_only(self):
         graph = ("graph\t2\t4\t25000\t250\nc\t0\t1\t190\t315\n"
                  "l\t1\tport\t0\t4000\na\t1\t2\t95\t105\ne\t2\tp/D\t0\t1\t20\t120\n")

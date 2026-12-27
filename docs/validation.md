@@ -25,7 +25,7 @@ budget limits separately.
 To run individual checks or change the assumptions, use
 
 ```sh
-lake build timing_screen timing_graph Pinwheel.Timing.Envelope Pinwheel.Timing.Sensitivity
+lake build timing_screen timing_graph Pinwheel.Timing.Envelope Pinwheel.Timing.Sensitivity Pinwheel.Timing.Aperture
 python3 -B scripts/timing_budget.py --compare
 lake env lean -DwarningAsError=true --run test/TimingClosure.lean
 .lake/build/bin/timing_graph --test
@@ -34,6 +34,7 @@ python3 -B scripts/timing_budget.py --benchmark frozen
 python3 -B scripts/timing_budget.py --benchmark protect --min-input-ps 0 --min-output-ps 200
 python3 -B scripts/timing_proof.py --benchmark protect
 python3 -B scripts/timing_launch.py --benchmark margin --guard-ps 25 --jitter-ps 100
+python3 -B scripts/timing_peer.py --benchmark margin --cycles 5 --guard-ps 25
 ```
 
 The [benchmark tables](../test/fixtures/streaming-8x4-timing/) contain
@@ -43,9 +44,9 @@ and zero minimums on both sides. A negative result is a model failure
 under the specified constraints. Pass timing flags such as
 `--uncertainty-ps 266 --min-input-ps 0 --min-output-ps 200` to compare
 a single budget. Omitted parameters retain the stock values.
-The two proof commands check the period and uncertainty envelope and
-the pad launch interval in the Lean kernel. Both reject an incorrect
-bound. The launch calculation applies to data and reset under the
+The proof commands check the period and uncertainty envelope, pad launch
+interval and SPI/JTAG return window in the Lean kernel. Each rejects an
+incorrect bound. The launch calculation applies to data and reset under the
 specified parent and macro models. It requires separate checks for
 internal paths and enable.
 It assumes fixed delays. New layouts need fresh physical measurements.

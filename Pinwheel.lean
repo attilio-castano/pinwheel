@@ -184,6 +184,7 @@ import Pinwheel.Hardware.StreamingUART.All
 import Pinwheel.Hardware.StreamingMapped.All
 import Pinwheel.Hardware.StreamingPhysical.Clock
 import Pinwheel.Timing.Attainment
+import Pinwheel.Timing.Aperture
 import Pinwheel.Timing.Envelope
 import Pinwheel.Timing.Sensitivity
 import Pinwheel.Hardware.StreamingPhysical.Cover

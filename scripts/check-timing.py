@@ -10,6 +10,7 @@ import sys
 
 import timing_budget as budget
 import timing_launch as launch
+import timing_peer as peer
 import timing_proof as proof
 import timing_stress as stress
 from streaming_8x4_tt_rehearsal import require
@@ -22,17 +23,20 @@ def run(*args):
 
 def main():
     argparse.ArgumentParser(description=__doc__).parse_args()
-    run("lake", "build", "timing_screen", "timing_graph", proof.MODULE, "Pinwheel.Timing.Sensitivity")
+    run("lake", "build", "timing_screen", "timing_graph", proof.MODULE, "Pinwheel.Timing.Sensitivity",
+        "Pinwheel.Timing.Aperture")
     run("lake", "env", "lean", "-DwarningAsError=true", "--run", "test/TimingClosure.lean")
     run(budget.SOLVER, "--test")
     run(sys.executable, "-B", "-m", "unittest", "discover", "-s", "test", "-p", "test_timing_*.py")
     budget.compare_benchmarks()
     print("\nKernel checks on the recorded 8×4 tables, all times in ps")
-    require(stress.BENCHMARKS.keys() <= launch.BENCHMARKS.keys() <= budget.BENCHMARKS.keys(),
+    require(stress.BENCHMARKS.keys() <= launch.BENCHMARKS.keys() <= budget.BENCHMARKS.keys() == peer.BENCHMARKS.keys(),
             "Orphaned chip benchmark")
     for name in budget.BENCHMARKS:
         hi, lo, *_ = proof.check(budget.benchmark(name), budget.REPLAY["edge"])
         print(f"{name:9} macro edge         U + G ≤ {hi/budget.PS:.8f}, P − U − G ≥ {lo/budget.PS:.8f}")
+        delay, change = peer.window(peer.check(peer.benchmark(name)))
+        print(f"{name:9} five-cycle return  delay ≤ {delay/budget.PS:.8f}, stable through {change/budget.PS:.8f}")
         if name in launch.BENCHMARKS:
             limits, _ = launch.check(launch.benchmark(name))
             low, high = launch.range_fs(limits, 0, 0)

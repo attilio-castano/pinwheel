@@ -917,6 +917,51 @@ to an in-memory reference copy made the complete hierarchy compare
 equal at zero tolerance. Neither file was modified. The December
 streamout needs fresh physical checks even when the top is unchanged.
 
+## What changes for a returning bit
+
+Hold delays consume time on the external interface. The
+[raw input study](streaming-8x4-raw-input-capture-20261203.md#spi-and-jtag-return-data-budget)
+uses clock output `uio_out[1]` and data input `ui_in[3]` for the
+repeating SPI and JTAG bits. A data edge E normally uses a raw sample
+from E−2. Require the intended bit at both E−3 and E−2 to allow one
+edge of ambiguity. For an interval of five core periods after launch
+the two samples are at 40 and 60 ns. The first bit, a peer's output
+enable timing, stalls and clock-domain crossing require separate care.
+
+The [path reader](../../scripts/timing_peer.py) selects the two
+clock-output transitions from `engine.core._2106_/Q` and the two
+input transitions to `engine.core._2263_/D` in every verified
+stock partition. For each of the 18 × 18 input and output pairings,
+take the sum S of both setup slacks and the raw pin hold slack H
+translated to a zero minimum. This permits different controlling
+corners on the two legs. Each setup observation already charges a
+4 ns external maximum in the 20 ns period. Subtracting S from twice
+16 ns gives the on-chip allowance. Do not subtract 4 ns again.
+
+[Aperture.interval](../../Pinwheel/Timing/Aperture.lean) proves
+necessary and sufficient bounds for **all** sample times in any
+ordered interval under these assumptions. For the five-period
+example the external delay from the macro's outgoing clock to valid
+data at its input must be at most `40 − (32 − S) − 2g` ns, and
+that bit must stay valid through `60 − H + g` ns from the original
+core launch. The first bound includes propagation through both
+legs of the parent, pads, board and peer response. A reserve g is
+charged at each setup boundary and at input hold. These are
+requirements on the environment. No external device, board timing
+or metastability probability was measured.
+
+| Stock model, zero guard | Raw hold (ps) | Available external delay (ns) | Stable through (ns) |
+| --- | ---: | ---: | ---: |
+| Frozen | −384.356 | 35.799 | 60.384 |
+| Protected | +405.204 | 33.861 | 59.595 |
+| 43-buffer margin | +405.106 | 33.856 | 59.595 |
+
+Numbers are rounded for reading. Use the exact integer query for a
+limit. Increasing the programmed launch interval by one core period
+adds 20 ns to both deadlines. This does not change same-edge hold.
+The model uses the stock 6 fF load and driver. The older frozen
+study used different constraints and loading.
+
 ## A combined clock and pad test
 
 Use the [direct measurement certificate](../../scripts/timing_stress.py)
@@ -978,6 +1023,7 @@ do
   python3 -B scripts/timing_proof.py --benchmark "$chip" --profile edge
 done
 python3 -B scripts/timing_launch.py --benchmark margin --guard-ps 25 --jitter-ps 100
+python3 -B scripts/timing_peer.py --benchmark margin --cycles 5 --guard-ps 25
 ```
 
 The [fixtures](../../test/fixtures/streaming-8x4-timing/) preserve the
@@ -991,6 +1037,11 @@ They make the fixed-arc query and kernel replay reproducible. Auditing
 the path reductions and physical timing also needs the local runs.
 The `-launch.tsv` fixtures use one row per case and channel followed
 by signed hold and remaining late allowance in fs.
+The `-peer.tsv` rows are corner, polarity, raw input hold at zero
+minimum, raw input setup and clock output setup in graph units.
+Use `--budget budget-margin-02 --benchmark margin` together on
+`timing_peer.py` to check the compact rows against the original
+endpoint partitions before checking the proof.
 
 For a measurement start with the
 [December workspace](streaming-8x4-submission-20261226.md#receipts).
