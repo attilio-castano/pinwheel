@@ -82,6 +82,19 @@ class Shield(unittest.TestCase):
             sh.proposed(choice, {"edits": []})
         self.assertEqual(sh.proposed(choice, {"edits": []}, sh.tm.BUS), choice)
 
+    def test_tandem_price_requires_short_bit_56_and_an_existing_buffer(self):
+        src, ff, old = "engine.frontend._2028_._185_", "engine.frontend._1102_", "pw_delay_4991"
+        cells = {src: ("sg13cmos5l_nor2b_1", r"(.Y(\engine.frontend._2028_.Y [56]))"),
+                 ff: ("sg13cmos5l_dfrbpq_1", "(.D(branch))"), old: ("sg13cmos5l_buf_1", "")}
+        prior = dict(pin=ff + "/D", source="engine.frontend._2028_.Y[56]", branch="branch", kind="buf_1",
+                     instance=old, driver=[src, "Y"], distance_nm=4197)
+        choice = {ff + "/D": "buf_tandem"}
+        tr.bus_cells(choice, cells, {"edits": [prior]})
+        for changes in ([], [dict(prior, source="engine.frontend._2028_.Y[57]")],
+                        [dict(prior, distance_nm=8001)], [dict(prior, instance="wrong")]):
+            with self.assertRaises(ValueError):
+                tr.bus_cells(choice, cells, {"edits": changes})
+
     def test_distance_floors_after_mirroring(self):
         # Cell centre (960,1890). Normal pin x=427.5, mirrored x=12532.5.
         row = dict(kind="buf_1", x=0, y=0)

@@ -26,7 +26,7 @@ PASSIVE = FILLERS | {PREFIX + "decap_4", PREFIX + "decap_8"}
 CELL_SITES = {"buf_1": 4, "dlygate4sd1_1": 8, "dlygate4sd2_1": 8, "dlygate4sd3_1": 9}
 CELLS = set(CELL_SITES)
 # Maximum centre-to-D Manhattan distances in nm, tightest class first.
-LOCAL_LIMITS = {"buf_bus8": 8000, "buf_local": 8000, "buf_close": 16000,
+LOCAL_LIMITS = {"buf_bus8": 8000, "buf_tandem": 8000, "buf_local": 8000, "buf_close": 16000,
                 "buf_bus30": 30000, "buf_near": 30000}
 
 

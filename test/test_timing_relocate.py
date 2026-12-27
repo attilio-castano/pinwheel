@@ -10,24 +10,25 @@ import timing_relocate as rel
 LEF = "\n".join(f"MACRO {rel.PREFIX}{k} CLASS CORE ; SIZE 1.92 BY 3.78 ;" for k in ("tiehi", "buf_1"))
 
 
-def component(name, key):
-    x, y, facing = rel.SLOTS[key]
-    master = rel.master(name) if name in rel.SLOTS else rel.PREFIX + "buf_1"
+def component(name, key, slots):
+    x, y, facing = slots[key]
+    master = rel.master(name) if name in slots else rel.PREFIX + "buf_1"
     orient = {"R0": "N", "MX": "FS"}[facing]
     text = f"    - {name} {master} + SOURCE TIMING + PLACED ( {x} {y} ) {orient} ;"
     return master.encode(), text.encode()
 
 
-def example():
-    old = {n.encode(): component(n, n) for n in rel.SLOTS}
-    new = {n.encode(): component(n, v) for n, v in rel.SHIFT.items()}
+def example(extra=False):
+    bank, slots, shift = rel.layout(extra)
+    old = {n.encode(): component(n, n, slots) for n in slots}
+    new = {n.encode(): component(n, v, slots) for n, v in shift.items()}
     changes = dict(bank_sites=True, mixed=[], moves=[], edits=[], refill=[])
-    for i, (p, (chain, _)) in enumerate(rel.BANK.items()):
-        x, y, orient = rel.SLOTS[chain[0]]
+    for i, (p, (chain, _)) in enumerate(bank.items()):
+        x, y, orient = slots[chain[0]]
         label = f"pw_delay_{i}"
-        new[label.encode()] = component(label, chain[0])
+        new[label.encode()] = component(label, chain[0], slots)
         changes["mixed"].append(dict(instance=label, pin=p, x=x, y=y, orient=orient, kind="buf_1"))
-        changes["moves"].append(dict(rel.move(p), distance_nm=23000))
+        changes["moves"].append(dict(rel.move(p, bank), distance_nm=23000))
     return old, new, changes
 
 
@@ -48,6 +49,18 @@ class Relocation(unittest.TestCase):
                     tr.footprints(old, {**new, name.encode(): element}, removed, added, changes, LEF)
         with self.assertRaises(ValueError):
             tr.footprints(old, new, removed, added, dict(changes, bank_sites=False), LEF)
+
+    def test_bit_56_needs_its_own_tie_exchange_and_a_new_donor(self):
+        old, new, changes = example(True)
+        rel.verify(changes, True)
+        moved = tr.footprints(old, new, old.keys() - new.keys(), new.keys() - old.keys(), changes, LEF)
+        self.assertEqual(moved, old.keys() & new.keys())
+        self.assertIn(b"engine.core._4546__9102", moved)
+        self.assertEqual(len(changes["moves"]), 5)
+        self.assertEqual(changes["moves"][1]["net"], "net10259")
+        changes["moves"][1] = dict(rel.move("engine.frontend._1100_/D"), distance_nm=10000)
+        with self.assertRaises(ValueError):
+            rel.verify(changes, True)
 
     def test_reset_and_placement_contract(self):
         _, _, changes = example()

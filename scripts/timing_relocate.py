@@ -1,4 +1,4 @@
-"""Use four private reset footprints for the distance-limited NOR bank.
+"""Use four or five private reset footprints for the distance-limited NOR bank.
 
 Each chain starts where a new buffer goes. Shift its occupants forward
 one position and let the last dedicated tie share an existing high tree.
@@ -29,12 +29,32 @@ SHIFT = {a: b for chain, _ in BANK.values() for a, b in zip(chain, chain[1:])}
 TYPES = {p: "buf_bus8" if p.endswith(("_1104_/D", "_1105_/D")) else "buf_bus30" for p in BANK}
 
 
+EXTRA = "engine.frontend._1102_/D"
+
+
+def layout(extra):
+    if not extra:
+        return BANK, SLOTS, SHIFT
+    # The new bit-56 buffer takes net9102's tie site. Reassign the
+    # other proposed borrower before moving that constant driver.
+    bank = {**BANK,
+            "engine.frontend._1100_/D": (("engine.frontend._1103__10626",), "engine.frontend._0736__10259"),
+            EXTRA: (("engine.core._4546__9102", "engine.frontend._1109__10632"), "engine.core._1062__5618")}
+    slots = {**SLOTS, "engine.core._4546__9102": (586080, 223020, "R0"),
+             "engine.frontend._1109__10632": (564960, 234360, "MX")}
+    return bank, slots, {**SHIFT, "engine.core._4546__9102": "engine.frontend._1109__10632"}
+
+
+def expanded(edits):
+    return any(r["pin"] == EXTRA for r in edits["mixed"])
+
+
 def master(name):
     return PREFIX + ("buf_1" if name == "fanout3544" else "tiehi")
 
 
-def move(pin):
-    chain, kept = BANK[pin]
+def move(pin, bank=BANK):
+    chain, kept = bank[pin]
     tie = chain[-1]
 
     def reset(name):
@@ -51,12 +71,13 @@ def verify(edits, enabled):
     if not enabled:
         return
     rows = {r["pin"]: r for r in edits["mixed"]}
-    require(len(edits["moves"]) >= len(BANK), "Missing reset changes")
-    for pin, row in zip(BANK, edits["moves"][-len(BANK):], strict=True):
-        require(0 <= row["distance_nm"] <= 35000 and row == dict(move(pin), distance_nm=row["distance_nm"]),
+    bank, slots, _ = layout(expanded(edits))
+    require(len(edits["moves"]) >= len(bank) and bank.keys() <= rows.keys(), "Missing reset or data changes")
+    for pin, row in zip(bank, edits["moves"][-len(bank):], strict=True):
+        require(0 <= row["distance_nm"] <= 35000 and row == dict(move(pin, bank), distance_nm=row["distance_nm"]),
                 "Unexpected reset sharing at bank")
         r = rows[pin]
-        require(r["kind"] == "buf_1" and (r["x"], r["y"], r["orient"]) == SLOTS[BANK[pin][0][0]],
+        require(r["kind"] == "buf_1" and (r["x"], r["y"], r["orient"]) == slots[bank[pin][0][0]],
                 "Different bank location")
 
 
@@ -71,14 +92,16 @@ def apply(block, edits, cells, pin_xy, dirty):
 
     require(not edits.get("bank_sites") and all(cells.get(p) == k for p, k in TYPES.items()),
             "Expected four matched bus repairs")
-    for name, (x, y, orient) in SLOTS.items():
+    require(cells.get(EXTRA) in (None, "buf_tandem"), "Different bit-56 repair")
+    bank, slots, shift = layout(EXTRA in cells)
+    for name, (x, y, orient) in slots.items():
         inst = block.findInst(name)
         require(inst.getMaster().getName() == master(name) and inst.getMaster().getWidth() == WIDTH
                 and tuple(inst.getLocation()) == (x, y) and str(inst.getOrient()) == orient,
                 "Unexpected occupied bank site")
     locations = {}
-    for pin, (chain, kept) in BANK.items():
-        record = move(pin)
+    for pin, (chain, kept) in bank.items():
+        record = move(pin, bank)
         source, donor = block.findNet(record["removed"]), block.findNet(record["net"])
         sink = block.findInst(record["pin"][:-2]).findITerm("RESET_B")
         last, live = block.findInst(chain[-1]), block.findInst(kept)
@@ -101,7 +124,7 @@ def apply(block, edits, cells, pin_xy, dirty):
             require(nets and all(n and not list(n.getBTerms()) and not n.isSpecial()
                                  and str(n.getSigType()) == "SIGNAL" for n in nets), "Protected pin")
             dirty.update(n.getName() for n in nets)
-            x, y, orient = SLOTS[SHIFT[name]]
+            x, y, orient = slots[shift[name]]
             gate.setOrient(orient)
             gate.setLocation(x, y)
             if master(name) == PREFIX + "tiehi":
@@ -110,7 +133,7 @@ def apply(block, edits, cells, pin_xy, dirty):
                     if load.getInst().getName() != name:
                         require(load.getMTerm().getName() == "RESET_B"
                                 and reset_distance((x, y), pin_xy(load)) <= 165000, "Long reset after relocation")
-        x, y, orient = SLOTS[chain[0]]
+        x, y, orient = slots[chain[0]]
         tx, ty = pin_xy(block.findInst(pin[:-2]).findITerm("D"))
         locations[pin] = x, y, orient, abs(x + WIDTH // 2 - tx) + abs(y + 1890 - ty)
     edits["bank_sites"] = True

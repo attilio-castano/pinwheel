@@ -171,6 +171,23 @@ def experiment(out, folder, host, sent, graphs, arcs, trial, create):
         write(out / "report.json", record)
     require(read_json(out / "report.json") == record, "Different combined experiment")
     print(record["mixed"])
+    return matrices, intact_sets
+
+
+def replay(folder, source, trial):
+    """Recompute both whole-chip tests before using these data for placement."""
+    record = read_json(folder / "report.json")
+    keys = ["pinwheel." + k for k in ("timing-mixed.v1", "timing-interface.v1", "timing-resistance.v2",
+                                       "timing-graph.v1", "transitions.v2")]
+    raw = {}
+    for name, sha in record["inputs"].items():
+        path = tb.directory(name)
+        file_record(path, "report.json", sha)
+        key = read_json(path / "report.json")["schema"]
+        require(key in keys and key not in raw, "Unexpected or repeated physical input")
+        raw[key] = path
+    require(set(keys) == raw.keys() and raw[keys[0]] == source, "Not an extension of the primary mixed test")
+    return experiment(folder, *(raw[k] for k in keys), trial, False)
 
 
 if __name__ == "__main__":

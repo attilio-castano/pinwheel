@@ -1835,6 +1835,31 @@ respectively. The complete alternate graphs at 6% have minima of
 the same physical traces are enclosed. It supplies no probability
 of either stress case.
 
+### Pricing the wider set of wire choices
+
+Retain the 25 ps and 0 ps targets at 5% and 6% on each complete
+extraction, including the alternate resistance. Replace the three
+mixed 5% cases by their wider envelopes with the same 1 ps target.
+This yields 39 rows per endpoint. The MAX repetition is intentional.
+Rebuild both envelopes from the saved transitions and all the
+complete networks before admitting a placement.
+
+The short second buffer at bit 54 of the NOR bank on `shield-02`
+cost at most 152.312 ps across the 18 original timer cases. Test a
+180 ps cost with 27 ps gain **only** for a second buffer at bit 56.
+Require `engine.frontend._1102_/D`, the matching NOR source,
+the existing `pw_delay_4991` branch and both buffer distances
+within 8 µm. The observed cost at bit 54 motivates the experiment
+but does not bound bit 56. Replay the original bus prices as
+a separate control before accepting this alternative.
+
+The fifth site at (586.080, 223.020) µm gives 4.383 µm from
+the buffer center to D. Move the high driver on net9102 to
+the site on net10632. Give the reset on `_1109_` to net5618
+and use net10259 for `_1103_` instead of net9102. Before
+routing, replaying the five proposed swaps against the two DEF
+files preserves the seven-load cap on every shared reset.
+
 ## Streamout control
 
 Re-exporting the original ODB with the December PDK yielded the exact
@@ -2394,6 +2419,17 @@ python3 -B scripts/timing_networks.py --mixed "$run-mixed" --interface "$run-int
   --trial "$trial" --tag "$run-networks"
 ```
 
+For the widened experiment, use the same resized starting layout
+and select a fresh destination for the new set of delays.
+
+```sh
+python3 -B scripts/timing_shield.py --mixed "$run-mixed" --networks "$run-networks" \
+  --trial "$trial" --bus --tag "$run-wide"
+python3 -B scripts/timing_detour.py --attempt "$run" --shield "$run-wide" \
+  --timing "$timing" --deps "$deps" --trial "$trial" --guide-um 100 \
+  --bank-sites --tag "$run-widened"
+```
+
 The [comparison](../../scripts/timing_networks.py) checks the
 new complete 5% networks against 27 direct timer cases, including
 two earlier input profiles. For both 5% and 6%, the enlarged
@@ -2632,6 +2668,20 @@ netlist, logs, SPEFs and SDFs used by any promoted measurement.
   cost at most 147.230 and 144.062 ps of setup. The previously
   buffered branch into `_1100_` gained at least 43.958 ps of hold
   and cost at most 152.312 ps of setup at 8.037 µm.
+- `shield-03` added one diode, `pw_ant_3`, on that private branch
+  at 12.782 µm from the capture pin. The 747 s route finished
+  with no markers or antenna violations. Eight prior signal routes
+  changed, including `clknet_7_36__leaf_clk` and `clknet_leaf_98_clk`.
+  `shield-review-03` measured +25.212 ps hold and +308.480 ps setup
+  at stock settings. `shield-logic-03` covers all 6,039 registers
+  and 24 outputs, and `select-shield-03` reproduced the ordering.
+  `views-shield-03` contains 100,605 instances. Exported GDS SHA-256
+  `355cbcea08bfc71f6b21d7e683c05bc50d03919773b759107698111c299ba033`.
+  Its SHA-256 after timestamp normalization is
+  `7588da110b15dceb63f67e0e0ae021c2a7e5fa9c782ee8d0ed194856b13aaff4`.
+  `enclosure-shield-03` passed 11 checks and `grid-shield-03`
+  found both rails connected.
+
 - `phase-drive-01` records both rising paths under all four wire
   assumptions, the leaf-pair survey, the kernel proof and the
   rejected one-unit change to the sum.

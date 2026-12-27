@@ -97,7 +97,7 @@ def lineage(work, matrix, trial=None):
                 detour.check_resize(parent, work, request)
             elif shield:
                 require(not request["reroute"] and not request["parent_antenna"] and old.get("sized_cells")
-                        and detour.timing_shield.verify(shield["tag"], parent) == shield, "Wrong mixed screen")
+                        and detour.timing_shield.verify(shield["tag"], parent, trial) == shield, "Wrong mixed screen")
                 detour.check_shield(parent, work, request)
             else:
                 file_record(work / "route", "edits.json", request["parent_edits_sha256"])

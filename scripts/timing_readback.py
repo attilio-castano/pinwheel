@@ -83,14 +83,15 @@ def check_mixed(edits, choices):
 
 
 def bus_cells(choices, netlist, edits):
-    """Restrict the two extra buffer estimates to the measured NOR bank."""
-    pins = {p: k for p, k in choices.items() if k in ("buf_bus8", "buf_bus30")}
+    """Restrict the special buffer estimates to the measured NOR bank."""
+    pins = {p: k for p, k in choices.items() if k in ("buf_bus8", "buf_bus30", "buf_tandem")}
     if not pins:
         return
     original = {}
     for row in [*edits["edits"], *edits.get("pads", []), *edits.get("leaves", [])]:
         if row["pin"] in pins:
-            require(row["pin"] not in original and row["kind"] == "buf_1" and pins[row["pin"]] == "buf_bus30",
+            require(row["pin"] not in original and row["kind"] == "buf_1" and
+                    pins[row["pin"]] in ("buf_bus30", "buf_tandem"),
                     "Only a single earlier buffer is allowed on a bus repair")
             original[row["pin"]] = row
     drivers = {}
@@ -102,6 +103,10 @@ def bus_cells(choices, netlist, edits):
     for pin in pins:
         master, body = netlist[pin[:-2]]
         old = original.get(pin)
+        if pins[pin] == "buf_tandem":
+            require(old and pin == "engine.frontend._1102_/D" and old["instance"] == "pw_delay_4991"
+                    and old["source"] == "engine.frontend._2028_.Y[56]" and old["distance_nm"] <= 8000,
+                    "Expected the short, already buffered bit 56")
         if old:
             require(f".D({old['branch']})" in body and netlist[old["instance"]][0] == PREFIX + "buf_1",
                     "Unexpected bus delay")
@@ -214,11 +219,12 @@ def footprints(old, new, removed, added, edits, lef):
                 "Unexpected resized buffer, footprint or displacement")
         moved.add(k)
     if edits.get("bank_sites"):
-        for name, target in relocate.SHIFT.items():
+        _, slots, shift = relocate.layout(relocate.expanded(edits))
+        for name, target in shift.items():
             k = name.encode()
             master, original = old[k]
-            x, y, orient = relocate.SLOTS[name]
-            tx, ty, facing = relocate.SLOTS[target]
+            x, y, orient = slots[name]
+            tx, ty, facing = slots[target]
             prior = f"( {x} {y} ) {orientations[orient]} ;".encode()
             now = f"( {tx} {ty} ) {orientations[facing]} ;".encode()
             require(k not in moved and master.decode() == relocate.master(name)

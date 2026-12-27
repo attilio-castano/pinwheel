@@ -35,6 +35,9 @@ BUS = {"keep": SHIELD["keep"], "buf_1": SHIELD["buf_1"], "buf_near": SHIELD["buf
        "buf_bus30": (27000, 700000), "buf_close": SHIELD["buf_close"], "buf_local": SHIELD["buf_local"],
        "buf_bus8": (27000, 240000), "dlygate4sd1_1": SHIELD["dlygate4sd1_1"]}
 
+# Test a second buffer only on a measured, singly buffered NOR-bank branch.
+TANDEM = {**BUS, "buf_tandem": (27000, 180000)}
+
 # 8 unused uio inputs and the original open outputs (no physical load).
 UNANNOTATED = "edd4c195c6d88c21873af3fa58cb1a501fe1fcb34f4b67a8df4a579e34c195fe"
 # Unchanged PDK, tool binaries, constraints, scripts and complete task lists.
@@ -307,7 +310,7 @@ def review(work, timing, trial, out):
     for field, change, stage_cells, catalogue in (
             ("pads", "reserve", dict.fromkeys(pads - leaves.keys() - mixed.keys(), "buf_1"), options),
             ("leaves", "extend", {k: v for k, v in leaves.items() if k not in mixed}, options | LONG_LEAF),
-            ("mixed_cells", "mix_screen", mixed, BUS)):
+            ("mixed_cells", "mix_screen", mixed, TANDEM)):
         if not request.get(field):
             continue
         original = work

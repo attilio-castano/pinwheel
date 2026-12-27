@@ -186,7 +186,8 @@ def check_shield(parent, work, request):
     cells = request["mix_screen"]["cells"]
     bank = request.get("bank_sites", False)
     extra = {"mixed", "bank_sites"} if bank else {"mixed"}
-    count = len(timing_readback.relocate.BANK) if bank else 0
+    layout = timing_readback.relocate
+    count = len(layout.layout(layout.expanded(new))[0]) if bank else 0
     require(len(new["moves"]) == len(old["moves"]) + count
             and new["moves"][:len(old["moves"])] == old["moves"], "Changed prior reset trees")
     timing_readback.relocate.verify(new, bank)
@@ -300,7 +301,7 @@ if __name__ == "__main__":
     parser.add_argument("--protect", action="store_true", help="Add diodes to flagged private D repairs")
     parser.add_argument("--reserve", help="Use all choices in this checked timing_reserve screen")
     parser.add_argument("--extend", help="Apply a complete timing_ingress screen to this parent")
-    parser.add_argument("--bank-sites", action="store_true", help="Reuse four reset sites for the NOR bank")
+    parser.add_argument("--bank-sites", action="store_true", help="Reuse measured reset sites for the NOR bank")
     parser.add_argument("--shield", help="Apply a verified timing_shield private register screen")
     parser.add_argument("--resize", help="Apply the two buffers selected by a passing timing_cut screen")
     parser.add_argument("--outputs", help="Apply uniform output delays from a measured timing_output screen")
@@ -330,7 +331,8 @@ if __name__ == "__main__":
     extend = timing_ingress.verify(args.extend, work, args.trial.resolve()) if args.extend else None
     outputs = timing_output.verify(args.outputs, work, args.trial.resolve()) if args.outputs else None
     resize = timing_cut.verify(args.resize, work) if args.resize else None
-    shield = timing_shield.verify(args.shield, work) if args.shield else None
+    trial = args.trial.resolve() if args.trial else None
+    shield = timing_shield.verify(args.shield, work, trial) if args.shield else None
     require(not args.review or names or insertion or args.protect or reserve or extend or outputs or resize or shield,
             "No route changes selected")
     run(work, args.timing.resolve(), args.deps.resolve(strict=True), tc.fresh(args.tag), names,

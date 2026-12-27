@@ -1,12 +1,14 @@
 """Choose one extra private D stage for locally mixed wire delays.
 
 Preserve different targets for the intact networks at two rates. Charge
-each target before intersecting all 21 rows in the same Lean screen.
+each target before intersecting 21 rows (39 with alternate resistance)
+in the same Lean screen.
 These are placement hypotheses on an already measured chip. The extra
 stages still need independent extraction and validation after routing.
 """
 import argparse
 from collections import Counter
+from pathlib import Path
 import subprocess
 
 from streaming_8x4_tt_rehearsal import digest, file_record, read_json, require
@@ -19,6 +21,7 @@ import timing_derate as td
 import timing_graph as tg
 import timing_measure as tm
 import timing_mixed as mix
+import timing_networks as networks
 import timing_parent as tp
 import timing_readback as tr
 
@@ -71,13 +74,17 @@ def complete(raw, pins, rate, corner, paths, classes):
     return mix.scores(run.stdout, offsets)
 
 
-def matrices(folder, work):
+def matrices(folder, work, wider=None, trial=None):
     report = read_json(folder / "report.json")
     require(report["attempt"] == work.name, "Mixed test belongs to another layout")
     source = tb.directory(report["cut"])
     # Includes cut verification, graph recompilation, the physical transition
     # inventory and the exact native mixed replay at both rates.
-    data = mix.measure(source, folder, False, (5, 6))
+    if wider:
+        require(trial, "Need the original trial to verify the alternate extraction")
+        data, alternate = networks.replay(wider, folder, trial)
+    else:
+        data = mix.measure(source, folder, False, (5, 6))
     original = read_json(source / "report.json")
     graphs, parent = (tb.directory(original["inputs"][i]) for i in (1, 4))
     paths = tp.checked(read_json(parent / "prediction.json")["paths"])
@@ -92,6 +99,10 @@ def matrices(folder, work):
         for rate, name in ((5, "five"), (6, "six")):
             result[name][corner] = complete(raw, pins, rate, corner, paths, table)
             print("checked", rate, corner, flush=True)
+    if wider:
+        for rate, name in ((5, "five"), (6, "six")):
+            require(alternate[rate].keys() == result[name].keys(), "Different alternate corners")
+            result[name].update({"itf-" + k: v for k, v in alternate[rate].items()})
     require(report["solver"] == digest(tb.SOLVER), "Solver changed")
     return result
 
@@ -145,20 +156,21 @@ def reduction(table, selected, menu):
     return cap.pack(points)
 
 
-def selection(folder, work, out, create, *, bus=False, analyze=False):
-    data = matrices(folder, work)
+def selection(folder, work, out, create, *, bus=False, analyze=False, wider=None, trial=None):
+    require(not wider or bus, "The enlarged experiment includes the matched bank")
+    data = matrices(folder, work, wider, trial)
     table = debit(data, TARGETS)
     pins = set(cap.pin_names())
-    require(len(table) == 21 and all(row.keys() == pins for row in table.values()),
+    require(len(table) == (39 if wider else 21) and all(row.keys() == pins for row in table.values()),
             "Incomplete timing matrix")
     control = None
     if bus:
         original = out / "general"
         if create:
             original.mkdir()
-        first = options(table, original, create, tm.SHIELD)
+        first = options(table, original, create, tm.BUS if wider else tm.SHIELD)
         control = digest(original / "screen.json")
-    menu = tm.BUS if bus else tm.SHIELD
+    menu = tm.TANDEM if wider else tm.BUS if bus else tm.SHIELD
     selected = options(table, out, create, menu)
     text = reduction(table, selected, menu)
     path = out / "joint.tsv"
@@ -179,6 +191,8 @@ def selection(folder, work, out, create, *, bus=False, analyze=False):
                   source=digest(folder / "report.json"), parent=digest(work / "route/edits.json"),
                   bus=bus, general=control, timing=raw, targets_fs=TARGETS, screen=digest(out / "screen.json"),
                   artifacts={"joint.tsv": digest(path)}, cells=cells, qualified_timing=False)
+    if wider:
+        record.update(networks=wider.name, alternate=digest(wider / "report.json"))
     if create:
         write(out / "report.json", record)
     require(read_json(out / "report.json") == record, "Different shield request")
@@ -186,11 +200,12 @@ def selection(folder, work, out, create, *, bus=False, analyze=False):
     return dict(tag=out.name, sha256=digest(out / "report.json"), cells=cells)
 
 
-def verify(tag, work):
+def verify(tag, work, trial=None):
     out = tb.directory(tag)
     report = read_json(out / "report.json")
     require(report["cells"], "No admissible repair")
-    return selection(tb.directory(report["mixed"]), work, out, False, bus=report["bus"])
+    wider = tb.directory(report["networks"]) if report.get("networks") else None
+    return selection(tb.directory(report["mixed"]), work, out, False, bus=report["bus"], wider=wider, trial=trial)
 
 
 if __name__ == "__main__":
@@ -198,10 +213,14 @@ if __name__ == "__main__":
     parser.add_argument("--mixed", required=True)
     parser.add_argument("--tag", required=True)
     parser.add_argument("--bus", action="store_true", help="Also try two local estimates on the NOR bank")
+    parser.add_argument("--networks", help="Recheck a two-extraction envelope and all 36 intact graphs")
+    parser.add_argument("--trial", type=Path, help="Original extraction inputs for --networks")
     parser.add_argument("--analyze", action="store_true", help="Check windows without requesting a route")
     parser.add_argument("--recheck", action="store_true")
     args = parser.parse_args()
     source = tb.directory(args.mixed)
     attempt = tb.directory(read_json(source / "report.json")["attempt"])
     dest = tb.directory(args.tag) if args.recheck else tc.fresh(args.tag)
-    selection(source, attempt, dest, not args.recheck, bus=args.bus, analyze=args.analyze)
+    selection(source, attempt, dest, not args.recheck, bus=args.bus, analyze=args.analyze,
+              wider=tb.directory(args.networks) if args.networks else None,
+              trial=args.trial.resolve(strict=True) if args.trial else None)
