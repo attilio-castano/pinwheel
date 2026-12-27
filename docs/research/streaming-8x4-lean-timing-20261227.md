@@ -2034,6 +2034,34 @@ use it. If alignment is also required that experiment fails.
 A real slot can be outside either sample. Retain the requirement
 for its own timing and a host contract.
 
+### Test changes in the controlling launch
+
+Use a signed advance for each input, with the same value on
+rise and fall. At each parent PVT, take the difference between
+the control's earliest edge and the new earliest edge. Add the
+launch error and subtract the nominal offset. Retain the separate
+latest check for each pin. A positive value moves launch earlier.
+Leave enable unchanged.
+
+Let `h` be an old endpoint minimum, `q` its old winning launch,
+and `r` the winner after the change. For a fixed circuit and
+advance function `a`, the new minimum `x` must satisfy
+
+```text
+h − a(r) ≤ x ≤ h − a(q).
+```
+
+The old winning path gives the upper bound. Reversing the
+shift on the new winner gives the lower bound. These inequalities
+also work for a changed winner and opposing shifts. In addition
+check every launch's own minimum, every setup value and the
+exact global minimum to 5 fs. For a prediction that delays some
+launches, require a surviving witness for the global minimum
+before starting the direct test. Reapply the two receiver load
+sets and the two resistance calculations at the shifted arrivals.
+Keep the three slot controls separate from the uniform 100 ps
+early check.
+
 ## How much further can register-only repairs go?
 
 For each of the 6,039 D inputs, retain the minimum hold h and
@@ -2366,17 +2394,36 @@ python3 -B scripts/timing_select.py --attempt "$run" --logic "$run-logic" \
   --corpus build/submission/entry-20261226-01/behavior --deps "$deps" --tag "$run-select"
 ```
 
+Reconstruct the input sample from the control archive with the first
+command below. The second applies the same-row experiment to all
+72 output-load cases on an earlier verified chip. Replace `row`
+with `all` for the cross-row stress. Add `--offset-ps 250` to
+test an explicit 250 ps nominal launch instead. Always supply a new
+tag for each experiment. A missed guard returns nonzero after
+saving the report. For 6% macro derating pass `--derate-pct 6` on
+both the aligned and shifted run and point at that aligned result.
+
+```sh
+python3 -B scripts/timing_slots.py --benchmark drive --assets "$assets" \
+  --selector "$ready/selector-05"
+python3 -B scripts/timing_load.py --output "$run-output" --resistance "$run-itf" \
+  --trial "$trial" --assets "$assets" --deps "$deps" --tag "$run-row" --guard-fs 25000 \
+  --aligned "$run-load" --early-ps 100 --slots row
+```
+
 To check the complete aligned envelope on a measured chip, use its
-own score, pad projection and output challenge. Omit both `--load`
-and `--assets` for the 126-case control. Supply `--recheck`
+own score, pad projection and output challenge. Use the uniform
+advance in `--shifted`. For the 126-case control omit `--load`,
+`--assets` and `--shifted`. Use zero jitter on the return control.
+Supply `--recheck`
 to verify a saved result. `--require-pass` makes a missed budget fail
 the command even if the proof of its limits is valid.
 
 ```sh
 python3 -B scripts/timing_stress.py --score "$run-score" --trial "$trial" \
   --timing "$timing" --projection "$run-pads" --output "$run-output" \
-  --load "$run-load" --assets "$assets" \
-  --tag "$run-stress" --guard-ps 25 --require-pass
+  --load "$run-load" --assets "$assets" --shifted "$run-early" \
+  --tag "$run-stress" --guard-ps 25 --jitter-ps 100 --require-pass
 python3 -B scripts/timing_capacity.py --stress "$run-stress" --guard-fs 30000
 ```
 

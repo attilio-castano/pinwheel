@@ -203,8 +203,18 @@ def compare(matrix, driver):
                 max_register_difference_fs=max(map(abs, register)))
 
 
+def deltas(fs):
+    if type(fs) is int:
+        require(0 < fs <= 4_000_000, "Invalid common input advance")
+        return dict.fromkeys(tp.ORDER[1:], fs)
+    require(fs.keys() == set(tp.ORDER[1:]) and all(type(v) is int and abs(v) <= 4_000_000 for v in fs.values()),
+            "Expected one signed shift per input")
+    return fs
+
+
 def advance(spec, fs):
-    """Bring only reset and both edges of the eight active data inputs forward."""
+    """Apply the same signed advance to both edges at each active input."""
+    change = deltas(fs)
     pattern = re.compile(r"^set_input_delay -(rise|fall) -min (-?\d+\.\d{6}) "
                          r"-clock \$clocks \[get_ports \{(\S+)\}\]$", re.M)
     seen = set()
@@ -214,23 +224,62 @@ def advance(spec, fs):
         key = edge, port
         require(key not in seen, "Repeated data edge")
         seen.add(key)
-        value = tc.fs(raw) - fs
+        require(port in change, "Unexpected launch")
+        value = tc.fs(raw) - change[port]
         return match.group().replace(raw, f"{value / 1_000_000:.6f}")
 
     changed = pattern.sub(shift, spec)
-    require(0 < fs <= 4_000_000 and seen == {(e, p) for e in ("rise", "fall") for p in tp.ORDER[1:]},
+    require(seen == {(e, p) for e in ("rise", "fall") for p in tp.ORDER[1:]},
             "Expected a bounded early shift on exactly nine inputs")
     return changed
 
 
-def forecast(aligned, keys, early):
+def slot_profile(windows, region, jitter, offset):
+    """Translate the common selected-slot profiles using the archived timing samples."""
+    from timing_slots import SHA, SELECTED, benchmark, envelope
+
+    require(region in ("row", "all") and jitter > 0, "Specify a slot set and pad error")
+    slots = benchmark()
+    worst = envelope(slots, region == "row")
+    advances, latest = {}, {}
+    for pvt in tc.PVT:
+        changes = {}
+        for pin in tp.ORDER[1:]:
+            start, end = slots[SELECTED][pvt, pin][:2]
+            port = windows[pvt][pin]
+            require(start == min(port["earliest"]) and end == max(port["latest"]), "Wrong base launch")
+            (low, *_), (_, high, *_) = worst[pvt, pin]
+            changes[pin] = start - low + jitter - offset
+            latest[pvt + "-" + pin] = high + jitter + offset
+        advances[pvt] = deltas(changes)
+    require(max(latest.values()) <= 4_000_000, "Shifted upper bound exceeds setup input constraint")
+    return dict(source=SHA, region=region, offset_fs=offset, jitter_fs=jitter,
+                advances_fs=advances, latest_fs=latest)
+
+
+def input_advances(profile, key, default):
+    if not profile:
+        return default
+    pvt, = [p for p in tc.PVT if key.endswith(p) or key.endswith(p + ".sdc")]
+    return profile["advances_fs"][pvt]
+
+
+def forecast(aligned, keys, early, profile=None):
     predictions = {}
     for key in keys:
         text = (aligned / "results" / (key + ".log")).read_text()
         ports = ti.ports(text)
         observed = tc.read_case(text)
-        predictions[key] = min(min(r[1] for r in observed.values()),
-                               min(ports[p][1] for p in tp.ORDER[1:]) - early)
+        change = deltas(input_advances(profile, key, early))
+        worst = min(r[1] for r in observed.values())
+        # Signed moves can expose a previously hidden path. Require a
+        # witness for the lower bound whenever a port moves later.
+        prediction = min(worst, min(ports[p][1] - v for p, v in change.items()))
+        if min(change.values()) < 0:
+            require(any(h - change.get(q, 0) == prediction for q, h, _ in observed.values())
+                    or any(ports[p][1] - v == prediction for p, v in change.items()),
+                    "Cannot certify a hidden internal winner")
+        predictions[key] = prediction
     return predictions
 
 
@@ -238,16 +287,18 @@ def shift_error(before, after, ports, new_ports, early, predicted):
     """Exact worst-case and per-launch shifts, allowing unrelated paths to take over."""
     require(before.keys() == after.keys() and ports.keys() == new_ports.keys() == tg.PORTS,
             "Different endpoints or launches")
+    change = deltas(early)
     worst = abs(min(row[1] for row in after.values()) - predicted)
     for name, (_, h, s) in ports.items():
         _, x, y = new_ports[name]
-        worst = max(worst, abs(y - s), abs(x - h + (0 if name == "ena" else early)))
+        worst = max(worst, abs(y - s), abs(x - h + change.get(name, 0)))
     for pin, (start, h, s) in before.items():
-        _, x, y = after[pin]
-        # For an old winning data or reset path, every other path either
-        # moves equally or stays later. Other pins can switch winners.
-        upper = h - early if start in tp.ORDER[1:] else h
-        worst = max(worst, abs(y - s), x - upper, h - early - x)
+        winner, x, y = after[pin]
+        # Translate the old winner for an upper bound. Undo the shift
+        # on the new winner for the opposite inequality.
+        upper = h - change.get(start, 0)
+        lower = h - change.get(winner, 0)
+        worst = max(worst, abs(y - s), x - upper, lower - x)
     return worst
 
 
@@ -265,18 +316,25 @@ def verified_inputs(output, resistance, trial):
     return work, host, pads
 
 
-def experiment(output, resistance, assets, trial, out, deps, aligned=None, early=0, rate=5):
+def experiment(output, resistance, assets, trial, out, deps, aligned=None, early=0, rate=5,
+               region=None, offset=0):
+    require((not region or aligned) and (not offset or region), "Slot or offset without its comparison")
+    extra = {}
     require((aligned is None) == (early == 0) and early >= 0, "Supply both aligned reference and early shift")
     work, host, pads = verified_inputs(output, resistance, trial)
     if aligned:
         challenge(work, host, output, resistance, assets, trial, aligned, None, rate=rate)
         windows = read_json(pads / "prediction.json")["forecasts"]["stress"]["ports"]
-        require(all(max(group[pin]["latest"]) + early <= 4_000_000
-                    for group in windows.values() for pin in tp.ORDER[1:]), "Late edge escapes 4 ns budget")
-    return challenge(work, host, output, resistance, assets, trial, out, deps, aligned, early, rate=rate)
+        if region:
+            extra["profile"] = slot_profile(windows, region, early, offset)
+        else:
+            require(all(max(group[pin]["latest"]) + early <= 4_000_000
+                        for group in windows.values() for pin in tp.ORDER[1:]), "Late edge escapes 4 ns budget")
+    return challenge(work, host, output, resistance, assets, trial, out, deps, aligned, early, rate=rate, **extra)
 
 
-def challenge(work, host, output, resistance, assets, trial, out, deps, aligned=None, early=0, *, rate=5):
+def challenge(work, host, output, resistance, assets, trial, out, deps, aligned=None, early=0, *, rate=5,
+              profile=None):
     """Run or replay after the complete output and wire cases have been verified."""
     values = project(assets, host)
     plan, texts = derive(output, values)
@@ -284,9 +342,10 @@ def challenge(work, host, output, resistance, assets, trial, out, deps, aligned=
     spec = dict(unit="aF", loads=values, derate_pct=rate, output=digest(output / "report.json"),
                 resistance=digest(resistance / "report.json"))
     if aligned:
-        texts = {k: advance(v, early) if k.endswith(".sdc") else v for k, v in texts.items()}
-        spec.update(aligned=digest(aligned / "report.json"), early_fs=early,
-                    predicted_fs=forecast(aligned, [job["name"] for job in plan["tasks"]], early))
+        texts = {k: advance(v, input_advances(profile, k, early)) if k.endswith(".sdc") else v for k, v in texts.items()}
+        spec.update(aligned=digest(aligned / "report.json"),
+                    predicted_fs=forecast(aligned, [job["name"] for job in plan["tasks"]], early, profile))
+        spec.update({"slots": profile} if profile else {"early_fs": early})
     if deps:
         write(out / "prediction.json", spec)
         ti.stage_inputs(out, output, plan)
@@ -339,8 +398,9 @@ def challenge(work, host, output, resistance, assets, trial, out, deps, aligned=
         for key, points in matrix.items():
             old, new = [(d / "results" / (key + ".log")).read_text() for d in (aligned, out)]
             errors[key] = shift_error(tc.read_case(old), points, ti.ports(old), ti.ports(new),
-                                      early, spec["predicted_fs"][key])
-        report.update(early_fs=early, max_shift_error_fs=max(errors.values()))
+                                      input_advances(profile, key, early), spec["predicted_fs"][key])
+        report.update({"slots": profile} if profile else {"early_fs": early})
+        report["max_shift_error_fs"] = max(errors.values())
         print("Worst early-launch error (fs)", report["max_shift_error_fs"])
     if deps:
         write(out / "report.json", report)
@@ -364,11 +424,14 @@ if __name__ == "__main__":
                         help="Macro derating only. The parent projection stays at 5 percent.")
     parser.add_argument("--aligned", help="Reopen these unshifted loaded outputs before testing --early-ps")
     parser.add_argument("--early-ps", type=int, default=0, help="Advance every reset and data input by this amount")
+    parser.add_argument("--slots", choices=("row", "all"), help="Apply the slot spread as well as --early-ps")
+    parser.add_argument("--offset-ps", type=int, default=0, help="Nominal data and reset offset for --slots")
     args = parser.parse_args()
     require(args.guard_fs >= 0, "Negative guard")
     totals = experiment(tb.directory(args.output), tb.directory(args.resistance), args.assets.resolve(strict=True),
                         args.trial.resolve(strict=True), tc.fresh(args.tag) if args.deps else tb.directory(args.tag),
                         args.deps.resolve(strict=True) if args.deps else None,
-                        tb.directory(args.aligned) if args.aligned else None, args.early_ps * 1000, args.derate_pct)
+                        tb.directory(args.aligned) if args.aligned else None, args.early_ps * 1000,
+                        args.derate_pct, args.slots, args.offset_ps * 1000)
     print(totals)
     require(min(totals["hold_fs"], totals["setup_fs"]) >= args.guard_fs, "Missed the requested timing reserve")

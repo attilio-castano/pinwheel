@@ -68,6 +68,58 @@ class Load(unittest.TestCase):
         self.assertGreater(compare(observed={**shifted, "ena": ("a/D", -40, 900)}), 5)
         self.assertGreater(compare(observed=ports), 5)
 
+    def test_slot_profile_charges_reset_and_preserves_late_constraint(self):
+        import timing_slots as slots
+        base = slots.benchmark()[slots.SELECTED]
+        windows = {pvt: {pin: {"earliest": [x], "latest": [y]}
+                         for (test, pin), (x, y, *_rest) in base.items() if pvt == test} for pvt in load.tc.PVT}
+        control = load.slot_profile(windows, "row", 100000, 0)
+        fast = load.tc.PVT[0]
+        self.assertEqual(load.input_advances(control, "MUX-MIN-" + fast + ".sdc", 0)["rst_n"], 103100)
+        across = load.slot_profile(windows, "all", 100000, 250000)
+        mixed = load.input_advances(across, "MUX-MIN-" + fast, 0)
+        self.assertEqual(mixed["rst_n"], -3900)
+        self.assertGreater(mixed["ui_in[2]"], 0)
+        self.assertLessEqual(max(across["latest_fs"].values()), 4000000)
+        with self.assertRaises(ValueError):
+            load.slot_profile(windows, "all", 100000, 2297451)
+        windows[fast]["rst_n"]["earliest"][0] -= 1
+        with self.assertRaises(ValueError):
+            load.slot_profile(windows, "row", 100000, 0)
+
+    def test_signed_changes_bound_both_old_and_new_winners(self):
+        change = dict.fromkeys(load.tp.ORDER[1:], 0)
+        change.update({"rst_n": -30, "ui_in[0]": 10})
+        ports = {p: ("a/D", 60, 900) for p in load.tg.PORTS}
+        shifted = {p: (k, h - change.get(p, 0), s) for p, (k, h, s) in ports.items()}
+        before = {"a/D": ("rst_n", 60, 400)}
+        def error(new):
+            return load.shift_error(before, {"a/D": new}, ports, shifted, change, 50)
+        self.assertEqual(error(("ui_in[0]", 50, 400)), 0)
+        self.assertGreater(error(("rst_n", 50, 400)), 5)
+        self.assertGreater(error(("reg/Q", 50, 400)), 5)
+        with self.assertRaises(ValueError):
+            load.deltas({**change, "ena": 5})
+
+    def test_uniform_and_signed_global_predictions_require_a_witness(self):
+        pvt = load.tc.PVT[0]
+        key = "base_heavy_muxpads-MIN-" + pvt
+        advance = dict.fromkeys(load.tp.ORDER[1:], -70)
+        profile = {"advances_fs": {pvt: advance}}
+        ports = {p: ("a/D", 120, 200) for p in load.tg.PORTS}
+        ports["rst_n"] = ("a/D", 60, 200)
+        points = {"a/D": ("rst_n", 60, 200)}
+        with (patch.object(Path, "read_text", return_value="test"),
+              patch.object(load.ti, "ports", return_value=ports),
+              patch.object(load.tc, "read_case", return_value=points)):
+            self.assertEqual(load.forecast(Path("logs"), [key], 100), {key: -40})
+            with self.assertRaises(ValueError):
+                load.forecast(Path("logs"), [key], 100, profile)
+            points["b/D"] = ("reg/Q", 50, 200)
+            self.assertEqual(load.forecast(Path("logs"), [key], 100, profile), {key: 50})
+            advance["rst_n"] = 25
+            self.assertEqual(load.forecast(Path("logs"), [key], 100, profile), {key: 35})
+
     def test_coupling_and_receiver_both_matter(self):
         body = ("*CONN\n*P um_ow[408] I\n*I *1:A1 I *D sg13cmos5l_mux4_1\n"
                 "*I *2:A I *D sg13cmos5l_antennanp\n*CAP\n"
