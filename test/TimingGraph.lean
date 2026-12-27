@@ -1,4 +1,5 @@
 import Pinwheel.Timing.Attainment
+import Pinwheel.Timing.Boundary
 
 /-! Native timing graph replay. By default check both coverage and path
 attainment on the launch frontiers. An optional exhaustive mode checks
@@ -157,7 +158,8 @@ private def tracePoint (late : Bool) (t : Frontier.Labels) (idx : Attainment.Ind
   for a in path do
     IO.eprintln s!"arc\t{a.src}\t{a.dst}\t{a.delay.lo}\t{a.delay.hi}"
 
-private def fast (g : Graph) (tracePins : List String := []) : IO (Array (Option Result)) := do
+private def fast (g : Graph) (tracePins : List String := []) (subset := false) :
+    IO (Array (Option Result)) := do
   let n := g.fanout.size
   let mut sources : Array (Option Launch) := Array.replicate n none
   let mut edges := g.fanout.toList.flatten
@@ -179,6 +181,8 @@ private def fast (g : Graph) (tracePins : List String := []) : IO (Array (Option
   let mut scores : Array (Option Result) := Array.replicate n none
   for i in [0:n] do
     if let some e := g.endpoints[i]! then
+      if subset && (Frontier.row early i).isEmpty && (Frontier.row late i).isEmpty then
+        continue
       let some capture := lookup g.clocks e.clock | throw (IO.userError "missing capture")
       let score (l : Frontier.Label) (hold : Bool) : IO Point := do
         let some launch := sources[l.start]! | throw (IO.userError "unrecognized launch")
@@ -207,6 +211,92 @@ private def fast (g : Graph) (tracePins : List String := []) : IO (Array (Option
       scores := scores.setIfInBounds i (some ⟨h, s, more.length + later.length + 2⟩)
   return scores
 
+private def unitsPerFs : Int := 100000
+
+private def stock : Boundary.Budget :=
+  let ns := unitsPerFs * 1000000
+  ⟨20 * ns, ns / 4, 4 * ns, 4 * ns, 4 * ns, 4 * ns⟩
+
+private structure Limit where
+  m : Closure.Margin
+  hPin : String
+  hStart : String
+  sPin : String
+  sStart : String
+  count : Nat
+
+private def addLimit (e : Endpoint) (r : Result) (old : Option Limit) : Limit :=
+  let m : Closure.Margin := ⟨r.hold.slack, r.setup.slack⟩
+  let pin := s!"{e.name}@{e.edge}"
+  match old with
+  | none => ⟨m, pin, r.hold.start, pin, r.setup.start, 1⟩
+  | some a =>
+    let h := a.m.hold ≤ m.hold
+    let s := a.m.setup ≤ m.setup
+    ⟨Boundary.combine a.m m, if h then a.hPin else pin, if h then a.hStart else r.hold.start,
+      if s then a.sPin else pin, if s then a.sStart else r.setup.start, a.count + 1⟩
+
+/-- File times use the graph scale. Arguments use femtoseconds. Return
+integer graph units so that even a fraction of a femtosecond is visible. -/
+private def budget (input : String) (params : List String) : IO Unit := do
+  let [p, u, i, j, o, q] ← params.mapM num
+    | throw (IO.userError "expected six budget parameters in fs")
+  if p ≤ 0 || u < 0 || i > j || o > q then throw (IO.userError "invalid timing budget")
+  let next : Boundary.Budget :=
+    ⟨p * unitsPerFs, u * unitsPerFs, i * unitsPerFs, j * unitsPerFs, o * unitsPerFs, q * unitsPerFs⟩
+  let lines ← IO.FS.lines input
+  if lines.isEmpty then throw (IO.userError "no path classes")
+  for line in lines do
+    let [corner, group, dest, count, h, hp, hs, s, sp, ss] := line.splitOn "\t"
+      | throw (IO.userError "bad class record")
+    if (← nat count) == 0 || (dest != "register" && dest != "port") then
+      throw (IO.userError "empty or unknown path class")
+    let kind : Boundary.Class := ⟨group != "internal", dest == "port"⟩
+    let base : Closure.Margin := ⟨← num h, ← num s⟩
+    let r := Boundary.shift base (Boundary.difference kind stock next)
+    let limit := if kind.fromPort then
+      toString (Boundary.requiredInput base kind.toPort stock next 0) else "-"
+    IO.println s!"{corner}\t{group}\t{dest}\t{count}\t{r.hold}\t{hp}\t{hs}\t{r.setup}\t{sp}\t{ss}\t{limit}"
+
+/-- Separate launches before pruning. A losing external source could be
+critical after changing its arrival budget. Missing rows in a class
+mean no path from those particular sources. -/
+private def partitioned (g : Graph) : IO Unit := do
+  let source := fun (l : Launch) => if l.clock == 0 then l.name else "internal"
+  let groups := (g.launches.toList.map source).eraseDups
+  for start in g.launches do
+    unless start.offset == (if start.clock == 0 then stock.minInput else 0) do
+      throw (IO.userError "expected stock input offset")
+  let mut combined : Array (Option Result) := Array.replicate g.fanout.size none
+  for group in groups do
+    let selected := g.launches.filter fun l => source l == group
+    let scores ← fast {g with launches := selected} [] true
+    let mut limits : Std.HashMap String Limit := {}
+    for i in [0:g.endpoints.size] do
+      if let some e := g.endpoints[i]! then
+        if let some result := scores[i]! then
+          unless e.checks.period == stock.period && e.checks.uncertainty == stock.uncertainty &&
+              (e.clock != 0 || (e.checks.hold == -stock.minOutput && e.checks.setup == stock.maxOutput)) do
+            throw (IO.userError "expected stock checks")
+          combined := combined.modify i fun old =>
+            match old with
+            | none => some result
+            | some a => some ⟨earlier a.hold result.hold, earlier a.setup result.setup, a.paths + result.paths⟩
+          let dest := if e.clock == 0 then "port" else "register"
+          limits := limits.insert dest (addLimit e result limits[dest]?)
+          let point := fun (p : Point) => s!"{p.slack}\t{p.start}"
+          IO.println s!"{group}\t{dest}\t{e.name}\t{e.edge}\t{point result.hold}\t{point result.setup}"
+    for dest in ["register", "port"] do
+      if let some a := limits[dest]? then
+        let h := s!"{a.m.hold}\t{a.hPin}\t{a.hStart}"
+        let s := s!"{a.m.setup}\t{a.sPin}\t{a.sStart}"
+        IO.eprintln s!"{group}\t{dest}\t{a.count}\t{h}\t{s}"
+  let full ← fast g
+  for i in [0:g.endpoints.size] do
+    let slack (r : Result) := (r.hold.slack, r.setup.slack)
+    unless combined[i]!.map slack == full[i]!.map slack do
+      throw (IO.userError s!"partition missed a minimum at {i}")
+
 private def selfTest : IO Unit := do
   -- Launch 1 shares only the trunk. The second shares the clock leaf.
   -- The critical launch changes when common path pessimism is removed.
@@ -224,10 +314,19 @@ private def selfTest : IO Unit := do
   unless r.paths == 2 && r.hold.slack == 3 && r.hold.start == "q1" && r.hold.correction == 7 &&
       r.setup.slack == 117 && r.setup.start == "q2" && r.setup.correction == 22 do
     throw (IO.userError s!"bad common clock correction: {r.hold.slack} {r.setup.slack}")
-  IO.println "Checked path cones, independent extrema and common clock correction."
+  let some a := (← fast {g with launches := g.launches.extract 0 1} [] true)[4]!
+    | throw (IO.userError "lost first launch")
+  let some b := (← fast {g with launches := g.launches.extract 1 2} [] true)[4]!
+    | throw (IO.userError "lost second launch")
+  let merged := addLimit sink b (some (addLimit sink a none))
+  unless merged.m == ⟨3, 117⟩ && merged.hStart == "q1" && merged.sStart == "q2" && merged.count == 2 do
+    throw (IO.userError "incorrect boundary aggregation")
+  IO.println "Checked path cones, boundary groups, independent extrema and common clock correction."
 
 def main (args : List String) : IO Unit := do
   if args == ["--test"] then return ← selfTest
+  if let "--budget" :: file :: params := args then return ← budget file params
+  if let ["--partition", file] := args then return ← partitioned (← readGraph file)
   let exhaustive := args.head? == some "--exhaustive"
   let path :: pins := if exhaustive then args.drop 1 else args
     | throw (IO.userError "usage: timing_graph [--exhaustive] GRAPH.tsv [PIN ...]")
