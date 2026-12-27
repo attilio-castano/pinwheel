@@ -24,6 +24,13 @@ GROUPS = (*MACRO, *("itf_" + k for k in MACRO), *PROJECTED, *to.PAIRS)
 BENCHMARKS = {}
 
 
+def benchmark(name):
+    fixture = tc.ROOT / "test/fixtures/streaming-8x4-timing"
+    filename = name + "-stress.tsv"
+    file_record(fixture, filename, BENCHMARKS[name])
+    return (fixture / filename).read_text()
+
+
 def sample(text, windows=None):
     points = tc.read_case(text)
     hold, setup = (min(row[i] for row in points.values()) for i in (1, 2))
@@ -186,10 +193,7 @@ if __name__ == "__main__":
     needed = (args.projection, args.output, args.tag, args.timing, args.trial)
     if args.benchmark:
         require(not any(needed) and not args.recheck, "No local runs with a portable benchmark")
-        fixture = tc.ROOT / "test/fixtures/streaming-8x4-timing"
-        name = args.benchmark + "-stress.tsv"
-        file_record(fixture, name, BENCHMARKS[args.benchmark])
-        bounds, _ = check((fixture / name).read_text())
+        bounds, _ = check(benchmark(args.benchmark))
     else:
         require(all(needed), "Supply --projection, --output, --tag, --timing and --trial")
         out = ta.directory(args.tag) if args.recheck else tc.fresh(args.tag)

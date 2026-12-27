@@ -963,9 +963,12 @@ settings alone.
 
 ## Local iteration
 
-From the repository root, use the [portable checks](../validation.md)
-without any physical files. For example, after building those targets,
-compare the same clock budget at the edge on both chips.
+Run `python3 -B scripts/check-timing.py` from the repository root to
+build the two native Lean programs, exercise the [portable checks](../validation.md)
+and replay the tracked measurements and kernel proofs. No local
+chip files or CAD installation are needed. After the build, use
+`python3 -B scripts/timing_budget.py --compare` for immediate comparisons
+or change the assumptions for individual chips.
 
 ```sh
 for chip in frozen protect margin

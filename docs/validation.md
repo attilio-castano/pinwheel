@@ -16,7 +16,13 @@ separate decision.
 The [8×4 timing study](research/streaming-8x4-lean-timing-20261227.md#local-iteration)
 has a fast local loop for evaluating a change before routing and a separate
 measurement loop for physical derivatives. Neither changes the submission
-selection. For a portable check of the timing code, run
+selection. Run `python3 -B scripts/check-timing.py` for the portable
+timing regression, chip comparisons and kernel proofs. It uses the
+pinned Lean toolchain, Python and the tracked tables. A passing test
+can reproduce a failing chip exactly. Read the signed slack and the
+budget limits separately.
+
+To run individual checks or change the assumptions, use
 
 ```sh
 lake build timing_screen timing_graph Pinwheel.Timing.Envelope Pinwheel.Timing.Sensitivity
