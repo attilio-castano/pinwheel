@@ -2,8 +2,9 @@
 
 See the [December comparison](streaming-8x4-submission-20261226.md#stock-synthesis)
 for the current template, LibreLane 3.1.0 and the independent proof of the
-smaller synthesis result. The routing counts below belong to the November
-template and toolchain.
+smaller synthesis result. The [December route](streaming-8x4-submission-20261226.md#stock-routing)
+reached a 6½-hour local limit with 192 markers at its last complete pass.
+The routing counts below belong to the November template and toolchain.
 
 The [clean build runner](../../scripts/streaming_8x4_tt_clean_harden.py)
 stages the four byte-matched release RTL files, project metadata, and

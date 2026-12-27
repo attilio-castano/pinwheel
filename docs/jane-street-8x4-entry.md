@@ -207,8 +207,16 @@ and physical reports are the evidence for the corresponding claims.
 
 ## Layout and limits
 
-The Tiny Tapeout top is `tt_um_pinwheel_streaming_ready_d2`. The frozen
-CMOS5L layout passed ten local Tiny Tapeout checks, including main DRC
+The Tiny Tapeout top is `tt_um_pinwheel_streaming_ready_d2`. I hardened
+the 8×4 design locally and made [physical repairs](research/streaming-8x4-hold-cap-trial-20261107.md#changes-and-physical-scope).
+The last repair added a delay cell on a short path and replaced five
+buffers with larger ones to handle their loads. I checked the resulting
+gates against the RTL and the layout against the transistor schematic.
+I also [tried the standard template](research/streaming-8x4-submission-20261226.md#stock-routing)
+from the same RTL. That separate local build timed out after 6½ hours
+in detailed routing.
+
+The frozen CMOS5L layout passed ten local Tiny Tapeout checks, including main DRC
 and Verilog syntax. I also [compared the gate netlist](../scripts/submission_connectivity.py)
 used in the equivalence proof with the schematic used for layout verification.
 All 98,904 instances agreed, including their signal and supply connections

@@ -8,6 +8,9 @@ changing the timing assumptions can reverse the hold result. The
 reaches Pinwheel through the published controller and multiplexers in
 simulation. The [power comparison](streaming-8x4-submission-20261226.md#power-connections-in-the-december-shuttle)
 uses the assembled control layout to project the new contacts.
+The [separate standard build](streaming-8x4-submission-20261226.md#stock-routing)
+reproduced the smaller synthesis but timed out after 6½ hours on four
+local CPUs before completing the route.
 
 The topic index records conclusions through 2026-10-27 and what could
 justify reopening them. Each linked study owns measurements, assumptions,

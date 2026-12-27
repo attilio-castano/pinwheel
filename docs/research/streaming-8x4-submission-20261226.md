@@ -101,6 +101,15 @@ altered XML file, the wrong run, changed OASIS bytes, a different sensor
 pulse count and a changed release link. This exercises the download check.
 It cannot establish that Pinwheel has a successful hosted run.
 
+At `7d13a875`, Ubuntu 24.04 and macOS both passed all 126 portable
+tests. The Linux RTL and gate traces and the simulated converter
+results matched macOS. The fourth offline comparison used the Ubuntu
+test log and both Linux pin traces. The broader macOS suite reported
+3,301 tests with 48 skips and no failures. A native Linux run passed
+all 21 process supervision checks, including the two Linux-only cases.
+The other skips need historical evidence, earlier template and support
+inputs or the separate SRAM libraries.
+
 ### Which circuit did we check?
 
 1. The Lean audits cover the foundation and the overlapping Witness
@@ -169,6 +178,55 @@ repeat other state bits. The proof checks initialization and preservation
 of this relation. Removing the low transmit-shift invariant breaks the
 next projected bit. No conclusion about a new route follows from this
 synthesis check.
+
+### Stock routing
+
+The standard build was still in detailed routing after six hours on
+this Mac. It used the same four RTL hashes as the reference, regenerated
+at `87738829`. [Reproduction](../submission.md#separate-standard-flow-build)
+uses the current 8×4 Tiny Tapeout template and LibreLane 3.1.0. The
+resolved configuration specifies 60% placement density, a 30% global
+routing adjustment, a Metal4 routing ceiling and up to 64 detailed
+routing iterations. The container had four CPUs, 6 GiB and no network.
+
+After clock-tree synthesis, repair added 6,156 hold buffers and reported
+a 15.2% area increase. The global router disabled six clock routing
+rules to reduce congestion. It finished with 49,188 units of overflow,
+48,149 on Metal3. Antenna repair inserted 150 diodes. The detailed
+router then reported the following marker counts. Pass numbers below
+start at one. Count only complete `DRT-0199` records. The last progress
+line of a pass can disagree with the completed count.
+
+| Completed passes | Markers |
+| ---: | ---: |
+| 1 | 121,197 |
+| 5 | 19,718 |
+| 8 | 10,756 |
+| 17 | 2,236 |
+| 18 | 5,472 |
+| 20 | 1,418 |
+| 32 | 390 |
+| 42 | 228 |
+| 46 | 192 |
+
+At 21,616.54 s by the host clock, pass 43 was in progress. Pass 42 had
+190 shorts and 38 spacing violations. The six-hour observation includes
+the running execution receipt and the length and digest of the log at
+that point. Its first 1,538,481 bytes matched the retained log.
+
+The runner reached its 23,400 s limit during pass 47. The last complete
+pass had 158 shorts and 34 spacing violations. Of those shorts, 125 were
+on Metal2, nine on Metal3 and 24 on Metal4. The time limit stopped an
+unfinished job. It cannot tell us whether more iterations would converge.
+All 272 staged inputs matched their original hashes, the worker was gone
+after cleanup and the candidate reader refused the incomplete run. There
+was no final GDS to check. The marker counts describe this new build
+alone. The frozen layout separately passed local precheck.
+
+This measures local runtime. A GitHub runner may behave differently.
+The [official rules](https://blog.janestreet.com/protocol-emulator-asic-competition/#submission-and-judging)
+describe a time exception. The [frozen design](streaming-8x4-hold-cap-trial-20261107.md#changes-and-physical-scope)
+also has physical repairs. Confirm that combination before filing.
 
 ## What changed in the timing result?
 
@@ -479,6 +537,18 @@ individual studies span several commits and do not certify a future tag.
 | `selector-05/original-select.log` | `5786bd71406f147d93afe22de169aca59b08aa193ec08c2c7e3893dcb1908a57` |
 | `selector-05/selector-select.log` | `5592c2073028f06e81a4c69c20b41679c9b5aac55bd4e612b741ffaabb87e725` |
 | `selector-05/selector.bin` | `a4cacb076ff79221228d60c5ccda0a867a902944a64121c33a3a1c036ecd151c` |
+| `stock-six-hour-01.json` | `71e64a659c7a189e2b6b3f1490ae24193440c9aa7863bc787979608eb2475eed` |
+| `stock-full-01/stage.json` | `7614b881340c56231e49de8ba44ec1cbeacc02ac8a4223f16b5745132761f152` |
+| `stock-full-01/provenance.json` | `823aab8ab41d798c0d687e8d66dae3a5147722d6df583a88e0d9e943d6d24190` |
+| `stock-full-01/project/runs/wokwi/resolved.json` | `e3baef74adafb8e7db9a2cd863195219a37a64f41f16a337ed9891b49f8858e4` |
+| `stock-full-01/project/runs/wokwi/39-openroad-globalrouting/openroad-globalrouting.log` | `ff13eeedeb607b68001ac350e0b72402a670265cd3ec39610b52f64b25f9ed54` |
+| `stock-full-01/execution.json` | `ee8d1f22eeec14f0ab9ff6db7128cc0c9bfced301046495b7d1612e5ad09b016` |
+| `stock-full-01/harden.log` | `d1af6a74512fbb1ee2f7eef753735c601d31fb077121ca5a7e09b7f76a903969` |
+| `ubuntu24-entry-06/build/entry-demo/hosted/report.json` | `de6a534626831ffe0981c99233be6975fabbf327017e01ac2e121aced8b909e5` |
+| `ubuntu24-entry-06/build/portable-tests.log` | `b7a21ae49e7d959762f1ee6972ec467ac13f3d1f2c04827bf85262fe98a5f8b2` |
+| `compare-fixture-04.log` | `3f67758b4183f9cd841982cfe13142fce740ca33e3e5166a888c499391251564` |
+| `linux-process-01.log` | `e2fbef78c4934e0e9fc9c61b70247af25f2f5453f62253adc53a08df1478faf7` |
+| `unit-with-tools-03.log` | `7f33d2f20b9bd63a6a98c4fa0edadb0f25507d0a0f4c4600a08bf2b7205a41e2` |
 
 ### Failed attempts and controls
 

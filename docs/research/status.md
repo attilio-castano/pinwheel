@@ -25,8 +25,10 @@ Pinwheel remain projected until the parent includes this macro.
 
 The [competition](../competition.md) still needs a confirmed submission
 route and a public revision with a passing hosted GDS and precheck.
-The custom-GDS option is described for long Tiny Tapeout builds.
-Verify that the local flow and additional physical repairs qualify.
+The [December standard build](streaming-8x4-submission-20261226.md#stock-routing)
+timed out locally after 6½ hours in detailed routing. The last complete
+pass had 192 markers. Verify that the long local run and the additional
+physical repairs on the frozen layout qualify for the custom-GDS option.
 The organizer deadline is January 18, 2027 at 11:59 pm Anywhere on Earth.
 No filing or shuttle allocation is implied.
 

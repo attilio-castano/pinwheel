@@ -397,6 +397,9 @@ unrelated states and preservation of this relation on every subsequent
 edge. Dropping the low transmit-shift invariant produces a counterexample
 at the next bit. The proof checks the exact synthesized netlist.
 
+The [December standard build](research/streaming-8x4-submission-20261226.md#stock-routing)
+was still routing after six hours on four local CPUs. It reached the
+6½-hour limit with 192 markers in its last complete pass and no final GDS.
 The stock job cannot replace the frozen package. A different GDS would
 need its own physical, digital, precheck and packaging evidence.
 A local time measurement does not prove that a GitHub job timed out.

@@ -6724,3 +6724,10 @@ fit when every original position was fixed. The
 [selector test](streaming-8x4-submission-20261226.md#address-selection)
 reproduced the tri-state model failure and the official workaround,
 then exercised the fixed address with the other user outputs unknown.
+
+The [December stock attempt](streaming-8x4-submission-20261226.md#stock-routing)
+used four CPUs and 6 GiB. It was still routing at six hours and timed out
+at 23,400 s in pass 47. The last complete pass had 192 markers. The
+execution receipt `ee8d1f22…` confirms unchanged inputs and cleanup.
+No stock GDS was produced. Local runtime and hosted eligibility remain
+separate.
