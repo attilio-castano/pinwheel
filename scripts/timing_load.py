@@ -309,7 +309,7 @@ def challenge(work, host, output, resistance, assets, trial, out, deps, aligned=
     sha = digest(out / "inputs/plan.json")
     require(tm.validate_files(out, sha) == plan, "Changed load investigation")
     request, _ = tm.sta.authority(trial)
-    edits = read_json(work / "route/edits.json")["edits"]
+    edits = tm.stages(work)
     matrix, checks = tm.observations(out, request, edits, PROFILES)
     shifts = {d: compare(matrix, d) for d in DRIVERS}
     select = {}

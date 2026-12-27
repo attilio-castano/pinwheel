@@ -147,7 +147,7 @@ def experiment(out, source, original, trial, edits, deps=None):
 def evidence(out, source, review, trial, *, deps=None):
     original, _ = tg.inputs(source, review)
     create = deps is not None
-    edits = [] if source == review else read_json(source.parent / "route/edits.json")["edits"]
+    edits = [] if source == review else tm.stages(source.parent)
     matrix, checks, inputs, report, sha = experiment(out, source, original, trial, edits, deps)
     chains = choices(out, inputs, create=create)
     record = dict(schema="pinwheel.timing-interface.v1", source=digest(review / "report.json"),

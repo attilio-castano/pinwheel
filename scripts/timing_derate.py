@@ -204,7 +204,7 @@ def measure(out, work, review, host, forecast, trial, deps):
     sha = digest(out / "inputs/plan.json")
     require(tm.validate_files(out, sha) == plan, "Different OpenSTA experiment")
     request, _ = tm.sta.authority(trial)
-    data, checks = tm.observations(out, request, read_json(work / "route/edits.json")["edits"], jobs)
+    data, checks = tm.observations(out, request, tm.stages(work), jobs)
     results, local = {}, {}
     for value in tests:
         # Both modes must be compared at the actual challenge rate. At a whole

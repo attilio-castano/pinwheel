@@ -317,7 +317,7 @@ def experiment(work, review, host, budget, trial, assets, selector, out, deps):
     sha = digest(out / "inputs/plan.json")
     require(tm.validate_files(out, sha) == plan, "Changed parent timing study")
     request, _ = tm.sta.authority(trial)
-    edits = read_json(work / "route/edits.json")["edits"]
+    edits = tm.stages(work)
     matrix, checks = tm.observations(out, request, edits, profiles)
     results = launch_checks(out, matrix, checks, original, forecasts, profiles)
     schema = "pinwheel.pad-projection.v1" if profiles == PILOT else "pinwheel.pad-projection.v2"

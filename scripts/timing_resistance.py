@@ -142,7 +142,7 @@ def reopen(work, folder, matrix, trial, route_state, original_early):
         for sub in ("extraction/results", "timing/inputs"):
             file_record(folder / sub, k + ".spef", receipt["models"][k]["extracted_sha256"])
     request, _ = tm.sta.authority(trial)
-    edits = read_json(work / "route/edits.json")["edits"]
+    edits = tm.stages(work)
     after, checks = tm.observations(folder / "timing", request, edits)
     early, extra, _, profiles, sha = ti.experiment(folder / "interface", folder / "timing", after, trial, edits)
     require(sha == record["interface"] and record["earlier"] == tc.matrix_hash(early)
@@ -172,7 +172,7 @@ def evaluate(work, out, deps, timing, trial):
     plan = tm.stage_plan(path / "inputs", {key: (work / "route" / key, route["hashes"][key])}, True)
     tm.execute(path, deps, plan)
     tm.check_plan(tm.validate_files(path, plan), True)
-    edits = read_json(work / "route/edits.json")["edits"]
+    edits = tm.stages(work)
     after, checks = tm.observations(path, request, edits)
     require(after.keys() == before.keys() and all(after[k] == before[k] for k in before if "-MAX-" in k),
             "Identical control failed")

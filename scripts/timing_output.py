@@ -124,7 +124,7 @@ def experiment(out, work, review, host, budget, pads, trial, deps):
     sha = digest(out / "inputs/plan.json")
     require(tm.validate_files(out, sha) == plan, "Different output stress test")
     request, _ = tm.sta.authority(trial)
-    edits = read_json(work / "route/edits.json")["edits"]
+    edits = tm.stages(work)
     matrix, checks = tm.observations(out, request, edits, profiles)
     groups = summarize(host, pads, matrix, checks, profiles)
     selected = screen(out, matrix, profiles, deps is not None)

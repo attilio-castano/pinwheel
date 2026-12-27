@@ -8,6 +8,31 @@ import timing_route as route
 from timing_route_worker import Sites, SITE, HEIGHT
 
 
+class ShiftPaths(unittest.TestCase):
+    def test_order_type_and_polarity_of_every_delay_are_required(self):
+        import timing_measure as tm
+        from unittest.mock import patch
+        crc = tm.tc.CRC
+        rows = [dict(pin=crc, instance="pw_delay_8", kind="buf_1"),
+                dict(pin="other/D", instance="pw_delay_11", kind="buf_1"),
+                dict(pin=crc, instance="pw_delay_17", kind="dlygate4sd1_1")]
+        paths = tm.path_delays(rows)
+        self.assertEqual(paths, {crc: [("pw_delay_8", "buf_1"), ("pw_delay_17", "dlygate4sd1_1")]})
+        a = " 0.1 ^ pw_delay_8/X (sg13cmos5l_buf_1)\n"
+        b = " 0.4 ^ pw_delay_17/X (sg13cmos5l_dlygate4sd1_1)\n"
+
+        def check(body):
+            log = "PINWHEEL_SHIFT crc rise\n" + body + "PINWHEEL_ELECTRICAL_COMPLETE fast\n"
+            with patch.object(tm.shifts, "read_paths", return_value={"crc": True}):
+                return tm.shift_checks(log, "fast", paths)
+
+        self.assertEqual(check(a + b), {"crc": True})
+        for invalid in (b, a, b + a, a + a + b, a + b.replace("^", "v"),
+                        a + b.replace("_17", "_27"), a + b.replace("sd1", "sd2")):
+            with self.assertRaises(ValueError):
+                check(invalid)
+
+
 class Placement(unittest.TestCase):
     def test_setup_limited_pins_get_priority(self):
         import timing_placement as p

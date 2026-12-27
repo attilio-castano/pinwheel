@@ -164,12 +164,27 @@ def annotations(text):
             "Unrecognized parasitic annotation gaps")
 
 
+def stages(work):
+    """Use the full chain in electrical order, including every later split."""
+    edits = read_json(work / "route/edits.json")
+    return [*edits["edits"], *timing_readback.secondary(edits)]
+
+
+def path_delays(edits):
+    result = {}
+    for row in edits:
+        pin = row["pin"]
+        if pin in (tc.CRC, tc.REQUEST):
+            result.setdefault(pin, []).append((row["instance"], row["kind"]))
+    return result
+
+
 def shift_checks(text, corner, delays):
     results = shifts.read_paths(text, corner)
     for key, edge, body in re.findall(r"^PINWHEEL_SHIFT (\w+) (\w+)\n(.*?)(?=^PINWHEEL_)", text, re.M | re.S):
         pin = tc.CRC if key == "crc" else tc.REQUEST
         extra = re.findall(r" ([v^]) (pw_delay_\d+)/X \(sg13cmos5l_(\w+)\)", body)
-        expected = [("^" if edge == "rise" else "v", *delays[pin])] if pin in delays else []
+        expected = [("^" if edge == "rise" else "v", *stage) for stage in delays.get(pin, [])]
         require(extra == expected, "Missing, inverted or unexpected delay on the observed shift")
     return results
 
@@ -207,13 +222,13 @@ def measured(work, timing, trial):
         file_record(work / "extraction/results", model + ".log", data["log_sha256"])
         file_record(work / "extraction/results", model + ".spef", data["extracted_sha256"])
         file_record(out / "inputs", model + ".spef", data["extracted_sha256"])
-    matrix, checks = observations(out, request, read_json(work / "route/edits.json")["edits"])
+    matrix, checks = observations(out, request, stages(work))
     return matrix, checks, route
 
 
 def observations(out, request, edits, scenarios=tc.SCENARIOS):
     """The same endpoint, path, pulse, annotation and electrical checks on every RC experiment."""
-    delays = {r["pin"]: (r["instance"], r["kind"]) for r in edits}
+    delays = path_delays(edits)
     matrix, checks = {}, {}
     for row in request["cases"]:
         for scenario in scenarios:

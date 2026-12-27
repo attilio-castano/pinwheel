@@ -106,7 +106,7 @@ def evidence(work, review, host, budget, trial, out, deps=None):
     sha = digest(out / "inputs/plan.json")
     require(tm.validate_files(out, sha) == plan, "Changed uncertainty trial")
     request, _ = tm.sta.authority(trial)
-    measured, checks = tm.observations(out, request, read_json(work / "route/edits.json")["edits"], predicted)
+    measured, checks = tm.observations(out, request, tm.stages(work), predicted)
     require(all(not lim["violations"] for c in checks.values() for lim in c["limits"].values()),
             "Electrical failure in uncertainty trial")
     results = compare(original, measured, predicted)
