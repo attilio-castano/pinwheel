@@ -18,6 +18,7 @@ import timing_proof as proof
 GROUPS = ("stress", "split", "muxstress", "mux")
 BENCHMARKS = {
     "margin": "f8d02e253ecf50248253d931fe526245ae66bd00eaa4b40119c4bc084478863a",
+    "return": "4e5a28918fe61c60cd3be1a6376fe5a03bfe67bef71d0ecf5da523aa01be14be",
 }
 
 
