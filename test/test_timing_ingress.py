@@ -103,6 +103,13 @@ class Ingress(unittest.TestCase):
         points["c/D"] = ("b/Q", 24694, 9000000)
         self.assertEqual(ti.leaf_case(points, reset, 1987000, 0)["c/D"], ("b/Q", 24694, 1987000))
 
+    def test_prediction_error_counts_pins_once_and_keeps_the_controlling_case(self):
+        rows = [("a", "edited", "p/D", 0), ("a", "other", "x/D", -5),
+                ("b", "other", "x/D", -20), ("b", "other", "y/D", 6)]
+        metrics = ti.summarize(rows)
+        self.assertEqual(metrics["edited"]["misses"], 0)
+        self.assertEqual(metrics["other"], dict(checks=3, misses=2, pins=1, worst=[-20, "b", "x/D"]))
+
     def test_readback_checks_additional_private_delays(self):
         import timing_readback as tr
         extra = [{"pin": "a/D", "kind": ti.D1}, {"pin": "b/D", "kind": "buf_1"}]

@@ -202,6 +202,61 @@ def verify(name, work, trial):
     return dict(tag=name, sha256=digest(folder / "report.json"), extra=plan["extra"], leaves=plan.get("leaves", {}))
 
 
+def residuals(old, new, before, after, pvt, repair):
+    """Signed fs above each predicted lower bound, positive for extra room."""
+    index = tc.PVT.index(pvt)
+    a, b = tc.read_case(old), tc.read_case(new)
+    src, dst = tp.reset_paths(old, a), tp.reset_paths(new, b)
+    require(src["min"].keys() == dst["min"].keys(), "Changed reset reachability")
+    extra, leaves = repair["extra"], repair["leaves"]
+    room = min(before[p][2] - len(extra.get(p, [])) * DATA[3] for p in tp.ORDER[2:])
+    for p, (_, _, lower) in leaf_case(a, src, room, index).items():
+        gain, cost = LEAVES[leaves.get(p, "keep")]
+        yield "edited_setup" if p in leaves else "other_setup", p, b[p][2] - (lower - cost)
+        yield "reset_hold", p, dst["min"][p] - (src["min"][p] + BUFFERED[index] + gain)
+        yield "reset_setup", p, dst["max"][p] - (src["max"][p] - BUFFERED[3] - cost)
+    for p in tp.ORDER[2:]:
+        count = len(extra.get(p, []))
+        yield "input_hold", p, after[p][1] - (before[p][1] + count * DATA[index])
+        yield "input_setup", p, after[p][2] - (before[p][2] - count * DATA[3])
+
+
+def summarize(rows):
+    totals, misses, pins, worst = Counter(), Counter(), {}, {}
+    for case, group, pin, delta in rows:
+        totals[group] += 1
+        value = delta, case, pin
+        worst[group] = min(value, worst.get(group, value))
+        if delta < 0:
+            misses[group] += 1
+            pins.setdefault(group, set()).add(pin)
+    return {k: dict(checks=n, misses=misses[k], pins=len(pins.get(k, set())), worst=list(worst[k]))
+            for k, n in totals.items()}
+
+
+def feedback(out, work, review, host, budget, projection, trial, name):
+    request = read_json(work / "request.json")
+    parent = tp.tb.directory(request["parent"])
+    repair = verify(name, parent, trial)
+    require(request["extend"] == repair and repair["leaves"], "Match the register and input pass")
+    source = read_json(tp.tb.directory(name) / "report.json")["inputs"]["projection"]
+    old = tp.tb.directory(source["tag"])
+    current = measured(projection, work, review, host, budget, trial)
+
+    def observations():
+        for key, after in current.items():
+            a, b = [(d / "results" / (key + ".log")).read_text() for d in (old, projection)]
+            for row in residuals(a, b, tp.ti.ports(a), after, key.split("-", 2)[2], repair):
+                yield key, *row
+
+    report = summarize(observations())
+    write(out / "report.json", dict(schema="pinwheel.ingress-feedback.v1", attempt=work.name, prior=source,
+                                    repair=repair, measured=digest(projection / "report.json"),
+                                    residuals_fs=report, qualified_timing=False))
+    for k, v in report.items():
+        print(k, v)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("attempt", "review", "interface", "budget", "projection", "tag"):
@@ -209,8 +264,13 @@ if __name__ == "__main__":
     parser.add_argument("--trial", required=True, type=Path)
     parser.add_argument("--reset-study", help="Screen reset only to registers and defer outputs to the next pass")
     parser.add_argument("--reset-leaves", action="store_true", help="Try delays at individual D inputs as well")
+    parser.add_argument("--feedback", help="Compare the measured derivative to this earlier input screen")
     args = parser.parse_args()
-    screen(tc.fresh(args.tag), tp.tb.directory(args.attempt), tp.tb.directory(args.review),
-           tp.tb.directory(args.interface), tp.tb.directory(args.budget), tp.tb.directory(args.projection),
-           args.trial.resolve(strict=True), create=True, local=args.reset_leaves,
-           reset_study=tp.tb.directory(args.reset_study) if args.reset_study else None)
+    paths = [tp.tb.directory(k) for k in (args.attempt, args.review, args.interface, args.budget, args.projection)]
+    trial = args.trial.resolve(strict=True)
+    if args.feedback:
+        require(not args.reset_leaves and not args.reset_study, "Separate evaluation from sizing")
+        feedback(tc.fresh(args.tag), *paths, trial, args.feedback)
+    else:
+        screen(tc.fresh(args.tag), *paths, trial, create=True, local=args.reset_leaves,
+               reset_study=tp.tb.directory(args.reset_study) if args.reset_study else None)
