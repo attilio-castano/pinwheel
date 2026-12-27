@@ -1,0 +1,179 @@
+"""Insert noninverting data cells on private register leaves of the 8×4 ODB.
+
+Only the offline OpenROAD interpreter runs native(). Source ODB, scripts
+and the Lean-selected plan are read-only mounts. Unit: one 480 nm site.
+"""
+from bisect import bisect_left
+from collections import defaultdict
+from pathlib import Path
+import re
+
+from streaming_8x4_e982_fanout_trial import FILLERS, blocked_sites, pin_xy
+from streaming_8x4_e982_native import read, require, sha, write
+from streaming_tt_apply_fanout import checked_tcl
+
+PREFIX = "sg13cmos5l_"
+SITE, HEIGHT = 480, 3780
+PASSIVE = FILLERS | {PREFIX + "decap_4", PREFIX + "decap_8"}
+CELLS = {"buf_1", "dlygate4sd1_1", "dlygate4sd2_1"}
+
+
+class Sites:
+    """Index contiguous replaceable sites by row, excluding power stripes."""
+
+    def __init__(self, fillers, blocked):
+        self.free = {}
+        self.rows = defaultdict(list)
+        self.touched = set()
+        self.used = set()
+        for name, (x, y, width, orient) in fillers.items():
+            require(x % SITE == width % SITE == 0 and y % HEIGHT == 0, "Off-grid filler")
+            for pos in range(x, x + width, SITE):
+                require((pos, y) not in self.free, "Overlapping fillers")
+                self.free[pos, y] = (name, orient)
+        for x0, y0, x1, y1 in blocked:
+            for y in range(y0, y1, HEIGHT):
+                for x in range(x0, x1, SITE):
+                    self.free.pop((x, y), None)
+        for x, y in self.free:
+            self.rows[y].append(x)
+        for xs in self.rows.values():
+            xs.sort()
+
+    def take(self, anchor, width):
+        """Minimize Manhattan distance to the D pin. Ties use fewer lost fillers."""
+        require(width > 0 and width % SITE == 0, "Off-grid cell")
+        tx, ty = anchor[0] - width // 2, anchor[1] - HEIGHT // 2
+        best = None
+        for y in sorted(self.rows, key=lambda row: (abs(row - ty), row)):
+            dy = abs(y - ty)
+            if best and dy > best[0]:
+                break
+            xs = self.rows[y]
+            mid = bisect_left(xs, tx)
+            for direction, first in ((-1, mid - 1), (1, mid)):
+                for i in range(first, len(xs) if direction > 0 else -1, direction):
+                    x = xs[i]
+                    cost = abs(x - tx) + dy
+                    if best and cost > best[0]:
+                        break
+                    if (x, y) not in self.free:
+                        continue
+                    orient = self.free[x, y][1]
+                    sites = range(x, x + width, SITE)
+                    if not all(self.free.get((p, y), (None, None))[1] == orient for p in sites):
+                        continue
+                    lost = {self.free[p, y][0] for p in sites} - self.touched
+                    candidate = (cost, len(lost), x, y, orient)
+                    best = min(best, candidate) if best else candidate
+        require(best, "No contiguous legal footprint")
+        cost, _, x, y, orient = best
+        for pos in range(x, x + width, SITE):
+            self.used.add((pos, y))
+            self.touched.add(self.free.pop((pos, y))[0])
+        return x, y, orient, cost
+
+
+def native():
+    import odb
+    from openroad import Design, Tech
+
+    out = Path("/work/export")
+    plan = read("/work/request.json")
+    require(sha("/work/input.odb") == plan["odb_sha256"] and sha("/work/typ.lib") == plan["lib_sha256"]
+            and sha(__file__) == plan["worker_sha256"], "Worker inputs changed")
+    tech = Tech()
+    tech.readLiberty("/work/typ.lib")
+    design = Design(tech)
+    design.readDb("/work/input.odb")
+    block, db = design.getBlock(), design.getDb()
+    fillers = {i.getName(): (*i.getLocation(), i.getMaster().getWidth(), str(i.getOrient()))
+               for i in block.getInsts() if i.getMaster().getName() in PASSIVE}
+    blocked = blocked_sites(block)
+    sites = Sites(fillers, blocked)
+    journal, edits, dirty = [], [], set()
+
+    def tcl(command):
+        print(command[:150], flush=True)
+        return checked_tcl(design, command, journal)
+
+    def place(master, name, x, y, orient):
+        instance = odb.dbInst_create(block, master, name)
+        instance.setOrient(orient)
+        instance.setLocation(x, y)
+        instance.setPlacementStatus("PLACED")
+        for pin, rail in (("VDD", "VPWR"), ("VSS", "VGND")):
+            term = instance.findITerm(pin)
+            term.connect(block.findNet(rail))
+            term.setSpecial()
+        return instance
+
+    for ix, (pin, kind) in enumerate(sorted(plan["choices"].items(), key=lambda p: (p[1] == "buf_1", p[0]))):
+        require(kind in CELLS and pin.endswith("/D"), "Unexpected cell or register pin")
+        instance = block.findInst(pin[:-2])
+        require(instance.getMaster().getName() == PREFIX + "dfrbpq_1", "Wrong register")
+        sink = instance.findITerm("D")
+        source = sink.getNet()
+        require(len(list(source.getITerms())) == 2 and not list(source.getBTerms())
+                and source.getName() not in dirty, "Not a private D leaf")
+        driver, = [it for it in source.getITerms() if str(it.getIoType()) == "OUTPUT"]
+        master = db.findMaster(PREFIX + kind)
+        x, y, orient, cost = sites.take(pin_xy(sink), master.getWidth())
+        name = f"pw_delay_{ix}"
+        cell = place(master, name, x, y, orient)
+        branch = odb.dbNet_create(block, f"pw_delayed_{ix}")
+        branch.setSigType("SIGNAL")
+        cell.findITerm("A").connect(source)
+        cell.findITerm("X").connect(branch)
+        sink.connect(branch)
+        dirty.update((source.getName(), branch.getName()))
+        edits.append(dict(instance=name, pin=pin, kind=kind, x=x, y=y, orient=orient,
+                          distance_nm=cost, driver=[driver.getInst().getName(), driver.getMTerm().getName()],
+                          source=source.getName(), branch=branch.getName()))
+    # Recover the free part of each disturbed footprint, preserving all untouched fillers.
+    refill = []
+    for name in sorted(sites.touched):
+        x, y, width, orient = fillers[name]
+        odb.dbInst.destroy(block.findInst(name))
+        for pos in range(x, x + width, SITE):
+            if (pos, y) not in sites.used:
+                refill.append((pos, y, orient))
+    for ix, (x, y, orient) in enumerate(refill):
+        place(db.findMaster(PREFIX + "fill_1"), f"pw_tail_{ix}", x, y, orient)
+    require(len(dirty) == 2 * len(edits) > 0, "Inconsistent edit count")
+    for name in sorted(dirty):
+        require(re.fullmatch(r"[A-Za-z0-9_.\[\]]+", name), "Unsafe net spelling")
+        net = block.findNet(name)
+        require(str(net.getSigType()) == "SIGNAL" and not net.isSpecial()
+                and (net.getWire() is None or str(net.getWireType()) == "ROUTED"), "Protected route touched")
+        if net.getWire() is not None:
+            odb.dbWire.destroy(net.getWire())
+        net.clearGuides()
+        net.setWireType("ROUTED")
+    write(out / "edits.json", dict(edits=edits, removed=sorted(sites.touched), refill=refill))
+    tcl("set_thread_count 1")
+    tcl("check_placement -verbose")
+    tcl("write_db /work/export/placed.odb")
+    tcl("set_routing_layers -signal Metal2-Metal4 -clock Metal2-Metal4")
+    tcl("set_global_routing_layer_adjustment * 0.3")
+    tcl("set_nets_to_route {" + " ".join(sorted(dirty)) + "}")
+    tcl("global_route -guide_file /work/export/eco.guide")
+    tcl("detailed_route -droute_end_iter 16 -or_seed 42 -verbose 1 -output_drc /work/export/route.drc")
+    tcl("check_placement -verbose")
+    markers = int(tcl("drt::detailed_route_num_drvs"))
+    antenna = tcl("check_antennas")
+    for edit in edits:
+        for name in (edit["source"], edit["branch"]):
+            require(block.findNet(name).getWire() is not None, f"Unrouted edited net {name}")
+    for i in block.getInsts():
+        for pin, rail in (("VDD", "VPWR"), ("VSS", "VGND")):
+            require(i.findITerm(pin).getNet().getName() == rail, f"Bad rail {i.getName()}/{pin}")
+    tcl("write_db /work/export/design.odb")
+    tcl("write_def /work/export/design.def")
+    tcl("write_verilog /work/export/implemented.v")
+    write(out / "native.json", dict(markers=markers, antenna=antenna, rail_instances=len(list(block.getInsts())),
+                                    journal=journal))
+
+
+if __name__ == "__main__":
+    native()
