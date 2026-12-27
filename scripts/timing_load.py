@@ -236,7 +236,7 @@ def shift_error(before, after, ports, new_ports, early, predicted):
     return worst
 
 
-def experiment(output, resistance, assets, trial, out, deps, aligned=None, early=0):
+def verified_inputs(output, resistance, trial):
     case = read_json(output / "report.json")
     work = tb.directory(case["attempt"])
     review, host, budget, pads = [tb.directory(k) for k in case["inputs"]]
@@ -244,10 +244,15 @@ def experiment(output, resistance, assets, trial, out, deps, aligned=None, early
     require(case["results"].keys() == to.PAIRS.keys() and case["proposal"]["choice"] == "keep",
             "Start with a measured output repair")
     original, _ = tg.inputs(work / "timing", review)
-    early, _, _, _ = ti.evidence(host, work / "timing", review, trial)
+    interface_cases, _, _, _ = ti.evidence(host, work / "timing", review, trial)
     route = read_json(review / "report.json")["route"]
-    itf.reopen(work, resistance, original, trial, route, early)
+    itf.reopen(work, resistance, original, trial, route, interface_cases)
+    return work, host, pads
+
+
+def experiment(output, resistance, assets, trial, out, deps, aligned=None, early=0):
     require((aligned is None) == (early == 0) and early >= 0, "Supply both aligned reference and early shift")
+    work, host, pads = verified_inputs(output, resistance, trial)
     if aligned:
         challenge(work, host, output, resistance, assets, trial, aligned, None)
         windows = read_json(pads / "prediction.json")["forecasts"]["stress"]["ports"]

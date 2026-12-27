@@ -3,12 +3,33 @@ from decimal import Decimal
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import call, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import timing_load as load
 
 
 class Load(unittest.TestCase):
+    def test_load_replay_preserves_the_requested_launch_advance(self):
+        windows = {p: {"latest": [3900000, 3700000]} for p in load.tp.ORDER[1:]}
+        prediction = {"forecasts": {"stress": {"ports": {"slow": windows}}}}
+        args = ("output", "resistance", "assets", "trial", "workdir", "deps")
+        source = ("work", "host", *args[:4])
+        with (patch.object(load, "verified_inputs", return_value=("work", "host", Path("pads"))),
+              patch.object(load, "read_json", return_value=prediction),
+              patch.object(load, "challenge") as run):
+            load.experiment(*args)
+            self.assertEqual(run.call_args_list, [call(*source, "workdir", "deps", None, 0)])
+            run.reset_mock()
+            load.experiment(*args, "baseline", 100000)
+            self.assertEqual(run.call_args_list, [
+                call(*source, "baseline", None),
+                call(*source, "workdir", "deps", "baseline", 100000)])
+            for aligned, advance in ((None, 1), ("baseline", 0), ("baseline", -1), ("baseline", 100001)):
+                with self.assertRaises(ValueError):
+                    load.experiment(*args, aligned, advance)
+            self.assertEqual(run.call_count, 3)  # The late miss still reopens its baseline.
+
     def test_shift_only_data_and_reset_at_both_polarities(self):
         lines = [f"set_input_delay -{edge} -min -0.404950 -clock $clocks [get_ports {{{pin}}}]"
                  for pin in load.tp.ORDER[1:] for edge in ("rise", "fall")]
