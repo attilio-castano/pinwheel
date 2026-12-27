@@ -43,6 +43,20 @@ def quick(period, uncertainty, guard, jitter, offset):
     budget.compare_benchmarks((period, uncertainty, 0, 4000, 0, 4000))
     if stress.BENCHMARKS:
         combined(period, uncertainty, guard, jitter, offset)
+    profiles = slots.benchmark()
+    print(f"\nData and reset only. Nominal offset {offset} ps, ±{jitter} ps, reserve {guard} ps.")
+    print("Required nominal offset range (ps) under archived slot profiles. Actual placement still needed.")
+    print("design           projected row              across rows")
+    for name in launch.BENCHMARKS:
+        choices = []
+        observations = launch.parse(launch.benchmark(name))
+        for same_row in (True, False):
+            rows, _ = slots.translate(profiles, observations, slots.envelope(profiles, same_row))
+            lo, hi = slots.input_interval(launch.limits(rows), uncertainty, guard, jitter)
+            status = "in " if lo <= 1000 * offset <= hi else "out"
+            span = f"[{lo/1000:.3f}, {hi/1000:.3f}]" if lo <= hi else "empty"
+            choices.append(f"{span:>22} {status}")
+        print(f"{name:10} {'  '.join(choices)}".rstrip())
     print("\nIndependent wire choices per arc. Baseline driver, 6 fF and a fixed ±100 ps launch range.")
     print("Raw slack before reserve. Rows marked 'both' include the alternate wire resistances.")
     print("design     wires      rate    hold (ps)    setup (ps)   controlling path")

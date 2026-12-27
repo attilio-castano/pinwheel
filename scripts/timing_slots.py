@@ -223,6 +223,13 @@ def certify(slots, observations, same_row, result):
             "Bad slot interval accepted or wrong error: " + error[:350])
 
 
+def input_interval(result, uncertainty=250, guard=25, jitter=100):
+    """Nominal launch interval in fs for the given clock and host request in ps."""
+    require(min(uncertainty, guard, jitter) >= 0, "Negative host or clock constraint")
+    lo, hi = la.range_fs(result, 1000 * jitter, 1000 * guard)
+    return lo + (uncertainty - 250) * 1000, hi
+
+
 def compare(slots, name, same_row, prove=True):
     region = envelope(slots, same_row)
     observations = la.parse(la.benchmark(name))
@@ -230,7 +237,7 @@ def compare(slots, name, same_row, prove=True):
     result = la.limits(rows)
     if prove:
         certify(slots, observations, same_row, result)
-    lo, hi = la.range_fs(result, 100000, 25000)
+    lo, hi = input_interval(result)
     witnesses = [(key, *sources[tuple(key)][i]) for i, key in enumerate(result["controlling"])]
     print(f"{name:9} {'same row' if same_row else 'all rows':9} launch [{lo/1000:.3f}, {hi/1000:.3f}] ps, "
           f"25 ps input reserve, ±100 ps. {witnesses}")

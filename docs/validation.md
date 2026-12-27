@@ -32,7 +32,11 @@ the smallest allowance. The two checks with a late edge use
 the same 4 ns maximum input constraint as the direct measurements.
 Change the assumptions with `--period-ps`, `--uncertainty-ps`,
 `--guard-ps`, `--jitter-ps` or `--offset-ps`. A failed row flags
-that design and budget. The final table varies the wire model
+that design and budget. The input-only table shows whether the
+requested pad offset fits the sampled profiles on the projected
+row and across all rows. A 250 ps offset can be tested with
+`python3 -B scripts/check-timing.py --quick --offset-ps 250`.
+The final table varies the wire model
 independently at each arc. Read it as a sensitivity test. It uses
 the selected period and uncertainty with fixed pad assumptions and
 shows raw slack before reserve for each tested derate. The `both`

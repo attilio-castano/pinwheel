@@ -37,7 +37,10 @@ class Slots(unittest.TestCase):
             values, sources = ts.translate(slots, observed, envelope)
             self.assertEqual(len(values), 162)
             summary = ts.la.limits(values)
-            self.assertEqual(ts.la.range_fs(summary, 100000, 25000), (lower, upper))
+            self.assertEqual(ts.input_interval(summary), (lower, upper))
+            self.assertEqual(ts.input_interval(summary, 260, 30, 110), (lower + 25000, upper - 10000))
+            with self.assertRaises(ValueError):
+                ts.input_interval(summary, 250, -1, 0)
             key = tuple(summary["controlling"][0])
             self.assertEqual((key[1], sources[key][0]), ("rst_n", (limiting, "full")))
             for loc, entries in slots.items():
