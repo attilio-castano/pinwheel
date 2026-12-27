@@ -108,8 +108,20 @@ def leaf_case(points, reset, data_room, index):
     reaches is conservative. Use every other launch's unmodified setup
     before charging the new leaf cost on all paths.
     """
-    return {p: ("rst_n", h + BUFFERED[index], min(points[p][2], reset["max"][p] - BUFFERED[3], data_room))
-            for p, h in reset["min"].items() if p.endswith("/D")}
+    result = {}
+    for p, h in reset["min"].items():
+        if not p.endswith("/D"):
+            continue
+        start, observed, setup = points[p]
+        hold = h + BUFFERED[index]
+        # A mux-driven clock also changes internal paths. Preserve a
+        # tighter observed hold on launches outside the input repair.
+        if start in tp.ORDER[1:] or hold <= observed:
+            start = "rst_n"
+        else:
+            hold = observed
+        result[p] = start, hold, min(setup, reset["max"][p] - BUFFERED[3], data_room)
+    return result
 
 
 def leaf_screen(folder, raw, extra, projection, create):

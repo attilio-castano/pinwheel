@@ -86,7 +86,7 @@ class Ingress(unittest.TestCase):
             proposals(raw)
 
     def test_private_delays_use_the_limiting_setup_path(self):
-        points = {p: ("x", 0, s) for p, s in (("a/D", 2000000), ("b/D", 410000), ("c/D", 9000000))}
+        points = {p: ("rst_n", 0, s) for p, s in (("a/D", 2000000), ("b/D", 410000), ("c/D", 9000000))}
         reset = {"min": {"a/D": -317899, "b/D": -251000, "c/D": -244000, "uo_out[0]": -274798},
                  "max": {"a/D": 2750000, "b/D": 2500000, "c/D": 9000000}}
         rows = ti.leaf_case(points, reset, 1987000, 0)
@@ -94,6 +94,8 @@ class Ingress(unittest.TestCase):
                                 "c/D": ("rst_n", 26000, 1987000)})
         text = "a/D\t72899\t1925000\tdlygate4sd1_1\nb/D\t6000\t385000\tnone\nc/D\t-1000\t1962000\tkeep"
         self.assertEqual(ti.tc.verify_choices(text, {"example": rows}, ti.LEAVES, 25000)["b/D"], "none")
+        points["c/D"] = ("b/Q", 24694, 9000000)
+        self.assertEqual(ti.leaf_case(points, reset, 1987000, 0)["c/D"], ("b/Q", 24694, 1987000))
 
     def test_readback_checks_additional_private_delays(self):
         import timing_readback as tr
