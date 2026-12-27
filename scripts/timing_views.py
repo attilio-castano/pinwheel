@@ -10,6 +10,7 @@ import shutil
 import uuid
 
 from streaming_8x4_e982_native import IMAGE, normalized_gds
+import streaming_8x4_enclosure_admission as enclosure
 from streaming_8x4_signoff_execute import owned_native
 from streaming_8x4_tt_rehearsal import digest, file_record, read_json, require
 from streaming_tt_lef_format import canonicalize
@@ -72,8 +73,15 @@ def execute(out, deps, mode, mounts):
                            (pdk, "/work/pdk"), (ROOT / "scripts", "/worker/scripts"),
                            (ROOT / "physical", "/worker/physical"), *mounts):
         command.extend(["--mount", f"type=bind,source={source},target={target}" + ("" if source == out else ",readonly")])
-    command += ["--workdir", "/work/export", "--entrypoint", "python3", IMAGE, "-B",
-                "/worker/" + DRIVER, mode, "--request", "/work/export/inputs/request.json"]
+    command += ["--workdir", "/work/export", "--entrypoint"]
+    if mode == "enclosure":
+        command += ["klayout", IMAGE, "-b", "-r", enclosure.ENCLOSURE_GENERATOR,
+                    "-rd", "input=/work/export/design.gds", "-rd", "topcell=" + TOP,
+                    "-rd", "report=/work/export/enclosure.xml", "-rd", "log=/work/export/enclosure-deck.log",
+                    "-rd", "thr=1", "-rd", "threads=1", "-rd", "run_mode=deep"]
+    else:
+        require(mode in ("native-views", "native-layout"), "Unknown export worker")
+        command += ["python3", IMAGE, "-B", "/worker/" + DRIVER, mode, "--request", "/work/export/inputs/request.json"]
     with (deps / "heavy.lock").open("rb") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         require(not (deps / "cleanup-unconfirmed.json").exists(), "Review prior cleanup")
@@ -161,6 +169,41 @@ def validate(directory, timing):
     return report
 
 
+def enclosure_subset(pdk):
+    """Replay the reviewed 11 rules for enclosure warnings from detailed routing."""
+    deck = pdk / PDK / "libs.tech/klayout/tech/drc/rule_decks/sg13cmos5l_maximal.drc"
+    require(digest(deck) == enclosure.MAXIMAL_DECK, "Changed maximal deck")
+    lines = deck.read_bytes().splitlines(keepends=True)
+    ranges = [(1, 1453), (1464, 1464), (1467, 1467), (1473, 1473), (1480, 1480), (1482, 1482),
+              (1484, 1485), (1494, 1494), (1501, 1502), (1545, 1547), (1549, 1549), (1572, 1574),
+              (1584, 1584), (1589, 1589), (1627, 1627), (1629, 1629), (1647, 1647), (2199, 2207),
+              (2212, 2220), (2225, 2233), (2238, 2246), (2310, 2316), (2328, 2334), (2346, 2352),
+              (2913, 2918)]
+    return b"".join(b"".join(lines[start - 1:end]) for start, end in ranges)
+
+
+def enclosure_checks(out, deps, directory, report):
+    inputs = out / "inputs"
+    inputs.mkdir()
+    deck = inputs / "maximal-enclosure-subset.drc"
+    deck.write_bytes(enclosure_subset(deps / "pdk"))
+    file_record(inputs, deck.name, enclosure.ENCLOSURE_SUBSET)
+    execute(out, deps, "enclosure", [(deck, enclosure.ENCLOSURE_GENERATOR),
+                                     (directory / "design.gds", "/work/export/design.gds")])
+    file_record(inputs, deck.name, enclosure.ENCLOSURE_SUBSET)
+    file_record(directory, "design.gds", report["files"]["design.gds"])
+    categories, items = enclosure.drc_report(out / "enclosure.xml", enclosure.ENCLOSURE_GENERATOR)
+    require(categories == set(enclosure.ENCLOSURE_RULES), "Different enclosure checks")
+    require(all(not enclosure.DIAGNOSTIC.search((out / name).read_text())
+                for name in ("container.log", "enclosure-deck.log")), "Enclosure diagnostics")
+    evidence = ["inputs/" + deck.name, "execution.json", "enclosure.xml", "enclosure-deck.log", "container.log"]
+    write(out / "report.json", dict(schema="pinwheel.timing-enclosure.v1", views=digest(directory / "report.json"),
+                                     files={k: digest(out / k) for k in evidence}, rules=sorted(categories),
+                                     violations=dict(items), passed=not items, qualified=False))
+    print(out, len(categories), "supplementary checks", dict(items))
+    require(not items, "Enclosure violations")
+
+
 def layout_checks(out, deps, directory, report):
     files = report["files"]
     inputs = out / "inputs"
@@ -240,14 +283,16 @@ if __name__ == "__main__":
     target.add_argument("--attempt", help="Route tag to export")
     target.add_argument("--reference", type=Path, help="Control export from the frozen ODB")
     target.add_argument("--layout", help="GDS antenna and transistor LVS on this view tag")
+    target.add_argument("--enclosure", help="Supplemental metal and via checks on this view tag")
     target.add_argument("--precheck", help="Local official checks on this view tag")
     args = parser.parse_args()
     deps = args.deps.resolve(strict=True)
     timing = args.timing.resolve(strict=True)
-    if args.layout or args.precheck:
-        directory = tc.BASE / (args.layout or args.precheck)
+    if args.layout or args.precheck or args.enclosure:
+        directory = tc.BASE / (args.layout or args.precheck or args.enclosure)
         record = validate(directory, timing)
-        (layout_checks if args.layout else project)(tc.fresh(args.tag), deps, directory, record)
+        check = layout_checks if args.layout else enclosure_checks if args.enclosure else project
+        check(tc.fresh(args.tag), deps, directory, record)
     else:
         require(args.trial, "Specify the frozen trial with public-pin reference")
         views(tc.fresh(args.tag), deps, timing, args.trial.resolve(strict=True), args.attempt,

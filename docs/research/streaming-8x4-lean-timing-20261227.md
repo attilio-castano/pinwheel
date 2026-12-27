@@ -48,12 +48,12 @@ failure. Time and disk costs accumulate across runs.
    inequality on every represented arc and proves an interval bound for
    every finite path. [Clock.lean](../../Pinwheel/Timing/Clock.lean) proves
    the common delay cancels for a shared clock segment. The
-   [executable](../../test/TimingGraph.lean) follows each launch through
-   the rising and falling pin graph and takes separate extrema for setup
-   and hold. The parser, graph coverage, shared-segment identity, delay
-   tables, slew calculation and physical interpretation remain external
-   premises. The native executable applies a proved checker. The kernel
-   does not replay the large input files.
+   [executable](../../test/TimingGraph.lean) checks the rising and falling
+   pin graph, taking separate extrema for setup and hold. The parser,
+   coverage of the physical design by this graph, delay tables, slew
+   calculation and physical interpretation remain external premises.
+   Lean's kernel checks the general theorems. The native executable runs
+   their checks on the large input files.
 
 The [screen](../../scripts/timing_closure.py) starts with a 5 ps exploratory
 reserve. Its conservative-looking cell effect pairs are hypotheses on
@@ -101,12 +101,117 @@ library default. This is an engineering screen. The library declares the
 tie-high output open drain. The permissible shared use and electrical
 behavior in silicon need independent confirmation.
 
-If congestion prevents this route, test a placement with the same logic
-but shorter wires. Combine gaps smaller than four sites by sliding up to
+### What failed at chip scale
+
+The first complete route, `bulk-02`, displaced 3,999 private tie-high
+sources. The 936 donors drove at most seven loads each and the largest
+estimated load including extracted wire was 0.143133 pF. The router
+also changed 2,722 other signal routes, including 146 clock routes.
+The `wire-01` retry selected 132 problem nets from wire capacitance,
+electrical and antenna reports. It preserved the placed cells and exact
+netlist. Both passed the complete-state comparisons, reset and next-state
+negative controls and the same public replay. Both failed physical gates.
+
+| Stock cases | Hold (ps) | Setup (ps) | Negative hold / setup endpoints | Worst slew / capacitance counts | OpenROAD antenna nets |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Reference | −56.632 | 493.092 | 4,293 / 0 | 0 / 0 | 0 |
+| First route | 2.925 | −3,719.437 | 0 / 15 | 48 / 29 | 11 |
+| Wire retry | 2.833 | −1,534.048 | 0 / 7 | 28 / 16 | 1 |
+
+The 4,293 count is the union over all nine stock cases. One case alone
+has 4,290 negative endpoints. Four thousand distinct negative launch
+and endpoint pairs feed back to the launching register. Changing the
+clock period alone leaves the same-edge hold calculation unchanged.
+
+**The six-cell estimates failed to scale.** The minimum buffer hold
+gain over the first route was 30.669 ps. The largest setup cost was
+7.550284 ns. Of the 4,950 edits, 3,286 exceeded the estimated upper cost.
+All 15 negative setup endpoints had a long detour on at least one side
+of the new cell. The worst slow/MAX path started at `rst_n` and ended
+at `engine.core._3210_/D`. The last original gate and the buffer alone
+accounted for 3.485 ns and 2.455 ns of delay. The wire retry reduced the
+number of edited branches at or above 80 fF of wire capacitance from 121
+to 53. These results require another extraction after each route.
+
+### A shorter placement
+
+The next experiment used a 15 ps target and a revised buffer hypothesis
+of 27 ps minimum gain and 1.3 ns maximum cost. The two endpoints with
+only a 500 ps cost option available got first priority for nearby sites.
+The stronger delay cell assumptions were 80 ps and 1.5 ns. These choices
+use the first route as training data. A passing result must come from
+independent measurement of the new implementation.
+
+For `compact-01`, combine gaps smaller than four sites by sliding up to
 three neighboring logic gates by at most three sites on their own row.
-Exempt registers, clocks, existing ties and diodes. Require the old and new
-occupied site sets to agree using the actual LEF widths. Separate this
-multi-factor placement search from a causal claim about one timing arc.
+Exclude registers, clocks, existing ties and diodes. Require the old
+and new occupied site sets to agree using the actual LEF widths.
+The initial placement moved 1,410 gates and displaced 3,613 reset
+sources. Lean selected 4,988 buffers and 172 delay cells. Median distance
+from buffer center to D fell from 30.363 to 18.550 µm. The global router
+used the full signal track capacity. The driver replaced 60 long two-pin
+detours with local Metal2 to Metal4 guides and preserved their Metal1
+pin access boxes. Several variables changed together, so the result
+cannot isolate the contribution of any one change.
+
+## What the graph check establishes
+
+[Frontier.lean](../../Pinwheel/Timing/Frontier.lean) keeps a launch
+whenever common-clock correction could make it critical. The coverage
+check must dominate every predecessor label across every arc.
+[Ancestry.lean](../../Pinwheel/Timing/Ancestry.lean) proves the two
+clock paths meet at their deepest common ancestor and checks that
+clock spread bounds every correction, including discarded launches.
+[Attainment.lean](../../Pinwheel/Timing/Attainment.lean) also checks
+that each surviving label has a predecessor on a real graph path.
+The `closes_iff` theorem makes a reported slack meeting a threshold
+equivalent to every represented path meeting it, per capture, transition,
+mode and corner. An earlier, fabricated arrival can pass a one-sided
+coverage check. A negative control verifies that the witness check
+rejects it.
+
+The [adapter](../../scripts/timing_graph.py) reads routed arcs and
+apertures independently of the held-out endpoint slack values. It uses
+the fixed endpoint inventory and derives constant-driven pins from the
+cell functions. The [transition export](../../scripts/timing_transitions.py)
+retains the separate input and output polarities of mux select and
+XOR/XNOR arcs. It checks all eight records for each such pin pair,
+including disabled arcs, and requires unchanged timing results. This
+recovers information lost in the SDF representation. Delay calculation
+still depends on the pinned timer.
+
+For the reference, the pruned and exhaustive traversals agreed on both
+extrema, launches and clock corrections for all 108,918 endpoint
+transitions over the nine stock cases. Native execution took 14.207 s
+versus 73.203 s with a separate 15.134 s to compile the nine graphs on
+this host. The original 18-case window screen took 0.352 s after build.
+These times exclude extraction and native delay export.
+
+| Comparison to OpenSTA | Hold | Setup |
+| --- | ---: | ---: |
+| Endpoint cases farther than 10 fs, SDF alone | 3 | 1,054 |
+| Endpoint cases farther than 10 fs, separate transitions | 0 | 13 |
+| Largest absolute difference, separate transitions | 1.5382 fs | 11.97085 fs |
+| Sign disagreements, separate transitions | 1 | 0 |
+
+The remaining hold sign disagreement is the displayed zero identified
+below. All 54,459 worst hold launches agree. Setup launch names are
+checked against exhaustive Lean replay. Only hold launch names are
+independently compared with the measured matrix. A timing witness
+identifies a path through the interval model. Logic sensitization,
+correlation between delays and physical confidence in the model require
+separate evidence.
+
+## Streamout control
+
+Re-exporting the original ODB with the December PDK yielded the exact
+DEF, gate Verilog, formatted LEF and full CDL. The GDS differs after
+timestamp normalization. [KLayout comparison](../../scripts/timing_gds_control.py)
+found four additional `Cont.drawing` boxes on layer 6/0 of
+`sg13cmos5l_a21oi_1`, instantiated 63 times. Adding exactly those boxes
+to an in-memory reference copy made the complete hierarchy compare
+equal at zero tolerance. Neither file was modified. The December
+streamout needs fresh physical checks even when the top is unchanged.
 
 ## Local receipts
 
@@ -129,3 +234,12 @@ netlist, logs, SPEFs and SDFs used by any promoted measurement.
   zero. Preserve this sign difference. Setup has larger discrepancies.
 - `bulk-01/route/container.log` records an OpenDB wrapper identity error
   before placement. The retry selects drivers by output direction.
+- `bulk-02`, `bulk-review-02`, `bulk-logic-02` and `bulk-ant-02` bind the
+  29 min 59 s route, timing and logic results and diagnostic antenna report.
+  `trace-bulk-01/stock-MAX-nom_slow_1p08V_125C/paths.json` contains the
+  critical path sums.
+- `wire-01`, `wire-review-01`, `wire-logic-01` and `wire-score-01` bind
+  the 22 min 7 s reroute and the remaining failures.
+- `arcs-frozen-01` and `cert-frozen-01` contain the detailed arc export
+  and checked fast and exhaustive results. `views-ref-01` and
+  `control-01` retain the GDS comparison.

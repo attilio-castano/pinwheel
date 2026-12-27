@@ -1,0 +1,267 @@
+"""Reopen measurements and join local evidence for one engineering derivative.
+
+This report is never an entry or a fabrication approval. Missing optional
+jobs are explicitly incomplete. Use --require-all for a local regression gate.
+"""
+import argparse
+from collections import Counter
+import json
+from pathlib import Path
+
+from streaming_8x4_tt_rehearsal import digest, file_record, read_json, require
+from streaming_tt_signoff import write
+import submission_equivalence as eq
+import submission_precheck as precheck
+import timing_closure as tc
+import timing_graph as graph
+import timing_measure as tm
+import timing_route as route
+import timing_views as tv
+
+
+def directory(tag):
+    folder = tc.BASE / tag
+    require(folder.parent == tc.BASE and folder.resolve() == folder and folder.is_dir(), "Unexpected evidence tag")
+    return folder
+
+
+def lineage(work, matrix):
+    """Bind wire-only passes back to the original Lean decision."""
+    chain, request = [], read_json(work / "request.json")
+    while "parent" in request:
+        require(work.name not in chain and request["reroute"] and not request["inspect"], "Bad route lineage")
+        chain.append(work.name)
+        parent = directory(request["parent"])
+        file_record(parent, "request.json", request["parent_request_sha256"])
+        file_record(parent / "route", "design.odb", request["parent_odb_sha256"])
+        for path in [work, parent]:
+            file_record(path / "route", "edits.json", request["parent_edits_sha256"])
+        file_record(work / "route", "implemented.v", digest(parent / "route/implemented.v"))
+        old = read_json(parent / "request.json")
+        for k in ("guard_fs", "choices", "scope", "share", "slide", "close", "catalogue", "matrix_sha256",
+                  "screen_sha256", "odb_sha256", "lib_sha256"):
+            require(old.get(k) == request.get(k), f"Wire pass changed {k}")
+        work, request = parent, old
+    file_record(work, "screen.json", request["screen_sha256"])
+    screen = read_json(work / "screen.json")
+    for name, key in (("windows.tsv", "output"), ("options.tsv", "options"), ("matrix.tsv", "input")):
+        file_record(work, name, screen[key + "_sha256"])
+    options = tc.CATALOGUES[request.get("catalogue", "pilot")]
+    guard = request["guard_fs"]
+    cells = tc.verify_choices((work / "windows.tsv").read_text(), matrix, options, guard)
+    require(screen["schema"] == "pinwheel.timing-screen.v1" and screen["qualified_timing"] is False
+            and screen["counts"] == dict(Counter(cells.values())) and guard >= 0
+            and screen["guard_fs"] == guard and screen["matrix_sha256"] == request["matrix_sha256"] == tc.FROZEN_MATRIX
+            and screen["assumptions_fs"] == {k: list(v) for k, v in options.items()}
+            and request.get("close", []) == sorted(k for k, v in cells.items() if v == "buf_close")
+            and route.select(matrix, cells, request["scope"]) == request["choices"], "Different placement decision")
+    return [work.name, *reversed(chain)], guard
+
+
+def stats(matrix, checks):
+    """Report slack minima regardless of which case controls each endpoint."""
+    require(matrix and matrix.keys() == checks.keys(), "Missing case or check")
+    pins = next(iter(matrix.values())).keys()
+    require(pins and all(rows.keys() == pins for rows in matrix.values()), "Different endpoint inventory")
+    for r in checks.values():
+        require(set(r["limits"]) == set(tm.shifts.LIMITS)
+                and all(type(v["violations"]) is int and v["violations"] >= 0 for v in r["limits"].values()),
+                "Invalid electrical checks")
+    slacks = {}
+    for pin in pins:
+        need, room = tc.margins(matrix, pin, 0)
+        slacks[pin] = -need, room
+    limits = {k: max(r["limits"][k]["violations"] for r in checks.values()) for k in tm.shifts.LIMITS}
+    pulse = min(r["pulse_ns"] for r in checks.values())
+    hold, setup = [min((x[i], p) for p, x in slacks.items()) for i in (0, 1)]
+    return dict(hold_fs=hold[0], hold_pin=hold[1], setup_fs=setup[0], setup_pin=setup[1],
+                negative_hold=sum(h < 0 for h, _ in slacks.values()), negative_setup=sum(s < 0 for _, s in slacks.values()),
+                pulse_ns=pulse, electrical=limits, passed=min(hold[0], setup[0], pulse) >= 0 and not any(limits.values()))
+
+
+def logic(work, folder, hashes, timing):
+    data = read_json(folder / "report.json")
+    require(data["schema"] == "pinwheel.derivative-equivalence.v1" and data["attempt"] == work.name
+            and data["states"] == eq.BITS and data["outputs"] == 24 and data["equivalent"] is True
+            and data["rejected"] == list(eq.CONTROLS) and data["initialization_checked"] is True
+            and data["reset_mutants_rejected"] == 2 and data["rtl"] == eq.RTL and data["liberty"] == eq.LIB_SHA
+            and data["netlist"] == hashes["implemented.v"] == data["replay"]["netlist"], "Logic mismatch")
+    for name, sha in eq.RTL.items():
+        file_record(tc.ROOT / "src", name, sha)
+    for name, sha in data["artifacts"].items():
+        file_record(folder, name, sha)
+    file_record(timing.parents[1] / "shift", "activity.txt", data["replay"]["activity"])
+    require(data["replay"]["public_trace"] == "a4cacb076ff79221228d60c5ccda0a867a902944a64121c33a3a1c036ecd151c",
+            "Changed public behavior")
+    return dict(passed=True, registers=data["states"], outputs=data["outputs"], trace=data["replay"]["public_trace"])
+
+
+def native(work, review, folder, matrix, transitions):
+    record = read_json(folder / "report.json")
+    sidecar = read_json(transitions / "report.json")
+    require(record["measurement"] == digest(review / "report.json") and record["matrix_sha256"] == tc.matrix_hash(matrix)
+            and record["schema"] == "pinwheel.timing-graph.v1" and record["qualified_timing"] is False,
+            "Wrong timing replay")
+    require(sidecar["schema"] == "pinwheel.transitions.v1" and sidecar["matrix_sha256"] == record["matrix_sha256"],
+            "Different transition export")
+    tm.validate_files(transitions, sidecar["plan"])
+    _, sdf = graph.inputs(work / "timing", review)
+    require(record["cases"].keys() == sdf.keys() == sidecar["cases"].keys(), "Incomplete native case inventory")
+    solver = tc.ROOT / ".lake/build/bin/timing_graph"
+    require(digest(solver) == record["solver"], "Use the same native solver or replay the graphs again")
+    values = []
+    for key, entry in record["cases"].items():
+        case = folder / key
+        extra = sidecar["cases"][key]
+        require(entry["sdf"] == sdf[key] == extra["sdf"] and entry["transitions"] == extra["edges"],
+                "Missing exact transition binding")
+        for suffix in ("edges", "log"):
+            file_record(transitions / "results", key + "." + suffix, extra[suffix])
+        require(tc.read_case((transitions / "results" / (key + ".log")).read_text()) == matrix[key],
+                "Different transition timing")
+        for name in ("graph", "replay", "exhaustive"):
+            file_record(case, name + ".tsv", entry[name])
+        result = (case / "replay.tsv").read_text()
+        current, _, _ = graph.evaluate(solver, case / "graph.tsv")
+        require(current == result, "Checked replay changed")
+        graph.same_extrema(result, (case / "exhaustive.tsv").read_text())
+        data, _ = graph.compare(result, matrix[key])
+        require(all(entry[k] == data[k] for k in ("setup", "hold")), "Stale graph metrics")
+        values.append(data)
+    modes = {}
+    for mode in ("hold", "setup"):
+        rows = [d[mode] for d in values]
+        modes[mode] = dict(worst_fs=min(r["worst_fs"] for r in rows),
+                           max_abs_delta_fs=max(abs(r[k]) for r in rows for k in ("min_delta_fs", "max_delta_fs")),
+                           sign_changes=sum(len(r["sign_changes"]) for r in rows),
+                           outside_10fs=sum(r["outside_tolerance"] for r in rows))
+    passed = all(r["worst_fs"] >= 0 and r["sign_changes"] == 0 for r in modes.values())
+    return dict(**modes, passed=passed, corners=len(values))
+
+
+def resistance(work, folder, matrix, trial, route_state):
+    record = read_json(folder / "report.json")
+    require(record["schema"] == "pinwheel.timing-resistance.v1" and record["attempt"] == work.name
+            and record["before"] == tc.matrix_hash(matrix), "Different resistance baseline")
+    file_record(folder / "extraction", "receipt.json", record["extraction"])
+    file_record(folder, "checks.json", record["checks"])
+    receipt = read_json(folder / "extraction/receipt.json")
+    require(receipt["route"] == route_state, "Different resistance experiment route")
+    tm.validate_files(folder / "extraction", receipt["plan_sha256"])
+    tm.check_plan(tm.validate_files(folder / "timing", record["plan"]), True)
+    for k in tc.RC:
+        for sub in ("extraction/results", "timing/inputs"):
+            file_record(folder / sub, k + ".spef", receipt["models"][k]["extracted_sha256"])
+    request, _ = tm.sta.authority(trial)
+    after, checks = tm.observations(folder / "timing", request, read_json(work / "route/edits.json")["edits"])
+    require(record["after"] == tc.matrix_hash(after) and all(after[k] == matrix[k] for k in matrix if "-MAX-" in k)
+            and json.loads(json.dumps(checks)) == read_json(folder / "checks.json"), "Invalid resistance comparison")
+    return stats(after, checks)
+
+
+def physical(mode, folder, views, record):
+    data = read_json(folder / "report.json")
+    require(data["views"] == digest(views / "report.json") and data["qualified"] is False
+            and data["schema"] == f"pinwheel.timing-{mode}.v1", "Different view set")
+    if mode == "precheck":
+        file_record(folder, "precheck.json", data["precheck"])
+        for literal, name in (("gds", "design.gds"), ("lef", "design.fp3.lef"), ("v", "signoff-views/implemented.v")):
+            file_record(folder / "tt_submission", precheck.TOP + "." + literal, record["files"][name])
+        for name, sha in precheck.METADATA.items():
+            file_record(folder, name, sha)
+        result = precheck.verify_run(folder, record["files"]["design.gds"])
+        require(data["results"] == result, "Changed local precheck")
+        return dict(passed=True, checks=len(precheck.CHECKS), decks=result["decks"])
+    for name, sha in data["files"].items():
+        file_record(folder, name, sha)
+    if mode == "enclosure":
+        rules, items = tv.enclosure.drc_report(folder / "enclosure.xml", tv.enclosure.ENCLOSURE_GENERATOR)
+        require(rules == set(tv.enclosure.ENCLOSURE_RULES), "Missing enclosure categories")
+        return dict(passed=not items, categories=len(rules), violations=items)
+    tv.layout.check_journal(folder / "native-journal.json", read_json(folder / "native-result.json"), record["odb"])
+    request = read_json(folder / "inputs/request.json")
+    for alias, name in (("actual.gds", "design.gds"), ("actual.cdl", "complete-reference.cdl")):
+        require(request["input_sha256"]["/input/" + alias] == record["files"][name], "Layout input changed")
+    for check, name in (("antenna", "antenna.xml"), ("lvs", "lvs.lvsdb")):
+        row = read_json(folder / (check + "-result.json"))
+        file_record(folder, name, row["report_sha256"])
+        require(row["result"] == data["results"][check], "Different layout result")
+    antenna, lvs = (data["results"][k] for k in ("antenna", "lvs"))
+    return dict(passed=bool(data["passed"] and lvs["passed"] and antenna["passed"]),
+                antenna=antenna["violation_items"], lvs_pairs=len(lvs["circuits"]))
+
+
+OPTIONAL = ("logic", "graph", "resistance", "views", "layout", "enclosure", "precheck")
+
+
+def assess(args):
+    require(bool(args.graph) == bool(args.transitions), "Supply both --graph and --transitions for replay")
+    work = directory(args.attempt)
+    review = directory(args.review)
+    timing, trial = args.timing.resolve(strict=True), args.trial.resolve(strict=True)
+    report = read_json(review / "report.json")
+    before = tc.baseline(timing)
+    chain, guard = lineage(work, before)
+    matrix, checks, state = tm.measured(work, timing, trial)
+    require(report["attempt"] == work.name and report["route"] == state and
+            report["matrix_sha256"] == tc.matrix_hash(matrix), "Reopen the correct route review")
+    for name, sha in report["evidence"].items():
+        file_record(review, name, sha)
+    require(json.loads(json.dumps(checks)) == read_json(review / "checks.json"), "Measurement changed")
+    reset = read_json(work / "extraction/receipt.json")["models"]
+    reset_limits = [v["resets"] for v in reset.values() if "resets" in v]
+    require(not state.get("reset_moves") or len(reset_limits) == len(tc.RC), "Reset loads missing")
+    results = {"timing": stats(matrix, checks)}
+    results["route"] = dict(markers=state["markers"], antenna=state["antenna"],
+                            passed=not (state["markers"] or state["antenna"]
+                                        or any(v["above_default_pf"] for v in reset_limits)))
+    missing = [k for k in OPTIONAL if not getattr(args, k)]
+    hashes = {"review": digest(review / "report.json")}
+    for name in OPTIONAL:
+        tag = getattr(args, name)
+        if not tag:
+            continue
+        folder = directory(tag)
+        hashes[name] = digest(folder / "report.json")
+        if name == "logic":
+            results[name] = logic(work, folder, state["hashes"], timing)
+        elif name == "graph":
+            folder_arcs = directory(args.transitions)
+            hashes["transitions"] = digest(folder_arcs / "report.json")
+            results[name] = native(work, review, folder, matrix, folder_arcs)
+        elif name == "resistance":
+            results[name] = resistance(work, folder, matrix, trial, state)
+        elif name == "views":
+            views, record = folder, tv.validate(folder, timing)
+            require(record["attempt"] == work.name and state["instances"] == record["instances"], "Wrong GDS")
+            results[name] = dict(passed=True, gds=record["files"]["design.gds"], cdl=record["files"]["complete-reference.cdl"])
+        else:
+            require(args.views, "Supply associated view export")
+            results[name] = physical(name, folder, views, record)
+    hold = results["timing"]["hold_fs"]
+    setup = results["timing"]["setup_fs"]
+    failed = [k for k, v in results.items() if not v["passed"]]
+    dossier = dict(schema="pinwheel.timing-assessment.v1", attempt=work.name, lineage=chain, checks=results,
+                   evidence={k: dict(tag=getattr(args, k), sha256=v) for k, v in hashes.items()},
+                   odb=state["hashes"]["design.odb"], matrix=report["matrix_sha256"], guard_fs=guard,
+                   measured_guard_met=min(hold, setup) >= guard, missing=missing, failed=failed,
+                   local_checks_passed=not (missing or failed), qualified_timing=False, tapeout_ready=False)
+    if args.tag:
+        write(tc.fresh(args.tag) / "report.json", dossier)
+    print(json.dumps(dossier, indent=2, sort_keys=True))
+    if args.require_all:
+        require(dossier["local_checks_passed"], "Local checks incomplete or failed")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("attempt", "review"):
+        parser.add_argument("--" + name, required=True)
+    for name in ("timing", "trial"):
+        parser.add_argument("--" + name, type=Path, required=True)
+    for name in OPTIONAL:
+        parser.add_argument("--" + name, help=f"Local {name} evidence tag")
+    parser.add_argument("--transitions", help="Per-transition export associated with --graph")
+    parser.add_argument("--tag", help="Save report under a fresh tag, otherwise inspect only")
+    parser.add_argument("--require-all", action="store_true")
+    assess(parser.parse_args())
