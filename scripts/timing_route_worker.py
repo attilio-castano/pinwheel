@@ -100,7 +100,8 @@ def shared_sites(block, sites, choices, capacity):
         pin = instance.getName() + "/D"
         sink = instance.findITerm("RESET_B")
         net = sink.getNet()
-        driver, = [it for it in net.getITerms() if it != sink]
+        require(len(list(net.getITerms())) == 2, "Expected one dedicated reset source and load")
+        driver, = [it for it in net.getITerms() if str(it.getIoType()) == "OUTPUT"]
         tie = driver.getInst()
         require(tie.getMaster().getName() == PREFIX + "tiehi" and tie.getMaster().getWidth() == 4 * SITE
                 and driver.getMTerm().getName() == "L_HI" and not list(net.getBTerms())
@@ -113,7 +114,7 @@ def shared_sites(block, sites, choices, capacity):
     locations, anchors = {}, {}
     for pin, kind in sorted(choices.items()):
         sink = block.findInst(pin[:-2]).findITerm("D")
-        driver, = [it for it in sink.getNet().getITerms() if it != sink]
+        driver, = [it for it in sink.getNet().getITerms() if str(it.getIoType()) == "OUTPUT"]
         if kind == "buf_1":
             anchors[pin] = tuple((a + b) // 2 for a, b in zip(pin_xy(sink), pin_xy(driver)))
         else:
