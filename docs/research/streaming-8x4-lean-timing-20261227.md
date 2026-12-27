@@ -1126,6 +1126,14 @@ verified **U ≤ 275.21236765 ps** and **P − U ≥ 19,624.97342045 ps**
 before reserve. The limits apply only to those fixed arcs and
 constraints. The direct measurements round differently.
 
+In `limit-return-01` the direct challenge at 275 ps uncertainty
+held by 212 fs and set up by 100.030 ps over the nine corners.
+At 276 ps hold reached −788 fs on the predicted self-loop.
+Fifteen endpoints went negative, 14 on feedback paths. No setup
+endpoint went negative. The shifts differed from the expected
+ones by at most 1 fs for hold and 3 fs for setup. Only 212 fs
+would remain above a 25 ps target at the 250 ps setting here.
+
 ### An independent select ordering check
 
 An output can meet its own setup and hold requirements and still
@@ -1235,6 +1243,18 @@ less setup slack than `launch-01` before either output repair.
 The zero-input-minimum reset path to an output still had only
 408.398 ps of hold with the original 200 ps minimum output delay.
 The output repair remains a separate decision.
+
+In `cert-jitter-01` both propagation methods agreed again for
+108,918 transition cases. The largest differences from OpenSTA
+were 1.35365 fs on hold and 13.4437 fs on setup. There were 41
+setup differences over 10 fs and zero sign differences. Compilation,
+pruned propagation and exhaustive propagation took 17.796 s,
+14.683 s and 87.105 s respectively. Launch-class compilation took
+37.797 s. A native query took 4.562 ms at the median. With zero
+input minimum and 200 ps output minimum the kernel verified
+U ≤ 275.21236765 ps and P − U ≥ 19,654.57718070 ps. The controlling
+paths were still the self-loop of `_0653_` and reset into
+`_2918_` in the core.
 
 ## Streamout control
 
@@ -1813,6 +1833,27 @@ netlist, logs, SPEFs and SDFs used by any promoted measurement.
 - `views-margin-02`, `enclosure-margin-02` and
   `grid-margin-02` hold the earlier route's export, eleven additional
   enclosure checks and rail checks on 200,188 internal terminals.
+- `return-01`, `return-logic-01`, `return-review-01`,
+  `host-return-01` and `select-return-01` hold the first output
+  bank, timing, original and revised demonstrations. `select-probe-01`
+  tested the three additional arrival probes on the reduced problem.
+- `arcs-return-01`, `cert-return-01` and `cert-return-02`
+  record the raw arc exports, rejection and conservative replay.
+  `budget-return-01`, `proof-return-01`, `limit-return-01`,
+  `derate-return-01` and `rate-return-01` preserve the two
+  fixed-arc experiments, the clock challenge and the kernel proofs.
+- `itf-return-01`, `pads-return-01` and `launch-proof-return-01`
+  bind the additional resistance and launch measurements and
+  the common input interval. `views-return-01`, `enclosure-return-01`,
+  `grid-return-01` and `layout-return-01` retain the layout,
+  supplemental checks, rail connectivity, LVS and antenna results.
+- `ingress-jitter-01` and `ingress-jitter-02` contain the
+  110 ps early shift screens without and with D3 at the leaves,
+  respectively. `jitter-01`,
+  `jitter-logic-01`, `jitter-review-01` and `host-jitter-01`
+  bind the route, equivalence and primary interface cases.
+  `arcs-jitter-01`, `cert-jitter-01`, `budget-jitter-01` and
+  `proof-jitter-01` contain the detailed replay and clock proof.
 - `score-protect-01/report.json` with SHA-256
   `1ced5db4c4efd26147224786e6debbf4c561861f6d6b52939674b42f252a09c1`
   passed the full local assessment with no missing checks. Its scope
