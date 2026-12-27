@@ -1277,6 +1277,83 @@ failed under both projected drivers. Register hold remained at
 least +25.212 ps. The bank screen again called for two stages on
 each active output.
 
+### A speed change that can survive a hold check
+
+The extra input stages cost setup. To look for a way to recover
+that margin, increase the macro derate to 6% on the measured graph,
+with 250 ps uncertainty, 20 ns period and the 4 ns input and output
+maximums. On `jitter-01` the slow/MAX graph predicts nine negative
+setup endpoints. Four are in the core and five in the front end.
+The worst reset path to `engine.core._2918_/D` misses by 78.470 ps.
+The worst internal one runs from `engine.core._2199_/Q` through
+the front end to `_1131_/D` and misses by 55.113 ps. The output bank
+does not address either path.
+
+The worst reset path includes two slow buffers `fanout4280` and
+`fanout3689`, each taking over 1.2 ns at slow/MAX with 5% derating.
+Both also lie on paths from reset to early captures. Instead test
+two later signals, `fanout1114` on the core path and `fanout27` on
+the front end path. Their late delays in the same corner are 562.5
+and 633.5 ps. Both have a single ordinary filler on their immediate
+left. Changing the buffer from strength 1 to 2 requires one extra
+480 nm site. That gives a concrete placement hypothesis before
+trying a new route.
+
+#### How two propagations suffice
+
+In a group of paths let H and S be the ordinary worst hold and
+setup slacks. Leave paths using a selected cell unchanged. Add an
+artificial K to the delay of every other path. Let A and B be the
+two slacks computed on that marked graph. Suppose each selected
+path gets faster by E on the early side and F on the late side.
+For 0 ≤ E, F ≤ K the exact new minima are
+
+    hold  = min(H, A − E)
+    setup = min(S + F, B + K)
+
+For example, the marked hold value considers unselected paths
+after adding K. Subtracting E cannot make those paths any worse
+than the originals already in H. On setup the B + K term restores
+the unselected paths while leaving selected paths no worse than
+in S + F. Either winner can change. The same calculation gives
+tight guarantees against all path changes allowed by a maximum
+early loss E and minimum late gain F, if bypasses cannot get worse.
+That last premise needs physical measurement after an edit.
+
+The [adapter](../../scripts/timing_cut.py) places both output
+transitions of each selected cell, their descendants and all
+sinks on side 1. Other data vertices are on side 0. All starts
+must be on side 0. Each selected arc must cross the cut. Add K
+to both delay bounds of all other crossing arcs. No edge can go
+back. The [Lean proof](../../Pinwheel/Timing/Cut.lean) derives
+exactly one crossing per complete path from this local condition.
+It proves the formula, the robust pass criterion and its reduction
+over multiple rows. The graph adapter checks the local equations.
+Native Lean propagates the modified graph. The kernel checks the
+aggregation of the exported rows and rejects a one-unit overclaim in
+each of four groups. This composition still depends on the graph
+and its class summaries representing the actual constraints.
+
+Set K to 4 ns. On each of nine graphs at each of two derates,
+use the 14 launch and destination classes. Check zero macro
+minimums and data and reset launched 100 ps before the earliest
+stressed parent projection. Keep the earlier of these two input
+bounds, the 5% parent spread, the baseline input driver and 6 fF
+output loads. Check that the equally late change still fits 4 ns.
+Test a 200 ps maximum early loss and a 120 ps minimum late gain
+at slow, requiring no late gain elsewhere. Require 25 ps slack at
+5% and nonnegative slack at 6%. The stronger driver is an experiment.
+Neither its slew effects nor a reroute are captured by these numbers.
+
+In `cut-return-01` 30,392 arcs carried the probe. At slow/6% the
+estimated minimum gain required is 48.58231214 ps, with a bypass
+setup bound of 195.25713260 ps. But the reset hold for the earlier
+launch is +6.479042 ps at 5% and −12.22826620 ps at 6%. Even zero
+early loss on the selected paths cannot pass. Preserve this result as
+a rejection control. The `return` projection here uses only the
+baseline driver, so its reset bounds cannot replace the combined
+test with the additional mux driver.
+
 ## Streamout control
 
 Re-exporting the original ODB with the December PDK yielded the exact
@@ -1457,6 +1534,7 @@ python3 -B scripts/timing_peer.py --benchmark margin --cycles 5 --guard-ps 25
 python3 -B scripts/timing_capacity.py --benchmark frozen --guard-fs 15000 \
   --screen-only --pin engine.frontend._1100_/D
 python3 -B scripts/timing_capacity.py --benchmark frozen --guard-fs 30000
+python3 -B scripts/timing_cut.py --benchmark return
 ```
 
 Use `--timing "$timing"` in place of `--benchmark frozen` on
@@ -1753,6 +1831,21 @@ corner=stock-MAX-nom_fast_1p32V_m40C
 .lake/build/bin/timing_graph "$root/$run-graph/$corner/graph.tsv" engine.core._0661_/D
 ```
 
+After the output repair, regenerate the marked graph table with
+the same derate prediction as the direct challenge. Use `--recheck`
+to replay it. Only a complete passing screen can start a resize.
+The resize uses a separate run directory and must repeat the entire
+measurement sequence. The projection file supplies only its pinned
+parent paths.
+
+```sh
+python3 -B scripts/timing_cut.py --attempt "$run" --review "$run-review" \
+  --graph "$run-graph" --transitions "$run-arcs" --derate "$run-sweep" \
+  --projection "$run-pads" --tag "$run-bypass" --require-pass
+python3 -B scripts/timing_detour.py --attempt "$run" --resize "$run-bypass" \
+  --timing "$timing" --deps "$deps" --guide-um 100 --tag "$run-resized"
+```
+
 ## Local receipts
 
 The following paths are relative to `build/lean-timing/` and are ignored
@@ -1878,6 +1971,10 @@ netlist, logs, SPEFs and SDFs used by any promoted measurement.
 - `pads-jitter-01`, `feedback-jitter-01` and `output-jitter-01`
   hold the pad projections, comparison with the 150-leaf plan,
   negative zero-output results and new bank selection.
+- `cut-return-01` binds both original graphs and marked graph
+  identities to the 252 class rows and the four checked intervals.
+  The original class tables came from `derate-return-01`. The
+  complete graph replay reproduced the rejection.
 - `score-protect-01/report.json` with SHA-256
   `1ced5db4c4efd26147224786e6debbf4c561861f6d6b52939674b42f252a09c1`
   passed the full local assessment with no missing checks. Its scope
