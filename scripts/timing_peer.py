@@ -17,6 +17,7 @@ BENCHMARKS = {
     "protect": "3c2a6b543e008a9d673889ba11504a5fe7241b0f119b03f070d4441f83cc57ef",
     "margin": "3eabf61bbfa2ae214a5d2dbd5e66609e2ddaf1e99ca995ea6d9fef4280e0f957",
     "return": "ede2a2a0212889d96ea22c45ba61c36090ee9eb6e28d676cbf7e21e78f694e10",
+    "aperture": "682628a8b4c85e327011144248cec6912fb70aa97ce359c215969f07120e31db",
 }
 P = 20000 * tb.PS
 IO = 4000 * tb.PS
