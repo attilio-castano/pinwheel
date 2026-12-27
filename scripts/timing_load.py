@@ -1,0 +1,261 @@
+"""Project archived Tiny Tapeout return loads onto the selected Pinwheel slot.
+
+Use the routed row mux itself, observed links from all 51 placed modules
+and the pinned receiver pin capacitance ranges. No actual routed link to
+Pinwheel is available. These two lumped load tests are sensitivity cases.
+"""
+import argparse
+from decimal import Decimal, ROUND_CEILING, ROUND_FLOOR
+import hashlib
+from pathlib import Path
+import re
+import shutil
+from zipfile import ZipFile
+
+from streaming_8x4_tt_rehearsal import digest, file_record, read_json, require
+from streaming_tt_signoff import write
+import timing_budget as tb
+import timing_closure as tc
+import timing_graph as tg
+import timing_interface as ti
+import timing_measure as tm
+import timing_output as to
+import timing_parent as tp
+import timing_resistance as itf
+
+SPEFS = {
+    "GDS": (tp.PREFIX.removesuffix("def/") + "spef/nom/tt_ihp_wrapper.nom.spef",
+            "2659074f331e4c4bdef00de76ad54f1b293202ab7c8fda43050230c3e6c43248"),
+    "macros": ("ol2/tt_top/spef/tt_mux.nom.spef",
+               "3afc66efba18eeed15404813938ef3dafcadfa8b21d13b3354d4c9ccdb83b01d"),
+}
+PORTS = [f"{name}[{i}]" for name in ("uo_out", "uio_out", "uio_oe") for i in range(8)]
+RECEIVERS = (("mux4_1", "A1"), ("antennanp", "A"))
+
+
+def networks(text):
+    require("*C_UNIT 1 PF\n" in text and "*R_UNIT 1 OHM\n" in text and '"PIN_CAP NONE"' in text,
+            "Different SPEF units or pin convention")
+    names = {i: n.replace("\\", "") for i, n in re.findall(r"^\*(\d+) (\S+)$", text, re.M)}
+    for index, cap, body in re.findall(r"\*D_NET \*(\d+) (\S+)\n(.*?)\*END", text, re.S):
+        yield names[index], Decimal(cap), body
+
+
+def links(text):
+    """Check the packing of every occupied return against its named terminals."""
+    values = {}
+    for n, cap, body in networks(text):
+        match = re.fullmatch(r"top_I\.branch\[(\d+)\]\.check_mask\.block\[(\d+)\]\.um_I\.ow\[(\d+)\]", n)
+        if not match:
+            continue
+        branch, block, i = map(int, match.groups())
+        sink, = re.findall(r"^\*I \S+:um_ow\[(\d+)\] I \*D tt_mux$", body, re.M)
+        source, = re.findall(r"^\*I \S+:(\S+) O \*D tt_um_\S+$", body, re.M)
+        key = branch, block, i
+        require(key not in values and i < 24 and int(sink) == 24 * block + i and source == PORTS[i]
+                and cap > 0 and body.split("*RES\n")[1].split()[3:] == ["2.0497"], "Different return wiring")
+        values[key] = cap
+    slots = {(b, k) for b, k, _ in values}
+    require(len(slots) == 51 and (1, 17) not in slots and len(values) == 51 * 24,
+            "Incomplete parent or occupied slot")
+    return min(values.values()), max(values.values())
+
+
+def wire(total, body):
+    """Price coupling once for reconciliation and zero or twice for sensitivity."""
+    conn, cap = body.split("*CAP\n")
+    loads = re.findall(r"^\*I \S+:(\S+) I \*D sg13cmos5l_(\w+)$", conn, re.M)
+    require(sorted((cell, pin) for pin, cell in loads) == sorted(RECEIVERS)
+            and conn.count("*I ") == 2, "Changed receiving pins")
+    parts = [Decimal(0), Decimal(0)]
+    for line in cap.split("*RES\n")[0].splitlines():
+        row = line.split()
+        require(len(row) in (3, 4) and Decimal(row[-1]) >= 0, "Invalid capacitance")
+        parts[len(row) - 3] += Decimal(row[-1])
+    ground, coupled = parts
+    require(ground > 0 and abs(ground + coupled - total) <= Decimal("1e-8"), "Unreconciled wire capacitance")
+    return ground, ground + 2 * coupled
+
+
+def receivers(lib):
+    require(lib.count("capacitive_load_unit (1,pf);") == 1, "Unexpected Liberty units")
+    spans = []
+    for cell, pin in RECEIVERS:
+        _, p = lib.split(f"cell (sg13cmos5l_{cell}) {{")
+        _, body = p.split("\n  cell (", 1)[0].split(f"pin ({pin}) {{")
+        pin_text = body.split("\n    }", 1)[0]
+        pairs = re.findall(r"(?:rise|fall)_capacitance_range \(([\d.]+), ([\d.]+)\);", pin_text)
+        require(len(pairs) == 2 and all(0 < Decimal(x) <= Decimal(y) for x, y in pairs),
+                "Missing or reversed pin range")
+        spans.append((min(Decimal(x) for x, _ in pairs), max(Decimal(y) for _, y in pairs)))
+    return tuple(map(sum, zip(*spans, strict=True)))
+
+
+def project(assets, host):
+    spef = {}
+    for key, (name, sha) in SPEFS.items():
+        file_record(assets, key + ".zip", tp.ARCHIVES[key][1])
+        with ZipFile(assets / (key + ".zip")) as archive:
+            raw = archive.read(name)
+            require(hashlib.sha256(raw).hexdigest() == sha, "Changed archived network")
+            spef[key] = raw.decode()
+    link = links(spef["GDS"])
+    ports = {f"um_ow[{408 + i}]": p for i, p in enumerate(PORTS) if p in to.OUTPUTS}
+    wires = {}
+    for net, total, body in networks(spef["macros"]):
+        if net in ports:
+            p = ports[net]
+            require(p not in wires and f"*P {net} I\n" in body, "Wrong mux terminal")
+            wires[p] = wire(total, body)
+    require(wires.keys() == to.OUTPUTS, "Incomplete output bank")
+    plan = read_json(host / "inputs/plan.json")
+    values = {}
+    for pvt in tc.PVT:
+        filename = "sg13cmos5l_stdcell_" + pvt.removeprefix("nom_") + ".lib"
+        file_record(host / "inputs", filename, plan["inputs"]["/work/" + filename])
+        pins = receivers((host / "inputs" / filename).read_text())
+        # Round outward from pF to integer aF.
+        values[pvt] = {p: [int(((link[i] + pins[i] + wires[p][i]) * 1_000_000).to_integral_value(rounding=mode))
+                           for i, mode in enumerate((ROUND_FLOOR, ROUND_CEILING))] for p in sorted(wires)}
+    return values
+
+
+DRIVERS = ("pads", "muxpads")
+MODELS = ("base", "itf")
+LEVELS = ("light", "heavy")
+
+
+def constraints(before, values, index):
+    old = "set_load $cap_load [all_outputs]"
+    require(before.count(old) == 1 and set(values) == to.OUTPUTS and index in (0, 1)
+            and all(0 < x < y for x, y in values.values()), "Unexpected load or port set")
+    # Leave the untimed constant outputs alone. OpenSTA uses pF.
+    fixed = " ".join(p for p in PORTS if p not in values)
+    new = [f"set_load $cap_load [get_ports {{{fixed}}}]"]
+    new += [f"set_load {values[p][index] / 1_000_000:.6f} [get_ports {{{p}}}]" for p in sorted(values)]
+    return before.replace(old, "\n".join(new))
+
+
+def derive(output, values):
+    plan = read_json(output / "inputs/plan.json")
+    tasks = {task["name"]: task for task in plan["tasks"]}
+    require(len(tasks) == len(plan["tasks"]) == 27, "Expected all zero-output cases")
+    jobs, texts = [], {}
+    for model in MODELS:
+        for driver in DRIVERS:
+            for i, level in enumerate(LEVELS):
+                for corner in tc.CORNERS:
+                    key = driver + "-" + corner
+                    task = tasks[key]
+                    env = task["env"].copy()
+                    rc, pvt = corner.split("-", 1)
+                    require(env["OUTPUT_CAP_LOAD"] == "6.0" and env["_SDC_IN"] == "/work/" + key + ".sdc"
+                            and env["_CURRENT_SPEF_BY_CORNER"] == "/work/" + rc + ".spef",
+                            "Different reference corner")
+                    spec = (output / "inputs" / (key + ".sdc")).read_text()
+                    sdc = level + "-" + key + ".sdc"
+                    texts[sdc] = constraints(spec, values[pvt], i)
+                    env["_SDC_IN"] = "/work/" + sdc
+                    if model == "itf":
+                        env["_CURRENT_SPEF_BY_CORNER"] = f"/work/alt-{rc}.spef"
+                    jobs.append(dict(task, name=f"{model}_{level}_{key}", env=env))
+    return dict(plan, tasks=jobs), texts
+
+
+def compare(matrix, driver):
+    """MAX alone is an exact resistance control. D checks are upstream of the loads."""
+    port, register = [], []
+    for model in MODELS:
+        for corner in tc.CORNERS:
+            a, b = [matrix[f"{model}_{k}_{driver}-{corner}"] for k in LEVELS]
+            if corner.startswith("MAX-"):
+                require(all(matrix[f"base_{k}_{driver}-{corner}"] == matrix[f"itf_{k}_{driver}-{corner}"]
+                            for k in LEVELS), "MAX wire control changed")
+            require(a.keys() == b.keys() and {p for p in a if not p.endswith("/D")} == to.OUTPUTS,
+                    "Changed output set")
+            for p, (_, h, s) in a.items():
+                delta = b[p][1] - h, s - b[p][2]
+                (port if p in to.OUTPUTS else register).extend(delta)
+    return dict(min_delay_change_fs=min(port), max_delay_change_fs=max(port),
+                max_register_difference_fs=max(map(abs, register)))
+
+
+def experiment(output, resistance, assets, trial, out, deps):
+    case = read_json(output / "report.json")
+    work = tb.directory(case["attempt"])
+    review, host, budget, pads = [tb.directory(k) for k in case["inputs"]]
+    to.experiment(output, work, review, host, budget, pads, trial, None)
+    require(case["results"].keys() == to.PAIRS.keys() and case["proposal"]["choice"] == "keep",
+            "Start with a measured output repair")
+    original, _ = tg.inputs(work / "timing", review)
+    early, _, _, _ = ti.evidence(host, work / "timing", review, trial)
+    route = read_json(review / "report.json")["route"]
+    itf.reopen(work, resistance, original, trial, route, early)
+    values = project(assets, host)
+    plan, texts = derive(output, values)
+    spec = dict(unit="aF", loads=values, output=digest(output / "report.json"),
+                resistance=digest(resistance / "report.json"))
+    if deps:
+        write(out / "prediction.json", spec)
+        ti.stage_inputs(out, output, plan)
+    require(read_json(out / "prediction.json") == spec, "Changed data or load assumptions")
+    for name, text in texts.items():
+        target = out / "inputs" / name
+        if deps:
+            target.write_text(text)
+        require(target.read_text() == text, "Different return load constraint")
+        plan["inputs"]["/work/" + name] = digest(target)
+    for rc in tc.RC:
+        target = out / "inputs" / ("alt-" + rc + ".spef")
+        source = resistance / "timing/inputs" / (rc + ".spef")
+        if deps:
+            shutil.copyfile(source, target)
+        plan["inputs"]["/work/" + target.name] = digest(source)
+    if deps:
+        write(out / "inputs/plan.json", plan)
+        tm.execute(out, deps, digest(out / "inputs/plan.json"))
+    sha = digest(out / "inputs/plan.json")
+    require(tm.validate_files(out, sha) == plan, "Changed load investigation")
+    request, _ = tm.sta.authority(trial)
+    edits = read_json(work / "route/edits.json")["edits"]
+    profiles = [f"{m}_{level}_{d}" for m in MODELS for level in LEVELS for d in DRIVERS]
+    matrix, checks = tm.observations(out, request, edits, profiles)
+    shifts = {d: compare(matrix, d) for d in DRIVERS}
+    summary = {}
+    for name in profiles:
+        group = {c: matrix[name + "-" + c] for c in tc.CORNERS}
+        totals = tc.summarize(group)
+        ports = {c: {p: row[p] for p in to.OUTPUTS} for c, row in group.items()}
+        output_timing = tc.summarize(ports)
+        summary[name] = dict(all_paths=totals, outputs=output_timing)
+        print(name, totals["hold_fs"], totals["setup_fs"], output_timing["hold_fs"], output_timing["setup_fs"])
+    report = dict(schema="pinwheel.return-load.v1", attempt=work.name, plan=sha, changes=shifts,
+                  prediction=digest(out / "prediction.json"), qualified_timing=False,
+                  scenarios=summary, matrix=tc.matrix_hash(matrix),
+                  violations=max(v["violations"] for x in checks.values() for v in x["limits"].values()),
+                  pulse_ns=min(x["pulse_ns"] for x in checks.values()),
+                  logs={k: x["log_sha256"] for k, x in checks.items()})
+    if deps:
+        write(out / "report.json", report)
+    require(read_json(out / "report.json") == report, "Different load result")
+    require(all(0 < r["min_delay_change_fs"] and r["max_register_difference_fs"] <= 5 for r in shifts.values()),
+            "Load change did not reach all ports or affected registers")
+    require(not report["violations"] and report["pulse_ns"] > 0, "Electrical or pulse limit exceeded")
+    return tc.summarize(matrix)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("output", "resistance", "tag"):
+        parser.add_argument("--" + name, required=True)
+    for name in ("assets", "trial"):
+        parser.add_argument("--" + name, type=Path, required=True)
+    parser.add_argument("--deps", type=Path, help="Run local tests. Omit to recheck prior measurements.")
+    parser.add_argument("--guard-fs", type=int, default=0)
+    args = parser.parse_args()
+    require(args.guard_fs >= 0, "Negative guard")
+    totals = experiment(tb.directory(args.output), tb.directory(args.resistance), args.assets.resolve(strict=True),
+                        args.trial.resolve(strict=True), tc.fresh(args.tag) if args.deps else tb.directory(args.tag),
+                        args.deps.resolve(strict=True) if args.deps else None)
+    print(totals)
+    require(min(totals["hold_fs"], totals["setup_fs"]) >= args.guard_fs, "Missed the requested timing reserve")
