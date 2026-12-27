@@ -1805,6 +1805,38 @@ statements concern the whole-fs screen scores, each floored
 before subtraction. A change between two unrounded scores can
 differ from the reported change by less than 1 fs.
 
+#### Measured effects after protection
+
+On `shield-03` all 42 chosen prices covered the 21 observed
+changes at their own pins, including the cost of the antenna
+repair. The table uses ps. The last column is the extra
+reserve one common estimate could justify across the edits
+in that group at these observations.
+
+| Group | Pins | Need | Least gain | Most cost | Room | Extra |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Ordinary buffer | 36 | 26.536 | 47.532 | 1,017.260 | 1,425.723 | 20.996 |
+| 30 µm NOR bank | 2 | 9.138 | 37.347 | 150.283 | 763.693 | 28.209 |
+| 8 µm NOR bank | 2 | 13.632 | 37.848 | 145.377 | 253.330 | 24.216 |
+| D1 | 2 | 30.412 | 161.520 | 612.563 | 11,055.720 | 131.108 |
+
+The mixed 5% result improved from −29.411246 to **+1.017936 ps**
+hold, with +128.862255 ps setup. No endpoint missed timing.
+All 6,051 now meet the three joint targets. The original two
+opposing paths on leaves 112 and 114 now have hold of +133.989
+and +18.884 ps. The primary mixed pass at 6% still finds
+29 hold and two setup failures, led by reset with −12.009330
+and −41.127431 ps.
+
+The smallest **whole-design** excess at the joint targets is
+just **17 fs**, on the untouched bit 56 at `_1102_`. Of 6,009
+untargeted pins, 6,002 changed at least one reduced score.
+Repricing only the edited paths would miss that limit. In
+contrast, the complete primary edge profile without mixing
+passes hold through the end of the 8% sweep. Its first setup
+crossing is at (6 + 2,159,070,106 / 4,010,451,229)% on
+`_1104_` under the fixed-arc model. These are distinct tests.
+
 ### Include the second resistance extraction
 
 The alternate 5% intact replay on `drive-01`, including the
@@ -2794,6 +2826,20 @@ netlist, logs, SPEFs and SDFs used by any promoted measurement.
   `7588da110b15dceb63f67e0e0ae021c2a7e5fa9c782ee8d0ed194856b13aaff4`.
   `enclosure-shield-03` passed 11 checks and `grid-shield-03`
   found both rails connected.
+
+- `cert-shield-03`, `budget-shield-03` and `proof-shield-03`
+  cover the protected route. Across the three stock, early and
+  edge profiles all signs agreed. The largest hold difference
+  was 1.718 fs rounded up and the largest setup difference was
+  14.500 fs rounded up. The exact clock limits on the edge profile
+  are U + G ≤ 275.21236765 ps and P − U − G ≥ 19,441.52393325 ps.
+  Fifteen local queries took 5.265–11.078 ms, median 6.498 ms.
+- `derate-shield-03`, `rate-shield-03`, `cut-shield-03`,
+  `mixed-shield-03`, `phase-shield-03` and `joint-shield-03`
+  retain the sweep, bypass, opposing paths and joint assessment.
+  `calibration-shield-03` compares the 882 measured sample pairs
+  with `joint-drive-01`. `itf-shield-03` gives +25.203 ps and
+  +308.480 ps on the direct stock checks.
 
 - `phase-drive-01` records both rising paths under all four wire
   assumptions, the leaf-pair survey, the kernel proof and the

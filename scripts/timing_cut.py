@@ -27,6 +27,7 @@ BENCHMARKS = {
     "return": "92d25fafdeb0ef93e7c193bc706e8549eed02ea47f903f00a51501a9c6cbc9c3",
     "aperture": "e94deb872f68e054225a546dd676f35f87267bd4713b6239e71c8413e4c6b728",
     "drive": "952067faf99e09ea55a6b5d1791bfce4d5aec206a7e1c2438fb17f937aeb2ab7",
+    "shield": "ae2f18121d2266b71b1c614fa662ba8132e794f2ff1c1c467365cb2d42640708",
 }
 
 

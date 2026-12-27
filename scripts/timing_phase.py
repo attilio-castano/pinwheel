@@ -26,6 +26,7 @@ PATHS = (("engine.frontend._1435_/Q", tc.CRC, 112, 114),
 MODELS = (*tc.RC, "mixed")
 BENCHMARKS = {
     "drive": "300325f65a6f6b1ec96a28e8ec4134acecb1fdccd486fd6d388dfdb3d50f1545",
+    "shield": "1633de545269b1b787e57ff9df6224b96dfb832540a021e92b374ff45b2ac3a9",
 }
 
 
