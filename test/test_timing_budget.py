@@ -97,6 +97,7 @@ class Budget(unittest.TestCase):
             "return": (27521236765, 1962497342045),
             "aperture": (27521235530, 1966745920350),
             "drive": (27521235530, 1943758206720),
+            "shield": (27521236765, 1944152393325),
         }
         period, uncertainty = tb.REPLAY["edge"][:2]
         self.assertEqual(tb.BENCHMARKS.keys(), expected.keys())
