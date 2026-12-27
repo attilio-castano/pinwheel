@@ -99,6 +99,20 @@ class Readback(unittest.TestCase):
     edit = dict(pin="r/D", driver=["src", "Y"], instance="extra", kind="buf_1",
                 source="data[4]", branch="delayed")
 
+    def test_feedback_changes_only_unbuffered_observations(self):
+        import timing_reserve as reserve
+        parent = {"p/D": ("p/Q", 24000, 1400000), "q/D": ("s/Q", 25968, 12073261)}
+        child = {"p/D": ("p/Q", 80000, 700000), "q/D": ("s/Q", 24878, 12068384)}
+        direct = {"standard-c": parent}
+        cases = reserve.collateral(direct, {"c": child}, {"p/D"})
+        self.assertEqual(cases["feedback-c"], {"p/D": parent["p/D"], "q/D": child["q/D"]})
+        self.assertEqual(reserve.tc.margins(direct | cases, "q/D", 25000), (122, 12043384))
+        self.assertEqual(reserve.tc.margins(direct | cases, "p/D", 25000), (1000, 1375000))
+        with self.assertRaises(ValueError):
+            reserve.collateral(direct, {"c": {"p/D": child["p/D"]}}, {"p/D"})
+        with self.assertRaises(ValueError):
+            reserve.collateral(direct, {"c": child}, {"missing/D"})
+
     def test_reserve_rejects_partial_or_unsupported_insertions(self):
         import timing_reserve as reserve
         edits = dict(edits=[self.edit])

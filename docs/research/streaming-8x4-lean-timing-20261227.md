@@ -502,6 +502,32 @@ connections, reset sharing, clock pins and earlier placements.
   assumption excludes some options a specific near-site placement
   might enable.
 
+The 42-buffer experiment, `margin-01`, cleared antenna checks and
+routing with 100,094 instances. Its logic check matched all 6,039
+state bits and the public trace. Relative to the protected route,
+42 existing signal nets changed terminals and 53 more were rerouted
+with the same connections. No clock net changed relative to that
+parent. The 261 clock routes differing from the frozen chip were
+already present on the protected route.
+
+Across the 18 initial cases, hold increased to **+24.878 ps** and setup
+fell to **+409.944 ps**. All 42 selected endpoints passed. Their worst
+hold gains ranged from 37.901 to 176.086 ps. The largest setup loss
+was 764.006 ps. One endpoint unedited by this pass,
+`engine.frontend._1379_/D`, went from 25.968 ps to 24.878 ps in
+fast/MIN. Even identical clock wiring does not fix the parasitics.
+The 122 fs miss is real under this model. We kept these results as
+feedback and deferred the remaining physical checks on this variant.
+
+`reserve-27-itf` would add 85 buffers, with three estimated site
+distances beyond 300 µm. Instead, `feedback-25-01` keeps the 72
+observations of the protected route and adds 18 rows of measured
+feedback for the endpoints the last pass left alone. At each of
+the 42 already buffered endpoints use the original value in each
+extra case. This avoids counting the setup cost twice. Lean selected
+the same 42 plus `_1379_` in 0.284 s. The next attempt starts from
+the same protected route. Location and timing still need measurement.
+
 ## Varying the early and late derates
 
 The 250 ps uncertainty test subtracts a common amount. A percentage
@@ -872,6 +898,12 @@ python3 -B scripts/timing_detour.py --attempt "$run" --reserve "$run-reserve" \
   --trial "$trial" --timing "$timing" --deps "$deps" --guide-um 100 \
   --tag "$run-margin"
 ```
+
+For the feedback pass, measure and review the margin attempt first.
+Repeat both commands from its **parent** with fresh destination tags.
+Add `--feedback "$run-margin-review"` to `timing_reserve.py` and pass
+the new screen tag to `--reserve`. A mismatched route, parent ODB,
+previous selection or target fails the screen.
 
 One graph can then be replayed locally with the native executable and
 any chosen endpoint names. For example, the command below prints the

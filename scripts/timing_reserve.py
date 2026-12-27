@@ -52,12 +52,60 @@ def proposal(selected, edits):
                 routable=bool(candidates and not unsupported and not missing and not edits.get("pads")))
 
 
-def screen(out, work, review, host, resistance, trial, guard, *, create):
+def collateral(cases, sample, inserted):
+    """Include measured collateral effects on the unbuffered endpoints.
+
+    A new trial starts from the original parent. Charging the selected
+    buffers for the setup cost twice would discard valid solutions.
+    Fill those columns with their unchanged original measurements.
+    """
+    result = {}
+    for key, observed in sample.items():
+        direct = cases["standard-" + key]
+        require(observed.keys() == direct.keys() and inserted <= direct.keys(), "Incomplete feedback")
+        result["feedback-" + key] = {p: direct[p] if p in inserted else v for p, v in observed.items()}
+    return result
+
+
+def feedback_cases(cases, work, review, feedback, guard):
+    src = read_json(feedback / "report.json")
+    child = directory(src["attempt"])
+    for name, sha in src["route"]["hashes"].items():
+        file_record(child / "route", name, sha)
+    file_record(child, "request.json", src["route"]["request_sha256"])
+    req = read_json(child / "request.json")
+    parent = read_json(review / "report.json")["route"]
+    require(req["parent"] == work.name and req["parent_request_sha256"] == parent["request_sha256"]
+            and req["parent_odb_sha256"] == parent["hashes"]["design.odb"]
+            and req["parent_edits_sha256"] == parent["hashes"]["edits.json"]
+            and req["reserve"]["guard_fs"] == guard == src["guard_fs"]
+            and not (src["route"]["markers"] or src["route"]["antenna"]), "Unrelated feedback route")
+    old_screen = directory(req["reserve"]["tag"])
+    file_record(old_screen, "report.json", req["reserve"]["sha256"])
+    old = read_json(old_screen / "report.json")
+    pins = [r["pin"] for r in read_json(child / "route/edits.json")["pads"]]
+    require(old["routable"] and old["attempt"] == work.name and old["guard_fs"] == guard
+            and pins == req["pads"] == req["reserve"]["pins"] == old["candidates"]
+            and read_json(child / "timing/inputs/plan.json")["inputs"]["/work/implemented.v"]
+            == src["route"]["hashes"]["implemented.v"], "Changed previous selection or implementation")
+    sample, _ = tg.inputs(child / "timing", feedback)
+    require(sample.keys() == {k.removeprefix("standard-") for k in cases
+                              if k.startswith(("standard-frozen-", "standard-stock-"))}, "Missing feedback corner")
+    return collateral(cases, sample, set(pins))
+
+
+def screen(out, work, review, host, resistance, trial, guard, *, create, feedback=None):
     cases = measurements(work, review, host, resistance, trial)
+    profiles = ["standard"]
+    if resistance:
+        profiles.append("itf")
+    if feedback:
+        cases.update(feedback_cases(cases, work, review, feedback, guard))
+        profiles.append("feedback")
     require(guard > 0 and all(rows.keys() == next(iter(cases.values())).keys() for rows in cases.values()),
             "Unexpected reserve or endpoints")
     if create:
-        tc.screen(out, cases, guard, OPTIONS, ("standard", "itf") if resistance else ("standard",))
+        tc.screen(out, cases, guard, OPTIONS, profiles)
     record = read_json(out / "screen.json")
     for name, key in (("windows.tsv", "output"), ("matrix.tsv", "input"), ("options.tsv", "options")):
         file_record(out, name, record[key + "_sha256"])
@@ -66,7 +114,7 @@ def screen(out, work, review, host, resistance, trial, guard, *, create):
             and record["assumptions_fs"] == {k: list(v) for k, v in OPTIONS.items()}
             and record["counts"] == dict(Counter(selected.values())), "Different reserve calculation")
     references = {k: dict(tag=p.name, sha256=digest(p / "report.json")) for k, p in
-                  (("review", review), ("host", host), ("resistance", resistance)) if p}
+                  (("review", review), ("host", host), ("resistance", resistance), ("feedback", feedback)) if p}
     result = dict(schema="pinwheel.timing-reserve.v1", attempt=work.name, guard_fs=guard, inputs=references,
                   cases=len(cases), screen=digest(out / "screen.json"), qualified_timing=False,
                   **proposal(selected, read_json(work / "route/edits.json")))
@@ -82,7 +130,7 @@ def verify(name, work, trial):
     report = read_json(root / "report.json")
     refs = {k: directory(v["tag"]) for k, v in report["inputs"].items()}
     plan = screen(root, work, refs["review"], refs["host"], refs.get("resistance"), trial, report["guard_fs"],
-                  create=False)
+                  create=False, feedback=refs.get("feedback"))
     require(plan["routable"], "Incomplete or unsupported reserve proposal")
     return dict(tag=name, sha256=digest(root / "report.json"), guard_fs=plan["guard_fs"], pins=plan["candidates"])
 
@@ -93,8 +141,9 @@ if __name__ == "__main__":
         parser.add_argument("--" + name, required=True)
     parser.add_argument("--trial", required=True, type=Path)
     parser.add_argument("--resistance", help="Include the alternate ITF resistance measurement")
+    parser.add_argument("--feedback", help="Include untouched endpoints from this earlier reserve trial review")
     parser.add_argument("--guard-ps", type=int, required=True)
     args = parser.parse_args()
     screen(tc.fresh(args.tag), directory(args.attempt), directory(args.review), directory(args.interface),
            directory(args.resistance) if args.resistance else None, args.trial.resolve(), 1000 * args.guard_ps,
-           create=True)
+           create=True, feedback=directory(args.feedback) if args.feedback else None)
