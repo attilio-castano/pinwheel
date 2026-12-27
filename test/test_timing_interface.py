@@ -67,6 +67,46 @@ class Interface(unittest.TestCase):
         with self.assertRaises(ValueError):
             tr.input_splits({first: initial.replace(b"input8", b"input7")}, counts)
 
+    def test_extend_only_measured_data_and_reset_chains(self):
+        import timing_input_cells as cells
+        import timing_readback as tr
+        counts = {"ui_in[1]": 3}
+        extra = {"ui_in[1]": [cells.KIND] * 2, "rst_n": [cells.KIND, cells.SHORT]}
+        data, reset = list(cells.describe(counts, extra))
+        self.assertEqual(data[:3], ("net11210", ("hold11210", "X"), "input4"))
+        self.assertEqual(reset[:3], ("rst_n", ("PIN", "rst_n"), "input2"))
+        self.assertEqual(data[-1][3]["source"], "pw_stage_1_2")
+        self.assertEqual(len(data[-1]), 5)
+        self.assertEqual(reset[-1][1]["source"], "pw_rst_stage_0")
+        for bad in ({"clk": [cells.KIND]}, {"rst_n": [cells.SHORT]}, {"rst_n": [cells.KIND] * 2},
+                    {"ui_in[1]": [cells.SHORT]}, {"ui_in[2]": [cells.KIND]}, {"ui_in[1]": []}):
+            with self.assertRaises(ValueError):
+                list(cells.describe(counts, bad))
+        before = {"net11210": b"    - net11210 ( hold11210 X ) ( input4 A ) + USE SIGNAL\n",
+                  "rst_n": b"    - rst_n ( PIN rst_n ) ( input2 A ) + USE SIGNAL\n"}
+        changes = tr.input_splits(before, counts, extra)
+        self.assertEqual(changes["pw_rst_stage_1"], {("pw_rst_1", "X"), ("input2", "A")})
+        self.assertEqual(changes["pw_stage_1_4"], {("pw_ui_1_4", "X"), ("input4", "A")})
+        self.assertEqual(changes["pw_stage_1_2"], {("pw_ui_1_2", "X"), ("pw_ui_1_3", "A")})
+        with self.assertRaises(ValueError):
+            tr.input_splits(before | {"pw_rst_stage_1": b"old"}, counts, extra)
+
+    def test_reset_direction_and_stage_identity(self):
+        import timing_readback as tr
+        extra = {"rst_n": ["dlygate4sd3_1", "dlygate4sd1_1"]}
+        changes = dict(edits=[], extension=extra, removed=[], refill=[],
+                       inputs=next(tr.inputs.describe({}, extra))[-1])
+        old = "sg13cmos5l_buf_1 input2 (.A(rst_n),\n    .X(net2));"
+        new = ("wire pw_rst_stage_0; wire pw_rst_stage_1;"
+               "sg13cmos5l_dlygate4sd3_1 pw_rst_0 (.A(rst_n),\n    .X(pw_rst_stage_0));"
+               "sg13cmos5l_dlygate4sd1_1 pw_rst_1 (.A(pw_rst_stage_0),\n    .X(pw_rst_stage_1));"
+               "sg13cmos5l_buf_1 input2 (.A(pw_rst_stage_1),\n    .X(net2));")
+        tr.netlist(old, new, changes)
+        for a, b in ((".A(rst_n)", ".A(ena)"), ("dlygate4sd1", "dlygate4sd3"),
+                     (".A(pw_rst_stage_1)", ".A(pw_rst_stage_0)")):
+            with self.assertRaises(ValueError):
+                tr.netlist(old, new.replace(a, b), changes)
+
     def test_follow_up_preserves_all_earlier_edits(self):
         import json
         import tempfile

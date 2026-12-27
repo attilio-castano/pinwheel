@@ -37,9 +37,9 @@ def splits(before, changes, pads=()):
     return expected
 
 
-def input_splits(before, counts):
+def input_splits(before, counts, extra=None):
     changed = {}
-    for first, driver, sink, cells in inputs.describe(counts):
+    for first, driver, sink, cells in inputs.describe(counts, extra):
         require(terminals(before[first]) == {driver, (sink, "A")}, "Unexpected input branch")
         for row in cells:
             require(row["branch"] not in before, "Reusing an existing input branch")
@@ -147,7 +147,7 @@ def geometry(original, candidate, edits, lef):
         ends = expected[row["net"]]
         require(len(ends) == 2 and tuple(row["pin"].split("/")) in ends, "Unexpected protected branch")
         ends.add((row["instance"], "A"))
-    interface = input_splits(previous, edits.get("chains", {}))
+    interface = input_splits(previous, edits.get("chains", {}), edits.get("extension"))
     require(not expected.keys() & interface.keys(), "Overlapping input and D edits")
     expected.update(interface)
     require(not expected.keys() & (joined.keys() | discarded), "Overlapping reset and data trees")
@@ -230,13 +230,13 @@ def netlist(original, candidate, edits):
         before[dst] = master, body.replace(f".D({net})", f".D({branch})")
         require(after.pop(row["instance"]) ==
                 (PREFIX + row["kind"], f"(.A({net}),\n    .X({branch}))"), "Wrong delay connections")
-    for first, _, sink, cells in inputs.describe(edits.get("chains", {})):
+    for first, _, sink, cells in inputs.describe(edits.get("chains", {}), edits.get("extension")):
         master, body = before[sink]
         require(master == PREFIX + "buf_1" and body.startswith(f"(.A({first}),"), "Wrong input buffer")
         before[sink] = master, body.replace(f".A({first})", f".A({cells[-1]['branch']})")
         for cell in cells:
             expected = f"(.A({cell['source']}),\n    .X({cell['branch']}))"
-            require(after.pop(cell["instance"]) == (PREFIX + inputs.KIND, expected), "Changed input delay")
+            require(after.pop(cell["instance"]) == (PREFIX + cell["kind"], expected), "Changed input delay")
     require(before == after, "Unplanned signal-netlist change")
 
 
@@ -247,7 +247,8 @@ def check(out, timing):
     request = read_json(out / "request.json")
     edits = read_json(route / "edits.json")
     edits["chains"] = request.get("chains", {})
-    inputs.verify(edits, edits["chains"])
+    edits["extension"] = request.get("extension")
+    inputs.verify(edits, edits["chains"], edits["extension"])
     timing_antenna.verify(edits, request.get("protected", []))
     edits["capacity"] = request.get("share", 0)
     choices = {r["pin"]: r["kind"] for r in edits["edits"]}

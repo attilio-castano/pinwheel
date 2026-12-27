@@ -608,6 +608,57 @@ board launch, correlation, mux selection and power-up remain assumptions.
 The output test keeps the earlier macro requirement without a projected
 return path. This calculation concerns a selected, enabled slot.
 
+### How to test the host contract
+
+The second projection keeps all five profiles above. It also measures
+the mux driver with zero launch offset for both interpretations of
+polarity and with the common offset for the earlier of the two edges.
+For each driver, check the change in worst per-input hold as the
+launch moves while the maximum stays fixed. Include zero shift on
+enable. Check that all setup values stay fixed to within 5 fs.
+
+Take the four zero-offset stressed profiles. Each has nine cases and
+nine input channels. In each of the 324 rows let `h` be the **measured**
+hold slack, and `r` the 4 ns input maximum minus the latest projected
+arrival from the pad. For nominal launch `d`, early or late error up to
+`j` and a desired hold reserve `g` on those inputs, require
+
+    max(−h) + g + j ≤ d ≤ min(r) − j.
+
+The [launch certificate](../../scripts/timing_launch.py) passes the
+signed integer observations to `Closure.joint`. Its second coordinate
+is the room left under the input contract. Applying `joint_robust` to the effect
+`⟨d − j − g, d + j⟩` proves both directions for all integer fs choices.
+The negative control relaxes the lower bound by 1 fs. A separate check
+requires the actual setup, electrical and pulse checks to pass. Other
+launches, including enable and register feedback, still need the
+complete timing check. A negative lower bound allows an early launch
+within this projection.
+
+### Testing zero launch offset with on-chip delays
+
+The [input screen](../../scripts/timing_ingress.py) varies the delay
+chain ahead of each original data buffer and the reset input buffer.
+[Reset](../../src/tt.sv) feeds initialization at the clock and also
+gates outputs combinationally. Check both register and output paths.
+A host guarantee on raw inputs would need to hold in actual operation.
+The [asynchronous sampling question](streaming-8x4-raw-input-capture-20261203.md)
+remains independent. The screen keeps clock, enable, die size and interface
+fixed. It uses a 50 ps reserve on data, 25 ps on reset and a separate
+estimate at each PVT. The reset path has just 924.814 ps of setup room
+in the first projection. Its proposed long and short delay cells have
+an estimated combined gain of 300, 660 and 420 ps at fast, slow and
+typical, with 895 ps of setup cost. A long data stage uses 210, 485
+and 305 ps for gain and 1,200 ps for cost. Recompute the screen
+before making any edit.
+
+The preliminary `pilot-ingress-01` included one **derived** driver
+profile obtained by subtracting the 500 ps offset from input hold.
+It selected ten data stages and the mixed reset pair. That pair had
+just 0.202 ps and 4.814 ps of estimated headroom above the targets.
+Actual route requests require direct zero-phase measurements from both
+drivers. The preliminary screen cannot authorize a route.
+
 ## Streamout control
 
 Re-exporting the original ODB with the December PDK yielded the exact
@@ -791,6 +842,22 @@ python3 -B scripts/timing_parent.py --attempt "$run" --review "$run-review" \
   --interface "$run-interface" --budget "$run-budget" --trial "$trial" \
   --assets "$ready/parent-run-98" --selector "$ready/selector-05" \
   --deps "$deps" --tag "$run-pads"
+```
+
+To derive the host launch window and test the cost of eliminating the
+offset, use the new eight-profile measurement. The first command
+generates a proof, the second checks the per-channel timing estimates.
+Repeat the complete verification flow on the resulting derivative.
+
+```sh
+for test in launch ingress; do
+  python3 -B "scripts/timing_$test.py" --attempt "$run" --review "$run-review" \
+    --interface "$run-interface" --budget "$run-budget" --trial "$trial" \
+    --projection "$run-pads" --tag "$run-$test"
+done
+python3 -B scripts/timing_detour.py --attempt "$run" --tag "$run-aligned" \
+  --timing "$timing" --trial "$trial" --deps "$deps" --guide-um 100 \
+  --extend "$run-ingress"
 ```
 
 Only use the incremental reserve pass on a complete, measured route.

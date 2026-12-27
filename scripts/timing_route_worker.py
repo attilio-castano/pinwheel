@@ -251,7 +251,14 @@ def native():
                     and reserve["pins"] == plan["pads"], "Bad reserve pass")
             original["pads"] = []
             add_leaves(original["pads"], dict.fromkeys(reserve["pins"], "buf_1"), {}, len(original["edits"]))
-        if protect or plan.get("insert_inputs") or reserve:
+        extension = plan.get("extend")
+        if extension:
+            require(not (protect or plan.get("insert_inputs") or reserve)
+                    and extension["extra"] == plan["extension"]
+                    and sha(timing_input_cells.__file__) == plan["input_worker_sha256"], "Bad extension request")
+            original["inputs"] = timing_input_cells.apply(
+                block, db, plan["chains"], sites, place, pin_xy, dirty, plan["extension"], original["inputs"])
+        if protect or plan.get("insert_inputs") or reserve or extension:
             restore(original["refill"])
             original["removed"] = sorted(set(original["removed"]) | sites.touched)
         write(out / "edits.json", original)
