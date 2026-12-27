@@ -9,6 +9,7 @@ from streaming_8x4_tt_rehearsal import digest, file_record, read_json, require
 from submission_precheck import TOP, VIEWS, release
 import submission_extract as extraction
 import timing_closure as tc
+import timing_input_cells as inputs
 from timing_route_worker import PREFIX, CELLS, PASSIVE
 from timing_slide import MOVABLE, SITE
 
@@ -26,6 +27,22 @@ def splits(before, changes):
         expected[source] = {driver, (cell, "A")}
         expected[branch] = {(cell, "X"), capture}
     return expected
+
+
+def input_splits(before, counts):
+    changed = {}
+    for first, driver, sink, cells in inputs.describe(counts):
+        require(terminals(before[first]) == {driver, (sink, "A")}, "Unexpected input branch")
+        for row in cells:
+            require(row["branch"] not in before, "Reusing an existing input branch")
+            changed[row["source"]] = {driver, (row["instance"], "A")}
+            driver = row["instance"], "X"
+        changed[cells[-1]["branch"]] = {driver, (sink, "A")}
+    return changed
+
+
+def additions(edits):
+    return [*edits["edits"], *edits.get("inputs", [])]
 
 
 def resets(before, moves, capacity):
@@ -68,7 +85,7 @@ def footprints(old, new, removed, added, edits, lef):
 
     for k in removed:
         position(old[k], before)
-    planned = {r["instance"]: (r["x"], r["y"], r["orient"]) for r in edits["edits"]}
+    planned = {r["instance"]: (r["x"], r["y"], r["orient"]) for r in additions(edits)}
     planned.update({f"pw_tail_{i}": tuple(row) for i, row in enumerate(edits["refill"])})
     orientations = {"MY": "FN", "MX": "FS", "R0": "N", "R180": "S"}
     for k in added:
@@ -100,7 +117,7 @@ def geometry(original, candidate, edits, lef):
     moves = edits.get("moves", [])
     ties = {m["tie"].encode() for m in moves}
     discarded, joined = resets(previous, moves, edits.get("capacity", 0))
-    added = {r["instance"].encode(): (PREFIX + r["kind"]).encode() for r in edits["edits"]}
+    added = {r["instance"].encode(): (PREFIX + r["kind"]).encode() for r in additions(edits)}
     added.update({f"pw_tail_{i}".encode(): (PREFIX + "fill_1").encode() for i in range(len(edits["refill"]))})
     moved = footprints(old, new, removed | ties, added, edits, lef)
     require(old.keys() - new.keys() == removed | ties and new.keys() - old.keys() == added.keys()
@@ -114,6 +131,9 @@ def geometry(original, candidate, edits, lef):
                 require(b"+ USE SIGNAL" in record and b"+ FIXED" not in record and b"( PIN " not in record,
                         "Shifted a protected connection")
     expected = splits(previous, edits["edits"])
+    interface = input_splits(previous, edits.get("chains", {}))
+    require(not expected.keys() & interface.keys(), "Overlapping input and D edits")
+    expected.update(interface)
     require(not expected.keys() & (joined.keys() | discarded), "Overlapping reset and data trees")
     expected.update(joined)
     require(current.keys() == (previous.keys() - discarded) | expected.keys(), "Changed net inventory")
@@ -136,6 +156,8 @@ def geometry(original, candidate, edits, lef):
                  max_reset_loads=max(len(v) - 1 for v in joined.values())) if moves else {}
     if moved:
         extra["gates_shifted"] = len(moved)
+    if interface:
+        extra["input_delays"] = len(edits["inputs"])
     return dict(instances=len(new), nets=len(current), retained=len(old) - len(removed | ties),
                 split_nets=len(edits["edits"]), collateral=sorted(collateral), clocks=sorted(clocks), **extra,
                 removed=dict(removed_counts), added=dict(Counter(v.decode() for v in added.values())))
@@ -159,7 +181,7 @@ def statements(text):
 def netlist(original, candidate, edits):
     before, outer = statements(original)
     after, actual = statements(candidate)
-    wires = {f"wire {r['branch']}" for r in edits["edits"]}
+    wires = {f"wire {r['branch']}" for r in additions(edits)}
     deleted = [f"wire {m['removed']}" for m in edits.get("moves", [])]
     require(Counter(outer) + Counter(wires) == Counter(actual) + Counter(deleted),
             "Changed declarations or assignments")
@@ -186,6 +208,13 @@ def netlist(original, candidate, edits):
         before[dst] = master, body.replace(f".D({net})", f".D({branch})")
         require(after.pop(row["instance"]) ==
                 (PREFIX + row["kind"], f"(.A({net}),\n    .X({branch}))"), "Wrong delay connections")
+    for first, _, sink, cells in inputs.describe(edits.get("chains", {})):
+        master, body = before[sink]
+        require(master == PREFIX + "buf_1" and body.startswith(f"(.A({first}),"), "Wrong input buffer")
+        before[sink] = master, body.replace(f".A({first})", f".A({cells[-1]['branch']})")
+        for cell in cells:
+            expected = f"(.A({cell['source']}),\n    .X({cell['branch']}))"
+            require(after.pop(cell["instance"]) == (PREFIX + inputs.KIND, expected), "Changed input delay")
     require(before == after, "Unplanned signal-netlist change")
 
 
@@ -195,6 +224,8 @@ def check(out, timing):
     run = read_json(route / "execution.json")
     request = read_json(out / "request.json")
     edits = read_json(route / "edits.json")
+    edits["chains"] = request.get("chains", {})
+    inputs.verify(edits, edits["chains"])
     edits["capacity"] = request.get("share", 0)
     choices = {r["pin"]: r["kind"] for r in edits["edits"]}
     require(run["status"] == "completed" and run["exit_code"] == 0

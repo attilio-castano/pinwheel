@@ -142,7 +142,7 @@ def verify_choices(text, matrix, options, guard):
     return cells
 
 
-def screen(out, matrix, guard, options=OPTIONS):
+def screen(out, matrix, guard, options=OPTIONS, scenarios=SCENARIOS):
     require(guard >= 0, "Negative guard")
     keys = sorted(matrix)
     table, cells = out / "matrix.tsv", out / "options.tsv"
@@ -166,7 +166,7 @@ def screen(out, matrix, guard, options=OPTIONS):
                                                          "test/TimingScreen.lean", "scripts/timing_closure.py")},
                   counts=dict(Counter(selected.values())), qualified_timing=False,
                   scenarios={s: summarize({k: v for k, v in matrix.items() if k.startswith(s + "-")})
-                             for s in SCENARIOS})
+                             for s in scenarios})
     write(out / "screen.json", report)
     return selected, report
 

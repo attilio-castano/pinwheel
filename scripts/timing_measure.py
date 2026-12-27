@@ -107,7 +107,7 @@ def reset_loads(inventory, moves):
 
 
 def parasitics(work, timing, trial, deps, change, edits):
-    branches = {r["branch"].encode() for r in edits["edits"]}
+    branches = {r["branch"].encode() for r in timing_readback.additions(edits)}
     moves = edits.get("moves", [])
     removed = {m["removed"].encode() for m in moves}
     out = work / "extraction"
@@ -207,12 +207,12 @@ def measured(work, timing, trial):
     return matrix, checks, route
 
 
-def observations(out, request, edits):
+def observations(out, request, edits, scenarios=tc.SCENARIOS):
     """The same endpoint, path, pulse, annotation and electrical checks on every RC experiment."""
     delays = {r["pin"]: (r["instance"], r["kind"]) for r in edits}
     matrix, checks = {}, {}
     for row in request["cases"]:
-        for scenario in tc.SCENARIOS:
+        for scenario in scenarios:
             key = scenario + "-" + sta.identity(row)
             log = out / "results" / (key + ".log")
             text = log.read_text()
