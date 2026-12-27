@@ -6,10 +6,39 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import timing_budget as tb
+import timing_derate as td
 import timing_limit as tl
 
 
 class Budget(unittest.TestCase):
+    def test_derate_moves_propagation_only(self):
+        graph = ("graph\t2\t4\t25000\t250\nc\t0\t1\t190\t315\n"
+                 "l\t1\tport\t0\t4000\na\t1\t2\t95\t105\ne\t2\tp/D\t0\t1\t20\t120\n")
+        self.assertEqual(td.reweight(graph, 5), graph)
+        self.assertEqual(td.reweight(graph, 7), graph.replace("190\t315", "186\t321").replace("95\t105", "93\t107"))
+        for bad in (graph.replace("190", "191"), graph.replace("315", "105")):
+            with self.assertRaises(ValueError):
+                td.reweight(bad, 7)
+        observed = {"min": {"p": ("x", -1, 100)}}
+        key = ("min", "p")
+        fixed = {key: (10000000,) * 3}
+        self.assertTrue(td.compare([{key: (-1,) * 3}, fixed], 715, observed)["agrees"])
+        self.assertFalse(td.compare([{key: (0,) * 3}, fixed], 715, observed)["agrees"])
+        self.assertFalse(td.compare([{key: (-1,) * 3}, {key: (20000001,) * 3}], 715, observed)["agrees"])
+        for bad in ("min\tp\t-1\t0\nmin\tp\t-1\t0", "wrong"):
+            with self.assertRaises(ValueError):
+                td.parse(bad)
+
+    def test_first_derate_crossing_requires_an_attained_line(self):
+        rows = {("min", "p"): (7, 2, -3), ("max", "q"): (8, 4, -1)}
+        self.assertEqual(td.boundary(rows)["safe_through_bp"], 740)
+        self.assertEqual(td.band((7, 2, -3), 740), (0, 0))
+        self.assertEqual(td.band((8, 4, -1), 740), (200, 240))
+        self.assertEqual(td.boundary({("c", "r"): (3, 2, 0)})["safe_through_bp"], 800)
+        for row in [(6, 2, -3), (8, 2, -3), (0, -1, -2), (5, 6, 7)]:
+            with self.assertRaises(ValueError):
+                td.boundary({("c", "r"): row})
+
     def test_real_chip_class_counts_and_edge_bounds(self):
         expected = {"frozen": (-15122269365, 1925691499785), "protect": (26515046595, 1931563559915)}
         period, uncertainty = tb.REPLAY["edge"][:2]

@@ -6,7 +6,6 @@ case must actually fail. The lower case must have no negative endpoints.
 """
 import argparse
 from pathlib import Path
-import shutil
 
 from streaming_8x4_tt_rehearsal import digest, file_record, read_json, require
 from streaming_tt_signoff import write
@@ -31,21 +30,28 @@ def bracket(query):
     return limit, profiles
 
 
-def derive(host, profiles):
+def edge_plan(host, changes):
     plan = read_json(host / "inputs/plan.json")
     source = [t for t in plan["tasks"] if t["name"].startswith("edge-")]
     require(sorted(t["name"] for t in source) == sorted("edge-" + c for c in tc.CORNERS),
             "Incomplete zero-arrival tasks")
     jobs = []
-    for name, data in profiles.items():
+    for name, override in changes.items():
         for t in source:
             env = t["env"]
             require(env["CLOCK_UNCERTAINTY_CONSTRAINT"] == "0.25" and env["_SDC_IN"] == "/work/edge.sdc"
+                    and env["TIME_DERATING_CONSTRAINT"] == "5"
                     and "PINWHEEL_HOLD" not in env, "Unexpected clock or I/O assumptions")
-            ps = data["uncertainty_ps"]
-            jobs.append(dict(t, name=name + t["name"][4:],
-                             env=dict(env, CLOCK_UNCERTAINTY_CONSTRAINT=f"{ps // 1000}.{ps % 1000:03d}")))
+            jobs.append(dict(t, name=name + t["name"][4:], env=env | override))
     return dict(plan, tasks=jobs)
+
+
+def derive(host, profiles):
+    changes = {}
+    for name, data in profiles.items():
+        ps = data["uncertainty_ps"]
+        changes[name] = dict(CLOCK_UNCERTAINTY_CONSTRAINT=f"{ps // 1000}.{ps % 1000:03d}")
+    return edge_plan(host, changes)
 
 
 def compare(original, observed, profiles):
@@ -93,13 +99,7 @@ def evidence(work, review, host, budget, trial, out, deps=None):
     if deps:
         write(out / "forecast.json", forecast)
         root = out / "inputs"
-        root.mkdir()
-        (out / "results").mkdir()
-        for path, sha in plan["inputs"].items():
-            if Path(path).parent == Path("/work"):
-                name = Path(path).name
-                shutil.copyfile(host / "inputs" / name, root / name)
-                file_record(root, name, sha)
+        ti.stage_inputs(out, host, plan)
         write(root / "plan.json", plan)
         tm.execute(out, deps, digest(root / "plan.json"))
     require(read_json(out / "forecast.json") == forecast, "Different prior prediction")

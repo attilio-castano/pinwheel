@@ -65,17 +65,16 @@ def unpack(lines):
     return result
 
 
-def compare(raw, limits, targets):
-    """Check the count, witness and minimum, and every held-out endpoint."""
+def project(raw, limits, pins, profiles):
+    """Verify class minima and project endpoint slack for selected I/O profiles."""
     seen, counts = set(), Counter()
-    winners, check = {}, {k: {} for k in targets}
-    shifts = {k: {key: changes(REPLAY[k], key) for key in COUNTS} for k in targets}
-    require(targets.keys() == REPLAY.keys(), "Incomplete comparison")
+    winners, check = {}, {k: {} for k in profiles}
+    shifts = {k: {key: changes(REPLAY[k], key) for key in COUNTS} for k in profiles}
     for line in raw.splitlines():
         group, dest, pin, edge, h, hs, s, ss = line.split("\t")
         key = group, dest
         ident = group, pin, edge
-        require(ident not in seen and key in COUNTS and edge in ("0", "1") and pin in targets["stock"]
+        require(ident not in seen and key in COUNTS and edge in ("0", "1") and pin in pins
                 and (dest == "register") == pin.endswith("/D"), "Wrong endpoint group")
         require((hs.endswith("/Q") and ss.endswith("/Q")) if group == "internal" else group == hs == ss,
                 "Unexpected launch")
@@ -90,6 +89,14 @@ def compare(raw, limits, targets):
             hh, sn = results.get(pin, (h + dh, s + ds))
             results[pin] = min(hh, h + dh), min(sn, s + ds)
     require(counts == COUNTS and winners == unpack(limits), "Incorrect class minimum or witness")
+    require(all(data.keys() == pins for data in check.values()), "Lost endpoint in projection")
+    return check
+
+
+def compare(raw, limits, targets):
+    """Check the count, witness and minimum, and every held-out endpoint."""
+    require(targets.keys() == REPLAY.keys(), "Incomplete comparison")
+    check = project(raw, limits, targets["stock"].keys(), targets)
     summary = {}
     for case, data in check.items():
         actual = targets[case]

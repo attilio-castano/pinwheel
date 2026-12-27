@@ -110,19 +110,25 @@ def results(out, original, trial, edits):
     return matrix, checks, inputs, report
 
 
+def stage_inputs(out, source, plan):
+    """Copy the hashed top-level sandbox inputs for an isolated STA run."""
+    root = out / "inputs"
+    root.mkdir()
+    (out / "results").mkdir()
+    for path, sha in plan["inputs"].items():
+        if Path(path).parent == Path("/work"):
+            name = Path(path).name
+            shutil.copyfile(source / "inputs" / name, root / name)
+            file_record(root, name, sha)
+
+
 def experiment(out, source, original, trial, edits, deps=None):
     """Repeat both early-input profiles on the supplied extracted chip."""
     create = deps is not None
     plan, texts = derive(source)
     root = out / "inputs"
     if create:
-        root.mkdir()
-        (out / "results").mkdir()
-        for path, sha in plan["inputs"].items():
-            if Path(path).parent == Path("/work"):
-                name = Path(path).name
-                shutil.copyfile(source / "inputs" / name, root / name)
-                file_record(root, name, sha)
+        stage_inputs(out, source, plan)
     require((root / "alternate.tcl").read_text() == tm.probe(), "Unexpected interface probe")
     for name, text in texts.items():
         if create:
