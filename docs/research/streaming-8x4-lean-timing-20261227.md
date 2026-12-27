@@ -906,6 +906,41 @@ reset. Each additional local delay must split a private D net.
 The worker and independent DEF and Verilog checks preserve the
 entire previous netlist outside these edits.
 
+### Physical result of the input and D pass
+
+`launch-01` completed in 754 seconds. The detailed router's four
+iterations ended at 83, 16, 14 and zero violations. There were no
+antenna findings. Independent readback confirmed the planned cells
+and 33 new signal nets. Of the 35 changed preexisting signal nets,
+28 changed their terminals. No clock net changed relative to
+`margin-02`. The longest new local D connection had a placement
+cost of 145.903 µm. The reset pair was 5.723 and 3.567 µm from the
+original buffer pin by the same metric. The full layout now contains
+100,194 instances. It displaced 6,957 decap sites, 2.89% of the
+frozen footprint. Logic equivalence, initialization, the public
+trace and the six rejection controls all passed.
+
+With the original extraction, all four profiles passed. The limiting
+stock and early-input slacks were **+25.212 ps** on
+`engine.core._0653_/D` for hold and **+133.062 ps** on
+`engine.core._2918_/D` for setup. The corresponding original-constraint
+results were +88.658 and +799.496 ps. The stock setup path from
+reset consumed 755.553 ps relative to its parent. The estimate had
+been 762.726 ps. At the zero macro input minimum, the direct worst
+reset hold was +408.430 ps to `uo_out[5]`. Applying the baseline
+fast parent displacement of −404.950 ps leaves just +3.480 ps at
+that output, even with the 200 ps minimum.
+
+The main measurement counts **net** effects on 5,217 distinct
+repaired register inputs, charging each additional D stage against
+its own source design. All hold-gain floors held here. There were
+899 misses on the setup-cost side, up from 11 on `margin-02`.
+Adding the shared input stages changes thousands of paths. For
+4,430 of the 5,196 previously repaired D pins that did not get a
+new leaf, the loss in worst setup relative to `margin-02` was within
+0.25 ps of the loss at reset. Thus the cost miss count alone cannot
+measure individual buffer prediction quality.
+
 ## Streamout control
 
 Re-exporting the original ODB with the December PDK yielded the exact
@@ -1374,6 +1409,9 @@ netlist, logs, SPEFs and SDFs used by any promoted measurement.
   `launch-proof-margin-02` the 324 rows, proof and negative control.
   `ingress-margin-02` and `ingress-split-02` preserve the two
   input-only rejections, `ingress-leaves-02` the combined selection.
+- `launch-01`, `launch-logic-01`, `launch-review-01` and
+  `host-launch-01` bind the combined input and register experiment
+  to the timing, functional and interface results.
 - `score-protect-01/report.json` with SHA-256
   `1ced5db4c4efd26147224786e6debbf4c561861f6d6b52939674b42f252a09c1`
   passed the full local assessment with no missing checks. Its scope
