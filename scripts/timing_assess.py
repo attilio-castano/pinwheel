@@ -39,8 +39,10 @@ def lineage(work, matrix, trial=None):
         protect = request.get("protection")
         reserve = request.get("reserve")
         extend = request.get("extend")
-        require(work.name not in chain and (request["reroute"] or insert or protect or reserve or extend)
-                and not request["inspect"] and sum(map(bool, (insert, protect, reserve, extend))) <= 1,
+        outputs = request.get("output_screen")
+        changes = sum(map(bool, (insert, protect, reserve, extend, outputs)))
+        require(work.name not in chain and (request["reroute"] or changes)
+                and not request["inspect"] and changes <= 1,
                 "Bad route lineage")
         chain.append(work.name)
         parent = directory(request["parent"])
@@ -52,6 +54,8 @@ def lineage(work, matrix, trial=None):
             require(request.get("protected") == old.get("protected"), "Changed protection plan")
         if not extend:
             require(request.get("extension") == old.get("extension"), "Changed extra input stages")
+        if not outputs:
+            require(request.get("output_depth") == old.get("output_depth"), "Changed output depth")
         if not reserve:
             require(request.get("pads") == old.get("pads") and request.get("reserve_fs") == old.get("reserve_fs"),
                     "Changed reserve plan")
@@ -74,6 +78,10 @@ def lineage(work, matrix, trial=None):
                 require(trial and detour.timing_ingress.verify(extend["tag"], parent, trial) == extend,
                         "Wrong input extension screen")
                 detour.check_extension(parent, work, request)
+            elif outputs:
+                require(trial and detour.timing_output.verify(outputs["tag"], parent, trial) == outputs,
+                        "Wrong output screen")
+                detour.check_outputs(parent, work, request)
             else:
                 file_record(work / "route", "edits.json", request["parent_edits_sha256"])
                 file_record(work / "route", "implemented.v", digest(parent / "route/implemented.v"))
@@ -81,7 +89,7 @@ def lineage(work, matrix, trial=None):
                   "screen_sha256", "odb_sha256", "lib_sha256"):
             require(old.get(k) == request.get(k), f"Wire pass changed {k}")
         work, request = parent, old
-    require(not any(request.get(k) for k in ("chains", "protected", "pads", "reserve_fs", "extension")),
+    require(not any(request.get(k) for k in ("chains", "protected", "pads", "reserve_fs", "extension", "output_depth")),
             "Unexpected initial edits")
     file_record(work, "screen.json", request["screen_sha256"])
     screen = read_json(work / "screen.json")

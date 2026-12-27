@@ -931,6 +931,27 @@ python3 -B scripts/timing_detour.py --attempt "$run" --tag "$run-aligned" \
   --extend "$run-ingress"
 ```
 
+Use the separate output challenge on a measured derivative with
+matching timing, projection and budget. The measurement saves the
+zero-output prediction from the native table first. Recheck by
+omitting `--deps`.
+
+```sh
+python3 -B scripts/timing_output.py --attempt "$run" --review "$run-review" \
+  --interface "$run-interface" --budget "$run-budget" --trial "$trial" \
+  --projection "$run-pads" --deps "$deps" --tag "$run-output"
+```
+
+If both drivers have been measured, the registers pass, and the
+screen recommends adding delays, test that choice in a fresh attempt.
+Require a complete assessment of the result.
+
+```sh
+python3 -B scripts/timing_detour.py --attempt "$run" --tag "$run-return" \
+  --timing "$timing" --trial "$trial" --deps "$deps" --guide-um 100 \
+  --outputs "$run-output"
+```
+
 Only use the incremental reserve pass on a complete, measured route.
 All new cells must fit in passive slots. Update `run` to the resulting
 tag and repeat all measurements and checks from the routed design.

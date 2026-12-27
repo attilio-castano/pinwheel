@@ -13,11 +13,13 @@ import timing_antenna as antenna
 import timing_closure as tc
 import timing_ingress
 import timing_interface
+import timing_output
 import timing_readback
 import timing_reserve
 import timing_route as route
 
 INPUT_WORKER = ROOT / "scripts/timing_input_cells.py"
+OUTPUT_WORKER = ROOT / "scripts/timing_output_cells.py"
 DIODE_WORKER = ROOT / "scripts/timing_antenna.py"
 
 
@@ -149,8 +151,19 @@ def check_extension(parent, work, request):
     timing_readback.inputs.verify(new, request["chains"], extra)
 
 
+def check_outputs(parent, work, request):
+    old, new = [read_json(root / "route/edits.json") for root in (parent, work)]
+    require("outputs" not in old and new.keys() == old.keys() | {"outputs"}
+            and request["output_screen"]["depth"] == request["output_depth"] > 0
+            and not read_json(parent / "request.json").get("output_depth")
+            and all(old[k] == new[k] for k in old.keys() - {"removed", "refill"})
+            and new["refill"][:len(old["refill"])] == old["refill"]
+            and set(old["removed"]) <= set(new["removed"]), "Changed previous input or register repairs")
+    timing_readback.outputs.verify(new, request["output_depth"])
+
+
 def run(work, timing, deps, out, nets=(), adjustment=0.0, guide_um=0, insertion=None, protect=False,
-        reserve=None, extend=None):
+        reserve=None, extend=None, outputs=None):
     current = timing_readback.check(work, timing)
     require(current["markers"] == 0, "Start from a completed route")
     plan = read_json(work / "request.json")
@@ -158,12 +171,14 @@ def run(work, timing, deps, out, nets=(), adjustment=0.0, guide_um=0, insertion=
     liberty = timing / "inputs/sg13cmos5l_stdcell_typ_1p20V_25C.lib"
     require(digest(liberty) == route.TYP == plan["lib_sha256"], "Unexpected Liberty")
     require(guide_um == 0 or 100 <= guide_um <= 1000, "Unexpected guide distance")
-    require(sum(map(bool, (protect, insertion, reserve, extend))) <= 1, "Separate cell insertion passes")
+    changes = sum(map(bool, (protect, insertion, reserve, extend, outputs)))
+    require(changes <= 1, "Separate cell insertion passes")
     diodes = protection(work, current["antenna"]) if protect else None
     request = dict(plan, parent=work.name, parent_request_sha256=current["request_sha256"],
                    parent_odb_sha256=current["hashes"]["design.odb"],
                    parent_edits_sha256=current["hashes"]["edits.json"], parent_antenna=current["antenna"],
-                   worker_sha256=digest(route.WORKER), inspect=not (nets or insertion or diodes or reserve or extend),
+                   worker_sha256=digest(route.WORKER), inspect=not (nets or changes),
+                   output_screen=outputs, output_worker_sha256=digest(OUTPUT_WORKER),
                    reroute=sorted(nets), reserve=reserve, extend=extend,
                    insert_inputs=insertion, input_worker_sha256=digest(INPUT_WORKER),
                    protection=diodes, diode_worker_sha256=digest(DIODE_WORKER),
@@ -176,6 +191,9 @@ def run(work, timing, deps, out, nets=(), adjustment=0.0, guide_um=0, insertion=
     if extend:
         require(plan.get("chains") and not plan.get("extension"), "Expected a single measured prefix")
         request.update(extension=extend["extra"])
+    if outputs:
+        require(not plan.get("output_depth"), "Output delays already present")
+        request.update(output_depth=outputs["depth"])
     if diodes:
         request["protected"] = plan.get("protected", []) + diodes["cells"]
     if insertion:
@@ -189,7 +207,8 @@ def run(work, timing, deps, out, nets=(), adjustment=0.0, guide_um=0, insertion=
     require(digest(route.WORKER) == request["worker_sha256"] and
             digest(route.GUIDES) == request["guides_sha256"] and
             digest(DIODE_WORKER) == request["diode_worker_sha256"] and
-            digest(INPUT_WORKER) == request["input_worker_sha256"], "Routing program changed")
+            digest(INPUT_WORKER) == request["input_worker_sha256"] and
+            digest(OUTPUT_WORKER) == request["output_worker_sha256"], "Routing program changed")
     if not request["inspect"]:
         new = timing_readback.check(out, timing)
         if insertion:
@@ -200,6 +219,8 @@ def run(work, timing, deps, out, nets=(), adjustment=0.0, guide_um=0, insertion=
             check_reserve(work, out, request)
         elif extend:
             check_extension(work, out, request)
+        elif outputs:
+            check_outputs(work, out, request)
         else:
             require(new["hashes"]["edits.json"] == request["parent_edits_sha256"] and
                     new["hashes"]["implemented.v"] == current["hashes"]["implemented.v"],
@@ -222,10 +243,11 @@ if __name__ == "__main__":
     parser.add_argument("--protect", action="store_true", help="Add diodes to flagged private D repairs")
     parser.add_argument("--reserve", help="Use all choices in this checked timing_reserve screen")
     parser.add_argument("--extend", help="Apply a complete timing_ingress screen to this parent")
+    parser.add_argument("--outputs", help="Apply uniform output delays from a measured timing_output screen")
     parser.add_argument("--interface", help="Add the input chains from this parent's early input experiment")
     parser.add_argument("--finish-guard", action="store_true",
                         help="Also add remaining private D buffers from the parent review")
-    parser.add_argument("--trial", type=Path, help="Original trial for --interface, --reserve or --extend")
+    parser.add_argument("--trial", type=Path, help="Original trial for a measurement-driven pass")
     parser.add_argument("--threshold", type=float, default=0.08, help="MAX wire pF on edited D branches")
     parser.add_argument("--guide-um", type=int, default=0, help="Localize long detours above this length")
     args = parser.parse_args()
@@ -243,9 +265,11 @@ if __name__ == "__main__":
         require(args.review and args.trial, "Supply --review and --trial for --interface")
         insertion = input_evidence(work, tc.BASE / args.review, tc.BASE / args.interface, args.trial.resolve(),
                                    args.finish_guard)
-    require(not (args.reserve or args.extend) or args.trial, "Supply --trial with --reserve or --extend")
+    require(not (args.reserve or args.extend or args.outputs) or args.trial, "Supply the original --trial")
     reserve = timing_reserve.verify(args.reserve, work, args.trial.resolve()) if args.reserve else None
     extend = timing_ingress.verify(args.extend, work, args.trial.resolve()) if args.extend else None
-    require(not args.review or names or insertion or args.protect or reserve or extend, "No route changes selected")
+    outputs = timing_output.verify(args.outputs, work, args.trial.resolve()) if args.outputs else None
+    require(not args.review or names or insertion or args.protect or reserve or extend or outputs,
+            "No route changes selected")
     run(work, args.timing.resolve(), args.deps.resolve(strict=True), tc.fresh(args.tag), names,
-        args.adjustment, args.guide_um, insertion, args.protect, reserve, extend)
+        args.adjustment, args.guide_um, insertion, args.protect, reserve, extend, outputs)

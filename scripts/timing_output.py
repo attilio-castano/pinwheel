@@ -7,7 +7,7 @@ Do not change the 4 ns maximum, period, uncertainty or internal derating.
 import argparse
 from pathlib import Path
 
-from streaming_8x4_tt_rehearsal import digest, read_json, require
+from streaming_8x4_tt_rehearsal import digest, file_record, read_json, require
 from streaming_tt_signoff import write
 import timing_budget as tb
 import timing_closure as tc
@@ -17,6 +17,8 @@ import timing_parent as tp
 
 PAIRS = {"zero": "edge", "pads": "stress", "muxpads": "muxstress"}
 OUTPUTS = {f"{port}[{i}]" for port, n in (("uo_out", 6), ("uio_oe", 3), ("uio_out", 3)) for i in range(n)}
+GUARD = 25000
+OPTIONS = {"keep": (0, 0), "one": (210000, 1200000), "two": (420000, 2400000)}
 
 
 def constraints(base):
@@ -48,6 +50,31 @@ def compare(before, after):
             "Unexpected register or output set")
     return max(max(abs(after[p][1] - h + (200000 if p in OUTPUTS else 0)), abs(after[p][2] - s))
                for p, (_, h, s) in before.items())
+
+
+def bank(matrix):
+    """Represent equal-depth chains on the output group by its two margins.
+
+    Different pins can control hold and setup. The physical test must
+    still check all pins since equal cells need not have equal delays.
+    """
+    return {k: {"outputs": ("bank", min(row[p][1] for p in OUTPUTS), min(row[p][2] for p in OUTPUTS))}
+            for k, row in matrix.items()}
+
+
+def screen(out, matrix, profiles, create):
+    sample = bank(matrix)
+    if create:
+        tc.screen(out, sample, GUARD, OPTIONS, profiles)
+    record = read_json(out / "screen.json")
+    require(record["guard_fs"] == GUARD and record["matrix_sha256"] == tc.matrix_hash(sample)
+            and record["assumptions_fs"] == {k: list(v) for k, v in OPTIONS.items()}, "Wrong output screen")
+    for file, key in (("options.tsv", "options"), ("matrix.tsv", "input"), ("windows.tsv", "output")):
+        file_record(out, file, record[key + "_sha256"])
+    choice = tc.verify_choices((out / "windows.tsv").read_text(), sample, OPTIONS, GUARD)["outputs"]
+    registers = [min(h, s) for rows in matrix.values() for p, (_, h, s) in rows.items() if p.endswith("/D")]
+    return dict(choice=choice, depth={"one": 1, "two": 2}.get(choice, 0), register_floor_fs=min(registers),
+                screen=digest(out / "screen.json"))
 
 
 def summarize(host, pads, matrix, checks, profiles):
@@ -97,10 +124,12 @@ def experiment(out, work, review, host, budget, pads, trial, deps):
     edits = read_json(work / "route/edits.json")["edits"]
     matrix, checks = tm.observations(out, request, edits, profiles)
     groups = summarize(host, pads, matrix, checks, profiles)
+    selected = screen(out, matrix, profiles, deps is not None)
     deviations = [abs(groups["zero"][mode + "_fs"] - r[0] / tb.tg.FS)
                   for mode, r in zip(("hold", "setup"), forecast, strict=True)]
     report = dict(schema="pinwheel.output-stress.v1", attempt=work.name, plan=sha, matrix=tc.matrix_hash(matrix),
                   prediction=digest(out / "prediction.json"), results=groups, error_fs=deviations,
+                  proposal=selected, inputs=[x.name for x in (review, host, budget, pads)],
                   logs={k: v["log_sha256"] for k, v in checks.items()}, qualified_timing=False)
     if deps:
         write(out / "report.json", report)
@@ -108,6 +137,18 @@ def experiment(out, work, review, host, budget, pads, trial, deps):
     require(max(deviations) <= 100 and all(v["max_shift_error_fs"] <= 5 for v in groups.values()),
             "Measured output shifts escaped the model")
     return report
+
+
+def verify(tag, work, trial):
+    folder = tb.directory(tag)
+    refs = [tb.directory(k) for k in read_json(folder / "report.json")["inputs"]]
+    record = experiment(folder, work, *refs, trial, None)
+    proposal = record["proposal"]
+    require(record["results"].keys() == PAIRS.keys() and proposal["register_floor_fs"] >= 0
+            and proposal["depth"] and all(v["electrical"] == 0 and v["pulse_ns"] > 0
+                                          for v in record["results"].values()),
+            "Need both drivers, passing registers and a complete output proposal")
+    return dict(tag=tag, sha256=digest(folder / "report.json"), depth=proposal["depth"])
 
 
 if __name__ == "__main__":

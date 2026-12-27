@@ -11,6 +11,7 @@ import submission_extract as extraction
 import timing_antenna
 import timing_closure as tc
 import timing_input_cells as inputs
+import timing_output_cells as outputs
 from timing_route_worker import PREFIX, CELLS, PASSIVE
 from timing_slide import MOVABLE, SITE
 
@@ -49,8 +50,21 @@ def input_splits(before, counts, extra=None):
     return changed
 
 
+def output_splits(before, depth):
+    changed = {}
+    for port, name, cells in outputs.describe(depth):
+        driver = (name, "X")
+        require(terminals(before[port]) == {driver, ("PIN", port)}, "Unexpected output branch")
+        for row in cells:
+            require(row["branch"] not in before, "Reusing an output branch")
+            changed[row["branch"]] = {driver, (row["instance"], "A")}
+            driver = row["instance"], "X"
+        changed[port] = {driver, ("PIN", port)}
+    return changed
+
+
 def additions(edits):
-    return [*edits["edits"], *edits.get("pads", []), *edits.get("inputs", [])]
+    return [*edits["edits"], *edits.get("pads", []), *edits.get("inputs", []), *edits.get("outputs", [])]
 
 
 def placed(edits):
@@ -150,6 +164,9 @@ def geometry(original, candidate, edits, lef):
     interface = input_splits(previous, edits.get("chains", {}), edits.get("extension"))
     require(not expected.keys() & interface.keys(), "Overlapping input and D edits")
     expected.update(interface)
+    outgoing = output_splits(previous, edits.get("output_depth", 0))
+    require(not expected.keys() & outgoing.keys(), "Overlapping output edits")
+    expected.update(outgoing)
     require(not expected.keys() & (joined.keys() | discarded), "Overlapping reset and data trees")
     expected.update(joined)
     require(current.keys() == (previous.keys() - discarded) | expected.keys(), "Changed net inventory")
@@ -174,6 +191,8 @@ def geometry(original, candidate, edits, lef):
         extra["gates_shifted"] = len(moved)
     if interface:
         extra["input_delays"] = len(edits["inputs"])
+    if outgoing:
+        extra["output_delays"] = len(edits["outputs"])
     return dict(instances=len(new), nets=len(current), retained=len(old) - len(removed | ties),
                 split_nets=len(edits["edits"]), collateral=sorted(collateral), clocks=sorted(clocks), **extra,
                 removed=dict(removed_counts), added=dict(Counter(v.decode() for v in added.values())))
@@ -237,6 +256,14 @@ def netlist(original, candidate, edits):
         for cell in cells:
             expected = f"(.A({cell['source']}),\n    .X({cell['branch']}))"
             require(after.pop(cell["instance"]) == (PREFIX + cell["kind"], expected), "Changed input delay")
+    for port, name, cells in outputs.describe(edits.get("output_depth", 0)):
+        master, body = before[name]
+        require(master == PREFIX + "and3_1" and body.startswith(f"(.X({port}),"), "Wrong final driver")
+        before[name] = master, body.replace(f".X({port})", f".X({cells[0]['branch']})")
+        for i, cell in enumerate(cells):
+            sink = port if i + 1 == len(cells) else cells[i + 1]["branch"]
+            expected = f"(.A({cell['branch']}),\n    .X({sink}))"
+            require(after.pop(cell["instance"]) == (PREFIX + cell["kind"], expected), "Changed output delay")
     require(before == after, "Unplanned signal-netlist change")
 
 
@@ -249,6 +276,8 @@ def check(out, timing):
     edits["chains"] = request.get("chains", {})
     edits["extension"] = request.get("extension")
     inputs.verify(edits, edits["chains"], edits["extension"])
+    edits["output_depth"] = request.get("output_depth", 0)
+    outputs.verify(edits, edits["output_depth"])
     timing_antenna.verify(edits, request.get("protected", []))
     edits["capacity"] = request.get("share", 0)
     choices = {r["pin"]: r["kind"] for r in edits["edits"]}

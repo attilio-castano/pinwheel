@@ -14,6 +14,7 @@ from streaming_tt_apply_fanout import checked_tcl
 import timing_antenna
 import timing_guides
 import timing_input_cells
+import timing_output_cells
 import timing_placement
 import timing_slide
 
@@ -258,7 +259,14 @@ def native():
                     and sha(timing_input_cells.__file__) == plan["input_worker_sha256"], "Bad extension request")
             original["inputs"] = timing_input_cells.apply(
                 block, db, plan["chains"], sites, place, pin_xy, dirty, plan["extension"], original["inputs"])
-        if protect or plan.get("insert_inputs") or reserve or extension:
+        outputs = plan.get("output_screen")
+        if outputs:
+            require(not (protect or plan.get("insert_inputs") or reserve or extension or "outputs" in original)
+                    and outputs["depth"] == plan["output_depth"]
+                    and sha(timing_output_cells.__file__) == plan["output_worker_sha256"], "Bad output request")
+            original["outputs"] = timing_output_cells.apply(
+                block, db, outputs["depth"], sites, place, pin_xy, dirty)
+        if protect or plan.get("insert_inputs") or reserve or extension or outputs:
             restore(original["refill"])
             original["removed"] = sorted(set(original["removed"]) | sites.touched)
         write(out / "edits.json", original)
