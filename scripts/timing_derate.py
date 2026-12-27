@@ -87,22 +87,23 @@ def parse(rows):
     return expected
 
 
-def center(tests):
-    """Bracket the first loss of joint closure, including a 5% to 6% crossing."""
+def center(tests, index=None):
+    """Find the last passing sample with an upper neighbor, jointly or by mode."""
+    require(index in (None, 0, 1), "Unknown timing mode")
     pairs = [tuple(v[0] for v in tests[str(i)]["worst"]) for i in (5, 6, 7, 8)]
     require(all(len(p) == 2 for p in pairs) and
             all(a >= b for v in zip(*pairs, strict=True) for a, b in zip(v, v[1:])),
             "Expected two nonincreasing slack curves")
     for base in (7, 6, 5):
-        if min(v[0] for v in tests[str(base)]["worst"]) >= 0:
+        pair = pairs[base - 5]
+        if (min(pair) if index is None else pair[index]) >= 0:
             require(str(base - 1) in tests and str(base + 1) in tests, "Missing adjacent prediction")
             return base
     raise ValueError("Stock derates already fail")
 
 
-def chords(forecast, tests):
+def chords(forecast, tests, base):
     circuits = []
-    base = center(tests)
     for value in (base - 1, base, base + 1):
         proof = tests[str(value)]
         for name, key in (("endpoints", "endpoints"), ("classes", "table")):
@@ -116,6 +117,22 @@ def chords(forecast, tests):
     a, b, c = circuits
     require(a.keys() == b.keys() == c.keys(), "Changed endpoints during sweep")
     return [{k: (a[k][i], b[k][i], c[k][i]) for k in b} for i in range(2)]
+
+
+def intervals(forecast, tests):
+    """Use each mode's own crossing even when the other mode already fails."""
+    cache = {}
+    for index, mode in enumerate(("hold", "setup")):
+        base = center(tests, index)
+        if base not in cache:
+            cache[base] = chords(forecast, tests, base)
+        yield mode, base, cache[base][index]
+
+
+def challenges(limits):
+    """Bracket each first loss at 0.01%, never extrapolating beyond the last sample."""
+    return sorted({r["safe_through_bp"] + i for r in limits.values()
+                   for i in range(2 if "numerator" in r else 1)})
 
 
 def boundary(rows, base=7):
@@ -172,10 +189,8 @@ def measure(out, work, review, host, forecast, trial, deps):
     require(record["schema"] == "pinwheel.derate.v1" and record["attempt"] == work.name
             and record["review"] == digest(review / "report.json") and record["interface"] == digest(host / "report.json")
             and record["solver"] == digest(tb.SOLVER), "Derate forecast for another run")
-    predicted = chords(forecast, record["tests"])
-    base = center(record["tests"])
-    limits = {name: boundary(rows, base) for name, rows in zip(("hold", "setup"), predicted, strict=True)}
-    tests = sorted({min(100 * (base + 1), r["safe_through_bp"] + i) for r in limits.values() for i in (0, 1)})
+    limits = {mode: boundary(rows, base) for mode, base, rows in intervals(forecast, record["tests"])}
+    tests = challenges(limits)
     jobs = {"d" + str(bp): dict(TIME_DERATING_CONSTRAINT=f"{bp // 100}.{bp % 100:02d}") for bp in tests}
     plan = tl.edge_plan(host, jobs)
     prediction = digest(forecast / "forecast.json")
@@ -190,10 +205,15 @@ def measure(out, work, review, host, forecast, trial, deps):
     require(tm.validate_files(out, sha) == plan, "Different OpenSTA experiment")
     request, _ = tm.sta.authority(trial)
     data, checks = tm.observations(out, request, read_json(work / "route/edits.json")["edits"], jobs)
-    results = {}
+    results, local = {}, {}
     for value in tests:
+        # Both modes must be compared at the actual challenge rate. At a whole
+        # percent use the preceding chord, including the end of the sweep.
+        base = max(5, (value - 1) // 100)
+        if base not in local:
+            local[base] = chords(forecast, record["tests"], base)
         cases = {c: data[f"d{value}-{c}"] for c in tc.CORNERS}
-        results[str(value)] = compare(predicted, value, cases, base)
+        results[str(value)] = compare(local[base], value, cases, base)
         print(value, results[str(value)])
     report = dict(schema="pinwheel.derate-test.v1", forecast=prediction, attempt=work.name, plan=sha, results=results,
                   measured=tc.matrix_hash(data), logs={k: c["log_sha256"] for k, c in checks.items()},

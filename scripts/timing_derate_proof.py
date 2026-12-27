@@ -65,8 +65,7 @@ def prove(folder, out, create):
     require(record["schema"] == "pinwheel.derate.v1" and record["solver"] == digest(tb.SOLVER),
             "Unexpected source")
     results = {}
-    base = td.center(record["tests"])
-    for mode, rows in zip(("hold", "setup"), td.chords(folder, record["tests"]), strict=True):
+    for mode, base, rows in td.intervals(folder, record["tests"]):
         limit, files = certificate(rows, base)
         target = out / mode
         if create:

@@ -652,13 +652,16 @@ determined the sign. A different path family, clock tree, slew or
 delay model needs a new analysis. The numerical resolution of this
 comparison says nothing about the accuracy of fabricated delays.
 
-For later derivatives, also include a 4% observation. Select the last
-passing whole percentage in 5–7%, common to both hold and setup,
-and the immediately adjacent observations. This permits a crossing
-between 5% and 6% after an edit consumes setup room. The path theorem
-takes the middle rate as a parameter. If a mode remains safe to the
-right edge, report only that bound. Reject incomplete triples or a
-critical chord that cannot establish equality.
+For later derivatives, also include a 4% observation. For **each**
+mode select the last passing whole percentage in 5–7% and the two
+adjacent observations. A setup loss between 5% and 6% can coexist
+with a hold limit above 7%. The first joint loss is the earlier of
+the two. At each challenge, compare both sets of endpoints with
+the chord and upper bound for the interval containing the test,
+including endpoints that have already gone negative. The path theorem
+takes the middle rate as a parameter. If a mode remains safe through
+8%, report only that bound. Reject incomplete triples or a critical
+chord that cannot establish equality.
 
 With 43 more buffers, the limiting mode changed. On `margin-02`
 the model predicts the first hold failure above **7.52883%** on
@@ -668,6 +671,14 @@ per mode, 458 changed slope for hold and 481 for setup. The six
 hold and eight setup triples exposed at 8% have matching slopes.
 The predicted minima at 7% were +5.260013 and +2.642281 ps,
 respectively. Hold improved, but the joint limit went down.
+
+The 36 direct cases in `dcheck-margin-02` crossed setup from
++647 fs at 7.01% to −1,355 fs at 7.02%. Hold crossed separately
+from +88 fs at 7.52% to −12 fs at 7.53%. Each transition introduced
+one failure in that mode. Seven setup endpoints were already
+negative at both higher rates. Both limiting pins matched. Across
+both modes the maximum deviation outside a predicted interval was
+13.413 fs, rounded up. No predicted sign changed on measurement.
 
 ## What reaches the selected slot
 
@@ -1402,6 +1413,7 @@ netlist, logs, SPEFs and SDFs used by any promoted measurement.
 - `itf-margin-02` contains the alternate 36 measurements.
   `derate-margin-02` and `rate-margin-02` preserve the fixed-arc
   predictions and the two checked crossing limits.
+  `dcheck-margin-02` contains the four nine-corner challenges.
 - `output-protect-01` records both baseline zero-minimum output
   challenges. `reset-margin-01` records the 18 schematic trials.
 - `limit-margin-02` records the adjacent uncertainty cases.

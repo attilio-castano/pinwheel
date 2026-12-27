@@ -71,6 +71,24 @@ class Budget(unittest.TestCase):
             with self.assertRaises(ValueError):
                 td.center(bad)
 
+    def test_independent_crossings_use_local_slopes_in_both_modes(self):
+        series = {str(i): {"worst": [[74 - 10 * i], [51 - 10 * i]]} for i in range(4, 9)}
+        key = ("c", "q")
+
+        def sample(folder, tests, base):
+            return [{key: tuple(tests[str(j)]["worst"][k][0] for j in range(base - 1, base + 2))}
+                    for k in range(2)]
+
+        with patch.object(td, "chords", side_effect=sample):
+            limits = {m: td.boundary(rows, b) for m, b, rows in td.intervals(None, series)}
+        self.assertEqual(td.challenges(limits), [510, 511, 740, 741])
+        limits["hold"] = td.boundary({key: (2, 1, 0)})
+        self.assertEqual(td.challenges(limits), [510, 511, 800])
+        self.assertEqual(td.band((-9, -19, -29), 741, 7), (-2310, -2310))
+        self.assertEqual(td.center(series), 5)
+        with self.assertRaises(ValueError):
+            td.center(series, 2)
+
     def test_real_chip_class_counts_and_edge_bounds(self):
         expected = {
             "frozen": (-15122269365, 1925691499785),
