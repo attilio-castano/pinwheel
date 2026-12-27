@@ -1057,6 +1057,44 @@ worst setup lost another 8.031 ps. At zero input minimum the
 reset path held by at least +511.429 ps with the usual output
 minimum. These profiles do not include the earlier parent launches.
 
+### Checking the last graph
+
+The SDF adapter stopped during `cert-return-01`. Across the nine
+SDFs there are five rising output-wire records whose early number
+is one printed unit above the late number. One example at slow/MAX
+is `pw_output_0_1/X → uio_oe[0]`, 0.004180949 and 0.004180948 ns.
+That discrepancy is one attosecond. For this case use the smaller
+number as the early bound and the larger as the late bound before
+derating. Keep both raw integers in the receipt. This can only
+widen the range on those final wires. Reject a larger inversion,
+negative increment, reversed cell arc or reversed internal wire.
+These tests do not establish the cause of the discrepancy.
+
+The second replay, `cert-return-02`, recorded three such pairs on
+slow/MAX, one on typical/MAX and one on fast/MIN. Native and
+exhaustive propagation matched on every extremum and launch in
+108,918 transition cases. Compilation took 17.26 s, pruned traversal
+14.55 s and exhaustive traversal 85.25 s. Against OpenSTA there
+were zero sign differences. The largest stock differences were
+1.4303 fs for hold and 11.79085 fs for setup. Of the 54,459 setup
+results 21 differed by more than 10 fs.
+
+The critical stock hold path is falling data on the self-loop of
+`engine.core._0653_`. The path goes from Q through the A0 arc of
+`_5895_._207_`, the B_N arc of `_5896_._143_` and `pw_delay_437`
+to D. The buffer alone contributes 35.999 ps to this early path.
+The common clock correction is 71.070 ps. Moving the clock at
+that flop cannot change this self-loop's nominal skew. The setup
+limit belongs to a different path from reset to the rising data
+input of `engine.core._2918_`.
+
+The launch-class pass took 36.875 s. The nine-corner fixed-arc
+query took 5.255 to 9.628 ms, median 5.458 ms over 15 calls. At
+zero minimum input delay and the 200 ps output minimum the kernel
+verified **U ≤ 275.21236765 ps** and **P − U ≥ 19,624.97342045 ps**
+before reserve. The limits apply only to those fixed arcs and
+constraints. The direct measurements round differently.
+
 ### An independent select ordering check
 
 An output can meet its own setup and hold requirements and still
@@ -1132,6 +1170,7 @@ or metastability probability was measured.
 | Frozen | −384.356 | 35.799 | 60.384 |
 | Protected | +405.204 | 33.861 | 59.595 |
 | 43-buffer margin | +405.106 | 33.856 | 59.595 |
+| Output repair | +664.959 | 32.001 | 59.335 |
 
 Numbers are rounded for reading. Use the exact integer query for a
 limit. Increasing the programmed launch interval by one core period
@@ -1187,6 +1226,17 @@ slews, new path exceptions, duty-cycle changes, changed wiring or
 delay model error. Pulse and electrical checks apply at the measured
 settings alone.
 
+The generated `phase` and `radius` proofs also solve for D. Use
+integer femtoseconds. With A in fs put a = 250,000 + A − U − G
+and b = L. Once alignment passes, all allowable offsets satisfy
+**J − a ≤ D ≤ b − J** and every integer in this range works.
+The best J at D = 0 is min(a, b). With a freely chosen offset
+the exact limit is ⌊(a + b)/2⌋. Choosing ⌊(b − a)/2⌋ attains it.
+The kernel checks the existence and impossibility directions.
+Changing the launch offset cannot rescue a failed alignment
+control. These calculations assume the host can actually supply
+the requested timing.
+
 ## How much further can register-only repairs go?
 
 For each of the 6,039 D inputs, retain the minimum hold h and
@@ -1235,7 +1285,7 @@ chip files or CAD installation are needed. After the build, use
 or change the assumptions for individual chips.
 
 ```sh
-for chip in frozen protect margin
+for chip in frozen protect margin return
 do
   python3 -B scripts/timing_budget.py --benchmark "$chip" \
     --min-input-ps 0 --min-output-ps 200 --uncertainty-ps 265
@@ -1258,7 +1308,7 @@ also requires the saved digest over every choice, including keep.
 
 The [fixtures](../../test/fixtures/streaming-8x4-timing/) preserve the
 exact `classes.tsv` from `budget-ref-03`, `budget-protect-01` and
-`budget-margin-02`.
+`budget-margin-02`, plus `budget-return-01` for the output repair.
 Each row gives the corner, launch group, capture type, transition
 count, hold minimum, capture with transition, launch, then the same
 three fields for setup. Minima use 100,000,000 units per ps. Compare
