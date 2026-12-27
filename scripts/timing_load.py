@@ -188,7 +188,55 @@ def compare(matrix, driver):
                 max_register_difference_fs=max(map(abs, register)))
 
 
-def experiment(output, resistance, assets, trial, out, deps):
+def advance(spec, fs):
+    """Bring only reset and both edges of the eight active data inputs forward."""
+    pattern = re.compile(r"^set_input_delay -(rise|fall) -min (-?\d+\.\d{6}) "
+                         r"-clock \$clocks \[get_ports \{(\S+)\}\]$", re.M)
+    seen = set()
+
+    def shift(match):
+        edge, raw, port = match.groups()
+        key = edge, port
+        require(key not in seen, "Repeated data edge")
+        seen.add(key)
+        value = tc.fs(raw) - fs
+        return match.group().replace(raw, f"{value / 1_000_000:.6f}")
+
+    changed = pattern.sub(shift, spec)
+    require(0 < fs <= 4_000_000 and seen == {(e, p) for e in ("rise", "fall") for p in tp.ORDER[1:]},
+            "Expected a bounded early shift on exactly nine inputs")
+    return changed
+
+
+def forecast(aligned, keys, early):
+    predictions = {}
+    for key in keys:
+        text = (aligned / "results" / (key + ".log")).read_text()
+        ports = ti.ports(text)
+        observed = tc.read_case(text)
+        predictions[key] = min(min(r[1] for r in observed.values()),
+                               min(ports[p][1] for p in tp.ORDER[1:]) - early)
+    return predictions
+
+
+def shift_error(before, after, ports, new_ports, early, predicted):
+    """Exact worst-case and per-launch shifts, allowing unrelated paths to take over."""
+    require(before.keys() == after.keys() and ports.keys() == new_ports.keys() == tg.PORTS,
+            "Different endpoints or launches")
+    worst = abs(min(row[1] for row in after.values()) - predicted)
+    for name, (_, h, s) in ports.items():
+        _, x, y = new_ports[name]
+        worst = max(worst, abs(y - s), abs(x - h + (0 if name == "ena" else early)))
+    for pin, (start, h, s) in before.items():
+        _, x, y = after[pin]
+        # For an old winning data or reset path, every other path either
+        # moves equally or stays later. Other pins can switch winners.
+        upper = h - early if start in tp.ORDER[1:] else h
+        worst = max(worst, abs(y - s), x - upper, h - early - x)
+    return worst
+
+
+def experiment(output, resistance, assets, trial, out, deps, aligned=None, early=0):
     case = read_json(output / "report.json")
     work = tb.directory(case["attempt"])
     review, host, budget, pads = [tb.directory(k) for k in case["inputs"]]
@@ -199,15 +247,25 @@ def experiment(output, resistance, assets, trial, out, deps):
     early, _, _, _ = ti.evidence(host, work / "timing", review, trial)
     route = read_json(review / "report.json")["route"]
     itf.reopen(work, resistance, original, trial, route, early)
-    return challenge(work, host, output, resistance, assets, trial, out, deps)
+    require((aligned is None) == (early == 0) and early >= 0, "Supply both aligned reference and early shift")
+    if aligned:
+        challenge(work, host, output, resistance, assets, trial, aligned, None)
+        windows = read_json(pads / "prediction.json")["forecasts"]["stress"]["ports"]
+        require(all(max(group[pin]["latest"]) + early <= 4_000_000
+                    for group in windows.values() for pin in tp.ORDER[1:]), "Late edge escapes 4 ns budget")
+    return challenge(work, host, output, resistance, assets, trial, out, deps, aligned, early)
 
 
-def challenge(work, host, output, resistance, assets, trial, out, deps):
+def challenge(work, host, output, resistance, assets, trial, out, deps, aligned=None, early=0):
     """Run or replay after the complete output and wire cases have been verified."""
     values = project(assets, host)
     plan, texts = derive(output, values)
     spec = dict(unit="aF", loads=values, output=digest(output / "report.json"),
                 resistance=digest(resistance / "report.json"))
+    if aligned:
+        texts = {k: advance(v, early) if k.endswith(".sdc") else v for k, v in texts.items()}
+        spec.update(aligned=digest(aligned / "report.json"), early_fs=early,
+                    predicted_fs=forecast(aligned, [job["name"] for job in plan["tasks"]], early))
     if deps:
         write(out / "prediction.json", spec)
         ti.stage_inputs(out, output, plan)
@@ -250,9 +308,18 @@ def challenge(work, host, output, resistance, assets, trial, out, deps):
                   violations=max(v["violations"] for x in checks.values() for v in x["limits"].values()),
                   pulse_ns=min(x["pulse_ns"] for x in checks.values()),
                   logs={k: x["log_sha256"] for k, x in checks.items()})
+    if aligned:
+        errors = {}
+        for key, points in matrix.items():
+            old, new = [(d / "results" / (key + ".log")).read_text() for d in (aligned, out)]
+            errors[key] = shift_error(tc.read_case(old), points, ti.ports(old), ti.ports(new),
+                                      early, spec["predicted_fs"][key])
+        report.update(early_fs=early, max_shift_error_fs=max(errors.values()))
+        print("Worst early-launch error (fs)", report["max_shift_error_fs"])
     if deps:
         write(out / "report.json", report)
     require(read_json(out / "report.json") == report, "Different load result")
+    require(not aligned or report["max_shift_error_fs"] <= 5, "Launch response escaped the predicted window")
     require(all(0 < r["min_delay_change_fs"] and r["max_register_difference_fs"] <= 5 for r in shifts.values()),
             "Load change did not reach all ports or affected registers")
     require(not report["violations"] and report["pulse_ns"] > 0, "Electrical or pulse limit exceeded")
@@ -267,10 +334,13 @@ if __name__ == "__main__":
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--deps", type=Path, help="Run local tests. Omit to recheck prior measurements.")
     parser.add_argument("--guard-fs", type=int, default=0)
+    parser.add_argument("--aligned", help="Reopen these unshifted loaded outputs before testing --early-ps")
+    parser.add_argument("--early-ps", type=int, default=0, help="Advance every reset and data input by this amount")
     args = parser.parse_args()
     require(args.guard_fs >= 0, "Negative guard")
     totals = experiment(tb.directory(args.output), tb.directory(args.resistance), args.assets.resolve(strict=True),
                         args.trial.resolve(strict=True), tc.fresh(args.tag) if args.deps else tb.directory(args.tag),
-                        args.deps.resolve(strict=True) if args.deps else None)
+                        args.deps.resolve(strict=True) if args.deps else None,
+                        tb.directory(args.aligned) if args.aligned else None, args.early_ps * 1000)
     print(totals)
     require(min(totals["hold_fs"], totals["setup_fs"]) >= args.guard_fs, "Missed the requested timing reserve")

@@ -9,6 +9,32 @@ import timing_load as load
 
 
 class Load(unittest.TestCase):
+    def test_shift_only_data_and_reset_at_both_polarities(self):
+        lines = [f"set_input_delay -{edge} -min -0.404950 -clock $clocks [get_ports {{{pin}}}]"
+                 for pin in load.tp.ORDER[1:] for edge in ("rise", "fall")]
+        unchanged = "set_input_delay -min 0.0 -clock $clocks [get_ports {ena}]\nset_output_delay -min 0.0"
+        original = "\n".join([*lines, unchanged])
+        self.assertEqual(load.advance(original, 100000), original.replace("-0.404950", "-0.504950"))
+        for bad in (original.replace("ui_in[0]", "ena"), original.replace("fall", "rise"),
+                    original.replace(lines[2], ""), original + "\n" + lines[-1]):
+            with self.assertRaises(ValueError):
+                load.advance(bad, 100000)
+        with self.assertRaises(ValueError):
+            load.advance(original, 0)
+
+    def test_competing_internal_winner_and_independent_launch_checks(self):
+        ports = {p: ("a/D", 60, 900) for p in load.tg.PORTS}
+        shifted = {p: (k, h if p == "ena" else h - 100, s) for p, (k, h, s) in ports.items()}
+        a = {"a/D": ("reg/Q", 25, 200), "b/D": ("rst_n", 100, 400)}
+        b = {"a/D": ("rst_n", -40, 200), "b/D": ("rst_n", 0, 400)}
+        def compare(after=b, observed=shifted):
+            return load.shift_error(a, after, ports, observed, 100, -40)
+        self.assertEqual(compare(), 0)
+        for row in (("rst_n", 20, 400), ("rst_n", -20, 400), ("rst_n", 0, 390)):
+            self.assertGreater(compare({**b, "b/D": row}), 5)
+        self.assertGreater(compare(observed={**shifted, "ena": ("a/D", -40, 900)}), 5)
+        self.assertGreater(compare(observed=ports), 5)
+
     def test_coupling_and_receiver_both_matter(self):
         body = ("*CONN\n*P um_ow[408] I\n*I *1:A1 I *D sg13cmos5l_mux4_1\n"
                 "*I *2:A I *D sg13cmos5l_antennanp\n*CAP\n"
