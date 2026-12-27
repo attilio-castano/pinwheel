@@ -39,7 +39,7 @@ To run individual checks or change the assumptions, use
 
 ```sh
 lake build timing_screen timing_graph Pinwheel.Timing.Envelope Pinwheel.Timing.Sensitivity \
-  Pinwheel.Timing.Aperture Pinwheel.Timing.Reserve Pinwheel.Timing.Cut
+  Pinwheel.Timing.Aperture Pinwheel.Timing.Reserve Pinwheel.Timing.Cut Pinwheel.Timing.Spillover
 python3 -B scripts/timing_budget.py --compare
 lake env lean -DwarningAsError=true --run test/TimingClosure.lean
 .lake/build/bin/timing_graph --test

@@ -1,5 +1,5 @@
 import Pinwheel.Timing.Attainment
-import Pinwheel.Timing.Cut
+import Pinwheel.Timing.Spillover
 import Pinwheel.Timing.Envelope
 import Pinwheel.Timing.Sensitivity
 
@@ -11,6 +11,17 @@ private def ensure (ok : Bool) (message : String) : IO Unit :=
   unless ok do throw (IO.userError message)
 
 def main : IO Unit := do
+  -- Early and late changes can reverse order. Charge 190 units at
+  -- the endpoint and undo that potential in the setup check.
+  let signed := Pinwheel.Timing.Spillover.step ⟨400, 600⟩ ⟨300, 390⟩
+    (Pinwheel.Timing.Spillover.credit true 200 120) 0 190
+  let limits : Pinwheel.Timing.Clock.Constraints := ⟨20000, 250, 5, 20⟩
+  let d := Pinwheel.Timing.Spillover.difference limits limits 190
+  let paired := Pinwheel.Timing.Spillover.slack d ⟨0, 0⟩ signed ⟨0, 0⟩
+  ensure (signed == ⟨100, 100⟩ && paired.hold == 100 && paired.setup == 90)
+    "path change relative to the predicted speedup"
+  ensure (Pinwheel.Timing.Spillover.cover ⟨100, 120⟩ ⟨90, 92⟩ == ⟨-28, -10⟩)
+    "clock difference enclosure"
   -- Actual critical endpoint of the protected 8×4 at 6, 7 and 8 percent.
   let line : Pinwheel.Timing.Sensitivity.Triple := ⟨837094360, 108595520, -619903320⟩
   ensure (line.atRate 14 100 == 660568240 && line.atRate 15 100 == -67930600 &&
