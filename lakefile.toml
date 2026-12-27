@@ -78,3 +78,7 @@ root = "test.SwitchReplay"
 [[lean_exe]]
 name = "timing_screen"
 root = "test.TimingScreen"
+
+[[lean_exe]]
+name = "timing_graph"
+root = "test.TimingGraph"
