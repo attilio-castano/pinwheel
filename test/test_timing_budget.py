@@ -6,9 +6,31 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import timing_budget as tb
+import timing_limit as tl
 
 
 class Budget(unittest.TestCase):
+    def test_uncertainty_bracket_needs_a_measured_failure(self):
+        unit = tb.PS
+        def query(params):
+            return [(h * unit // 1000 - (params[1] - 250) * unit, "corner", "src", "pin")
+                    for h in (15150, 99999)]
+        value, profiles = tl.bracket(query)
+        self.assertEqual(value, 265150 * tb.tg.FS)
+        self.assertEqual([v["uncertainty_ps"] for v in profiles.values()], [265, 266])
+        before = {"edge-" + c: {"d/D": ("q/Q", 15150, 99999)} for c in tb.tc.CORNERS}
+        after = {p + "-" + c: {"d/D": ("q/Q", 15150 - d, 99999 - d)}
+                 for c in tb.tc.CORNERS for p, d in (("floor", 15000), ("above", 16000))}
+        observed = tl.compare(before, after, profiles)
+        self.assertEqual(observed["floor"]["hold_fs"], 150)
+        self.assertEqual(observed["above"]["hold_fs"], -850)
+        for c in tb.tc.CORNERS:
+            after["above-" + c] = after["floor-" + c]
+        with self.assertRaises(ValueError):
+            tl.compare(before, after, profiles)
+        with self.assertRaises(ValueError):
+            tl.bracket(lambda _: [(-300 * unit,)])
+
     def test_acceptance_checks_noncritical_endpoints_in_the_early_cases(self):
         def result(**change):
             values = {c: {"compared": {p: {k: dict(endpoints=6051, minimum=tb.PS, max_abs_delta_fs=1,
