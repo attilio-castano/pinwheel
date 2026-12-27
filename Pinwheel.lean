@@ -187,6 +187,7 @@ import Pinwheel.Timing.Attainment
 import Pinwheel.Timing.Aperture
 import Pinwheel.Timing.Cut
 import Pinwheel.Timing.Envelope
+import Pinwheel.Timing.Mixed
 import Pinwheel.Timing.Reserve
 import Pinwheel.Timing.Sensitivity
 import Pinwheel.Timing.Spillover

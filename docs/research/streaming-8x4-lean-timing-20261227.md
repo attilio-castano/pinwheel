@@ -1604,6 +1604,14 @@ repair opportunity on a design that already passes the intact models.
 
 ### One choice for three different reserves
 
+[Mixed.lean](../../Pinwheel/Timing/Mixed.lean) proves that walks
+choosing a different model at every arc transfer to the enclosing
+graph. It also shows how the endpoint check bounds and cancellation
+of the shared clock apply, and why subtracting each test's own
+reserve before intersection preserves the exact acceptance condition.
+Fidelity of the fixed arc values and physical feasibility of a
+combination remain external.
+
 The [endpoint screen](../../scripts/timing_shield.py) tests the
 complete networks with the same parent and pin constraints as the
 mixed calculation. At each pin subtract the requested reserve from
@@ -2345,6 +2353,12 @@ netlist, logs, SPEFs and SDFs used by any promoted measurement.
 - `mixed-drive-01` records the two mixed rates after the resize.
   The portable replay checks all intact references against the
   original graph classes before checking the mixed limits.
+- `leaves-aperture-01` is the rejection with 12 unavailable choices.
+  `joint-aperture-01` repeated that control and evaluated the two
+  bus prices. Ten setup failures remained. The kernel checked an
+  extra reserve limit of −98.948 ps, including for ideal nonnegative
+  delays. The mixed 5% setup minimum of −97.948 ps is charged a 1 ps
+  target. No additional D delay can recover this deficit.
 - `score-protect-01/report.json` with SHA-256
   `1ced5db4c4efd26147224786e6debbf4c561861f6d6b52939674b42f252a09c1`
   passed the full local assessment with no missing checks. Its scope

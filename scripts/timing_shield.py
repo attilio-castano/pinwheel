@@ -16,12 +16,46 @@ import timing_capacity as cap
 import timing_closure as tc
 import timing_cut as cut
 import timing_derate as td
+import timing_graph as tg
 import timing_measure as tm
 import timing_mixed as mix
 import timing_parent as tp
 import timing_readback as tr
 
 TARGETS = {"mixed": 1000, "five": 25000, "six": 0}
+
+BENCHMARKS = {
+    "aperture": "d7b04a94d425dc7565b4356567c949d515a7f3e39b0291d4b3d4913ba58a11c1",
+}
+
+
+def reconcile(points, single, varied):
+    """Match both joint minima to the independently retained class tables."""
+    mixed = mix.limits(varied, 5)
+    for i in (0, 1):
+        candidates = [mixed[i][0] // tg.FS - TARGETS["mixed"]]
+        for rate, group in ((5, "five"), (6, "six")):
+            value = min(v[i] for key, v in single.items() if key[0] == rate)
+            candidates.append(value // tg.FS - TARGETS[group])
+        require(min(v[i] for v in points.values()) == min(candidates), "Joint target or minima changed")
+
+
+def benchmark(name):
+    root = tc.ROOT / "test/fixtures/streaming-8x4-timing"
+    path = name + "-joint.tsv"
+    file_record(root, path, BENCHMARKS[name])
+    points = cap.unpack((root / path).read_text())
+    reconcile(points, cut.parse(cut.benchmark(name)), mix.parse(mix.benchmark(name)))
+    return points
+
+
+def certify(name):
+    points = benchmark(name)
+    cells, ideal, outputs, plan = cap.check(points, 0, tm.BUS)
+    stats = Counter(plan.values())
+    print(f"{name:9} joint extra reserve in fs   menu {cells}, ideal {ideal}, fixed output {outputs}. "
+          f"Missing {stats['none']}, edits {len(plan)-stats['none']-stats['keep']}")
+    return cells, ideal, outputs, plan
 
 
 def complete(raw, pins, rate, corner, paths, classes):

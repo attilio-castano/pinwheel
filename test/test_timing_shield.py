@@ -52,6 +52,16 @@ class Shield(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     tr.check_mixed(dict(mixed=wrong), plan)
 
+    def test_joint_minima_include_all_three_targets_with_signed_rounding(self):
+        unit = sh.tg.FS
+        single = {(5, "test"): (25003 * unit, 25008 * unit), (6, "test"): (-1, 4 * unit)}
+        varied = {(5, "test", i): (value * unit,) for i, value in enumerate((1007, 1002))}
+        points = {"first": (-1, 8), "other": (3, 2)}
+        sh.reconcile(points, single, varied)
+        for bad in ((0, 8), (-1, 1)):
+            with self.assertRaises(ValueError):
+                sh.reconcile(dict(points, first=bad), single, varied)
+
     def test_lower_prices_are_local_to_the_measured_bank(self):
         src = "engine.frontend._2028_._187_"
         cells = {src: ("sg13cmos5l_nor2b_1", r"(.Y(\engine.frontend._2028_.Y [58]))"),
