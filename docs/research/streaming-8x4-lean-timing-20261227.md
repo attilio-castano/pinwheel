@@ -1057,6 +1057,37 @@ worst setup lost another 8.031 ps. At zero input minimum the
 reset path held by at least +511.429 ps with the usual output
 minimum. These profiles do not include the earlier parent launches.
 
+The ITF-based resistance alternative gave +25.203 and +125.031 ps
+at stock, early and zero input minimum. With the original constraints
+it gave +88.648 and +791.303 ps. The second model changes two of the
+three wire corners. All 72 macro cases passed. At 250 ps uncertainty
+and 5% macro derating the two driver models also passed all 72 pad
+cases, still with a 200 ps output minimum. The projected phase from
+the baseline driver was zero, so its offset controls repeat the
+aligned cases. The bank of 6,039 registers and 12 outputs had
+minima of +25.092 ps for hold and +125.031 ps for setup.
+
+In the 324 projected input checks the earliest and latest bounds on
+a common launch were −32.495 and +2,535.400 ps. Reset into
+`engine.frontend._1132_/D` at fast/MIN on the mux driver controlled
+the early side. Bit 5 on the slow corner controlled the late side.
+A ±100 ps error with 25 ps reserve would require a nominal launch
+between +92.505 and +2,435.400 ps under those input assumptions.
+
+GDS export, eleven extra enclosure rules and antenna checks passed.
+The transistor comparison matched all 40 circuit pairs. Both rails
+connected to all 200,424 expected internal supply terminals.
+The reference CDL and layout have distinct identities from earlier
+candidates.
+
+| `return-01` file | SHA-256 |
+| --- | --- |
+| Filled ODB | `42e97d32386b3d7828a9fda5120c086c8567950e8f847872fcd2e150fb132fb5` |
+| Implemented Verilog | `58c11f157e81eb7e5ce0cf4a7a076e9a92e38c53df6d449f0aca392fc90b1b32` |
+| Reference CDL | `6b98e19c526b2a17fdd88e107e8ebc6cfa73499d4fb84abe35b5e198546e60d5` |
+| GDS as exported | `6ebe1260a1dce76277d3a2f94f1a257039708b2fd1d0715999996276f0fbb5e7` |
+| GDS after timestamp normalization | `aed3706d49dd1f2c344ab1a4bb492261608275eef33a0f88ff7fefde36ac650d` |
+
 ### Checking the last graph
 
 The SDF adapter stopped during `cert-return-01`. Across the nine
@@ -1120,6 +1151,14 @@ and edges 13,006–15,287. Sampled wire values, enables and captured
 inputs were unchanged throughout. This workaround depends on the
 demonstration's upload order. It does not establish safe startup
 for an arbitrary program. No public example or RTL changed.
+
+For the two rising transitions in the macro's nine stock graphs
+the output-enable path was later than the data path by 31.391
+to 106.136 ps with matched derates. Combining the early enable
+and late data from the same corner gives differences as low as
+−404.508 ps. Thus the matched-derate ordering cannot establish
+safe operation at the select input. These estimates stop at the
+macro boundary. They do not imply an observed glitch.
 
 ### An extra 100 ps of host launch tolerance
 

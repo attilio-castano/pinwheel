@@ -22,6 +22,15 @@ pinned Lean toolchain, Python and the tracked tables. A passing test
 can reproduce a failing chip exactly. Read the signed slack and the
 budget limits separately.
 
+After that first build, `python3 -B scripts/check-timing.py --quick`
+runs the two native Lean programs against the tracked chip tables.
+The first comparison uses zero input and output minima and fixed
+4 ns maxima. The combined comparison charges a 25 ps reserve and
+a ±100 ps pad launch interval in addition to alignment. Change
+the assumptions with `--period-ps`, `--uncertainty-ps`, `--guard-ps`,
+`--jitter-ps` or `--offset-ps`. A failed row flags that design and
+budget. This command does not rerun CAD or kernel proofs.
+
 To run individual checks or change the assumptions, use
 
 ```sh
@@ -35,6 +44,7 @@ python3 -B scripts/timing_budget.py --benchmark frozen
 python3 -B scripts/timing_budget.py --benchmark protect --min-input-ps 0 --min-output-ps 200
 python3 -B scripts/timing_proof.py --benchmark protect
 python3 -B scripts/timing_launch.py --benchmark margin --guard-ps 25 --jitter-ps 100
+python3 -B scripts/timing_launch.py --benchmark return --guard-ps 25 --jitter-ps 100
 python3 -B scripts/timing_peer.py --benchmark margin --cycles 5 --guard-ps 25
 python3 -B scripts/timing_capacity.py --benchmark frozen --guard-fs 15000 --screen-only
 python3 -B scripts/timing_capacity.py --benchmark frozen --guard-fs 30000 --pin engine.frontend._1100_/D
