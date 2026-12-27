@@ -13,6 +13,18 @@ packaging for a single clean commit. It also checks the release inputs
 again after unpacking the ZIP. It leaves publication and filing to a
 separate decision.
 
+The [8×4 timing study](research/streaming-8x4-lean-timing-20261227.md#local-iteration)
+has a fast local loop for evaluating a change before routing and a separate
+measurement loop for physical derivatives. Neither changes the submission
+selection. For a portable check of the timing code, run
+
+```sh
+lake build timing_screen timing_graph
+lake env lean -DwarningAsError=true --run test/TimingClosure.lean
+.lake/build/bin/timing_graph --test
+python3 -B -m unittest discover -s test -p 'test_timing_*.py'
+```
+
 The [integration record](history/branch-integration.md) identifies retained interfaces,
 experimental backends and proof obligations at consolidation. When integrating
 a staged subset, validate that exact source snapshot so uncommitted modules

@@ -154,6 +154,42 @@ detours with local Metal2 to Metal4 guides and preserved their Metal1
 pin access boxes. Several variables changed together, so the result
 cannot isolate the contribution of any one change.
 
+## Earlier external data
+
+Stock LibreLane uses a 4 ns input delay for **both** min and max. The
+original 200 ps minimum applies under different clock assumptions. A
+route could pass both sets of cases while failing the combination of
+early external data and stock clock pessimism.
+
+The archived stock per-input queries give the following minimum
+arrival requirements by subtracting the measured hold slack from 4 ns
+with delays and slews fixed. The endpoints controlling all eight
+entries are registers. The worst case for bit 5 is slow/MAX, even
+though fast paths often set the minimum delay internally.
+
+| `ui_in` bit | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Minimum at the clock boundary (ps) | 251.800 | 393.188 | 258.563 | 384.357 | 268.940 | 401.222 | 233.716 | 210.104 |
+
+The smallest setup room from any of these inputs is 9.846771 ns. Test
+the prediction on the reference and on a routed derivative. Keep
+the stock 5% derate, 250 ps uncertainty, `buf_4` driver, output load and
+max delays. The [interface experiment](../../scripts/timing_interface.py)
+sets the output min delay to 0.2 ns and tests 0.2 ns and 0 ns input min
+delays separately. No exception is added. Both are engineering stresses.
+The actual parent launch times, slew and capture requirements remain open.
+
+Use all 18 new cases to screen from zero through three additional
+`dlygate4sd3_1` stages just ahead of the original input buffers.
+Try a 50 ps reserve on each of the eight data channels. Assume 190 ps
+minimum gain and 1.2 ns maximum cost per stage, guided by existing
+input cell arcs. Check actual endpoint changes after routing, including
+untouched `ena`, `rst_n`, clock and output paths. Reject any implementation
+with negative slack, missing endpoints, new electrical failures, a
+different response or a physical failure. Expect a few minutes per
+18-case timing run and one additional detailed route in the same offline
+budget. Recheck the original constraints as well.
+
 ## What the graph check establishes
 
 [Frontier.lean](../../Pinwheel/Timing/Frontier.lean) keeps a launch
@@ -212,6 +248,74 @@ found four additional `Cont.drawing` boxes on layer 6/0 of
 to an in-memory reference copy made the complete hierarchy compare
 equal at zero tolerance. Neither file was modified. The December
 streamout needs fresh physical checks even when the top is unchanged.
+
+## Local iteration
+
+From the repository root, use the [portable checks](../validation.md)
+without any physical files. For a measurement start with the
+[December workspace](streaming-8x4-submission-20261226.md#receipts).
+The paths below refer to the retained input copies. Use fresh tags in
+`build/lean-timing/` each time. Preserve the source run, the approved
+tool images and the local evidence bundle. All native runs share
+`heavy.lock`. Run commands separately and inspect the outcome of
+each stage before starting the next one.
+
+```sh
+ready=build/readiness/20261226
+deps="$ready/dependencies"
+timing=build/submission/entry-20261226-01/current/timing
+base=8x4-hold-cap-20261107/trial-02
+trial="$ready/inputs/frozen-evidence/$base"
+odb="$ready/inputs/bundle/evidence/build/$base/trial.odb"
+root=build/lean-timing
+run=example-01
+python3 -B scripts/timing_route.py prepare --timing "$timing" --tag "$run" \
+  --scope all --share 6 --slide 3 --catalogue local --guard-fs 15000 \
+  --adjustment 0 --guide-um 150
+```
+
+Preparation checks the frozen logs and runs the Lean screen. To try
+different delay hypotheses, copy `options.tsv` to a new file and run
+`.lake/build/bin/timing_screen "$root/$run/matrix.tsv" OPTIONS.tsv 15000`.
+Each option is one tab-separated row with a name, minimum gain and
+maximum cost in fs. A changed hypothesis needs its own catalogue,
+preparation, route and measurements to support a physical claim.
+
+```sh
+python3 -B scripts/timing_route.py run --timing "$timing" --tag "$run" \
+  --odb "$odb" --deps "$deps"
+python3 -B scripts/timing_measure.py run --attempt "$run" --timing "$timing" \
+  --trial "$trial" --deps "$deps"
+python3 -B scripts/timing_measure.py review --attempt "$run" --timing "$timing" \
+  --trial "$trial" --tag "$run-review"
+python3 -B scripts/timing_logic.py --attempt "$run" --timing "$timing" \
+  --deps "$deps" --tag "$run-logic"
+python3 -B scripts/timing_interface.py --attempt "$run" --review "$run-review" \
+  --trial "$trial" --deps "$deps" --tag "$run-interface"
+```
+
+For the original chip, replace the first three commands with
+`python3 -B scripts/timing_measure.py reference --trial "$trial" --timing "$timing" --deps "$deps" --attempt "$run"`
+using another unused name. Skip `timing_logic.py` and omit `--review` for that reference in the
+interface, transition and graph jobs. The existing gate equivalence
+result in the submission rehearsal belongs to that original netlist.
+
+```sh
+python3 -B scripts/timing_transitions.py --attempt "$run" --review "$run-review" \
+  --tag "$run-arcs" --deps "$deps"
+python3 -B scripts/timing_graph.py --attempt "$run" --review "$run-review" \
+  --tag "$run-graph" --transitions "$run-arcs" --audit --worst 3 \
+  --trace engine.frontend._1439_/D --trace engine.frontend._0246_/D
+```
+
+One graph can then be replayed locally with the native executable and
+any chosen endpoint names. For example, the command below prints the
+complete result on stdout and the requested path witnesses on stderr.
+
+```sh
+corner=stock-MAX-nom_fast_1p32V_m40C
+.lake/build/bin/timing_graph "$root/$run-graph/$corner/graph.tsv" engine.core._0661_/D
+```
 
 ## Local receipts
 
