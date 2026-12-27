@@ -1121,6 +1121,53 @@ inputs were unchanged throughout. This workaround depends on the
 demonstration's upload order. It does not establish safe startup
 for an arbitrary program. No public example or RTL changed.
 
+### An extra 100 ps of host launch tolerance
+
+Try **±100 ps on data and reset around zero nominal offset**
+while retaining 25 ps of margin. These are engineering targets.
+No board data or organizer requirement motivates the particular
+choice of 100 ps. On `launch-01` a projected reset path held by
++33.261 ps. An advance of 8.262 ps could consume that reserve.
+
+Start again from `margin-02` to avoid charging the earlier edits
+twice. Take all 36 aligned cases for both stressed drivers and both
+polarity choices. Move the reset and data minima earlier by 110 ps.
+The extra 10 ps is an allowance for routing changes. Keep 4 ns as
+the latest arrival. Check data channels for 50 ps reserve and D
+pins for 25 ps. On each D charge the extra shift to reset alone.
+An internal or enable path cannot speed up when an external data
+pin changes earlier. All paths including those with a previously
+hidden launch must be retested.
+
+`ingress-jitter-01` could not cover 30 D pins. On `return-01` the
+derated D3 timing arcs on inputs and outputs spanned 230.218 ps
+early to 840.778 ps late across the nine SDFs. Test a D3 on a
+private D net with first choice of a nine-site gap. Try a net
+gain of 190 ps and a cost of at most 950 ps. The arcs alone cannot
+bound changes to the preceding load or route. Keep this assumption
+separate from the original cell catalogue.
+
+`ingress-jitter-02` checked the same 6,037 register destinations
+in 0.133 s. It kept 5,887. Lean selected 60 B including one
+priority buffer, 52 D1, eight D2 and 30 D3. Each selected net on
+the parent DEF has one driver, one D input and no boundary port.
+For the D3 selections the largest required gain was 182.899 ps
+and the smallest setup allowance was 964.408 ps. This leaves only
+7.101 and 14.408 ps above the estimates. Compared to `launch-01`,
+add one D3 to each of bits 1 and 6. Keep D3 then B on reset.
+
+The [early launch challenge](../../scripts/timing_load.py) moves
+both polarities on all nine inputs 100 ps earlier in each loaded
+case. First reopen the aligned run, check that the equally late
+perturbation fits the 4 ns maximum and save the predicted minima.
+Each affected input's minimum must move by that amount. Enable
+must stay unchanged. If a D pin or output was already controlled
+by a data or reset input, the shift there must be exact too.
+At any other pin a different path can become critical. Bound its
+hold loss between zero and 100 ps. Require setup to stay unchanged,
+allow 5 fs of reporting differences and repeat all electrical and
+pulse checks.
+
 ## Streamout control
 
 Re-exporting the original ODB with the December PDK yielded the exact
@@ -1281,8 +1328,13 @@ Run `python3 -B scripts/check-timing.py` from the repository root to
 build the two native Lean programs, exercise the [portable checks](../validation.md)
 and replay the tracked measurements and kernel proofs. No local
 chip files or CAD installation are needed. After the build, use
-`python3 -B scripts/timing_budget.py --compare` for immediate comparisons
-or change the assumptions for individual chips.
+`python3 -B scripts/check-timing.py --quick` for a rerun with the
+two native binaries. Compare zero-minimum macro profiles and the
+remaining allowances after guard on the combined tables. Change
+the budget with `--period-ps`, `--uncertainty-ps`, `--guard-ps`,
+`--jitter-ps` and `--offset-ps`. Use
+`python3 -B scripts/timing_budget.py --compare` to isolate changes
+to the macro minima.
 
 ```sh
 for chip in frozen protect margin return
@@ -1508,6 +1560,11 @@ python3 -B scripts/timing_detour.py --attempt "$run" --tag "$run-aligned" \
   --extend "$run-leaves"
 ```
 
+For the early host trial add `--host-early-ps 110` to the leaf
+screen, then repeat with `--long-leaf` and a fresh tag. Never route
+an incomplete selection. Compare residuals on the placed input
+variant with `--feedback` and the tag of the chosen screen.
+
 Use the separate output challenge on a measured derivative with
 matching timing, projection and budget. The measurement saves the
 zero-output prediction from the native table first. Recheck by
@@ -1538,6 +1595,11 @@ two archives as for the pad study. Omit `--deps` to replay.
 assets=build/readiness/20261226/parent-run-98
 python3 -B scripts/timing_load.py --output "$run-output" --resistance "$run-itf" \
   --trial "$trial" --assets "$assets" --deps "$deps" --tag "$run-load" --guard-fs 25000
+python3 -B scripts/timing_load.py --output "$run-output" --resistance "$run-itf" \
+  --trial "$trial" --assets "$assets" --deps "$deps" --tag "$run-early" --guard-fs 25000 \
+  --aligned "$run-load" --early-ps 100
+python3 -B scripts/timing_select.py --attempt "$run" --logic "$run-logic" \
+  --corpus build/submission/entry-20261226-01/behavior --deps "$deps" --tag "$run-select"
 ```
 
 To check the complete aligned envelope on a measured chip, use its
