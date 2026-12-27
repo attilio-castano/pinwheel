@@ -78,7 +78,10 @@ class Interface(unittest.TestCase):
         self.assertEqual(data[-1][3]["source"], "pw_stage_1_2")
         self.assertEqual(len(data[-1]), 5)
         self.assertEqual(reset[-1][1]["source"], "pw_rst_stage_0")
+        alternative = {"rst_n": [cells.KIND, cells.BUFFER]}
+        self.assertEqual(next(cells.describe({}, alternative))[-1][1]["kind"], cells.BUFFER)
         for bad in ({"clk": [cells.KIND]}, {"rst_n": [cells.SHORT]}, {"rst_n": [cells.KIND] * 2},
+                    {"rst_n": [cells.BUFFER, cells.KIND]}, {"ui_in[1]": [cells.BUFFER]},
                     {"ui_in[1]": [cells.SHORT]}, {"ui_in[2]": [cells.KIND]}, {"ui_in[1]": []}):
             with self.assertRaises(ValueError):
                 list(cells.describe(counts, bad))

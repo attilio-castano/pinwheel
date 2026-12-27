@@ -41,7 +41,10 @@ def derive(host, pads, profiles):
             name = profile + "-" + corner + ".sdc"
             texts[name] = constraints((folder / "inputs" / before).read_text())
             env["_SDC_IN"] = "/work/" + name
-            jobs.append(dict(task, name=profile + "-" + corner, env=env))
+            # The pad study also records individual reset cones. Use the
+            # regular host probe here for identical endpoint observations.
+            require(task["probe"] in ("alternate.tcl", "reset.tcl"), "Unexpected port probe")
+            jobs.append(dict(task, name=profile + "-" + corner, env=env, probe="alternate.tcl"))
     return dict(original, tasks=jobs), texts
 
 

@@ -19,11 +19,11 @@ def inputs(fast=-274798, slow_room=924814):
     return rows
 
 
-def proposals(raw):
-    cases = ti.margins(raw)
+def proposals(raw, split=False):
+    cases = ti.margins(raw, split)
     selected = {key: "pass" if all(min(case[key][1:]) >= 0 for case in cases.values()) else "none"
                 for key in next(iter(cases.values()))}
-    return ti.choose(selected)
+    return ti.choose(selected, split)
 
 
 class Ingress(unittest.TestCase):
@@ -49,6 +49,32 @@ class Ingress(unittest.TestCase):
         self.assertNotIn("rst_n", proposals(inputs(-275000, 920000))[1])
         for raw in (inputs(-275001), inputs(slow_room=919999)):
             self.assertEqual(proposals(raw)[1], ["rst_n"])
+
+    def test_register_only_requires_both_the_reset_estimate_and_cones(self):
+        raw = inputs(slow_room=888615)
+        estimates = {"3b": {key: {"gain": gain, "cost": cost}
+                            for key, gain, cost in zip(ti.tr.CORNERS, [274566, 686265], [305891, 762726], strict=True)}}
+        cones = {}
+        for key, values in raw.items():
+            _, h, s = values["rst_n"]
+            cones[key.removeprefix("stress-")] = {"register": ["a/D", h + 30000, s],
+                                                  "port": ["uo_out[0]", h, 7000000]}
+        groups = {"stress": {"reset_classes": cones}}
+        filtered = ti.register_cases(raw, groups, estimates)
+        self.assertEqual(proposals(raw)[1], ["rst_n"])
+        self.assertEqual(proposals(raw, True)[1], ["rst_n"])
+        extra, missing = proposals(filtered, True)
+        self.assertEqual(extra["rst_n"], [ti.D3, "buf_1"])
+        self.assertFalse(missing)
+        first = next(iter(estimates["3b"].values()))
+        for name, value in (("gain", 269999), ("cost", 800001)):
+            saved, first[name] = first[name], value
+            with self.assertRaises(ValueError):
+                ti.register_cases(raw, groups, estimates)
+            first[name] = saved
+        next(iter(cones.values()))["port"][1] += 100
+        with self.assertRaises(ValueError):
+            ti.register_cases(raw, groups, estimates)
 
     def test_no_clock_or_enable_delay(self):
         for pin in ("clk", "ena", "ui_in[8]"):

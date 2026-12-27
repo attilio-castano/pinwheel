@@ -9,7 +9,8 @@ from streaming_8x4_e982_native import require
 
 KIND = "dlygate4sd3_1"
 SHORT = "dlygate4sd1_1"
-WIDTHS = {KIND: 9 * 480, SHORT: 8 * 480}
+BUFFER = "buf_1"
+WIDTHS = {KIND: 9 * 480, SHORT: 8 * 480, BUFFER: 4 * 480}
 PREFIX = "sg13cmos5l_"
 SOURCES = (11212, 11210, 11219, 11214, 11215, None, 11216, 11220)
 
@@ -37,7 +38,7 @@ def describe(counts, extra=None):
                               kind=KIND, port=port))
         yield first, driver, sink, cells
     if "rst_n" in extra:
-        require(extra["rst_n"] in ([KIND], [KIND, SHORT]), "Invalid reset delay")
+        require(extra["rst_n"] in ([KIND], [KIND, SHORT], [KIND, BUFFER]), "Invalid reset delay")
         cells = []
         for i, kind in enumerate(extra["rst_n"]):
             source = "rst_n" if not i else cells[-1]["branch"]
