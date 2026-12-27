@@ -216,7 +216,24 @@ def check(text):
     return bounds, files
 
 
-def certify(score, projection, output, timing, trial, out, create, loads, assets):
+def validate_advance(text, result, advance=100000):
+    """Reconcile the direct challenge with just the loaded rows of the main proof."""
+    rows, pads = parse(text)
+    keys = {k for k in rows if k[0] in load.PROFILES}
+    require(keys and result["cases"] == len(keys) and result["endpoints"] == 6051 and advance > 0,
+            "Expected an independent full-chip launch challenge")
+    predicted = min(min(rows[k][0], pads[k][0] - advance) for k in keys)
+    setup = min(rows[k][1] for k in keys)
+    require(min(pads[k][1] for k in keys) >= advance, "Late launch not covered")
+    require(abs(result["hold_fs"] - predicted) <= 5 and abs(result["setup_fs"] - setup) <= 5,
+            "Shifted observations disagree with the joint table")
+    return dict(earlier_fs=advance, cases=len(keys), predicted_fs=[predicted, setup],
+                observed_fs=[result["hold_fs"], result["setup_fs"]],
+                failing_hold_endpoints=result["failing_hold_endpoints"],
+                failing_setup_endpoints=result["failing_setup_endpoints"])
+
+
+def certify(score, projection, output, timing, trial, out, create, loads, assets, shifted=None):
     inputs = dict.fromkeys(("attempt", "review", "transitions", "tag", *ta.OPTIONAL))
     args = argparse.Namespace(**inputs, replay=score.name, timing=timing, trial=trial, require_all=True)
     report = ta.assess(args)
@@ -233,6 +250,13 @@ def certify(score, projection, output, timing, trial, out, create, loads, assets
         load.challenge(work, host, output, resistance, assets, trial, loads, None)
         sources.append(loads)
     text, summary = data(work, host, resistance, projection, output, loads)
+    response = None
+    if shifted:
+        require(loads, "Shifted results require the aligned output loads")
+        direct = load.challenge(work, host, output, resistance, assets, trial, shifted, None, loads, 100000)
+        response = validate_advance(text, direct)
+        sources.append(shifted)
+        print("Separate 100 ps challenge", response)
     bounds, files = check(text)
     files["stress.tsv"] = text
     files["pins.tsv"] = summary
@@ -246,6 +270,8 @@ def certify(score, projection, output, timing, trial, out, create, loads, assets
                   cases=len(text.splitlines()),
                   limits_fs=list(bounds), artifacts={n: digest(out / n) for n in files},
                   qualified_timing=False, tapeout_ready=False)
+    if response:
+        record["advance"] = response
     if create:
         write(out / "report.json", record)
     require(read_json(out / "report.json") == record, "Changed timing evidence")
@@ -262,6 +288,7 @@ if __name__ == "__main__":
     for name in ("timing", "trial"):
         parser.add_argument("--" + name, type=Path)
     parser.add_argument("--load", help="Add both sets of mux return loads and wire models")
+    parser.add_argument("--shifted", help="Also recheck the 72 loaded measurements with 100 ps earlier launches")
     parser.add_argument("--assets", type=Path, help="Directory of archived mux and shuttle runs for --load")
     parser.add_argument("--recheck", action="store_true")
     parser.add_argument("--require-pass", action="store_true")
@@ -272,20 +299,26 @@ if __name__ == "__main__":
     args = parser.parse_args()
     needed = (args.projection, args.output, args.tag, args.timing, args.trial)
     if args.benchmark:
-        require(not any(needed) and not (args.recheck or args.load or args.assets), "No local runs with a portable benchmark")
+        require(not any(needed) and not (args.recheck or args.load or args.assets or args.shifted), "No local runs with a portable benchmark")
         measurements = benchmark(args.benchmark)
         bounds = fast(measurements) if args.fast else check(measurements)[0]
     else:
         require(not args.fast, "Full assessment required for local measurements")
         require(all(needed), "Supply --projection, --output, --tag, --timing and --trial")
-        require(bool(args.load) == bool(args.assets), "Use --load and --assets together")
+        require(bool(args.load) == bool(args.assets) and (not args.shifted or args.load),
+                "Use --load and --assets together, required for --shifted")
         out = ta.directory(args.tag) if args.recheck else tc.fresh(args.tag)
         bounds = certify(ta.directory(args.score), ta.directory(args.projection), ta.directory(args.output),
                          args.timing.resolve(strict=True), args.trial.resolve(strict=True), out, not args.recheck,
-                         ta.directory(args.load) if args.load else None, args.assets)
+                         ta.directory(args.load) if args.load else None, args.assets,
+                         ta.directory(args.shifted) if args.shifted else None)
     request = [x * 1000 for x in (args.period_ps, args.uncertainty_ps, args.guard_ps, args.jitter_ps)]
     room = margin(bounds, *request, args.offset_ps * 1000)
     passed = min(room.values()) >= 0
+    if args.shifted and args.period_ps == 20000 and args.uncertainty_ps == 250 \
+            and args.jitter_ps - args.offset_ps >= 100:
+        direct = read_json(out / "report.json")["advance"]
+        passed &= min(direct["observed_fs"]) >= args.guard_ps * 1000
     print("Fixed timing model.", "Native intersections checked. Kernel replay skipped." if args.fast else
           "Kernel verified the phase range and rejected both 1 fs relaxations.")
     for expr, bound in zip(("U + G ≤", "P − U − G ≥", "U + G + max(0,J−D) ≤", "max(0,J+D) ≤"), bounds, strict=True):

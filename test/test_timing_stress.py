@@ -45,6 +45,24 @@ class Stress(unittest.TestCase):
             with self.assertRaises(ValueError):
                 ts.parse("\n".join(bad))
 
+    def test_direct_launch_control_matches_the_loaded_subset_not_the_whole_chip_table(self):
+        out = [f"{g}\t{c}\t26000\t82544\t144509\t2535400" for g in ts.load.PROFILES for c in ts.tc.CORNERS]
+        text = "\n".join(observations() + out)
+        result = dict(cases=72, endpoints=6051, hold_fs=26000, setup_fs=82544, failing_hold_endpoints=0,
+                      failing_setup_endpoints=0)
+        self.assertEqual(ts.validate_advance(text, result)["predicted_fs"], [26000, 82544])
+        failed = text.replace("144509", "32495")
+        direct = dict(result, hold_fs=-67505, failing_hold_endpoints=9)
+        evidence = ts.validate_advance(failed, direct)
+        self.assertEqual(evidence["observed_fs"], [-67505, 82544])
+        self.assertEqual(evidence["failing_hold_endpoints"], 9)
+        for bad in (dict(result, cases=71), dict(result, hold_fs=25994), dict(result, setup_fs=82538)):
+            with self.assertRaises(ValueError):
+                ts.validate_advance(text, bad)
+        for bad in (text.replace("2535400", "99999"), "\n".join(observations())):
+            with self.assertRaises(ValueError):
+                ts.validate_advance(bad, result)
+
     def test_offset_charges_maximum_delay_and_preserves_alignment(self):
         b = 275000, 19625000, 283261, 2400000
         room = ts.margin(b, 20000000, 250000, 25000, 100000, 100000)
