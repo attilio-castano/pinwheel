@@ -1693,6 +1693,42 @@ These numbers are in addition to the three different base targets.
 The observed output ceiling is 166.156 ps extra. No physical gain
 or legal site follows from those bounds alone.
 
+### Can moving the clock tree suffice?
+
+Consider any two shared leaves A and B of the routed clock tree.
+A common phase change on B relative to A subtracts from A → B
+hold slack and adds exactly as much on B → A, with all other
+delays fixed. The [pair theorem](../../Pinwheel/Timing/Phase.lean)
+gives the exact feasibility condition for a common hold target
+`g` on just those two paths. With signed data gains `x` and `y`,
+their initial sum plus `x + y` must be at least `2g`. This is
+necessary even with other constraints and arbitrary leaf phases.
+
+On `drive-01`, match all 6,039 clock terminals between the DEF
+and netlist. Among 52 opposing leaf pairs in the internal hold
+witnesses for the fast 5% mixed model, one has negative total.
+The [path replay](../../scripts/timing_phase.py) computes the
+shortest data delay from each specific Q, cancels identical
+clock edges, then checks the rising D arrivals against the
+native minimum at each endpoint. Compare the same start and
+end pins on each intact network. Both names below are in
+`engine.frontend`. All entries are ps.
+
+| Fast 5% | 112 → 114, `_1435_/Q` to `_1439_/D` | 114 → 112, `_1247_/Q` to `_0493_/D` | Best common hold from phase alone |
+| --- | ---: | ---: | ---: |
+| MIN | 36.756145 | 76.193657 | 56.474901 |
+| TYP | 34.573207 | 82.232265 | 58.402736 |
+| MAX | 29.102968 | 86.636940 | 57.869954 |
+| Independent arcs | −29.411246 | 18.733559 | −5.338844 |
+
+For this mixed sensitivity test alone, the pair requires at least
+10.67768740 ps combined gain for nonnegative hold and 60.67768740 ps
+for a 25 ps reserve. This rules out pure phase shifts of those
+whole leaves in the fixed model. Splitting a leaf, changing slews
+or changing data paths alters the assumptions. The CRC data
+destination `_1439_/D` was selected for one of the two D1 cells.
+A positive sum alone would give no guarantee for other paths.
+
 ## Streamout control
 
 Re-exporting the original ODB with the December PDK yielded the exact
@@ -1876,6 +1912,7 @@ python3 -B scripts/timing_capacity.py --benchmark frozen --guard-fs 30000
 python3 -B scripts/timing_cut.py --benchmark return
 python3 -B scripts/timing_cut.py --benchmark aperture --require-pass
 python3 -B scripts/timing_mixed.py --benchmark aperture
+python3 -B scripts/timing_phase.py --benchmark drive
 ```
 
 Use `--timing "$timing"` in place of `--benchmark frozen` on
@@ -2392,6 +2429,12 @@ netlist, logs, SPEFs and SDFs used by any promoted measurement.
 - `joint-drive-01` verifies 21 observations per endpoint. Its
   `general/` subdirectory preserves the two standard price
   rejections. The 42 limited edits require new physical evidence.
+- `phase-drive-01` records both rising paths under all four wire
+  assumptions, the leaf-pair survey, the kernel proof and the
+  rejected one-unit change to the sum.
+- `load-aperture-01` and `early-aperture-01` passed all 144
+  receiver-load cases. The early-launch prediction missed by at
+  most 1 fs. Hold and setup minima were +25.203 and +82.544 ps.
 - `score-protect-01/report.json` with SHA-256
   `1ced5db4c4efd26147224786e6debbf4c561861f6d6b52939674b42f252a09c1`
   passed the full local assessment with no missing checks. Its scope

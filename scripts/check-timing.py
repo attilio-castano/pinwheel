@@ -14,6 +14,7 @@ import timing_cut as cut
 import timing_launch as launch
 import timing_mixed as mixed
 import timing_peer as peer
+import timing_phase as phase
 import timing_proof as proof
 import timing_shield as shield
 import timing_spillover as spillover
@@ -100,6 +101,7 @@ def main():
     require(shield.BENCHMARKS.keys() <= mixed.BENCHMARKS.keys() <= cut.BENCHMARKS.keys()
             <= budget.BENCHMARKS.keys(), "Orphaned cut benchmark")
     require(spillover.BENCHMARKS.keys() <= cut.BENCHMARKS.keys(), "Orphaned resize result")
+    require(phase.BENCHMARKS.keys() <= mixed.BENCHMARKS.keys(), "Orphaned phase result")
     for name in budget.BENCHMARKS:
         hi, lo, *_ = proof.check(budget.benchmark(name), budget.REPLAY["edge"])
         print(f"{name:9} macro edge         U + G ≤ {hi/budget.PS:.8f}, P − U − G ≥ {lo/budget.PS:.8f}")
@@ -129,6 +131,8 @@ def main():
             spillover.show(spillover.benchmark(name))
         if name in mixed.BENCHMARKS:
             mixed.summary(mixed.benchmark(name))
+        if name in phase.BENCHMARKS:
+            phase.certify(phase.benchmark(name))
         if name in shield.BENCHMARKS:
             shield.certify(name)
         if name in capacity.BENCHMARKS:
