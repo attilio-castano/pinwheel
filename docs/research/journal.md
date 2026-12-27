@@ -39,6 +39,7 @@ or interrupted work.
 | 2026-10-16 | [Buffered TT overnight campaign](#2026-10-16--buffered-tt-overnight-routing-and-observed-restart-failure) | Matched routing gains, failed physical qualification, live access-point diagnosis and sealed evidence |
 | 2026-12-14 | [Local recovery drill](#2026-12-14--local-recovery-drill) | Restoration and custody limits |
 | 2026-12-26 | [Submission rehearsal](#2026-12-26--submission-rehearsal) | RTL, physical evidence, release asset and timing assumptions |
+| 2026-12-27 | [Lean timing and hold repair](#2026-12-27--lean-timing-and-hold-repair) | Measured register and input repairs, derates and pad timing |
 
 ## Future receipt shape
 
@@ -6731,3 +6732,19 @@ at 23,400 s in pass 47. The last complete pass had 192 markers. The
 execution receipt `ee8d1f22…` confirms unchanged inputs and cleanup.
 No stock GDS was produced. Local runtime and hosted eligibility remain
 separate.
+
+## 2026-12-27 — Lean timing and hold repair
+
+The [timing study](streaming-8x4-lean-timing-20261227.md) started from
+the exact filled 8×4 ODB. Small private buffers worked on six endpoints.
+At scale they caused detours, a setup failure and antenna findings.
+Shorter placements, input delays and three diodes led to `protect-01`.
+The [receipt list](streaming-8x4-lean-timing-20261227.md#local-receipts)
+preserves the failures and the passing `score-protect-01` assessment.
+The December submission package was left unchanged.
+
+`dcheck-protect-01` reproduced the predicted hold and setup crossings
+within adjacent basis points. The parent SDF stress still exposed
+negative slack on reset and data. `margin-01` improved hold but missed
+the extra 25 ps reserve at an untouched endpoint. `feedback-25-01`
+used the measured change to select one more repair.

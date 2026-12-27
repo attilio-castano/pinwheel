@@ -575,6 +575,23 @@ The kernel rejected the false claim in both modes. The validity of
 the input paths and the completeness and accuracy of the supplied
 summaries remain premises.
 
+The direct OpenSTA challenge in `dcheck-protect-01` measured all
+54,459 endpoint/corner pairs at each of the four predicted rates.
+
+| Derate | Hold (fs) | Negative endpoints | Setup (fs) | Negative endpoints |
+| ---: | ---: | ---: | ---: | ---: |
+| 7.14% | 66 | 0 | 6,908 | 0 |
+| 7.15% | −7 | 1 | 4,912 | 0 |
+| 7.17% | −153 | 1 | 915 | 0 |
+| 7.18% | −226 | 1 | −1,080 | 1 |
+
+Both limiting pins agreed with the prediction. The largest excursions
+beyond the interpolation bounds were 1.147 fs for hold and 11.643 fs
+for setup, rounded up. There were no sign differences where a bound
+determined the sign. A different path family, clock tree, slew or
+delay model needs a new analysis. The numerical resolution of this
+comparison says nothing about the accuracy of fabricated delays.
+
 ## What reaches the selected slot
 
 The [selector replay](streaming-8x4-submission-20261226.md#address-selection)
@@ -660,6 +677,34 @@ requires the actual setup, electrical and pulse checks to pass. Other
 launches, including enable and register feedback, still need the
 complete timing check. A negative lower bound allows an early launch
 within this projection.
+
+### Removing the minimum output delay
+
+The fixed-arc table also predicts a failure when the minimum output
+delay falls from 200 ps to zero. With all minimum inputs at zero the
+protected design predicts −80.018498 ps on `ena → uo_out[5]` and
+−69.848401 ps on `rst_n → uo_out[5]`. Both signals also drive the
+register initialization tree. The worst setup slack from reset to a
+register is 924.814 ps, compared with 7,245.028 ps to an output.
+
+The [output experiment](../../scripts/timing_output.py) changes just
+this minimum in three measurements. The first starts with zero input
+minimums. The others start with stressed pad arrivals on both edges
+with baseline and mux drivers. Compare each result with its corresponding
+200 ps output measurement. All 12 timed outputs should lose 200 ps of
+hold. Every register hold and every setup check should remain unchanged.
+The original five-profile pilot only has the first two comparisons.
+This is a separate return-path stress. The selected slot's loaded
+return path is unavailable.
+
+For a derivative with passing registers, screen all 12 outputs together.
+Consider matching depths of zero, one or two noninverting delays after
+the final AND gates. Use the same one-stage hypothesis and a 25 ps
+reserve on both checks. Preserve both original control fanouts, the
+register-side initialization gate and the terminal names and shapes.
+Equal depth does not guarantee equal arrival time or a safe bus
+turnaround. Check the data and output-enable relationship separately
+before using a bidirectional bus.
 
 ### Testing zero launch offset with on-chip delays
 
@@ -978,6 +1023,14 @@ netlist, logs, SPEFs and SDFs used by any promoted measurement.
 - `derate-protect-01` preserves every endpoint prediction and the
   reduced class tables at 5%, 6%, 7% and 8%. `rate-protect-01`
   contains the two kernel proofs and their negative controls.
+- `dcheck-protect-01` binds 36 direct OpenSTA runs to that saved
+  prediction. `pads-protect-01` binds the 45-case launch pilot to
+  the December parent archive. `pilot-ingress-01` and
+  `pilot-output-01` are preliminary translations from that pilot.
+- `reserve-25-itf`, `reserve-27-itf` and `reserve-30-itf` preserve
+  the 72-case private-buffer screens. `margin-01`, `margin-logic-01`
+  and `margin-review-01` retain the 42-buffer experiment.
+  `feedback-25-01` is its follow-up screen.
 - `score-protect-01/report.json` with SHA-256
   `1ced5db4c4efd26147224786e6debbf4c561861f6d6b52939674b42f252a09c1`
   passed the full local assessment with no missing checks. Its scope

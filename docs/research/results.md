@@ -12,6 +12,17 @@ The [separate standard build](streaming-8x4-submission-20261226.md#stock-routing
 reproduced the smaller synthesis but timed out after 6½ hours on four
 local CPUs before completing the route.
 
+[Routed hold repair](streaming-8x4-lean-timing-20261227.md) tests the
+same chip with different physical implementations. At 20 ns the
+reference misses stock hold by 56.632 ps. Four thousand of its worst
+failing launch and capture pairs are self-loops. Moving either clock
+endpoint moves the other by the same amount. The protected derivative
+passed the local 72-case timing check with 15.149 ps of hold slack and
+434.360 ps of setup slack. The [local comparison](../validation.md)
+can reproduce the fixed-delay predictions from the tracked tables.
+The [pad projection](streaming-8x4-lean-timing-20261227.md#what-reaches-the-selected-slot)
+shows why the external launch budget still matters.
+
 The topic index records conclusions through 2026-10-27 and what could
 justify reopening them. Each linked study owns measurements, assumptions,
 commands and proof boundaries. The [journal](journal.md) keeps dated receipts.
