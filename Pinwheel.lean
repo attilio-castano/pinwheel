@@ -186,6 +186,7 @@ import Pinwheel.Hardware.StreamingPhysical.Clock
 import Pinwheel.Timing.Attainment
 import Pinwheel.Timing.Aperture
 import Pinwheel.Timing.Calibration
+import Pinwheel.Timing.ClockError
 import Pinwheel.Timing.Crossing
 import Pinwheel.Timing.Cut
 import Pinwheel.Timing.Envelope
