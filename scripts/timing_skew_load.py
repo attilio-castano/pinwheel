@@ -256,14 +256,18 @@ def score(paths, values, plans, targets, upper, skipped, full):
     return results
 
 
+def reserves(rate, plans):
+    return [(25000 if rate == 5 else 0) + (v["target_fs"] if rate == 6 or v["uniform"] else 0)
+            for v in plans.values()]
+
+
 def experiment(out, rate, size, pilot, deps):
     require(1 <= size <= 32, "Use between one and 32 measurements per worker")
     source, plan, matrix, clocks, gds = inputs(rate)
     names, _ = skew.decode(skew.fixture("guard"))
     plans = skew.benchmark("guard", fast=True)
     groups, values = vectors(clocks, names, plans)
-    targets = [(25000 if rate == 5 else 0) + (v["target_fs"] if rate == 6 or v["uniform"] else 0)
-               for v in plans.values()]
+    targets = reserves(rate, plans)
     queries, upper, skipped = bounds(matrix, values, targets)
     keys = sorted(queries)
     if pilot:
@@ -289,6 +293,7 @@ def experiment(out, rate, size, pilot, deps):
     if deps is not None:
         write(out / "report.json", report)
     require(read_json(out / "report.json") == report, "Different loaded phase result")
+    return plans, paths, values, scores
 
 
 def main():

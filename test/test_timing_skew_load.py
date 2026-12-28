@@ -1,9 +1,12 @@
 """Check grouped minima, pruning and changed critical paths under ideal phases."""
+from contextlib import redirect_stdout
+from io import StringIO
 from pathlib import Path
 import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import timing_shifted as shifted
 import timing_skew_load as loaded
 
 
@@ -54,6 +57,30 @@ class LoadedSkew(unittest.TestCase):
                     self.text.replace("0.000004", "0.000005"), self.text.replace("0.000008", "0.000009")):
             with self.assertRaises(ValueError):
                 self.read(bad)
+
+    def test_compressed_groups_replay_exactly_and_are_schedule_specific(self):
+        # Early and late need different winners in this sample.
+        plans = {"test": {"delays_fs": [0, 18000, 42000], "target_fs": 0, "uniform": True}}
+        vectors = {"a/Q": (18000,), "b/D": (42000,), "rst_n": (0,)}
+        scores = {"test": {"min": {"slack_fs": 46000, "unqueried_lower_fs": 50000},
+                           "max": {"slack_fs": 82000, "unqueried_lower_fs": 125000}}}
+        paths = {"x": {("min", "b/D"): [(70000, "a/Q"), (100000, "rst_n")],
+                       ("max", "b/D"): [(58000, "a/Q"), (45000, "rst_n")]},
+                 "y": {("min", "b/D"): [(81000, "a/Q")]}}
+        text = shifted.header(plans) + "".join(shifted.pack(n, plans, paths, vectors, scores) for n in (5, 6))
+        self.assertNotIn("81000", text)
+        with redirect_stdout(StringIO()):
+            result = shifted.verify(text, plans, True)
+            self.assertEqual(result["test"][5, "min"], (46000, 21000))
+            self.assertEqual(result["test"][6, "max"], (82000, 82000))
+            for bad in (text.replace("70000", "70001"), text.replace("50000", "46000"),
+                        text.replace("82000", "82001"), text + text.splitlines()[2] + "\n",
+                        text.replace("6\tmax", "4\tmax")):
+                with self.assertRaises(ValueError):
+                    shifted.verify(bad, plans, True)
+            plans["test"]["delays_fs"][1] += 1
+            with self.assertRaisesRegex(ValueError, "Different clock schedule"):
+                shifted.verify(text, plans, True)
 
     def test_input_path_and_terminal_identity(self):
         text = self.text.replace("min\tports\t0", "min\tports\t1\nPINWHEEL_PHASE_PATH\trst_n\t_2_/D\t0.000009")
