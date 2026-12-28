@@ -72,6 +72,26 @@ class Calibration(unittest.TestCase):
         self.assertEqual(min(fixed[p] for p in plan), 2527)
         self.assertEqual(sum(value < 7830 for value in fixed.values()), 612)
 
+    def test_common_guard_affects_both_prices_without_reducing_the_baseline(self):
+        rows = {"a": (0, 503000), "b": (3000, 2999), "c": (0, 242999), "d": (3000, 3000)}
+        self.assertEqual(cal.selected(rows, True, 3000), {"a": "buf_close", "b": "none", "c": "buf_tandem"})
+        self.assertEqual(cal.selected(rows, True), {})
+        for bad in (-1, True, 0.1):
+            with self.assertRaisesRegex(ValueError, "Invalid common"):
+                cal.selected(rows, True, bad)
+            with self.assertRaisesRegex(ValueError, "Extra reserve"):
+                cal.sh.selection(None, None, None, False, extra=bad)
+
+    def test_last_compatible_word_price_and_larger_row_plan(self):
+        rows = cal.sh.benchmark("drive", True, row=True)
+        old, new = (cal.selected(rows, True, g) for g in (0, 3000))
+        self.assertEqual((len(old), len(new), len(new.keys() - old.keys())), (85, 175, 90))
+        self.assertEqual([(p, k, new[p]) for p, k in old.items() if new[p] != k],
+                         [("engine.frontend._1432_/D", "buf_1", "dlygate4sd1_1")])
+        word = cal.tr.relocate.WORD
+        self.assertEqual([cal.selected(rows, True, g)[word] for g in (3028, 3029)],
+                         ["buf_bus8", "buf_tandem"])
+
     def test_wider_choices_cannot_improve_either_bound(self):
         baseline = {"r/D": (1, 3)}
         cal.sh.no_improvement(baseline, {"r/D": (-2, 3)})

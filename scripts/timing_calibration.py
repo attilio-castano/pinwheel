@@ -21,9 +21,9 @@ from timing_route_worker import LOCAL_LIMITS
 
 MODULE = "Pinwheel.Timing.Calibration"
 BENCHMARKS = {
-    "shield": ("drive", "f3f2574265291a097cb588c1fe179458e6720910e3931c72f1fb0b0673595044", "primary"),
-    "widen": ("drive", "3d0506523b1c4236470d9dd9f2c4b1bb06c97bd302ba8ed94862880359a73368", "both"),
-    "skew": ("drive", "cb3358eb0fcab9c5843ab499ae38f5b116edb768ba3bc503e42b0c33635ca9f1", "row"),
+    "shield": ("drive", "f3f2574265291a097cb588c1fe179458e6720910e3931c72f1fb0b0673595044", "primary", 0),
+    "widen": ("drive", "3d0506523b1c4236470d9dd9f2c4b1bb06c97bd302ba8ed94862880359a73368", "both", 0),
+    "skew": ("drive", "cb3358eb0fcab9c5843ab499ae38f5b116edb768ba3bc503e42b0c33635ca9f1", "row", 0),
 }
 CONDITIONS = tuple(sorted(f"{test}-{case}" for test in sh.TARGETS for case in
                           (tc.PVT if test == "mixed" else tc.CORNERS)))
@@ -80,13 +80,15 @@ def reduce_pin(series, first=0):
     return tuple(min(row[i] for row in series) for i in (first, first + 1))
 
 
-def selected(points, wide=False):
+def selected(points, wide=False, extra=0):
+    """Apply the common guard while retaining comparable observations between runs."""
+    require(type(extra) is int and extra >= 0, "Invalid common reserve")
     menu = tm.TANDEM if wide else tm.BUS
-    return {p: next((k for k, (lo, hi) in menu.items() if -h <= lo and hi <= s), "none")
-            for p, (h, s) in points.items() if min(h, s) < 0}
+    return {p: next((k for k, (lo, hi) in menu.items() if extra - h <= lo and hi <= s - extra), "none")
+            for p, (h, s) in points.items() if min(h, s) < extra}
 
 
-def parse(text, before, after, wide=False):
+def parse(text, before, after, wide=False, extra=0):
     conditions = WIDE_CONDITIONS if wide else CONDITIONS
     menu = tm.TANDEM if wide else tm.BUS
     header, *rows = text.splitlines()
@@ -103,15 +105,15 @@ def parse(text, before, after, wide=False):
         require(all(len(s) == 4 for s in samples) and reduce_pin(samples) == before[pin]
                 and reduce_pin(samples, 2) == after[pin], "Different joint endpoint limits")
         result[pin] = option, int(nm), samples
-    require(result and {p: r[0] for p, r in result.items()} == selected(before, wide), "Different edited pins")
+    require(result and {p: r[0] for p, r in result.items()} == selected(before, wide, extra), "Different edited pins")
     return result
 
 
-def certify(text, before, after, wide=False):
+def certify(text, before, after, wide=False, extra=0):
     menu = tm.TANDEM if wide else tm.BUS
     groups = defaultdict(list)
     misses = []
-    for pin, (option, _, samples) in parse(text, before, after, wide).items():
+    for pin, (option, _, samples) in parse(text, before, after, wide, extra).items():
         groups[option].extend(samples)
         _, gain, cost, _ = limits(samples)
         early, late = menu[option]
@@ -135,14 +137,14 @@ def certify(text, before, after, wide=False):
 
 
 def benchmark(name):
-    parent, sha, mode = BENCHMARKS[name]
+    parent, sha, mode, extra = BENCHMARKS[name]
     require(mode in ("primary", "both", "row"), "Unknown comparison")
     wide, row = mode != "primary", mode == "row"
     folder = tc.ROOT / "test/fixtures/streaming-8x4-timing"
     file = name + "-calibration.tsv"
     file_record(folder, file, sha)
     before, after = (sh.benchmark(n, wide, row=row) for n in (parent, name))
-    return certify((folder / file).read_text(), before, after, wide)
+    return certify((folder / file).read_text(), before, after, wide, extra)
 
 
 def screen(folder):
@@ -154,7 +156,9 @@ def screen(folder):
     file_record(work / "route", "edits.json", report["parent"])
     file_record(folder, "screen.json", report["screen"])
     file_record(folder, "joint.tsv", report["artifacts"]["joint.tsv"])
-    file_record(folder, "matrix.tsv", read_json(folder / "screen.json")["input_sha256"])
+    receipt = read_json(folder / "screen.json")
+    require(receipt["guard_fs"] == report.get("extra_fs", 0), "Changed common reserve")
+    file_record(folder, "matrix.tsv", receipt["input_sha256"])
     points = cap.unpack((folder / "joint.tsv").read_text())
     header, *rows = (folder / "matrix.tsv").read_text().splitlines()
     conditions = WIDE_CONDITIONS if "networks" in report else CONDITIONS
@@ -174,6 +178,7 @@ def experiment(before, after, out, create):
     parent, old, first, a = screen(before)
     child, new, last, b = screen(after)
     wide = "networks" in old
+    extra = old.get("extra_fs", 0)
     require(wide == ("networks" in new), "Different sets of wire models")
     require(old.get("row") == new.get("row"), "Different launch projections")
     conditions = WIDE_CONDITIONS if wide else CONDITIONS
@@ -190,7 +195,7 @@ def experiment(before, after, out, create):
         request = read_json(stage / "request.json")
     expected = dict(tag=before.name, sha256=digest(before / "report.json"), cells=old["cells"])
     require(request["parent"] == parent.name and request["parent_odb_sha256"] == digest(parent / "route/design.odb")
-            and request["mix_screen"] == expected and new["cells"] is None and old["cells"] == selected(first, wide),
+            and request["mix_screen"] == expected and new["cells"] is None and old["cells"] == selected(first, wide, extra),
             "Missing direct repair with these choices")
     tr.check_mixed(edits, old["cells"])
     distances = {r["pin"]: r["distance_nm"] for r in edits["mixed"]}
@@ -199,7 +204,7 @@ def experiment(before, after, out, create):
         values = [",".join(map(str, x + y)) for x, y in zip(a[p], b[p], strict=True)]
         lines.append("\t".join([p, opt, str(distances[p]), *values]))
     text = "\n".join(lines) + "\n"
-    files = {"samples.tsv": text, **certify(text, first, last, wide)}
+    files = {"samples.tsv": text, **certify(text, first, last, wide, extra)}
     for name, contents in files.items():
         if create:
             (out / name).write_text(contents)
@@ -208,7 +213,7 @@ def experiment(before, after, out, create):
     record = dict(schema="pinwheel.timing-calibration.v1", before=parent.name, after=child.name,
                   inputs={f.name: digest(f / "report.json") for f in (before, after)},
                   request=digest(child / "request.json"), edited=len(distances),
-                  untouched_below_target=sorted(p for p in unedited if min(last[p]) < 0),
+                  untouched_below_target=sorted(p for p in unedited if min(last[p]) < extra),
                   artifacts={k: digest(out / k) for k in files}, qualified_timing=False)
     if create:
         write(out / "report.json", record)

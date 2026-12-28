@@ -185,34 +185,38 @@ def proposed(selected, edits, menu=tm.SHIELD):
     return cells
 
 
-def options(table, out, create, menu):
+def options(table, out, create, menu, extra):
     if create:
-        tc.screen(out, table, 0, menu, TARGETS)
+        tc.screen(out, table, extra, menu, TARGETS)
     screen = read_json(out / "screen.json")
     for name, key in (("windows.tsv", "output"), ("matrix.tsv", "input"), ("options.tsv", "options")):
         file_record(out, name, screen[key + "_sha256"])
-    selected = tc.verify_choices((out / "windows.tsv").read_text(), table, menu, 0)
-    require(screen["matrix_sha256"] == tc.matrix_hash(table) and screen["guard_fs"] == 0
+    selected = tc.verify_choices((out / "windows.tsv").read_text(), table, menu, extra)
+    require(screen["matrix_sha256"] == tc.matrix_hash(table) and screen["guard_fs"] == extra
             and screen["counts"] == dict(Counter(selected.values()))
             and screen["assumptions_fs"] == {k: list(v) for k, v in menu.items()}, "Different repair screen")
     for p, cell in selected.items():
         if cell == "none":
-            print("No fit", p, tc.margins(table, p, 0))
+            print("No fit", p, tc.margins(table, p, extra))
     return selected
 
 
-def reduction(table, selected, menu):
+def reduction(table, selected, menu, extra):
+    # Keep every endpoint relative to its original family reserve. The
+    # new common guard affects the choices, never the reference table.
     points = {}
     for pin in cap.pin_names():
         need, room = tc.margins(table, pin, 0)
         points[pin] = -need, room
-    cells, ideal, outputs, plan = cap.check(points, 0, menu)
+    cells, ideal, outputs, plan = cap.check(points, extra, menu)
     require(all(selected[p] == v for p, v in plan.items()), "Reduced and full choices differ")
     print("Register ceiling (fs)", cells, "ideal", ideal, "fixed outputs", outputs)
     return cap.pack(points)
 
 
-def selection(folder, work, out, create, *, bus=False, analyze=False, wider=None, trial=None, row=False):
+def selection(folder, work, out, create, *, bus=False, analyze=False, wider=None, trial=None, row=False,
+              extra=0):
+    require(type(extra) is int and extra >= 0, "Extra reserve must be nonnegative whole fs")
     require(not wider or bus, "The enlarged experiment includes the matched bank")
     require(not row or wider, "The row projection requires both extractions")
     data = matrices(folder, work, wider, trial, row=row)
@@ -225,11 +229,11 @@ def selection(folder, work, out, create, *, bus=False, analyze=False, wider=None
         original = out / "general"
         if create:
             original.mkdir()
-        first = options(table, original, create, tm.BUS if wider else tm.SHIELD)
+        first = options(table, original, create, tm.BUS if wider else tm.SHIELD, extra)
         control = digest(original / "screen.json")
     menu = tm.TANDEM if wider else tm.BUS if bus else tm.SHIELD
-    selected = options(table, out, create, menu)
-    text = reduction(table, selected, menu)
+    selected = options(table, out, create, menu, extra)
+    text = reduction(table, selected, menu, extra)
     path = out / "joint.tsv"
     if create:
         path.write_text(text)
@@ -248,6 +252,8 @@ def selection(folder, work, out, create, *, bus=False, analyze=False, wider=None
                   source=digest(folder / "report.json"), parent=digest(work / "route/edits.json"),
                   bus=bus, general=control, timing=raw, targets_fs=TARGETS, screen=digest(out / "screen.json"),
                   artifacts={"joint.tsv": digest(path)}, cells=cells, qualified_timing=False)
+    if extra:
+        record["extra_fs"] = extra
     if row:
         record["row"] = regional.profile()
     if wider:
@@ -265,7 +271,7 @@ def verify(tag, work, trial=None):
     require(report["cells"], "No admissible repair")
     wider = tb.directory(report["networks"]) if report.get("networks") else None
     return selection(tb.directory(report["mixed"]), work, out, False, bus=report["bus"], wider=wider, trial=trial,
-                     row="row" in report)
+                     row="row" in report, extra=report.get("extra_fs", 0))
 
 
 if __name__ == "__main__":
@@ -277,11 +283,13 @@ if __name__ == "__main__":
     parser.add_argument("--row", action="store_true", help="Charge the projected row and 102 ps in mixed cases")
     parser.add_argument("--trial", type=Path, help="Original extraction inputs for --networks")
     parser.add_argument("--analyze", action="store_true", help="Check windows without requesting a route")
+    parser.add_argument("--extra-fs", type=int, default=0, help="Common reserve on top of each family target")
     parser.add_argument("--recheck", action="store_true")
     args = parser.parse_args()
     source = tb.directory(args.mixed)
     attempt = tb.directory(read_json(source / "report.json")["attempt"])
     dest = tb.directory(args.tag) if args.recheck else tc.fresh(args.tag)
     selection(source, attempt, dest, not args.recheck, bus=args.bus, analyze=args.analyze, row=args.row,
+              extra=args.extra_fs,
               wider=tb.directory(args.networks) if args.networks else None,
               trial=args.trial.resolve(strict=True) if args.trial else None)

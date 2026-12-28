@@ -2364,6 +2364,56 @@ python3 -B scripts/timing_offset.py --wide wide-skew-02 --tag offset-skew-02 \
   --trial "$trial" --recheck
 ```
 
+### Testing the remaining setup edge and a stronger guard
+
+The fixed 85-edit design survived 72 aligned and 72 earlier
+loaded cases (advance 100 ps). Both had +25.203 ps hold
+and +221.494 ps setup. On outputs alone the hold minima were
++288.092 and +188.092 ps. The largest error for the shift was
+1 fs. The [independent rate test](../../scripts/timing_derate.py)
+tested the primary extraction at zero input and output minima.
+Each row includes nine corners with 6,051 measured endpoints each.
+
+| Macro derate | Worst hold (ps) | Worst setup (ps) | Negative setup observations |
+| --- | ---: | ---: | ---: |
+| 6.09% | +19.564 | +1.597 | 0 |
+| 6.10% | +19.510 | −0.419 | 1 |
+| 8.00% | +9.126 | −383.922 | 29 |
+
+`dcheck-skew-02` agrees with every sign predicted in
+`derate-skew-02`. No endpoint landed more than 12.313 fs
+outside its prediction. Setup at `engine.frontend._1102_/D`
+crossed first. These coherent changes differ from the independent
+wire choices in the mixed test.
+
+The next question is how much of the residual uncertainty we
+can absorb on the projected row. Return to `drive-01` and
+raise all three reserves at once. Keep every observed number
+and endpoint unchanged. Use `--extra-fs` in
+[timing_shield.py](../../scripts/timing_shield.py) to charge
+the same additional reserve for both hold and setup in the
+native solver and independently in the reduced-table check.
+
+| Extra reserve (ps) | Requested register delays |
+| ---: | ---: |
+| 0 | 85 |
+| 1 | 102 |
+| 2 | 128 |
+| 2.5 | 152 |
+| 3 | 175 |
+
+At 3,029 fs the solver first substitutes the tandem price on
+`engine.core._2914_/D`. Only the original bank has a placement
+rule for that option. At 3,000 fs all special prices fit their
+specified uses. Keep 84 earlier choices, use a longer delay
+at `engine.frontend._1432_/D` and add 90 new buffers.
+`guard-drive-01` has exactly the same reduced table as
+`row-drive-01`. Before routing the weakest predicted extra
+room is 3,008 fs at `engine.core._1909_/D`. The experiment aims
+for 28 ps on intact 5%, 3 ps on intact 6% and 4 ps on mixed 5%.
+Its first question is whether these gains survive physical changes.
+The broader 6% mixed test remains independent.
+
 ## Streamout control
 
 Re-exporting the original ODB with the December PDK yielded the exact
