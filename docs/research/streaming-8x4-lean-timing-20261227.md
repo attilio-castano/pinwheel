@@ -2251,6 +2251,39 @@ and −383.914773 ps. `rate-skew-02` proves the first setup crossing
 at (6 + 1975418994/20183448151)% or about **6.09787%**. Hold
 remains nonnegative through 8% in this experiment.
 
+### The reset result after routing
+
+On the same 5% mixed test and 100 ps advance within the
+projected row, the worst reset margin improved from −1.757365
+to **+4.686060 ps**. The limiting reset endpoint moved from
+`_3938_` to `_2587_`. At the 102 ps design advance it still
+has +2.686060 ps. The internal path from
+`engine.frontend._1287_/Q` to `engine.frontend._0919_/D`
+is now the chip limit at **+1.157187 ps** for both advances.
+
+| Independent arc choices on `skew-02` before borrowing other slots | Derate | Hold (ps) | Setup (ps) | Hold misses | Setup misses |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Primary | 5% | +4.049736 | +118.138667 | 0 | 0 |
+| Both extractions | 5% | +1.157187 | +112.316884 | 0 | 0 |
+| Primary | 6% | −3.678000 | −82.615346 | 11 | 6 |
+| Both extractions | 6% | −13.741612 | −88.375848 | 54 | 7 |
+
+On the 52 paired leaf paths in `phase-skew-02` there are no
+negative sums. The 112/114 pair has +129.981362 and +19.220567 ps
+of hold in the primary envelope. Their mean bounds the common
+reserve available on the pair by clock offsets to 74.600964 ps.
+
+With a 1 ps guard, ±100 ps launch interval and 250 ps clock
+uncertainty, the kernel accepts the nominal range
+**−3.68606035 to +2,433.500 ps** on the same row. Across
+the entire control it accepts **+139.31393965 to +2,297.450 ps**.
+An aligned launch then misses by 138.313940 ps on reset and
+by 14.646481 and 6.988053 ps on bits 2 and 7 before guard.
+Across all profiles a nominal +250 ps is inside both 5% windows.
+No nominal offset can fix the stronger mixed 6% internal failures.
+These bounds retain the 4 ns setup maximum. A positive offset
+requires a real guarantee from the system driving the pins.
+
 ## Streamout control
 
 Re-exporting the original ODB with the December PDK yielded the exact

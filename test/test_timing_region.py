@@ -105,6 +105,27 @@ class ProjectedRow(unittest.TestCase):
         with self.assertRaises(ValueError):
             sh.tr.bus_cells(remaining, {}, {"edits": []}, word=True)
 
+    def test_repair_moves_the_limiting_path_out_of_reset(self):
+        fixed = region.mix.parse(both.benchmark("skew"))
+        table, ports = region.inputs(fixed, self.samples, 5)
+        for same, lo in ((True, -368606035), (False, 13931393965)):
+            b = region.limits(self.samples, same, table, ports)
+            self.assertEqual(region.window(b)[0], lo)
+            changed = region.translate(fixed, self.samples, same, 0, 100000)
+            h, s = region.mix.limits(changed, 5)
+            self.assertEqual(s[0], 11231688380)
+            if same:
+                self.assertEqual((h[0], h[2], h[3]), (115718665, "engine.frontend._0919_/D@1",
+                                                     "engine.frontend._1287_/Q"))
+                at_reset = min(v[0] for k, v in changed.items() if k[0] == 5 and k[2] == "rst_n" and k[4] == 0)
+                self.assertEqual(at_reset, 468606035)
+                self.assertIsNotNone(region.window(b, jitter=103))
+                self.assertLessEqual(region.window(b, jitter=103)[0], 0)
+                self.assertGreater(region.window(b, jitter=104)[0], 0)
+            else:
+                self.assertEqual((h[0], h[2], h[3]), (-13831393965, "engine.core._2587_/D@0", "rst_n"))
+            self.assertIsNone(region.window(b, guard=2))
+
     def test_extra_two_ps_cost_and_alignment(self):
         h, _ = region.mix.limits(region.translate(self.rows, self.samples, True, 0, region.ADVANCE), 5)
         self.assertEqual(h[0], -375736470)
