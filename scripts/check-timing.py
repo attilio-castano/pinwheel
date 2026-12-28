@@ -12,6 +12,7 @@ import timing_budget as budget
 import timing_calibration as calibration
 import timing_capacity as capacity
 import timing_contract as contract
+import timing_crossing as crossing
 import timing_cut as cut
 import timing_launch as launch
 import timing_mixed as mixed
@@ -144,7 +145,7 @@ def main():
     run("lake", "build", "timing_screen", "timing_graph", proof.MODULE, "Pinwheel.Timing.Sensitivity",
         "Pinwheel.Timing.Aperture", cut.MODULE, capacity.MODULE, "Pinwheel.Timing.Spillover",
         "Pinwheel.Timing.Mixed", "Pinwheel.Timing.Phase", "Pinwheel.Timing.Launch", private.MODULE,
-        calibration.MODULE, "Pinwheel.Timing.Crossing")
+        calibration.MODULE, crossing.MODULE)
     run("lake", "env", "lean", "-DwarningAsError=true", "--run", "test/TimingClosure.lean")
     run(budget.SOLVER, "--test")
     run(sys.executable, "-B", "-m", "unittest", "discover", "-s", "test", "-p", "test_timing_*.py")
@@ -167,6 +168,7 @@ def main():
     require(contract.BENCHMARKS.keys() <= (stress.BENCHMARKS.keys() & networks.BENCHMARKS.keys()),
             "Missing loaded or mixed reference")
     require(calibration.BENCHMARKS.keys() <= shield.BENCHMARKS.keys(), "Orphaned calibration")
+    require(crossing.BENCHMARKS.keys() <= networks.BENCHMARKS.keys(), "Orphaned mixed crossing")
     profiles = slots.benchmark()
     for name in budget.BENCHMARKS:
         hi, lo, *_ = proof.check(budget.benchmark(name), budget.REPLAY["edge"])
@@ -205,6 +207,8 @@ def main():
             mixed.summary(classes)
             print("Joint nominal offsets for 1 ps mixed reserve, 0 ±100 ps at the pads, P=20 ns and U=250 ps")
             regional.compare(name, profiles, mixed.parse(classes))
+        if name in crossing.BENCHMARKS:
+            crossing.summary(name, crossing.benchmark(name))
         if name in phase.BENCHMARKS:
             phase.certify(phase.benchmark(name))
         if name in shield.BENCHMARKS:

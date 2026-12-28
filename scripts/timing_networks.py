@@ -110,7 +110,7 @@ def contain(wide, primary, alternates):
                 "Endpoint enclosure lost a measured case")
 
 
-def experiment(out, folder, host, sent, graphs, arcs, trial, create, *, partitions=None):
+def experiment(out, folder, host, sent, graphs, arcs, trial, create, *, partitions=None, hulls=None):
     inputs = (folder, host, sent, graphs, arcs)
     solver = digest(tb.SOLVER)
     original = read_json(folder / "report.json")
@@ -130,6 +130,9 @@ def experiment(out, folder, host, sent, graphs, arcs, trial, create, *, partitio
         prior = mix.envelope(list(ordinary.values()))
         outer = [td.reweight(graph, 5, terminal="enclose") for graph in changed.values()]
         merged = mix.hull([prior, mix.envelope(outer)])
+        if hulls is not None:
+            require(pvt not in hulls, "Repeated mixed graph")
+            hulls[pvt] = merged, pins
         for rate in cut.RATES:
             key = f"{rate}-{pvt}"
             old, earlier, sha = mix.test_graph(prior, pins, pvt, rate, paths, singles)
@@ -179,7 +182,7 @@ def experiment(out, folder, host, sent, graphs, arcs, trial, create, *, partitio
     return matrices, intact_sets
 
 
-def replay(folder, source, trial, *, partitions=None):
+def replay(folder, source, trial, *, partitions=None, hulls=None):
     """Recompute both whole-chip tests before using these data for placement."""
     record = read_json(folder / "report.json")
     keys = ["pinwheel." + k for k in ("timing-mixed.v1", "timing-interface.v1", "timing-resistance.v2",
@@ -192,7 +195,7 @@ def replay(folder, source, trial, *, partitions=None):
         require(key in keys and key not in raw, "Unexpected or repeated physical input")
         raw[key] = path
     require(set(keys) == raw.keys() and raw[keys[0]] == source, "Not an extension of the primary mixed test")
-    return experiment(folder, *(raw[k] for k in keys), trial, False, partitions=partitions)
+    return experiment(folder, *(raw[k] for k in keys), trial, False, partitions=partitions, hulls=hulls)
 
 
 if __name__ == "__main__":
