@@ -24,10 +24,12 @@ import timing_stress as stress
 BENCHMARKS = {
     "skew": "c07b2c2eba9a8b0c66f2abb80c6c27b7e693d260cbe2b78defb43cca9bd24556",
     "guard": "1bb011f8b4f59b95f45b76155e37d5b7b13cb6be20c8f6ec5fadfe9795046b66",
+    "widen": "1bc76552cdcc6e93cbfcdcdc8d5ac77d5353c0ec4cd8ae2d8a3747cabfaadb76",
 }
 PATHS = {
     "skew": "bf91534d0d162f23e4ccb54cf9dd4e760c2ecbc88faa58e9d622b9c7bdd70862",
     "guard": "c61a764bcc865ea2ec8f3f20487b676793d44320ab33ff80885009bca1b11a2d",
+    "widen": "575e82c4c6a77f6b0a19992751dcf0722007a10638872bafb93f6b55c3f9487d",
 }
 HEADER = ["rate", "profile", "corner", "hold", "setup", *slots.PORTS]
 CASES = {(r, p, c) for r in (5, 6) for p in load.PROFILES for c in tc.CORNERS}
