@@ -23,6 +23,7 @@ import timing_limit as limit
 import timing_load as load
 import timing_networks as networks
 import timing_peer as peer
+import timing_ports as ports
 import timing_region as region
 import timing_select as select
 import timing_slots as slots
@@ -145,6 +146,76 @@ def shifted(work, folders, host, resistance, trial, assets, bounds):
     return results
 
 
+def pin_cases(name):
+    """Predict the measured part of four tests of the mixed and loaded plan."""
+    require(name == "guard", "The independent input experiments use guard-03")
+    samples = slots.benchmark()
+    obs = gate.benchmark(name)
+    chip, channels, controls = gate.inputs(samples, *obs)
+    arrivals = ports.spread(samples, False)
+    windows = ports.windows(ports.grouped(arrivals, channels, controls), 100)
+    plan = ports.earliest(windows)
+    require(plan and min(min(h - 250*tb.PS, s + 19750*tb.PS) for h, s in chip.values()) >= 0,
+            "No joint plan for independent launches")
+    tests = {}
+    for pct, kind in ((5, "split"), (6, "split"), (5, "rst"), (5, "trim")):
+        moves = plan
+        if kind == "rst":
+            moves = {p: d if p == "rst_n" else 0 for p, d in plan.items()}
+        if kind == "trim":
+            moves = {p: max(0, d - 1) for p, d in plan.items()}
+        loaded = [(k, v) for k, v in obs[0].items() if k[0] == pct]
+        results = []
+        for (_, _, corner), (_, _, holds) in loaded:
+            pvt = corner.split("-", 1)[1]
+            for pin in slots.PORTS:
+                base = samples[slots.SELECTED][pvt, pin][0]
+                delta = arrivals[pvt, pin][0] - base + (moves[pin] - 100)*1000
+                results.append((holds[pin] + delta, pin))
+        hold, winner = min(results)
+        setup = min(s for _, (_, s, _) in loaded)
+        guard = 25000 if pct == 5 else 0
+        # The limiting inputs beat the aligned winner on these layouts.
+        require(len(loaded) == 72 and hold < min(h for _, (h, _, _) in loaded)
+                and setup >= guard and (hold >= guard) == (kind == "split")
+                and (hold < 0) == (kind == "rst"), "Changed measured control")
+        tests[f"pins{pct}-{kind}"] = dict(rate=pct, offsets_ps=moves, winner=winner,
+                                          predicted_fs=hold, setup_fs=setup, required_fs=guard)
+    return tests
+
+
+def pin_result(case, result):
+    h, g = result["hold_fs"], case["required_fs"]
+    target = case["predicted_fs"]
+    require(result["cases"] == 72 and result["endpoints"] == 6051 and result["failing_setup_endpoints"] == 0
+            and abs(result["setup_fs"] - case["setup_fs"]) <= 5 and result["setup_fs"] >= g
+            and abs(h - target) <= 5 and (target < 0) == (h < 0) == (result["failing_hold_endpoints"] > 0)
+            and (target >= g) == (h >= g), "Individual input response missed the prediction")
+    return case | dict(hold_fs=h, setup_fs=result["setup_fs"], missed_hold=result["failing_hold_endpoints"],
+                       negative_control=target < g)
+
+
+def check_pins(work, folders, host, trial, assets, tests):
+    projection = read_json(folders["pads"] / "prediction.json")["forecasts"]["stress"]["ports"]
+    results = {}
+    for label, case in tests.items():
+        n = case["rate"]
+        base = folders["load" if n == 5 else "loaded6"]
+        offsets = {p: ps*1000 for p, ps in case["offsets_ps"].items()}
+        profile = load.slot_profile(projection, "all", 100000, offsets)
+        observation = load.challenge(work, host, folders["output"], folders["resistance"], assets, trial,
+                                     folders[label], None, base, 100000, rate=n, profile=profile)
+        results[label] = pin_result(case, observation)
+        logs = read_json(folders[label] / "report.json")["logs"]
+        h, winner, end = min((slack, src, pin) for key in logs
+                             for pin, (src, slack, _) in tc.read_case(
+                                 (folders[label] / "results" / (key + ".log")).read_text()).items())
+        require((h, winner) == (observation["hold_fs"], case["winner"]), "The controlling input changed")
+        results[label]["capture"] = end
+        print(label, results[label], flush=True)
+    return results
+
+
 def sources(name, bounds):
     run, contract, gds = RUNS[name]
     names = ["score", "pads", "output", "stress", "load", "early", "loaded6", "advance6", "networks", "crossing",
@@ -176,10 +247,12 @@ def check_tables(name, folders):
     require(peer.extract(folders["budget"]) == peer.benchmark(name), "Different peer table")
 
 
-def verify(name, bounds, entry, readiness):
+def verify(name, bounds, entry, readiness, tests):
     run, _, gds = RUNS[name]
     work = tb.directory(run)
     folders = sources(name, bounds)
+    for label in tests:
+        folders[label] = tb.directory(label + "-" + run)
     assets, trial = readiness / "parent-run-98", readiness / "inputs/frozen-evidence/8x4-hold-cap-20261107/trial-02"
     timing = entry / "current/timing"
 
@@ -206,6 +279,8 @@ def verify(name, bounds, entry, readiness):
                    False, folders["load"], assets, folders["early"])
     gate.capture(run, name, folders["contract"], trial, assets, False)
     loads = shifted(work, folders, host, folders["resistance"], trial, assets, bounds)
+    if tests:
+        loads.update(check_pins(work, folders, host, trial, assets, tests))
     print("Replaying the mixed graphs and fractional crossings", flush=True)
     hits = crossing.extract(folders["networks"], trial, folders["crossing"], False)
     require(hits == crossing.benchmark(name, fast=True), "Different portable derate limits")
@@ -223,6 +298,7 @@ def verify(name, bounds, entry, readiness):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--chip", choices=RUNS, required=True)
+    parser.add_argument("--per-pin", action="store_true", help="Add guard-03 input tests and two negative controls")
     parser.add_argument("--entry", type=Path, help="Local submission rehearsal with timing and behavior inputs")
     parser.add_argument("--readiness", type=Path, help="December 26 input directory including parent-run-98")
     parser.add_argument("--tag", help="Local replay receipt under build/lean-timing")
@@ -234,9 +310,15 @@ def main():
         require(all(files) and not args.fast, "Use --entry, --readiness and --tag together for a full local replay")
     bounds = windows(args.chip, not args.fast)
     describe(bounds)
+    tests = pin_cases(args.chip) if args.per_pin else {}
+    if tests:
+        require(ports.check(args.chip, False, prove=not args.fast), "Independent launch proof failed")
+        for label, case in tests.items():
+            print(label, case["winner"], f"predicted hold {case['predicted_fs']/1000:+.3f} ps, "
+                  f"reserve {case['required_fs']/1000} ps")
     if args.tag:
         out = tb.directory(args.tag) if args.recheck else tc.fresh(args.tag)
-        report = verify(args.chip, bounds, args.entry.resolve(strict=True), args.readiness.resolve(strict=True))
+        report = verify(args.chip, bounds, args.entry.resolve(strict=True), args.readiness.resolve(strict=True), tests)
         if not args.recheck:
             write(out / "report.json", report)
         require(read_json(out / "report.json") == report, "Timing replay changed")

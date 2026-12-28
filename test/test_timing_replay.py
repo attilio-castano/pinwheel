@@ -50,6 +50,26 @@ class Replay(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         r.confirm(bounds, key, checks[key], result | changes)
 
+    def test_fixed_launch_plan_exposes_a_negative_and_a_positive_below_reserve(self):
+        tests = r.pin_cases("guard")
+        with self.assertRaises(ValueError):
+            r.pin_cases("skew")
+        self.assertEqual({k: (c["predicted_fs"], c["winner"]) for k, c in tests.items()}, {
+            "pins5-split": (25134, "ui_in[7]"), "pins6-split": (1298, "ui_in[2]"),
+            "pins5-rst": (-44849, "ui_in[2]"), "pins5-trim": (24134, "ui_in[7]")})
+        for key, case in tests.items():
+            measured = dict(hold_fs=case["predicted_fs"], setup_fs=case["setup_fs"], cases=72, endpoints=6051,
+                            failing_hold_endpoints=2 if key == "pins5-rst" else 0, failing_setup_endpoints=0)
+            self.assertEqual(r.pin_result(case, measured)["negative_control"], not key.endswith("split"))
+            for bad in ({"cases": 71}, {"endpoints": 6050}, {"hold_fs": measured["hold_fs"] - 6},
+                        {"setup_fs": 0}, {"failing_hold_endpoints": int(not measured["failing_hold_endpoints"])}):
+                with self.assertRaises(ValueError):
+                    r.pin_result(case, measured | bad)
+        at_limit = dict(hold_fs=25000, setup_fs=209550, cases=72, endpoints=6051,
+                        failing_hold_endpoints=0, failing_setup_endpoints=0)
+        with self.assertRaises(ValueError):
+            r.pin_result(tests["pins5-trim"] | {"predicted_fs": 24999}, at_limit)
+
     def test_no_tolerance_for_sign_or_reserve_errors(self):
         key = 5, "all", 98
         result = dict(cases=72, endpoints=6051, hold_fs=1, setup_fs=100000, failing_hold_endpoints=0,
