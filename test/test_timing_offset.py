@@ -74,6 +74,22 @@ class ChipOffset(unittest.TestCase):
             with self.assertRaises(ValueError):
                 off.verify(damaged, self.fixed, by_class)
 
+    def test_guard_improves_hold_but_leaves_less_setup_for_private_edits(self):
+        pins, reset, last = off.benchmark("guard")
+        self.assertEqual((len(pins), last), (6039, 2297450))
+        self.assertEqual(off.reset_bounds(reset), (-137600, 86717))
+        limits = off.thresholds(pins)
+        self.assertEqual(limits["unchanged"], (137600, "engine.core._4366_/D"))
+        pin = "engine.core._2914_/D"
+        self.assertEqual(pins[pin], (-106453, 108646))
+        for key, d in (("menu", 106453), ("equal", -2193), ("double", 52130), ("triple", 70238)):
+            self.assertEqual(limits[key], (d, pin))
+        self.assertEqual(sum(h < 0 for h, _ in pins.values()), 839)
+        self.assertEqual(sum(h < -106453 for h, _ in pins.values()), 132)
+        self.assertEqual(sum(h + s // 2 < 0 for h, s in pins.values()), 4)
+        self.assertEqual(sum(not any(h + e >= 0 and s >= cost for e, cost in off.MENU.values())
+                             for h, s in pins.values()), 16)
+
     def test_cross_row_extrema(self):
         self.assertEqual((len(self.points), self.last), (6039, 2297450))
         self.assertEqual(off.reset_bounds(self.reset), (-139314, 114518))

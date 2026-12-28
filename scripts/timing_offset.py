@@ -29,6 +29,7 @@ MODULE = "Pinwheel.Timing.Offset"
 MENU = {**tc.LOCAL, **tm.TANDEM, **tm.LONG_LEAF}
 BENCHMARKS = {
     "skew": "614ea4e54db90756dbfc75dfab2099be12e54b481706ee4a977d9ae754aec9db",
+    "guard": "356b7db6474d3138d2d42b3cee61ba9bc036c746d0da1fb06b74e62c23dade7f",
 }
 
 

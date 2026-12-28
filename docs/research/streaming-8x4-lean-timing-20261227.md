@@ -2576,6 +2576,44 @@ estimates at different pins vary.
 At 5,915 of 5,916 unedited endpoints at least one reduced
 bound changed. All 6,051 changed somewhere in the full table.
 
+### Would more cells remove the host dependency?
+
+Repeat the [private delay proof](#could-we-remove-the-remaining-host-requirement-across-rows)
+on `guard-03`. Round down to fs and keep the same 39 checks, the
+additional all-location input check and the same prices. The
+original 137.59924895 ps lower bound becomes 137.600 ps. The
+unchanged upper bound is 2,297.450 ps. The table gives minimum
+nominal offsets for two routed starting points, in ps.
+
+| Allowed edits on each register | `skew-02` | `guard-03` |
+| --- | ---: | ---: |
+| None | +139.314 | +137.600 |
+| One entry, even the specialized prices everywhere | +106.953 | +106.453 |
+| Integer-fs gain, setup cost at least three times gain | +61.471 | +70.238 |
+| At least twice | +38.730 | +52.130 |
+| At least equal, before imposing nonnegativity | −29.493 | −2.193 |
+
+All four edit bounds are set by `engine.core._2914_/D`. There
+are 108.646 ps left for a 106.453 ps deficit on `guard-03`.
+At aligned launch 839 pins need improvement. Sixteen have no
+affordable entry and four remain impossible even under the
+two-for-one floor. At +106.453 ps the native plan still uses
+132 cells, including a tandem price at a pin with no corresponding
+placement rule. A single shared reset delay at equal price needs
+137.600 ps of gain with just 86.717 ps of setup, so its own
+offset floor is +50.883 ps.
+
+**Prefer a measured launch specification before another route.**
+The larger repair raised the internal hold margin but reduced
+the setup available for changing reset. These limits apply to
+the fixed-price models. They leave open changes to logic, branch
+structure or the relative clock arrival.
+
+```sh
+python3 -B scripts/timing_offset.py --benchmark guard
+python3 -B scripts/timing_offset.py --benchmark guard --screen-only --offset-fs 106453
+```
+
 ### Where does the remaining margin run out?
 
 Use two different derate tests. The direct OpenSTA experiment
