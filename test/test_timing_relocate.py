@@ -1,4 +1,4 @@
-"""Independent checks of the four site chains used for the NOR bank."""
+"""Independent checks of the site exchanges used for the NOR repairs."""
 from pathlib import Path
 import sys
 import unittest
@@ -13,13 +13,13 @@ LEF = "\n".join(f"MACRO {rel.PREFIX}{k} CLASS CORE ; SIZE 1.92 BY 3.78 ;" for k 
 def component(name, key, slots):
     x, y, facing = slots[key]
     master = rel.master(name) if name in slots else rel.PREFIX + "buf_1"
-    orient = {"R0": "N", "MX": "FS"}[facing]
+    orient = {"R0": "N", "MX": "FS", "MY": "FN"}[facing]
     text = f"    - {name} {master} + SOURCE TIMING + PLACED ( {x} {y} ) {orient} ;"
     return master.encode(), text.encode()
 
 
-def example(extra=False):
-    bank, slots, shift = rel.layout(extra)
+def example(extra=False, word=False):
+    bank, slots, shift = rel.layout(extra, word)
     old = {n.encode(): component(n, n, slots) for n in slots}
     new = {n.encode(): component(n, v, slots) for n, v in shift.items()}
     changes = dict(bank_sites=True, mixed=[], moves=[], edits=[], refill=[])
@@ -61,6 +61,37 @@ class Relocation(unittest.TestCase):
         changes["moves"][1] = dict(rel.move("engine.frontend._1100_/D"), distance_nm=10000)
         with self.assertRaises(ValueError):
             rel.verify(changes, True)
+
+    def test_sixth_site_keeps_the_original_constant_tree(self):
+        with self.assertRaises(ValueError):
+            rel.layout(False, True)
+        old, new, edits = example(True, True)
+        self.assertEqual(len(edits["moves"]), 6)
+        rel.verify(edits, True)
+        tr.footprints(old, new, old.keys() - new.keys(), new.keys() - old.keys(), edits, LEF)
+        self.assertEqual((edits["moves"][-1]["removed"], edits["moves"][-1]["net"]), ("net7470", "net7492"))
+        edits["mixed"][-1]["orient"] = "R0"
+        with self.assertRaises(ValueError):
+            rel.verify(edits, True)
+
+    def test_only_the_named_word_bit_can_use_this_second_buffer(self):
+        pin = rel.WORD
+        choice = {pin: "buf_bus8"}
+        gate = "engine.core._5822_._136_"
+        first = "pw_delay_2426"
+        old = dict(pin=pin, source="engine.core._5822_.Y[7]", branch="pw_delayed_2426",
+                   driver=[gate, "Y"], kind="buf_1", instance=first, distance_nm=10962)
+        netlist = {gate: (tr.PREFIX + "nor2b_1", r".Y(\engine.core._5822_.Y [7])"),
+                   pin[:-2]: (tr.PREFIX + "dfrbpq_1", ".D(pw_delayed_2426)"),
+                   first: (tr.PREFIX + "buf_1", r".A(\engine.core._5822_.Y [7]), .X(pw_delayed_2426)")}
+        tr.bus_cells(choice, netlist, {"edits": [old]}, word=True)
+        with self.assertRaises(ValueError):
+            tr.bus_cells(choice, netlist, {"edits": [old]})
+        for bad in ([], [old, old], [{**old, "distance_nm": 11001}], [{**old, "driver": [gate, "X"]}]):
+            with self.assertRaises(ValueError):
+                tr.bus_cells(choice, netlist, {"edits": bad}, word=True)
+        with self.assertRaises(ValueError):
+            tr.bus_cells(choice, {**netlist, gate: (netlist[gate][0], ".Y(other)")}, {"edits": [old]}, word=True)
 
     def test_reset_and_placement_contract(self):
         _, _, changes = example()

@@ -187,7 +187,7 @@ def check_shield(parent, work, request):
     bank = request.get("bank_sites", False)
     extra = {"mixed", "bank_sites"} if bank else {"mixed"}
     layout = timing_readback.relocate
-    count = len(layout.layout(layout.expanded(new))[0]) if bank else 0
+    count = len(layout.placement(new)[0]) if bank else 0
     require(len(new["moves"]) == len(old["moves"]) + count
             and new["moves"][:len(old["moves"])] == old["moves"], "Changed prior reset trees")
     timing_readback.relocate.verify(new, bank)

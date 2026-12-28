@@ -1,4 +1,4 @@
-"""Use four or five private reset footprints for the distance-limited NOR bank.
+"""Use four to six private reset footprints for distance-limited NOR repairs.
 
 Each chain starts where a new buffer goes. Shift its occupants forward
 one position and let the last dedicated tie share an existing high tree.
@@ -30,9 +30,11 @@ TYPES = {p: "buf_bus8" if p.endswith(("_1104_/D", "_1105_/D")) else "buf_bus30" 
 
 
 EXTRA = "engine.frontend._1102_/D"
+WORD = "engine.core._2914_/D"
 
 
-def layout(extra):
+def layout(extra, word=False):
+    require(not word or extra, "Word repair needs the five-site placement")
     if not extra:
         return BANK, SLOTS, SHIFT
     # The new bit-56 buffer takes net9102's tie site. Reassign the
@@ -42,11 +44,17 @@ def layout(extra):
             EXTRA: (("engine.core._4546__9102", "engine.frontend._1109__10632"), "engine.core._1062__5618")}
     slots = {**SLOTS, "engine.core._4546__9102": (586080, 223020, "R0"),
              "engine.frontend._1109__10632": (564960, 234360, "MX")}
+    if word:
+        # Word 10, bit 7. Use its own private tie site and the high
+        # source on the next register. The NOR and clock stay in place.
+        bank[WORD] = (("engine.core._2914__7470",), "engine.core._2936__7492")
+        slots["engine.core._2914__7470"] = (1385760, 94500, "MY")
     return bank, slots, {**SHIFT, "engine.core._4546__9102": "engine.frontend._1109__10632"}
 
 
-def expanded(edits):
-    return any(r["pin"] == EXTRA for r in edits["mixed"])
+def placement(edits):
+    pins = {r["pin"] for r in edits["mixed"]}
+    return layout(EXTRA in pins, WORD in pins)
 
 
 def master(name):
@@ -71,7 +79,7 @@ def verify(edits, enabled):
     if not enabled:
         return
     rows = {r["pin"]: r for r in edits["mixed"]}
-    bank, slots, _ = layout(expanded(edits))
+    bank, slots, _ = placement(edits)
     require(len(edits["moves"]) >= len(bank) and bank.keys() <= rows.keys(), "Missing reset or data changes")
     for pin, row in zip(bank, edits["moves"][-len(bank):], strict=True):
         require(0 <= row["distance_nm"] <= 35000 and row == dict(move(pin, bank), distance_nm=row["distance_nm"]),
@@ -93,7 +101,8 @@ def apply(block, edits, cells, pin_xy, dirty):
     require(not edits.get("bank_sites") and all(cells.get(p) == k for p, k in TYPES.items()),
             "Expected four matched bus repairs")
     require(cells.get(EXTRA) in (None, "buf_tandem"), "Different bit-56 repair")
-    bank, slots, shift = layout(EXTRA in cells)
+    require(cells.get(WORD) in (None, "buf_bus8"), "Different bit-7 repair")
+    bank, slots, shift = layout(EXTRA in cells, WORD in cells)
     for name, (x, y, orient) in slots.items():
         inst = block.findInst(name)
         require(inst.getMaster().getName() == master(name) and inst.getMaster().getWidth() == WIDTH

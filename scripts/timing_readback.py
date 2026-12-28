@@ -82,9 +82,30 @@ def check_mixed(edits, choices):
                 "Unrequested cell or excessive mixed repair distance")
 
 
-def bus_cells(choices, netlist, edits):
-    """Restrict the special buffer estimates to the measured NOR bank."""
+def verify_word(price, netlist, edits):
+    """Allow this second buffer only on the specific private NOR-to-word path."""
+    pin = relocate.WORD
+    prior = [r for r in [*edits["edits"], *edits.get("pads", []), *edits.get("leaves", [])]
+             if r["pin"] == pin]
+    require(price == "buf_bus8" and len(prior) == 1, "Expected a single word delay")
+    old, = prior
+    reg, body = netlist[pin[:-2]]
+    master, spec = netlist["engine.core._5822_._136_"]
+    cell, delay = netlist["pw_delay_2426"]
+    require(reg == PREFIX + "dfrbpq_1" and ".D(pw_delayed_2426)" in body
+            and master == PREFIX + "nor2b_1" and r".Y(\engine.core._5822_.Y [7])" in spec
+            and cell == PREFIX + "buf_1" and r".A(\engine.core._5822_.Y [7])" in delay
+            and ".X(pw_delayed_2426)" in delay and old["kind"] == "buf_1" and old["distance_nm"] <= 11000
+            and old["source"] == "engine.core._5822_.Y[7]" and old["branch"] == "pw_delayed_2426"
+            and old["instance"] == "pw_delay_2426" and old["driver"] == ["engine.core._5822_._136_", "Y"],
+            "Changed bit-7 driver, register or first buffer")
+
+
+def bus_cells(choices, netlist, edits, *, word=False):
+    """Restrict the special buffer estimates to named NOR branches."""
     pins = {p: k for p, k in choices.items() if k in ("buf_bus8", "buf_bus30", "buf_tandem")}
+    if word:
+        verify_word(pins.pop(relocate.WORD, None), netlist, edits)
     if not pins:
         return
     original = {}
@@ -219,7 +240,7 @@ def footprints(old, new, removed, added, edits, lef):
                 "Unexpected resized buffer, footprint or displacement")
         moved.add(k)
     if edits.get("bank_sites"):
-        _, slots, shift = relocate.layout(relocate.expanded(edits))
+        _, slots, shift = relocate.placement(edits)
         for name, target in shift.items():
             k = name.encode()
             master, original = old[k]
