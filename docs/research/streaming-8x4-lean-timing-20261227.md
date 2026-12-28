@@ -2414,6 +2414,54 @@ for 28 ps on intact 5%, 3 ps on intact 6% and 4 ps on mixed 5%.
 Its first question is whether these gains survive physical changes.
 The broader 6% mixed test remains independent.
 
+### The failed 3 ps placement gives a tighter bound
+
+`guard-01/route/container.log` records an early stop on
+`engine.core._1787_/D`. The 175-edit plan required a buffer within
+8 µm. OpenROAD offered 28.677 µm. Keep this attempt as a failed
+control. There is no timing result for that placement.
+
+The [site check](../../scripts/timing_sites.py) uses the same
+`drive-01` DEF as the failed experiment. It decodes the D pin from
+the fixed cell rectangle, row orientation and origin. Enumerate
+all runs of four consecutive passive sites on a row in one
+orientation. Exclude the same protected tails as the worker.
+Include footprints the power stripes could block and allow all
+pins to use the same space simultaneously. Even let all six
+registers with reserved placements use any price independently.
+Group the remaining pins by which radii could reach them.
+
+`sites-drive-01` contains 52,979 passive cells and 219,172
+potential buffer centers. The nearest candidate to `_1787_`
+is **24.357 µm** away even with these relaxations. Its remaining
+hold and setup room are 2.166 and 351.613 ps. The close buffers
+cannot reach it. The other prices cost more setup than it has.
+
+| Reachable price set in the relaxation | Endpoints | Maximum extra (ps) |
+| --- | ---: | ---: |
+| All prices | 2,438 | 7.830 |
+| No 8 µm prices | 1,604 | 8.175 |
+| No 8 or 16 µm prices | 1,997 | 2.166 |
+| Fixed outputs | 12 | 166.050 |
+
+Given the four price sets, the kernel checks the equivalence
+between feasibility and **extra reserve ≤ 2,166 fs** across all
+6,051 endpoints and rejects 2,167 fs. The geometry and grouping
+are checked outside Lean. The upper bound applies to this
+one-stage model on this floorplan. Another legal rearrangement
+or an effect outside the quoted prices could exceed it.
+Competition, access and rerouting can still defeat a plan below
+the bound. A new `--shield` run checks the requested radii against
+the actual DEF before starting the full replay or creating a
+route directory.
+
+```sh
+python3 -B scripts/timing_sites.py --benchmark drive --extra-fs 3000 --fast
+python3 -B scripts/timing_sites.py --benchmark drive --extra-fs 2166 --require-fit
+python3 -B scripts/timing_sites.py --capture drive --row row-drive-01 \
+  --review drive-review-01 --timing "$timing" --tag sites-drive-01 --recheck
+```
+
 ### One host decision across the measured and mixed cases
 
 The [contract check](../../scripts/timing_contract.py) intersects

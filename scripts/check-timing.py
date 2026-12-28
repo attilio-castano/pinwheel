@@ -22,6 +22,7 @@ import timing_phase as phase
 import timing_proof as proof
 import timing_region as regional
 import timing_shield as shield
+import timing_sites as sites
 import timing_slots as slots
 import timing_spillover as spillover
 import timing_stress as stress
@@ -89,6 +90,11 @@ def quick(period, uncertainty, guard, jitter, offset, mixed_guard=1, six_guard=0
     for name in networks.BENCHMARKS:
         regional.compare(name, profiles, mixed.parse(networks.benchmark(name)), fast=True, period=period,
                          uncertainty=uncertainty, guard=mixed_guard, jitter=jitter, offset=offset)
+    if (period, uncertainty, jitter, offset) == (20000, 250, 100, 0) and guard - 25 == mixed_guard - 1 == six_guard:
+        for name in sites.BENCHMARKS:
+            limit, pin, plan = sites.check(*sites.benchmark(name), six_guard * 1000, prove=False)
+            print(f"{name:9} row plan at −102 ps over 25/1/0 ps, site-limited extra ≤ {limit/1000:.3f} ps at {pin}, "
+                  f"uncovered {sum(v == 'none' for v in plan.values())}")
     if (period, uncertainty, guard, mixed_guard, six_guard, jitter) == (20000, 250, 25, 1, 0, 100) and offset >= 0:
         for name in private.BENCHMARKS:
             points = private.benchmark(name)
@@ -156,6 +162,7 @@ def main():
     require(shield.WIDE.keys() <= (networks.BENCHMARKS.keys() & shield.BENCHMARKS.keys()),
             "Orphaned joint resistance experiment")
     require(shield.ROW.keys() <= shield.WIDE.keys(), "Missing reference for the row screen")
+    require(sites.BENCHMARKS.keys() <= shield.ROW.keys(), "Missing geometry reference")
     require(private.BENCHMARKS.keys() <= shield.WIDE.keys(), "Missing offset reference")
     require(contract.BENCHMARKS.keys() <= (stress.BENCHMARKS.keys() & networks.BENCHMARKS.keys()),
             "Missing loaded or mixed reference")
@@ -206,6 +213,10 @@ def main():
             shield.certify(name, True)
         if name in shield.ROW:
             shield.certify(name, True, row=True)
+        if name in sites.BENCHMARKS:
+            points, distances = sites.benchmark(name)
+            limit, pin, _ = sites.check(points, distances, 0)
+            print(f"{name:9} passive site screen   extra ≤ {limit/1000:.3f} ps at {pin}")
         if name in contract.BENCHMARKS:
             contract.compare(name, prove=True)
         if name in private.BENCHMARKS:

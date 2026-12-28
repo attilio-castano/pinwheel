@@ -18,6 +18,7 @@ import timing_output
 import timing_readback
 import timing_reserve
 import timing_shield
+import timing_sites
 import timing_route as route
 
 INPUT_WORKER = ROOT / "scripts/timing_input_cells.py"
@@ -332,6 +333,8 @@ if __name__ == "__main__":
     outputs = timing_output.verify(args.outputs, work, args.trial.resolve()) if args.outputs else None
     resize = timing_cut.verify(args.resize, work) if args.resize else None
     trial = args.trial.resolve() if args.trial else None
+    if args.shield:
+        timing_sites.preflight(work, args.timing.resolve(strict=True), args.shield)
     shield = timing_shield.verify(args.shield, work, trial) if args.shield else None
     require(not args.review or names or insertion or args.protect or reserve or extend or outputs or resize or shield,
             "No route changes selected")

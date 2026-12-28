@@ -139,14 +139,19 @@ def bus_cells(choices, netlist, edits, *, word=False):
                 "Matched price used outside the measured NOR bank")
 
 
-def distance(row, register):
-    """Recover the centre-to-D distance using the pinned dfrbpq_1 LEF rectangle in nm."""
+def d_xy(register):
+    """Recover the D pin centre using the pinned dfrbpq_1 LEF rectangle in nm."""
     master, record = register
     x, y, orient = re.search(rb"\+ PLACED \( (\d+) (\d+) \) (\w+) ;", record).groups()
     require(master == b"sg13cmos5l_dfrbpq_1" and orient in (b"N", b"FN", b"FS", b"S"), "Wrong register")
     # D has x bounds 255 and 600. Apply the mirror before flooring the midpoint.
     dx = int(x) + ((2 * 12960 - 255 - 600) // 2 if orient in (b"FN", b"S") else (255 + 600) // 2)
     dy = int(y) + (3780 - 1480 if orient in (b"FS", b"S") else 1480)
+    return dx, dy
+
+
+def distance(row, register):
+    dx, dy = d_xy(register)
     return abs(dx - (row["x"] + SITE * CELL_SITES[row["kind"]] // 2)) + abs(dy - (row["y"] + 1890))
 
 
@@ -188,10 +193,14 @@ def resets(before, moves, capacity):
     return removed, expected
 
 
+def widths_nm(lef):
+    pattern = r"MACRO (sg13cmos5l_\w+)\s.*?SIZE ([0-9.]+) BY 3.78 ;"
+    return {kind.encode(): int(1000 * Decimal(width)) for kind, width in re.findall(pattern, lef, re.S)}
+
+
 def footprints(old, new, removed, added, edits, lef):
     """Reconstruct occupancy independently, including vacated sites and tiny gaps."""
-    pattern = r"MACRO (sg13cmos5l_\w+)\s.*?SIZE ([0-9.]+) BY 3.78 ;"
-    widths = {kind.encode(): int(1000 * Decimal(width)) for kind, width in re.findall(pattern, lef, re.S)}
+    widths = widths_nm(lef)
     before, after = set(), set()
 
     def position(record, occupied):
