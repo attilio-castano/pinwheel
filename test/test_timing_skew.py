@@ -29,6 +29,23 @@ class Skew(unittest.TestCase):
         with self.assertRaises(ValueError):
             skew.optimum(5, self.costs, False, 10000)
 
+    def test_early_cycle_matches_exhaustive_signed_feasibility(self):
+        # Three vertices with one disconnected or negative component allowed.
+        pairs = ((0, 1), (1, 0), (2, 1), (1, 2), (0, 2), (2, 0))
+        for rooms in product((None, -1, 1), repeat=len(pairs)):
+            edges = [(skew.Edge(a, b, False, "macro"), w)
+                     for (a, b), w in zip(pairs, rooms, strict=True) if w is not None]
+            # A feasible shortest-path assignment uses at most two unit arcs.
+            feasible = any(all(v[e.dst] - v[e.src] <= w for e, w in edges)
+                           for v in product(range(-2, 1), repeat=3))
+            for stable in (False, True):
+                result = skew.cycle(3, edges, stable=stable)
+                self.assertEqual(bool(result), not feasible)
+                if result:
+                    self.assertLess(sum(w for _, w in result), 0)
+                    self.assertTrue(all(e.dst == f.src for (e, _), (f, _) in
+                                        zip(result, result[1:] + result[:1], strict=True)))
+
     def test_offset_cannot_relax_the_aligned_macro(self):
         for scope, offset in (("row", 56629), ("all", 199629)):
             for shift in (-1, 0, 1000000):
@@ -58,6 +75,29 @@ class Skew(unittest.TestCase):
                     graph.replace("a/D\t1", "a/D\t0"), graph.replace("a/D\t1\t2", "a/D\t1\t1")):
             with self.assertRaises(ValueError):
                 moved(bad)
+
+    def test_independent_clock_error_costs_two_radii_on_internal_pairs(self):
+        cycle = [skew.Edge(1, 2, True, "macro"), skew.Edge(2, 3, True, "macro"),
+                 skew.Edge(3, 1, False, "macro")]
+        steps = (1, 1000, 2000, 5000, 10000)
+        self.assertEqual(skew.error_limits(self.costs, cycle, steps),
+                         {1: 857, 1000: 629, 2000: 503, 5000: 3, 10000: -1})
+        for malformed in (cycle[1:], [skew.Edge(1, 1, False, "macro")],
+                          [skew.Edge(4, 0, True, "macro"), skew.Edge(0, 4, True, "macro")]):
+            with self.assertRaises(ValueError):
+                skew.error_limits(self.costs, malformed)
+
+    def test_clock_cycle_on_guarded_layout(self):
+        names, costs = skew.decode(skew.fixture("guard"))
+        self.assertEqual(len(costs), 11587)
+        def index(i):
+            return names.index(f"clknet_leaf_{i}_clk")
+        cycle = [skew.Edge(index(a), index(b), stress, "macro") for a, b, stress in
+                 ((186, 185, True), (185, 187, True), (187, 186, False))]
+        self.assertEqual([costs[e] for e in cycle], [-2741, 2880, 5006])
+        self.assertEqual(skew.error_limits(costs, cycle), {1: 857, 1000: 629, 2000: 503, 5000: 3})
+        self.assertEqual(costs[skew.Edge(0, index(592), True, "row")], 3805)
+        self.assertEqual(costs[skew.Edge(index(592), 0, True, "macro")], -60434)
 
     def test_compact_input_binding(self):
         for name in skew.BENCHMARKS:

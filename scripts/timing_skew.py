@@ -30,7 +30,9 @@ Edge = namedtuple("Edge", "src dst stress scope")
 # Extra fs on every family or only on mixed 6%. Step quantizes phases.
 TESTS = {"zero": (False, 1), "stress": (False, 1), "balanced": (True, 1),
          "coarse": (False, 5000)}
-BENCHMARKS = {}
+BENCHMARKS = {
+    "guard": "1487ba7c0712d03532fa7e6a394534ee472a71bc26a9dab64e55fdaba39ed036",
+}
 
 
 def weighted(costs, target, uniform, step, scope="macro", offset=0):
@@ -47,11 +49,15 @@ def weighted(costs, target, uniform, step, scope="macro", offset=0):
     return [(e, ticks) for (ticks, e) in weights.values()]
 
 
-def cycle(size, edges):
-    """Find a violated cycle even when negative leaf phases are allowed."""
-    delay = [0] * size
-    prev = {}
-    for _ in range(size):
+def cycle(size, edges, *, stable=False):
+    """Return an actual negative cycle, including for arbitrary signed phases.
+
+    A predecessor cycle is already sufficient once its sum is strictly
+    negative. Use all Bellman-Ford passes to preserve the
+    original vertex order in stored Lean certificates.
+    """
+    delay, prev = [0] * size, [None] * size
+    for k in range(size):
         changed = None
         for e, room in edges:
             if delay[e.src] + room < delay[e.dst]:
@@ -60,17 +66,23 @@ def cycle(size, edges):
                 changed = e.dst
         if changed is None:
             return []
-    for _ in range(size):
-        changed = prev[changed][0].src
-    path, i = [], changed
-    while True:
-        e, room = prev[i]
-        path.append((e, room))
-        i = e.src
-        if i == changed:
-            break
-    require(sum(w for _, w in path) < 0, "Nonnegative cycle")
-    return list(reversed(path))
+        if stable and k + 1 < size:
+            continue
+        for _ in range(size):
+            if prev[changed] is None:
+                break
+            changed = prev[changed][0].src
+        else:
+            path, i = [], changed
+            while True:
+                e, room = prev[i]
+                path.append((e, room))
+                i = e.src
+                if i == changed:
+                    break
+            if sum(w for _, w in path) < 0:
+                return list(reversed(path))
+    raise ValueError("Failed to extract a negative cycle")
 
 
 def solve(size, edges, step):
@@ -136,18 +148,18 @@ def plan(size, costs, name):
     return dict(target_fs=target, step_fs=step, uniform=uniform, delays_fs=values, limits_fs=limits)
 
 
-def witnesses(size, costs, answer, name):
+def witnesses(size, costs, answer, name, fast=False):
     g, step, uniform = answer["target_fs"], answer["step_fs"], answer["uniform"]
     tests = {s: (g, s, answer["limits_fs"][s] - 1) for s in ("row", "all")}
     if name != "zero":
         tests["guard"] = (g + 1, "macro", 0)
     result = {}
     for key, (target, scope, offset) in tests.items():
-        path = cycle(size, weighted(costs, target, uniform, step, scope, offset))
+        path = cycle(size, weighted(costs, target, uniform, step, scope, offset), stable=not fast)
         require(path, f"No signed-phase obstruction to {name} {key}")
         result[key] = [e for e, _ in path]
     if name == "coarse":
-        conflict = cycle(size, weighted(costs, 0, False, 10000))
+        conflict = cycle(size, weighted(costs, 0, False, 10000), stable=not fast)
         require(conflict, "No obstruction on a 10 ps phase grid")
         result["ten"] = [e for e, _ in conflict]
     return result
@@ -239,17 +251,95 @@ def analyze(text, fast):
     schemes, paths = {}, {}
     for name in TESTS:
         schemes[name] = plan(len(names), costs, name)
-        paths[name] = witnesses(len(names), costs, schemes[name], name)
+        paths[name] = witnesses(len(names), costs, schemes[name], name, fast)
         report_plan(name, schemes[name])
     files = {} if fast else prove(costs, schemes, paths)
     return schemes, paths, files
 
 
-def benchmark(name, fast=False):
+def error_limits(costs, path, steps=(1, 1000, 2000, 5000)):
+    """Upper bounds only. Even arbitrary signed phases must close this cycle.
+
+    Each independent non-reference pair needs two radii. The tick sum
+    around a cycle telescopes to zero, so its rounded budgets must sum
+    to at least zero. Report -1 when nominal phases alone cannot fit.
+    """
+    require(path and all(e.scope == "macro" and min(e.src, e.dst) > 0 and e.src != e.dst
+                         and e.dst == f.src for e, f in zip(path, path[1:] + path[:1], strict=True)),
+            "Expected a cycle of distinct internal clock pairs")
+    limits = {}
+    for step in steps:
+        require(step > 0, "Invalid clock grid")
+        lo, hi = -1, 1 + max(0, sum(costs[e] for e in path) // (2 * len(path)))
+        while hi > lo + 1:
+            mid = (lo + hi) // 2
+            if sum((costs[e] - 2 * mid) // step for e in path) < 0:
+                hi = mid
+            else:
+                lo = mid
+        limits[step] = lo
+    return limits
+
+
+def error_proof(costs, path, limits):
+    """The Lean statement quantifies over signed phase choices and all allowed perturbations."""
+    def source(corrupt):
+        rows = ["import Pinwheel.Timing.ClockError", "open Pinwheel.Timing.UsefulSkew"]
+        for step, cap in limits.items():
+            rows.append(f"theorem radius_{step} (p : Nat → Int) (r : Int) (hr : 0 ≤ r)")
+            for i, e in enumerate(path):
+                rows.append(f"    (h{i} : Edge.Robust ⟨{e.src}, {e.dst}, ({costs[e]})⟩ (fun i => p i * {step}) r)")
+            hyps = " ".join(f"h{i}" for i in range(len(path)))
+            rows.extend([f"    : r ≤ {cap - int(corrupt)} := by",
+                         "  simp [Edge.robust_iff _ _ hr, Edge.charge, radius] at " + hyps,
+                         "  omega", f"#print axioms radius_{step}"])
+        return "\n".join(rows) + "\n"
+
+    status, text = proof.kernel(source(False))
+    expected = [f"'radius_{s}' depends on axioms: [propext, Classical.choice, Quot.sound]" for s in limits]
+    require(status == 0 and text.strip().splitlines() == expected, "Unproved phase error limit: " + text[:1100])
+    code, log = proof.kernel(source(True))
+    require(code and log.count("error:") == log.count("omega could not prove") == len(limits),
+            "Stronger radius accepted or unrelated error: " + log[:360])
+
+
+def fixture(name):
     folder = tc.ROOT / "test/fixtures/streaming-8x4-timing"
     file = name + "-leaves.tsv"
     file_record(folder, file, BENCHMARKS[name])
-    return analyze((folder / file).read_text(), fast)[0]
+    return (folder / file).read_text()
+
+
+def benchmark(name, fast=False, explain=False, delays=None):
+    text = fixture(name)
+    names, costs = decode(text)
+    plans, paths, _ = analyze(text, fast)
+    loop = paths["balanced"]["guard"]
+    limits = error_limits(costs, loop)
+    for schedule in ("balanced", "coarse"):
+        grid = plans[schedule]["step_fs"]
+        room = floor_offsets(costs, plans[schedule]["delays_fs"], 0, True)
+        extra = min(-room["macro"], 250000 - max(room["row"], room["all"]))
+        require(extra // 2 == limits[grid], "Open phase error gap")
+        print(f"{schedule} at +250 ps tolerates ±{limits[grid]} fs per leaf with the original reserves.")
+    if not fast:
+        error_proof(costs, loop, limits)
+    if explain:
+        print("Necessary bounds on this cycle. Each phase difference must fit the listed budget.")
+        for e in loop:
+            label = "mixed 6%" if e.stress else "5% after reserve"
+            print(f"{names[e.dst]} minus {names[e.src]} ≤ {costs[e]} fs ({label})")
+        print("Upper bound per leaf with independent error. Each internal pair costs two radii.")
+        for step, cap in limits.items():
+            print(f"grid {step:4} fs, radius ≤ {cap:3} fs")
+        print("The 10 ps grid fails even at zero added error.")
+    if delays:
+        print(f"{delays} ideal changes. All omitted phases remain zero.")
+        for leaf, v in zip(names, plans[delays]["delays_fs"], strict=True):
+            if v:
+                print(f"{leaf}\t{v} fs")
+    return plans
+
 
 def apply(raw, clocks, values):
     """Add a point shift only to the last clock edge per register.
@@ -481,12 +571,16 @@ def main():
     target.add_argument("--tag", help="Replay the guard-03 clock experiment with local graph files")
     parser.add_argument("--recheck", action="store_true")
     parser.add_argument("--fast", action="store_true", help="Skip kernel proofs for portable comparisons")
+    parser.add_argument("--explain", action="store_true", help="Show the limiting cycle and phase error ceilings")
+    parser.add_argument("--delays", choices=TESTS, help="Print the nonzero phases of one ideal schedule")
     args = parser.parse_args()
     if args.benchmark:
         require(not args.recheck, "Use --recheck with a local experiment tag")
-        benchmark(args.benchmark, args.fast)
+        benchmark(args.benchmark, args.fast, args.explain, args.delays)
+        print("Portable table of necessary constraints. Feasible schedules need the full graph replay.")
     else:
-        require(not args.fast, "The physical graph replay requires the kernel check")
+        require(not (args.fast or args.explain or args.delays),
+                "Use --fast, --explain and --delays with --benchmark only")
         experiment(tb.directory(args.tag) if args.recheck else tc.fresh(args.tag), not args.recheck)
     print("Ideal leaf phases on fixed graphs. Physical clock and data delays after routing are unknown.")
 

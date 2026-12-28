@@ -26,6 +26,7 @@ import timing_region as regional
 import timing_replay as replay
 import timing_shield as shield
 import timing_sites as sites
+import timing_skew as skew
 import timing_slots as slots
 import timing_spillover as spillover
 import timing_stress as stress
@@ -147,7 +148,7 @@ def main():
     run("lake", "build", "timing_screen", "timing_graph", "timing_skew", proof.MODULE, "Pinwheel.Timing.Sensitivity",
         "Pinwheel.Timing.Aperture", cut.MODULE, capacity.MODULE, "Pinwheel.Timing.Spillover",
         "Pinwheel.Timing.Mixed", "Pinwheel.Timing.Phase", "Pinwheel.Timing.Launch", private.MODULE,
-        calibration.MODULE, crossing.MODULE)
+        calibration.MODULE, crossing.MODULE, "Pinwheel.Timing.ClockError")
     run("lake", "env", "lean", "-DwarningAsError=true", "--run", "test/TimingClosure.lean")
     run(budget.SOLVER, "--test")
     run(ROOT / ".lake/build/bin/timing_skew", "--test")
@@ -172,6 +173,7 @@ def main():
             "Missing loaded or mixed reference")
     require(calibration.BENCHMARKS.keys() <= shield.BENCHMARKS.keys(), "Orphaned calibration")
     require(replay.RUNS.keys() <= contract.BENCHMARKS.keys(), "Missing loaded timing comparison")
+    require(skew.BENCHMARKS.keys() <= replay.RUNS.keys(), "Missing replayed layout for phase bounds")
     require(contract.PATHS.keys() == contract.BENCHMARKS.keys(), "Missing combined timing witnesses")
     require(crossing.BENCHMARKS.keys() <= networks.BENCHMARKS.keys(), "Orphaned mixed crossing")
     profiles = slots.benchmark()
@@ -231,6 +233,8 @@ def main():
         if name in replay.RUNS:
             replay.describe(replay.windows(name, prove=True))
             require(ports.check(name, False), "Minimum launch plan failed on a replayed layout")
+        if name in skew.BENCHMARKS:
+            skew.benchmark(name)
         if name in private.BENCHMARKS:
             private.summary(private.benchmark(name))
         if name in calibration.BENCHMARKS:
