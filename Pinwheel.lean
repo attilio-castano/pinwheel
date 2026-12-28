@@ -196,6 +196,7 @@ import Pinwheel.Timing.Offset
 import Pinwheel.Timing.Phase
 import Pinwheel.Timing.Reserve
 import Pinwheel.Timing.Sensitivity
+import Pinwheel.Timing.Shifted
 import Pinwheel.Timing.Spillover
 import Pinwheel.Timing.UsefulSkew
 import Pinwheel.Hardware.StreamingPhysical.Cover
