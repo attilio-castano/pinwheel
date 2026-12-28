@@ -8,6 +8,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import submission_guard_activity as activity
+import submission_guard_feeds as feeds
 import submission_guard_contacts as contacts
 import submission_guard_power as power
 import submission_guard_geometry as geometry
@@ -97,6 +98,20 @@ class GuardTests(unittest.TestCase):
             selector.parent_views(check, FROZEN)
             with self.assertRaises(ValueError):
                 selector.parent_views(check, GUARD)
+
+    def test_projected_landing_excludes_internal_edges_without_assuming_flow_direction(self):
+        mapping = {"a": 0, "b": 0, "c": 1}
+        edges = [("a", "b", "4.000e-03"), ("a", None, "2.000e-06"), ("b", "c", "1.000e-06"),
+                 (None, "c", "0.000e+00")]
+        totals = feeds.crossings(edges, mapping, 2)
+        self.assertEqual(list(map(float, totals)), [0.003001, 0.0010005])
+        self.assertEqual(feeds.crossings([(b, a, v) for a, b, v in edges], mapping, 2), totals)
+        for drop in (edges[:2], edges[1:2], edges[:1] + edges[-1:]):
+            with self.assertRaises(ValueError):
+                feeds.crossings(drop, mapping, 2)
+        for raw in ("nan", "-1.000e-06", "1e-06", "1.0000e-06", "0.001e-03"):
+            with self.assertRaises(ValueError):
+                feeds.upper_ma(raw)
 
     def test_diagnostic_input_tags_stay_local(self):
         for bad in ("", "../victim", "/tmp", None, "nested/tag"):
