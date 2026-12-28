@@ -105,6 +105,24 @@ class ProjectedRow(unittest.TestCase):
         with self.assertRaises(ValueError):
             sh.tr.bus_cells(remaining, {}, {"edits": []}, word=True)
 
+    def test_site_limited_repair_distinguishes_row_from_all_locations(self):
+        fixed = region.mix.parse(both.benchmark("guard"))
+        chip, ports = region.inputs(fixed, self.samples, 5)
+        for same, interval in ((True, (-540075105, 243350000000)), (False, (13759924895, 229745000000))):
+            b = region.limits(self.samples, same, chip, ports)
+            self.assertEqual(region.window(b), interval)
+            moved = region.translate(fixed, self.samples, same, 0, 100000)
+            h, s = region.mix.limits(moved, 5)
+            self.assertEqual((h[0], s[0]), ((372383165 if same else -13659924895), 8771770330))
+            self.assertEqual(h[3], "engine.frontend._1413_/Q" if same else "rst_n")
+            self.assertEqual(s[3], "rst_n")
+            changed = region.limits(self.samples, same, *region.inputs(fixed, self.samples, 6))
+            self.assertIsNone(region.window(changed, guard=0))
+        # The unrounded mixed hold minimum lies between 3 and 4 ps.
+        row = region.limits(self.samples, True, chip, ports)
+        self.assertIsNotNone(region.window(row, guard=3))
+        self.assertIsNone(region.window(row, guard=4))
+
     def test_repair_moves_the_limiting_path_out_of_reset(self):
         fixed = region.mix.parse(both.benchmark("skew"))
         table, ports = region.inputs(fixed, self.samples, 5)

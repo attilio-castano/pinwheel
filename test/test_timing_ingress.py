@@ -90,6 +90,12 @@ class Ingress(unittest.TestCase):
         self.assertEqual(tl.range_fs(b, 100000, 25000), (-23052, 2435400))
         self.assertEqual([pin for _, pin in b["controlling"]], ["rst_n", "ui_in[5]"])
 
+    def test_site_limited_launch_window(self):
+        b = tl.limits(tl.parse(tl.benchmark("guard")))
+        self.assertEqual(tl.range_fs(b, 0, 0), (-147465, 2535400))
+        self.assertEqual(tl.range_fs(b, 100000, 25000), (-22465, 2435400))
+        self.assertEqual([p for _, p in b["controlling"]], ["rst_n", "ui_in[5]"])
+
     def test_two_drivers_every_corner_and_pin(self):
         lines = [f"{g}-{c}\t{pin}\t-416009\t2535400" for g in tl.GROUPS
                  for c in ti.tc.CORNERS for pin in ti.tp.ORDER[1:]]
