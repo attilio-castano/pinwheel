@@ -15,6 +15,7 @@ import timing_cut as cut
 import timing_launch as launch
 import timing_mixed as mixed
 import timing_networks as networks
+import timing_offset as private
 import timing_peer as peer
 import timing_phase as phase
 import timing_proof as proof
@@ -78,6 +79,12 @@ def quick(period, uncertainty, guard, jitter, offset, mixed_guard=1):
     for name in networks.BENCHMARKS:
         regional.compare(name, profiles, mixed.parse(networks.benchmark(name)), fast=True, period=period,
                          uncertainty=uncertainty, guard=mixed_guard, jitter=jitter, offset=offset)
+    if (period, uncertainty, guard, mixed_guard, jitter) == (20000, 250, 25, 1, 100) and offset >= 0:
+        for name in private.BENCHMARKS:
+            points = private.benchmark(name)
+            if offset * 1000 <= points[-1]:
+                print(f"\n{name} independent D edits with intact and mixed reserves")
+                private.summary(points, offset * 1000, fast=True)
     print("Local engineering models only. Use the full command for tests and kernel proofs.")
 
 
@@ -120,7 +127,7 @@ def main():
         parser.error("Set --quick for custom budgets")
     run("lake", "build", "timing_screen", "timing_graph", proof.MODULE, "Pinwheel.Timing.Sensitivity",
         "Pinwheel.Timing.Aperture", cut.MODULE, capacity.MODULE, "Pinwheel.Timing.Spillover",
-        "Pinwheel.Timing.Mixed", "Pinwheel.Timing.Phase", "Pinwheel.Timing.Launch", "Pinwheel.Timing.Offset",
+        "Pinwheel.Timing.Mixed", "Pinwheel.Timing.Phase", "Pinwheel.Timing.Launch", private.MODULE,
         calibration.MODULE)
     run("lake", "env", "lean", "-DwarningAsError=true", "--run", "test/TimingClosure.lean")
     run(budget.SOLVER, "--test")
@@ -139,6 +146,7 @@ def main():
     require(shield.WIDE.keys() <= (networks.BENCHMARKS.keys() & shield.BENCHMARKS.keys()),
             "Orphaned joint resistance experiment")
     require(shield.ROW.keys() <= shield.WIDE.keys(), "Missing reference for the row screen")
+    require(private.BENCHMARKS.keys() <= shield.WIDE.keys(), "Missing offset reference")
     require(calibration.BENCHMARKS.keys() <= shield.BENCHMARKS.keys(), "Orphaned calibration")
     profiles = slots.benchmark()
     for name in budget.BENCHMARKS:
@@ -186,6 +194,8 @@ def main():
             shield.certify(name, True)
         if name in shield.ROW:
             shield.certify(name, True, row=True)
+        if name in private.BENCHMARKS:
+            private.summary(private.benchmark(name))
         if name in calibration.BENCHMARKS:
             calibration.benchmark(name)
         if name in capacity.BENCHMARKS:

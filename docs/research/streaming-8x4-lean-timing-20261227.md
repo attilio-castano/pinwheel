@@ -2309,6 +2309,61 @@ why the full replay matters even with accurate local estimates.
 The smallest ratio of worst cost to least gain on an edited
 pin was 108,612 / 39,090 ≈ 2.78 at `engine.core._2317_/D`.
 
+### Could we remove the remaining host requirement across rows?
+
+[Offset.lean](../../Pinwheel/Timing/Offset.lean) asks this question
+on `skew-02`. Keep all 39 checks, including the zero-minimum macro,
+and require the mixed 5% input checks with *all* borrowed arrivals,
+±100 ps launch error and 1 ps reserve. Keep the 4 ns setup maximum.
+At a nonnegative nominal offset `d` no greater than 2,297.450 ps,
+only the additional early input constraints move. Private changes
+with nonnegative early gain cannot invalidate the earlier fixed
+hold checks. Each must pay its late cost from the minimum setup
+room across all 39 checks at that D pin.
+
+[The replay](../../scripts/timing_offset.py) checks every input
+class against the mixed proof, debits each target and rounds down
+in fs. For a pin with projected hold `h`, available setup `s` and
+a cost of **at least** `k` per fs of early improvement, the best
+possible requirement in that model is `d ≥ −h − floor(s/k)`.
+The catalogue version substitutes the largest affordable gain
+from a single entry. The kernel proves both directions for all
+integer offsets on the whole table, using the same partition into
+dominated and limiting points as the reserve proof. It rejects a
+1 fs overclaim on every bound. The native screen also checks the
+last failing and first passing catalogue offsets.
+
+| Hypothesis for independent changes | Least nominal offset (ps) |
+| --- | ---: |
+| No change | 139.314 |
+| Full catalogue everywhere, including bank and leaf prices | 106.953 |
+| Arbitrary whole fs with cost at least three times gain | 61.471 |
+| At least twice | 38.730 |
+| At least equal | −29.493 before intersecting with nonnegative offsets |
+
+The unmodified limit is on `engine.core._2587_/D`. For every
+other hypothesis the limit comes from `engine.core._2914_/D`,
+where 106.953 ps of improvement must fit inside 136.446 ps of
+setup. No nonzero entry fits that budget. At aligned launch
+847 pins need help, 834 get a choice and 13 have none. Only
+two still fail under the two-for-one floor. Even the permissive
+catalogue needs 136 edits at +106.953 ps. A *shared* reset delay
+at equal price has a separate limit of +24.796 ps on reset alone.
+It must supply 139.314 ps while leaving 114.518 ps for setup.
+
+The ratios test hypotheses suggested by the last route. They
+are not physical laws. An upstream change specific to a branch,
+logic restructuring or a better relative arrival can invalidate
+the price assumptions. A real location and launch specification
+are more useful here than hundreds of speculative edits.
+
+```sh
+python3 -B scripts/timing_offset.py --benchmark skew
+python3 -B scripts/timing_offset.py --benchmark skew --screen-only --offset-fs 106953
+python3 -B scripts/timing_offset.py --wide wide-skew-02 --tag offset-skew-02 \
+  --trial "$trial" --recheck
+```
+
 ## Streamout control
 
 Re-exporting the original ODB with the December PDK yielded the exact

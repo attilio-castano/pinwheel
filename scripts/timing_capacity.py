@@ -78,7 +78,7 @@ def bounds(rows, menu=tc.LOCAL):
     return tuple(min((score(p)[i], p) for p in rows) for i in (0, 1))
 
 
-def render(rows, cells, ideal, menu=tc.LOCAL):
+def basis_source(rows, menu, module=MODULE):
     def pair(value):
         return f"⟨{value[0]}, {value[1]}⟩"
 
@@ -100,7 +100,7 @@ def render(rows, cells, ideal, menu=tc.LOCAL):
     groups = ",\n  ".join(f"⟨{pair(rows[p])}, {blocks(members)}⟩" for p, members in grouped.items())
     chunks = "\n".join(definitions)
     options = values(v for k, v in menu.items() if k != "keep")
-    return f"""import {MODULE}
+    return f"""import {module}
 open Pinwheel.Timing.Closure Pinwheel.Timing.Reserve
 set_option maxHeartbeats 8000000
 set_option maxRecDepth 24576
@@ -114,7 +114,11 @@ def rest : List Margin := {values(map(rows.get, rest))}
 
 theorem checked : groups.all Group.check = true := by
   decide +kernel
+"""
 
+
+def render(rows, cells, ideal, menu=tc.LOCAL):
+    return basis_source(rows, menu) + f"""
 theorem catalogueBound : worst (fun p => best p choices) first rest = {cells} := by
   decide +kernel
 
