@@ -4,7 +4,7 @@ import Pinwheel.Timing.Launch
 import Pinwheel.Timing.Offset
 import Pinwheel.Timing.Spillover
 import Pinwheel.Timing.Envelope
-import Pinwheel.Timing.Sensitivity
+import Pinwheel.Timing.Crossing
 
 open Pinwheel.Timing.Closure
 open Pinwheel.Timing.Propagation
@@ -46,6 +46,14 @@ def main : IO Unit := do
   let changing : Pinwheel.Timing.Sensitivity.Triple := ⟨8, 4, -1⟩
   ensure (changing.atRate 40 100 == 200 && changing.upper 40 100 == 240)
     "a change of critical path can separate the bounds"
+  -- 4−4t and 5−6t cross halfway. The envelope reaches zero at 5/6,
+  -- strictly later than the chord's 4/5.
+  let line1 : Pinwheel.Timing.Sensitivity.Triple := ⟨8, 4, 0⟩
+  let other : Pinwheel.Timing.Sensitivity.Triple := ⟨11, 5, -1⟩
+  let edge := fun n d => min (line1.atRate n d) (other.atRate n d)
+  let atBoundary := fun n d => Pinwheel.Timing.Crossing.boundary [⟨4, edge n d⟩]
+  ensure (!atBoundary 4 5 && atBoundary 5 6 && !atBoundary 6 7 &&
+    !Pinwheel.Timing.Crossing.boundary [⟨4, 0⟩, ⟨1, -1⟩]) "exact crossing with changing winner"
   -- Stock interface at 20 ns, in fs. The display of the input-5
   -- hold query on the original chip rounds to 3.598778 ns.
   let stock : Budget := ⟨20000000, 250000, 4000000, 4000000, 4000000, 4000000⟩

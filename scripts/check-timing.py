@@ -144,7 +144,7 @@ def main():
     run("lake", "build", "timing_screen", "timing_graph", proof.MODULE, "Pinwheel.Timing.Sensitivity",
         "Pinwheel.Timing.Aperture", cut.MODULE, capacity.MODULE, "Pinwheel.Timing.Spillover",
         "Pinwheel.Timing.Mixed", "Pinwheel.Timing.Phase", "Pinwheel.Timing.Launch", private.MODULE,
-        calibration.MODULE)
+        calibration.MODULE, "Pinwheel.Timing.Crossing")
     run("lake", "env", "lean", "-DwarningAsError=true", "--run", "test/TimingClosure.lean")
     run(budget.SOLVER, "--test")
     run(sys.executable, "-B", "-m", "unittest", "discover", "-s", "test", "-p", "test_timing_*.py")
