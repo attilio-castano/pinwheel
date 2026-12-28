@@ -31,6 +31,7 @@ import timing_stress as stress
 # Keep the specific GDS and launch replay together. A new streamout has
 # to earn its own checks even when only the GDS datestamps differ.
 RUNS = {
+    "guard": ("guard-03", "contract-guard-03", "2a490f4a76476430fac18d8b6589bf18379849eb423703e6b593fad4226bda27"),
     "skew": ("skew-02", "contract-details-skew-02", "0b71b3955a6d8c2ad153f4ef4c6cd06fb67f2137d6938e7f8e0a0d60c9132c85"),
 }
 

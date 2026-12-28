@@ -2796,6 +2796,66 @@ python3 -B scripts/timing_contract.py --benchmark skew --require row
 python3 -B scripts/timing_contract.py --benchmark skew --fast --offset-ps 250 --require all
 ```
 
+### Full replay of guard-03
+
+The 135-edit derivative is the strongest local result at the
+default reserves. `score-guard-03` passed all 13 checks with no
+missing reports. The 23 antenna categories had no markers and
+LVS paired all 40 circuits. The local Tiny Tapeout precheck passed,
+including 332 geometry categories, 21 pin-label categories and
+the zero-area test. These results belong to one streamout.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `guard-03` ODB | `baf6e76b894ad1ae01b550abbd9962f2da172f1e12087bd75f0c668af66488b2` |
+| `views-guard-03/design.gds` | `2a490f4a76476430fac18d8b6589bf18379849eb423703e6b593fad4226bda27` |
+| `score-guard-03/report.json` | `c2d963709df466d944b9ad67def07d9b46ae2eefa52bb00b3d3c72673a5b5306` |
+
+The 198 direct cases in `stress-guard-03` gave +27.166 ps hold
+and +209.550 ps setup. At 25 ps reserve, the remaining clock
+margins are +2.166 ps and +184.550 ps. With ±100 ps error, the
+selected-slot nominal interval is [−22.465, +2,435.400] ps.
+The 72 loaded 5% tests gave output hold +288.092 ps aligned and
++188.092 ps after advancing inputs by 100 ps. Worst output setup
+was +5,049.549 ps. The 6% loaded tests left +22.615 ps hold and
++7.541 ps setup on the chip. Across the measured shifts the
+prediction error was at most 1 fs.
+
+| Loaded tests alone at ±100 ps, no reserve | Projected row D (ps) | All locations D (ps) |
+| --- | ---: | ---: |
+| 5% | −44.365 to +2,433.500 | +98.635 to +2,297.450 |
+| 6% | −23.512 to +2,433.500 | +119.488 to +2,297.450 |
+
+Replaying the per-port arrival envelopes in the timer at D = 0
+on the row and D = +250 ps across locations gave the aligned
+minima at both rates. Straddling the **5% measured** all-location
+threshold, +99 ps gave +0.365 ps and +98 ps gave −0.635 ps on
+`rst_n` to `engine.frontend._0661_/D`. Two observations failed
+at that pin. At zero offset, 478 distinct endpoints failed in
+2,310 observations. Reset caused 2,298, input bit 2 caused eight
+and bit 7 caused four. Keep both failing reports under
+`slots5-all-{98,0}-guard-03`. They test that the replay can
+detect a real regression in the modeled launch assumption.
+
+Adding the measured reserves and mixed-wire cases in
+`contract-guard-03` changes the active constraint. The 312
+checks leave **+2.166 ps hold** on `_1787_` self-feedback
+and **+7.541 ps setup** at `_1102_`. The nominal input windows
+are [−5.40075105, +2,433.500] ps on the projected row and
+[+137.59924895, +2,297.450] ps across locations. The early
+witness is now reset to `engine.core._4366_/D` in the mixed
+graph, using the full profile at (1,16) and (26,19) respectively.
+Input 5 limits the late edge at (1,18) and (24,19).
+A zero offset clears the row. Across locations +137 ps fails
+and +138 ps passes. This stronger bound depends on the graph
+assumptions. It is distinct from the +98/+99 ps timer experiment.
+
+```sh
+python3 -B scripts/timing_replay.py --chip guard
+python3 -B scripts/timing_contract.py --benchmark guard --require row --explain
+python3 -B scripts/timing_contract.py --benchmark guard --fast --offset-ps 138 --require all
+```
+
 ## Streamout control
 
 Re-exporting the original ODB with the December PDK yielded the exact

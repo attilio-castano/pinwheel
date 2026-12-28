@@ -87,6 +87,25 @@ class Contract(unittest.TestCase):
             with self.assertRaises(ValueError):
                 gate.parse_paths(bad, loaded, measured)
 
+    def test_guard_requires_a_measured_launch_across_locations(self):
+        obs = gate.benchmark("guard")
+        data = gate.inputs(self.slots, *obs)
+        same = gate.region.limits(self.slots, True, *data)
+        other = gate.region.limits(self.slots, False, *data)
+        self.assertEqual(same[:2], (252166 * FS, 19742459 * FS))
+        self.assertEqual(gate.region.window(same, guard=0), (-540075105, 243350000000))
+        self.assertEqual(gate.region.window(other, guard=0), (13759924895, 229745000000))
+        self.assertEqual(gate.region.window(same, guard=2)[0], -340075105)
+        self.assertIsNone(gate.region.window(same, guard=3))
+        labels = gate.explain("guard", obs[0])
+        measured, paths = gate.witnesses(self.slots, False, obs, *labels, 25, 1, 0)
+        self.assertEqual(measured, other)
+        self.assertIn("_1787_/Q -> engine.core._1787_/D", paths["hold"])
+        self.assertIn("_1102_/D  6%", paths["setup"])
+        self.assertIn("rst_n -> engine.core._4366_/D", paths["early"])
+        self.assertIn("full (26, 19)", paths["early"])
+        self.assertIn("ui_in[5]", paths["late"])
+
     def test_cross_row_result_as_a_direct_intersection(self):
         examples = [(self.loaded, (self.chip, self.pads), self.mixed)]
         examples.extend(gate.benchmark(name) for name in gate.BENCHMARKS)
