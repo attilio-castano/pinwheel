@@ -186,11 +186,11 @@ def program(slots, observations, same_row, lo, hi):
     return channel_program(slots, profiles, same_row, lo, hi)
 
 
-def channel_program(slots, profiles, same_row, lo, hi, scale=1):
+def channel_program(slots, profiles, same_row, lo, hi, scale=1, controls=()):
     """Supply one reference and a nonempty list of holds in units per fs."""
     require(scale > 0 and profiles.keys() == slots[SELECTED].keys(), "Incomplete launch inputs or units")
     lines = ["import Pinwheel.Timing.Launch", "open Pinwheel.Timing.Launch Pinwheel.Timing.Closure",
-             "set_option maxHeartbeats 8000000", "set_option maxRecDepth 4096",
+             "set_option maxHeartbeats 8000000", f"set_option maxRecDepth {16384 if controls else 4096}",
              "deriving instance DecidableEq for Window"]
     names = []
     for pvt in tc.PVT:
@@ -209,6 +209,17 @@ def channel_program(slots, profiles, same_row, lo, hi, scale=1):
             names.append(name)
             lines.append(f"def {name} : Channel := ⟨{base}, {4000000*scale}, {holds[0]}, {holds[1:]}, "
                          f"{spans[0]}, [{', '.join(spans[1:])}]⟩")
+    if controls:
+        # Cases with their own launch profile. Their measured hold and
+        # remaining late allowance are already relative to the pad. The
+        # two checks are independent, so the product of both lists gives
+        # the same condition as checking each pair separately.
+        holds, late = zip(*controls)
+        require(all(0 <= v <= 4000000 * scale for v in late), "Control outside the 4 ns maximum")
+        spans = [f"⟨0, {4000000 * scale - v}⟩" for v in late]
+        names.append("fixedChannels")
+        lines.append(f"def fixedChannels : Channel := ⟨0, {4000000*scale}, {holds[0]}, {list(holds[1:])}, "
+                     f"{spans[0]}, [{', '.join(spans[1:])}]⟩")
     lines.append(f"def others := [{', '.join(names[1:])}]")
     lines.append(f"theorem measured : shared channel0 others = ⟨{lo}, {hi}⟩ := by decide +kernel")
     return "\n".join(lines) + """

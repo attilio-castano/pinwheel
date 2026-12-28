@@ -96,12 +96,15 @@ def inputs(records, samples, rate):
     return macro, profiles
 
 
-def limits(samples, same_row, macro, profiles):
+def limits(samples, same_row, macro, profiles, controls=()):
     region = slots.envelope(samples, same_row)
     minimum = min(hold for hold, _ in macro.values())
     cycle = max(-setup for _, setup in macro.values())
     lower = max(base - min(values) - region[k][0][0] * tg.FS for k, (base, values) in profiles.items())
     upper = min((4000000 - last[1]) * tg.FS for _, last in region.values())
+    if controls:
+        lower = max(lower, -min(h for h, _ in controls))
+        upper = min(upper, min(s for _, s in controls))
     return minimum, cycle, lower, upper
 
 
@@ -116,9 +119,9 @@ def window(bounds, period=20000, uncertainty=250, guard=1, jitter=100):
     return None
 
 
-def program(samples, same_row, macro, profiles, bounds):
+def program(samples, same_row, macro, profiles, bounds, controls=()):
     peak, cycle, low, high = bounds
-    prefix = slots.channel_program(samples, profiles, same_row, low, high, tg.FS)
+    prefix = slots.channel_program(samples, profiles, same_row, low, high, tg.FS, controls)
     first, *rest = (f"⟨{h}, {s}⟩" for h, s in macro.values())
     return prefix + f"""
 def chip : Margin := {first}
@@ -138,9 +141,9 @@ theorem projected (p : Int) (u g j : Nat) (d : Int) :
 #print axioms projected
 """
 
-def certify(samples, same_row, macro, profiles, bounds):
+def certify(samples, same_row, macro, profiles, bounds, controls=()):
     def source(t):
-        return program(samples, same_row, macro, profiles, t)
+        return program(samples, same_row, macro, profiles, t, controls)
 
     code, log = proof.kernel(source(bounds))
     approved = [f"'{name}' depends on axioms: [propext, Classical.choice, Quot.sound]"

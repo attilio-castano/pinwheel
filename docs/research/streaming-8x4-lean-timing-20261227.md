@@ -2414,6 +2414,50 @@ for 28 ps on intact 5%, 3 ps on intact 6% and 4 ps on mixed 5%.
 Its first question is whether these gains survive physical changes.
 The broader 6% mixed test remains independent.
 
+### One host decision across the measured and mixed cases
+
+The [contract check](../../scripts/timing_contract.py) intersects
+the measured cases with the 5% mixed wire model. Its defaults are
+20 ns, 250 ps uncertainty, nominal offset zero and ±100 ps error.
+Charge 25 ps on the 198 measured 5% cases, zero on 72 additional
+loaded 6% cases and 1 ps on the 42 mixed 5% class pairs. This makes
+312 clock checks. They include alignment as a control and keep
+the zero-minimum macro constraints. Offset and jitter apply to
+data **and** reset. The 4 ns maximum stays fixed.
+
+For each loaded test, subtract the exact earlier-edge arrival at
+the vacant slot from each port hold. This reconstructs a common
+reference for borrowing other input arrivals. Keep the two drivers,
+two sets of load estimates, two resistance models, nine corners and
+two rates. There are 1,296 such holds, plus 30 mixed holds. The
+launch theorem checks each against both arrival profiles for its
+port and cell corner at every included location. Separately keep
+all 135 measured pad checks using their own early and late bounds.
+Their minima can be taken independently because the two conditions
+must hold for every observation. No load test substitutes for a
+mixed graph. These families overlap in several settings but do
+not cover their full Cartesian product.
+
+The two native intersections check the input and clock constraints
+in integer graph units. The portable kernel check has the entire
+arrival table. It proves the resulting interval necessary and
+sufficient under those assumptions for any integer period and
+offset, natural uncertainty, extra guard and jitter. It rejects a
+one-unit relaxation of either hold limit. The host conversion,
+table identity and correspondence to timer paths are checked in
+Python. A unit is 0.01 attoseconds. The timer readings used here
+are rounded to whole fs. Precision of the arithmetic supplies no
+physical error bound.
+
+The `--quick` comparison uses the first reserve for intact 5%
+tests, `--six-guard-ps` for loaded 6% and `--mixed-guard-ps` for
+mixed 5%. Read the combined lines first. The other tables isolate
+effects or test stronger hypotheses. In particular the 6% mixed
+test is deliberately separate. The [stress proof](#a-combined-clock-and-pad-test)
+also tests the measured 5% family on its own. Only input
+timing moves with the host offset. The peer must still meet its
+output and select requirements.
+
 ## Streamout control
 
 Re-exporting the original ODB with the December PDK yielded the exact

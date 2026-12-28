@@ -1,0 +1,87 @@
+"""One clock and launch setting must pass every included chip and host case."""
+from pathlib import Path
+import sys
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import timing_contract as gate
+
+FS = gate.tg.FS
+PS = gate.tb.PS
+
+
+class Contract(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.slots = gate.slots.benchmark()
+        cls.mixed = gate.mix.parse(gate.networks.benchmark("skew"))
+        cls.header = "\t".join(gate.HEADER)
+        # Positive synthetic chip slacks that leave the real mixed table active.
+        cls.cases = ["\t".join(map(str, [rate, p, c, 35000, 300000, *([500000] * 9)]))
+                     for rate, p, c in sorted(gate.CASES)]
+        cls.loaded = gate.parse("\n".join([cls.header, *cls.cases]))
+        cls.chip = {(k, c): (35000, 300000) for k in gate.stress.GROUPS + gate.load.PROFILES
+                    for c in gate.tc.CORNERS}
+        cls.pads = {k: (500000, 2800000) for k in cls.chip
+                    if k[0] in gate.stress.EXTERNAL + gate.load.PROFILES}
+
+    def test_missing_corner_rate_or_pin_and_wrong_minimum(self):
+        head, *tail = self.cases
+        for bad in ([], [head, head], [head.split("\t", 1)[1]], [head.replace("500000", "30000", 1)],
+                    [head.replace("5\t", "7\t", 1)], [head.rsplit("\t", 1)[0]]):
+            with self.assertRaises(ValueError):
+                gate.parse("\n".join([self.header, *bad, *tail]))
+        with self.assertRaises(ValueError):
+            gate.parse(self.header.replace("rst_n", "ena"))
+
+    def test_reference_and_both_family_reserves(self):
+        first = next(iter(self.loaded))[1:]
+        data = self.chip, self.pads
+        chip, profiles, controls = gate.inputs(self.slots, self.loaded, data, self.mixed, 28, 4, 3)
+        self.assertEqual(chip[(5, *first)], (257000 * FS, -19478000 * FS))
+        self.assertEqual(chip[(6, *first)], (282000 * FS, -19453000 * FS))
+        self.assertEqual((len(chip), len(controls)), (312, 135))
+        self.assertEqual(sum(len(v) for _, v in profiles.values()), 1326)
+        for changed in (({**self.chip, first: (35001, 300000)}, self.pads),
+                        (self.chip, {**self.pads, first: (499999, 2800000)})):
+            with self.assertRaisesRegex(ValueError, "Different reference"):
+                gate.inputs(self.slots, self.loaded, changed, self.mixed)
+        with self.assertRaises(ValueError):
+            gate.inputs(self.slots, self.loaded, data, self.mixed, six_guard=-1)
+
+    def test_fixed_controls_may_limit_either_end_of_the_window(self):
+        chip, channels, controls = gate.inputs(self.slots, self.loaded, (self.chip, self.pads), self.mixed)
+        raw = gate.region.limits(self.slots, False, chip, channels, controls)
+        self.assertEqual(gate.region.window(raw, guard=0), (13931393965, 2297450 * FS))
+        tightened = gate.region.limits(self.slots, False, chip, channels, [*controls, (200 * PS, 1000 * PS)])
+        self.assertEqual(gate.region.window(tightened, guard=0), (150 * PS, 900 * PS))
+        failed = gate.region.limits(self.slots, True, {**chip, "bad": (249 * PS, 0)}, channels, controls)
+        self.assertIsNone(gate.region.window(failed, guard=0))
+
+    def test_cross_row_result_as_a_direct_intersection(self):
+        examples = [(self.loaded, (self.chip, self.pads), self.mixed)]
+        examples.extend(gate.benchmark(name) for name in gate.BENCHMARKS)
+        for loaded, measured, mixed in examples:
+            for g, m, six in ((25, 1, 0), (28, 4, 3)):
+                rows, profiles, controls = gate.inputs(self.slots, loaded, measured, mixed, g, m, six)
+                h, s, ph, late = gate.stress.limits(*measured)
+                for same in (False, True):
+                    envelope = gate.slots.envelope(self.slots, same)
+                    # Take the worst requirements from the three separate families.
+                    peak, cycle, lo, hi = gate.region.limits(self.slots, same, rows, profiles, controls)
+                    base = gate.region.inputs(mixed, self.slots, 5)
+                    a, b, c, d = gate.region.limits(self.slots, same, *base)
+                    self.assertEqual(peak, min((h - 1000 * g) * FS, a - m * PS,
+                                                min(x[0] + 250000 - 1000 * six for k, x in loaded.items()
+                                                    if k[0] == 6) * FS))
+                    self.assertEqual(cycle, max((s + g * 1000) * FS, b + m * PS,
+                                                 max(19750000 - x[1] + six * 1000 for k, x in loaded.items()
+                                                     if k[0] == 6) * FS))
+                    worst = max((g * 1000 - ph) * FS, c + m * PS)
+                    for (rate, _, corner), (_, _, holds) in loaded.items():
+                        for pin, value in holds.items():
+                            key = corner.split("-", 1)[1], pin
+                            advance = self.slots[gate.slots.SELECTED][key][0] - envelope[key][0][0]
+                            guard = 1000 * (g if rate == 5 else six)
+                            worst = max(worst, (advance - value - 250000 + guard) * FS)
+                    self.assertEqual((lo, hi), (worst, min(late * FS, d)))

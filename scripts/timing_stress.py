@@ -158,20 +158,27 @@ def phase_plan(bounds, period, uncertainty, guard, jitter):
 def fast(text):
     """Run the same two joint intersections natively, without kernel startup."""
     rows, pads = parse(text)
+    native(rows.values(), pads.values())
+    return limits(rows, pads)
+
+
+def native(chip, pad):
+    """Check two nonempty intersections in their supplied units."""
     executable = tc.ROOT / ".lake/build/bin/timing_screen"
     require(executable.is_file(), "Build timing_screen first with lake build timing_screen")
     with tempfile.TemporaryDirectory() as scratch:
         options = Path(scratch) / "options.tsv"
         options.write_text("keep\t0\t0\n")
-        for label, table in (("chip", rows), ("pad", pads)):
-            cases = {name + "-" + c: {label: ("source", *pair)} for (name, c), pair in table.items()}
+        for label, sequence in (("chip", chip), ("pad", pad)):
+            table = list(sequence)
+            require(table, "Empty timing intersection")
+            cases = {str(i): {label: ("source", *pair)} for i, pair in enumerate(table)}
             matrix = Path(scratch) / (label + ".tsv")
-            fields = [f"{h},{s}" for h, s in table.values()]
+            fields = [f"{h},{s}" for h, s in table]
             matrix.write_text("endpoint\t" + "\t".join(cases) + "\n" + label + "\t" + "\t".join(fields) + "\n")
             result = subprocess.run([executable, matrix, options, "0"], check=True, capture_output=True,
                                     text=True, timeout=30)
             tc.verify_choices(result.stdout, cases, {"keep": (0, 0)}, 0)
-    return limits(rows, pads)
 
 
 def table(name, values):

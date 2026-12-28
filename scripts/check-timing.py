@@ -11,6 +11,7 @@ import sys
 import timing_budget as budget
 import timing_calibration as calibration
 import timing_capacity as capacity
+import timing_contract as contract
 import timing_cut as cut
 import timing_launch as launch
 import timing_mixed as mixed
@@ -37,11 +38,20 @@ def tracked_paths(name, text):
     return stress.witnesses(text, points=pins, channels=launch.parse(launch.benchmark(name)))
 
 
-def quick(period, uncertainty, guard, jitter, offset, mixed_guard=1):
+def quick(period, uncertainty, guard, jitter, offset, mixed_guard=1, six_guard=0):
     """Use the two built solvers, without a CAD job, rebuild or proof elaboration."""
-    require(period > 0 and min(uncertainty, guard, jitter, mixed_guard) >= 0, "Invalid timing assumptions")
+    require(period > 0 and min(uncertainty, guard, jitter, mixed_guard, six_guard) >= 0, "Invalid timing assumptions")
     require(budget.SOLVER.is_file() and (ROOT / ".lake/build/bin/timing_screen").is_file(),
             "Build both native programs first with python3 -B scripts/check-timing.py")
+    if contract.BENCHMARKS:
+        print(f"Combined model at {period} ps, U={uncertainty} ps, launch {offset} ±{jitter} ps.")
+        print(f"Remaining ps after reserves of {guard} and {six_guard} ps at 5% and loaded 6%, "
+              f"{mixed_guard} ps for mixed 5%.")
+        print("Row and all refer to borrowed locations. Last column is the permitted nominal offset in ps.")
+        for name in contract.BENCHMARKS:
+            contract.compare(name, period=period, uncertainty=uncertainty, guard=guard, mixed_guard=mixed_guard,
+                             six_guard=six_guard, jitter=jitter, offset=offset)
+        print()
     budget.compare_benchmarks((period, uncertainty, 0, 4000, 0, 4000))
     if stress.BENCHMARKS:
         combined(period, uncertainty, guard, jitter, offset)
@@ -79,7 +89,7 @@ def quick(period, uncertainty, guard, jitter, offset, mixed_guard=1):
     for name in networks.BENCHMARKS:
         regional.compare(name, profiles, mixed.parse(networks.benchmark(name)), fast=True, period=period,
                          uncertainty=uncertainty, guard=mixed_guard, jitter=jitter, offset=offset)
-    if (period, uncertainty, guard, mixed_guard, jitter) == (20000, 250, 25, 1, 100) and offset >= 0:
+    if (period, uncertainty, guard, mixed_guard, six_guard, jitter) == (20000, 250, 25, 1, 0, 100) and offset >= 0:
         for name in private.BENCHMARKS:
             points = private.benchmark(name)
             if offset * 1000 <= points[-1]:
@@ -115,7 +125,7 @@ def combined(period, uncertainty, guard, jitter, offset):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--quick", action="store_true", help="Compare the routed chips with the built Lean binaries")
-    defaults = dict(period=20000, uncertainty=250, guard=25, jitter=100, offset=0, mixed_guard=1)
+    defaults = dict(period=20000, uncertainty=250, guard=25, jitter=100, offset=0, mixed_guard=1, six_guard=0)
     for field, value in defaults.items():
         parser.add_argument("--" + field.replace("_", "-") + "-ps", type=int, dest=field, help=f"With --quick, default {value} ps")
     args = parser.parse_args()
@@ -147,6 +157,8 @@ def main():
             "Orphaned joint resistance experiment")
     require(shield.ROW.keys() <= shield.WIDE.keys(), "Missing reference for the row screen")
     require(private.BENCHMARKS.keys() <= shield.WIDE.keys(), "Missing offset reference")
+    require(contract.BENCHMARKS.keys() <= (stress.BENCHMARKS.keys() & networks.BENCHMARKS.keys()),
+            "Missing loaded or mixed reference")
     require(calibration.BENCHMARKS.keys() <= shield.BENCHMARKS.keys(), "Orphaned calibration")
     profiles = slots.benchmark()
     for name in budget.BENCHMARKS:
@@ -194,6 +206,8 @@ def main():
             shield.certify(name, True)
         if name in shield.ROW:
             shield.certify(name, True, row=True)
+        if name in contract.BENCHMARKS:
+            contract.compare(name, prove=True)
         if name in private.BENCHMARKS:
             private.summary(private.benchmark(name))
         if name in calibration.BENCHMARKS:
