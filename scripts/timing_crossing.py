@@ -24,7 +24,9 @@ import timing_region as region
 import timing_slots as slots
 
 MODULE = "Pinwheel.Timing.Crossing"
-BENCHMARKS = {}
+BENCHMARKS = {
+    "guard": "aa34ba32417406ca8b3bb590c9e6e28959167321c19ee6ef11cfbbf397ed1f43",
+}
 # same row, nominal launch in fs, guard in ps, setup only
 TESTS = {
     "row": (True, 0, 1, False),

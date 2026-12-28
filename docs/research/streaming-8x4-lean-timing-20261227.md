@@ -2576,6 +2576,78 @@ estimates at different pins vary.
 At 5,915 of 5,916 unedited endpoints at least one reduced
 bound changed. All 6,051 changed somewhere in the full table.
 
+### Where does the remaining margin run out?
+
+Use two different derate tests. The direct OpenSTA experiment
+uses coherent primary extractions of `guard-03`, zero macro
+minima and the 4 ns maxima. It tested every pin at each of nine
+corners. The first predicted setup crossing was at 6.03789553%.
+The limiting path ends on `engine.frontend._1102_/D`. The
+observed and predicted signs agreed on every hold and setup check.
+The largest discrepancy outside the predicted band was 12.705 fs,
+rounded up. None of these trials paid the additional 25 ps reserve.
+
+| Timer derate | Minimum hold (ps) | Minimum setup (ps) | Negative setup observations |
+| --- | ---: | ---: | ---: |
+| 6.03% | +22.886 | +1.599 | 0 |
+| 6.04% | +22.832 | −0.417 | 1 |
+| 8.00% | +12.087 | −396.332 | 37 |
+
+The second experiment changes the macro derate in the **mixed**
+graph including both sets of resistances. Keep the projected parent
+at 5%, the baseline driver and 6 fF output loads. As before, check
+both the zero macro minimum and the earliest borrowed launch with
+100 ps error. Keep the 4 ns maximum. At +250 ps nominal the controller
+can only realize the quoted margin if the host can guarantee that
+timing. Changing the launch does not move the setup limit here.
+
+| `guard-03` window | Reserve (ps) | Last passing derate | Pass / fail (basis points) | Controlling check |
+| --- | ---: | ---: | ---: | --- |
+| Projected row, 0 ps | 1 | 5.254835869…% | 525 / 526 | Reset to core 4366, hold |
+| All locations, +250 ps | 1 | 5.352660179…% | 535 / 536 | Frontend 1413 to 1417, hold |
+| Projected row, 0 ps | 0 | 5.30202113…% | 530 / 531 | Reset to core 4366, hold |
+| All locations, +250 ps | 0 | 5.48213227…% | 548 / 549 | Frontend 1413 to 1417, hold |
+| Setup alone | 0 | 5.49437152…% | 549 / 550 | Core 2199 to frontend 1102 |
+
+[The replay](../../scripts/timing_crossing.py) uses exact fractions.
+It checks the arithmetic on the native graph at both endpoints of
+the interval with seven copies of each timing unit. A changed pin,
+polarity, launch or value fails the test. At each further sample
+`t = n/d`, keep integer timing units by scaling the early and late
+arcs with `95d − n` and `105d + n` and the intrinsic checks with
+`d`. Keep the original clock and port budgets during partitioning,
+then translate each class to the scaled interface. The
+[projection theorem](../../Pinwheel/Timing/Crossing.lean) connects
+this split computation to the existing affine path calculation.
+
+Each class minimum is a concave function of the derate for a fixed
+family of affine paths. A chord between passing and failing samples
+gives a safe candidate. Evaluate that exact fraction on all three
+graphs. If it still has positive slack, narrow the bracket and repeat.
+Require an attained zero, nonnegative slack on every other class
+and a strictly positive start. The path reaching zero may have been
+hidden behind another path at 5%. At the root `a/b`, each path's
+scaled slack obeys
+
+```text
+a × slack(n,d) = (a × d − n × b) × slack(0,1) + n × slack(a,b).
+```
+
+For `n ≥ 0` and `d > 0` this proves all paths pass up to the root.
+The zero witness proves failure above it. The generated theorem
+assumes coverage by the supplied lower bounds and attainment at the
+edge. The kernel checks all 84 hold and setup entries (42 for setup
+alone) and rejects a one-unit debit to the edge values. Native Lean
+tested the adjacent whole basis points as well. Sixteen distinct
+rates were needed on `guard-03`. These exact fractions describe the graph.
+Their precision does not improve the source SDF.
+
+```sh
+python3 -B scripts/timing_crossing.py --benchmark guard
+python3 -B scripts/timing_crossing.py --networks networks-guard-03 \
+  --trial "$trial" --tag crossing-guard-03 --recheck
+```
+
 ### One host decision across the measured and mixed cases
 
 The [contract check](../../scripts/timing_contract.py) intersects

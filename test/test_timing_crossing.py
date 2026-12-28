@@ -62,6 +62,39 @@ class Crossing(unittest.TestCase):
         with self.assertRaises(ValueError):
             c.check_slopes(data | {Fraction(1, 2): {}})
 
+    def test_guard_crossings_and_controlling_paths(self):
+        result = c.benchmark("guard", fast=True)
+        self.assertEqual(set(result), set(c.TESTS))
+        for name, (n, d) in {"row": (540075105, 2119305679), "later": (272383165, 772367227),
+                             "row-zero": (640075105, 2119305679), "later-zero": (372383165, 772367227),
+                             "setup": (9929042485, 20084171683)}.items():
+            self.assertEqual((result[name]["numerator"], result[name]["denominator"]), (n, d))
+        self.assertEqual(result["row"]["launch"], "rst_n")
+        self.assertEqual(result["later"]["launch"], "engine.frontend._1413_/Q")
+        self.assertEqual(result["setup"]["target"], "engine.frontend._1102_/D@1")
+
+    def test_damage_to_the_root_witness_or_graph_sample_is_detected(self):
+        raw = (c.tc.ROOT / "test/fixtures/streaming-8x4-timing/guard-crossing.tsv").read_text()
+        records, samples = c.mix.parse(c.nets.benchmark("guard")), c.slots.benchmark()
+        head, rest = raw.split("\n", 1)
+        fields = head.split("\t")
+        for idx, value in ((1, "0"), (1, str(int(fields[1])+1)), (4, "other"),
+                           (7, str(-10**50)), (8, "wrong/D@0"), (9, "other")):
+            row = fields.copy()
+            row[idx] = value
+            with self.assertRaises(ValueError):
+                c.parse("\t".join(row) + "\n" + rest, records, samples)
+        for bad in (rest, head + "\n" + raw):
+            with self.assertRaises(ValueError):
+                c.parse(bad, records, samples)
+        data = c.parse(raw, records, samples)
+        _, table = data["row"]
+        k = c.tc.PVT[0], "rst_n", "register", 0
+        a, b, d = table[k]
+        table[k] = a + 1, b, d
+        with self.assertRaisesRegex(ValueError, "Not the first zero"):
+            c.analyze(data, records, samples, True)
+
     def test_redistribute_earlier_parent_arrival_without_double_charge(self):
         records = c.mix.parse(c.nets.benchmark("guard"))
         samples = c.slots.benchmark()
