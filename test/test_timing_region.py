@@ -92,6 +92,19 @@ class ProjectedRow(unittest.TestCase):
         with self.assertRaises(ValueError):
             sh.benchmark("drive", row=True)
 
+    def test_row_plan_covers_the_residuals_on_the_second_route(self):
+        base = cal.selected(sh.benchmark("drive", True), True)
+        extra = cal.selected(sh.benchmark("drive", True, row=True), True).keys() - base.keys()
+        updated = sh.benchmark("widen", True, row=True)
+        remaining = cal.selected(updated, True)
+        self.assertEqual((len(remaining), extra - remaining.keys()), (19, {"engine.core._2575_/D"}))
+        self.assertTrue(remaining.keys() < extra)
+        pin = sh.tr.relocate.WORD
+        # This apparent cheaper choice is for a different register bank.
+        self.assertEqual((remaining[pin], updated[pin]), ("buf_tandem", (-3351, 237960)))
+        with self.assertRaises(ValueError):
+            sh.tr.bus_cells(remaining, {}, {"edits": []}, word=True)
+
     def test_extra_two_ps_cost_and_alignment(self):
         h, _ = region.mix.limits(region.translate(self.rows, self.samples, True, 0, region.ADVANCE), 5)
         self.assertEqual(h[0], -375736470)

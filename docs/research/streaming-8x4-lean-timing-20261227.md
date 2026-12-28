@@ -2091,6 +2091,16 @@ The pre-route control without the bit-56 price fails at the same
 pin as before. All six proposed site distances were checked on
 `drive-01` before this run.
 
+As a separate control, `row-widen-02` rechecks the proposed
+102 ps advance on the already repaired circuit. Eighteen pins
+are negative and 19 fall below 1 ps. **All 19** are among the
+20 additions. The spare is `engine.core._2575_/D`. A direct
+follow-on pass here would leave only 237.960 ps of setup room
+on `_2914_`, insufficient for the core buffer. The abstract
+menu offers the 180 ps bit-56 price. The placement check rejects
+using that estimate here. This is another reason to start from
+`drive-01`.
+
 ### Intersect the mixed graph and the host interval
 
 The [joint projection](../../scripts/timing_region.py) takes
@@ -2132,6 +2142,21 @@ To run the extra placement screen locally, use the existing
 two-extraction `timing_shield.py` procedure with `--row` and a
 fresh tag. Reopen its parent with `--row` for calibration.
 Comparing different launch profiles is rejected.
+
+### Direct launch and load tests on the widened design
+
+`output-widen-02` measured +408.228 ps output hold with no
+minimum output delay and +291.157 or +294.408 ps with the
+two driver models and the projected arrivals. In `load-widen-02`
+and `early-widen-02` the chip passed all 72 aligned and all
+72 advanced loaded cases. Worst hold was +25.203 ps and worst
+setup +222.418 ps for both. Increasing the load changed no
+register measurement. The output minima changed from +288.092
+to +188.092 ps hold, with +5,050.016 ps setup either way.
+The 100 ps advance prediction missed by at most 1 fs. Pulse
+slack was at least 9.645217 ns and electrical violations were
+zero. The SPI select caveat persists. Same-edge ordering can
+miss by 3,354.006 ps. Retain the separately tested select lead.
 
 ## Streamout control
 
