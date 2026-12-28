@@ -62,6 +62,23 @@ class Crossing(unittest.TestCase):
         with self.assertRaises(ValueError):
             c.check_slopes(data | {Fraction(1, 2): {}})
 
+    def test_skew_crossing_exceeds_the_chord_on_the_physical_graph(self):
+        measured = c.benchmark("skew", fast=True)
+        self.assertEqual(measured["row"], measured["later"])
+        self.assertEqual(measured["row-zero"], measured["later-zero"])
+        row = measured["row"]
+        root = Fraction(row["numerator"], row["denominator"])
+        self.assertEqual(root, Fraction(15718665, 784090907))
+        self.assertEqual(row["target"], "engine.frontend._0919_/D@1")
+        self.assertEqual(measured["row-zero"]["target"], "engine.frontend._0802_/D@1")
+        records, slots = c.mix.parse(c.nets.benchmark("skew")), c.slots.benchmark()
+        first, last = [c.debited(c.fixed(records, slots, r), c.charges(slots, "row"), 1)
+                       for r in (5, 6)]
+        chord = min(Fraction(first[k], first[k] - last[k]) for k in first if last[k] < 0)
+        self.assertEqual(chord, Fraction(15718665, 1056625777))
+        self.assertLess(chord, Fraction(2, 100))
+        self.assertGreater(root, Fraction(2, 100))
+
     def test_guard_crossings_and_controlling_paths(self):
         result = c.benchmark("guard", fast=True)
         self.assertEqual(set(result), set(c.TESTS))

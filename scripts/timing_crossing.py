@@ -26,6 +26,7 @@ import timing_slots as slots
 MODULE = "Pinwheel.Timing.Crossing"
 BENCHMARKS = {
     "guard": "aa34ba32417406ca8b3bb590c9e6e28959167321c19ee6ef11cfbbf397ed1f43",
+    "skew": "adc1ef19b7e744edeb00e2b76175b664f6a3cd49f0e7a3bcc0ff3a82c80f1d47",
 }
 # same row, nominal launch in fs, guard in ps, setup only
 TESTS = {

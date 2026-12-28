@@ -2686,6 +2686,33 @@ python3 -B scripts/timing_crossing.py --networks networks-guard-03 \
   --trial "$trial" --tag crossing-guard-03 --recheck
 ```
 
+### A change of limiting path on the 85-edit chip
+
+The `skew-02` experiment needed 23 rates. The initial chord from
+5% to 6% for internal hold gave a conservative 5.01487628% limit
+with a 1 ps reserve. Both location tests give the same later
+boundary, **5.02004699…%** (5 + 15,718,665 / 784,090,907 percent).
+Native propagation passes at 5.02% and fails at 5.03% on the
+reserved test. A decision based on the chord alone would have
+discarded a passing setting.
+
+| Test | Last passing derate | Pass / fail (basis points) | Controlling check in the frontend |
+| --- | ---: | ---: | --- |
+| 1 ps reserve | 5.02004699…% | 502 / 503 | 1287 to 0919, hold |
+| No reserve | 5.12826081…% | 512 / 513 | 0376 to 0802, hold |
+| Setup alone, no reserve | 5.55964599…% | 555 / 556 | Core 2199 to frontend 1102, setup |
+
+The two launches give the same numbers here because internal
+paths limit both hold tests. This explains why `guard-03` is
+preferable when additional hold margin is the priority. The cost
+is a lower setup ceiling in both the coherent and mixed tests.
+Neither design clears mixed 6%.
+
+```sh
+python3 -B scripts/timing_crossing.py --benchmark skew
+python3 -B scripts/timing_crossing.py --benchmark guard --fast
+```
+
 ### One host decision across the measured and mixed cases
 
 The [contract check](../../scripts/timing_contract.py) intersects
