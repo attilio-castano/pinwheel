@@ -2081,6 +2081,48 @@ The constant reset pin is distinct from the synchronous reset
 signal on the timed D path. The placement still needs physical
 readback, extraction and connectivity checks.
 
+### Intersect the mixed graph and the host interval
+
+The [joint projection](../../scripts/timing_region.py) takes
+the 42 class pairs across three cell corners in graph units
+(0.01 attoseconds). Remove the earlier input charge, 250 ps clock
+charge and 20 ns period from the class values. Keep separate
+register and output checks on reset. Pass 30 input holds in 27
+groups to the launch proof alongside the zero-minimum macro table.
+The nominal launch must work for every matching pair of input
+hold and borrowed arrival, including skew of either sign. This
+adds 720 or 3,120 pairings and retains every macro check at zero
+minimum input and output delay.
+
+The generated theorem `projected` intersects the launch condition
+with the macro timing region for every integer period and offset
+and natural clock uncertainty, guard and jitter. The kernel also
+rejects adding a single graph unit to the clock limit or relaxing
+the earliest host launch by one unit. Extraction, slew, class
+membership and the signed arrival conversion remain external.
+As a cross-check, the timing tests independently translate each
+mixed class at the adjacent whole femtoseconds.
+
+Under the 5% wider envelope at 20 ns, 250 ps uncertainty, 1 ps
+reserve and ±100 ps launch error, `widen-02` permits **2.75736470
+to 2,433.500 ps** within the borrowed row or **145.75736470 to
+2,297.450 ps** across all rows. The whole-chip condition rules
+out any offset at 6% because of the internal and setup misses.
+The same condition also rules out `drive-01` and `shield-03`
+at 5%. This is a stronger assumption about wire variation than
+the direct timer uses. It only tests the baseline driver and 6 fF.
+
+```sh
+python3 -B scripts/timing_region.py --benchmark widen
+python3 -B scripts/check-timing.py --quick --offset-ps 250 --mixed-guard-ps 1
+```
+
+The quick command reports the intact and mixed targets separately.
+To run the extra placement screen locally, use the existing
+two-extraction `timing_shield.py` procedure with `--row` and a
+fresh tag. Reopen its parent with `--row` for calibration.
+Comparing different launch profiles is rejected.
+
 ## Streamout control
 
 Re-exporting the original ODB with the December PDK yielded the exact

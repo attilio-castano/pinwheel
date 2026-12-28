@@ -18,6 +18,7 @@ import timing_networks as networks
 import timing_peer as peer
 import timing_phase as phase
 import timing_proof as proof
+import timing_region as regional
 import timing_shield as shield
 import timing_slots as slots
 import timing_spillover as spillover
@@ -35,9 +36,9 @@ def tracked_paths(name, text):
     return stress.witnesses(text, points=pins, channels=launch.parse(launch.benchmark(name)))
 
 
-def quick(period, uncertainty, guard, jitter, offset):
+def quick(period, uncertainty, guard, jitter, offset, mixed_guard=1):
     """Use the two built solvers, without a CAD job, rebuild or proof elaboration."""
-    require(period > 0 and min(uncertainty, guard, jitter) >= 0, "Invalid timing assumptions")
+    require(period > 0 and min(uncertainty, guard, jitter, mixed_guard) >= 0, "Invalid timing assumptions")
     require(budget.SOLVER.is_file() and (ROOT / ".lake/build/bin/timing_screen").is_file(),
             "Build both native programs first with python3 -B scripts/check-timing.py")
     budget.compare_benchmarks((period, uncertainty, 0, 4000, 0, 4000))
@@ -72,6 +73,11 @@ def quick(period, uncertainty, guard, jitter, offset):
                 kind, (_, _, target, start) = ("hold", h) if hold <= setup else ("setup", s)
                 print(f"{name:10} {wires:9} {rate:3}% {hold/budget.PS:12.6f} {setup/budget.PS:13.6f}   "
                       f"{kind:5}  {start} -> {target}")
+    print(f"\nBoth wire extractions with borrowed launches. Offset {offset} ± {jitter} ps.")
+    print(f"Admissible offsets for the whole chip with {mixed_guard} ps mixed reserve and zero macro minima.")
+    for name in networks.BENCHMARKS:
+        regional.compare(name, profiles, mixed.parse(networks.benchmark(name)), fast=True, period=period,
+                         uncertainty=uncertainty, guard=mixed_guard, jitter=jitter, offset=offset)
     print("Local engineering models only. Use the full command for tests and kernel proofs.")
 
 
@@ -102,9 +108,9 @@ def combined(period, uncertainty, guard, jitter, offset):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--quick", action="store_true", help="Compare the routed chips with the built Lean binaries")
-    defaults = dict(period=20000, uncertainty=250, guard=25, jitter=100, offset=0)
+    defaults = dict(period=20000, uncertainty=250, guard=25, jitter=100, offset=0, mixed_guard=1)
     for field, value in defaults.items():
-        parser.add_argument("--" + field + "-ps", type=int, dest=field, help=f"With --quick, default {value} ps")
+        parser.add_argument("--" + field.replace("_", "-") + "-ps", type=int, dest=field, help=f"With --quick, default {value} ps")
     args = parser.parse_args()
     custom = {k: v for k, v in vars(args).items() if k in defaults and v is not None}
     if args.quick:
@@ -166,7 +172,10 @@ def main():
             mixed.summary(mixed.benchmark(name))
         if name in networks.BENCHMARKS:
             print(f"{name:9} including alternate resistance")
-            mixed.summary(networks.benchmark(name))
+            classes = networks.benchmark(name)
+            mixed.summary(classes)
+            print("Joint nominal offsets for 1 ps mixed reserve, 0 ±100 ps at the pads, P=20 ns and U=250 ps")
+            regional.compare(name, profiles, mixed.parse(classes))
         if name in phase.BENCHMARKS:
             phase.certify(phase.benchmark(name))
         if name in shield.BENCHMARKS:

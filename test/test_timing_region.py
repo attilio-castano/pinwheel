@@ -50,6 +50,34 @@ class ProjectedRow(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Different vacant reference"):
             region.screen(empty, bad, self.rows)
 
+    def test_exact_joint_window_and_neighbouring_femtoseconds(self):
+        for rate in (5, 6):
+            macro, channels = region.inputs(self.rows, self.samples, rate)
+            self.assertEqual(len(macro), 42)
+            self.assertEqual(sum(len(row) for _, row in channels.values()), 30)
+            for same, lo, hi in ((True, 275736470, 243350000000), (False, 14575736470, 229745000000)):
+                bounds = region.limits(self.samples, same, macro, channels)
+                pair = region.window(bounds)
+                if rate == 5:
+                    self.assertEqual(pair, (lo, hi))
+                    self.assertIsNone(region.window(bounds, guard=2))
+                    self.assertIsNone(region.window(bounds, period=19887))
+                    self.assertIsNone(region.window(bounds, jitter=2000))
+                else:
+                    self.assertIsNone(pair)
+                for value in (0, lo // region.tg.FS, lo // region.tg.FS + 1, hi // region.tg.FS):
+                    rows = region.translate(self.rows, self.samples, same, value, 100000)
+                    h, s = region.mix.limits(rows, rate)
+                    inside = pair is not None and pair[0] <= value * region.tg.FS <= pair[1]
+                    self.assertEqual(min(h[0], s[0]) >= region.tb.PS, inside)
+        for invalid in ({"period": 0}, {"guard": -1}, {"jitter": -1}, {"uncertainty": -1}):
+            with self.assertRaises(ValueError):
+                region.window(bounds, **invalid)
+        with self.assertRaises(ValueError):
+            region.slots.channel_program(self.samples, {}, False, 0, 0)
+        with self.assertRaises(ValueError):
+            region.slots.channel_program(self.samples, channels, True, 0, 0, 0)
+
     def test_extra_two_ps_cost_and_alignment(self):
         h, _ = region.mix.limits(region.translate(self.rows, self.samples, True, 0, region.ADVANCE), 5)
         self.assertEqual(h[0], -375736470)

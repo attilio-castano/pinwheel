@@ -177,6 +177,18 @@ def translate(slots, observations, region):
 
 def program(slots, observations, same_row, lo, hi):
     """Send each hold and each borrowed arrival to Lean before taking any minima."""
+    profiles = {}
+    for pvt in tc.PVT:
+        for pin in PORTS:
+            holds = [observations[group + "-" + c, pin][0] for group, _ in PAIRS
+                     for c in tc.CORNERS if c.endswith(pvt)]
+            profiles[pvt, pin] = slots[SELECTED][pvt, pin][0], holds
+    return channel_program(slots, profiles, same_row, lo, hi)
+
+
+def channel_program(slots, profiles, same_row, lo, hi, scale=1):
+    """Supply one reference and a nonempty list of holds in units per fs."""
+    require(scale > 0 and profiles.keys() == slots[SELECTED].keys(), "Incomplete launch inputs or units")
     lines = ["import Pinwheel.Timing.Launch", "open Pinwheel.Timing.Launch Pinwheel.Timing.Closure",
              "set_option maxHeartbeats 8000000", "set_option maxRecDepth 4096",
              "deriving instance DecidableEq for Window"]
@@ -184,19 +196,18 @@ def program(slots, observations, same_row, lo, hi):
     for pvt in tc.PVT:
         for pin in PORTS:
             key = pvt, pin
-            base = slots[SELECTED][key][0]
-            holds = [observations[group + "-" + c, pin][0] for group, _ in PAIRS
-                     for c in tc.CORNERS if c.endswith(pvt)]
+            base, holds = profiles[key]
+            require(holds, "Empty channel")
             spans = []
             for loc in sorted(slots):
                 if same_row and loc[0] != SELECTED[0]:
                     continue
                 vals = slots[loc][key]
                 for i in (0, 2):
-                    spans.append(f"⟨{vals[i]}, {vals[i+1]}⟩")
+                    spans.append(f"⟨{vals[i]*scale}, {vals[i+1]*scale}⟩")
             name = f"channel{len(names)}"
             names.append(name)
-            lines.append(f"def {name} : Channel := ⟨{base}, 4000000, {holds[0]}, {holds[1:]}, "
+            lines.append(f"def {name} : Channel := ⟨{base}, {4000000*scale}, {holds[0]}, {holds[1:]}, "
                          f"{spans[0]}, [{', '.join(spans[1:])}]⟩")
     lines.append(f"def others := [{', '.join(names[1:])}]")
     lines.append(f"theorem measured : shared channel0 others = ⟨{lo}, {hi}⟩ := by decide +kernel")
@@ -210,6 +221,7 @@ theorem slotWindow (d : Int) (j g : Nat) :
 
 #print axioms slotWindow
 """
+
 
 def certify(slots, observations, same_row, result):
     lo, hi = la.range_fs(result, 0, 0)
