@@ -33,7 +33,10 @@ arrival guarantee for the raw data and reset relative to the
 clock. At zero nominal offset all 12 samples on the row fit but
 only 18 of 52 fit across locations. A common +250 ps offset
 clears all 52 in the model. The [individual tests](#which-input-launches-need-to-move)
-show why delaying reset alone is insufficient. The host also has
+show why delaying reset alone is insufficient. With equivalent SDC input bounds, use
+the [absolute check](#test-a-host-timing-delivery-directly).
+The [ideal clock shifts](#how-much-could-clock-changes-buy) would
+need sub-ps error control even on the finer grid. The host also has
 [return timing obligations](#what-changes-for-a-returning-bit).
 The parent data are from a control, with no placed Pinwheel
 load at the selected site. Recheck timing, shared reset drivers,
@@ -82,7 +85,7 @@ incomplete attempts and diagnostics. Stop promoting a result at the first
 failed gate. Use subsequent runs to test a specific explanation of the
 failure. Time and disk costs accumulate across runs.
 
-## Two uses of Lean
+## Timing calculations in Lean
 
 1. [Closure.lean](../../Pinwheel/Timing/Closure.lean) intersects exact
    integer windows across the cases. A cell must give at least the required
@@ -101,6 +104,12 @@ failure. Time and disk costs accumulate across runs.
    calculation and physical interpretation remain external premises.
    Lean's kernel checks the general theorems. The native executable runs
    their checks on the large input files.
+3. [UsefulSkew.lean](../../Pinwheel/Timing/UsefulSkew.lean)
+   computes the least added clock delays for supplied path
+   constraints. [ClockError.lean](../../Pinwheel/Timing/ClockError.lean)
+   gives the exact additional reserve needed for independent
+   errors at the clock leaves. The [cycle on the chip](#why-the-clock-margin-is-so-small)
+   makes a physical clock repair unattractive.
 
 The [screen](../../scripts/timing_closure.py) starts with a 5 ps exploratory
 reserve. Its conservative-looking cell effect pairs are hypotheses on
@@ -2978,6 +2987,172 @@ python3 -B scripts/timing_ports.py --benchmark guard --fast --offsets-ps 138 0 0
 python3 -B scripts/timing_replay.py --chip guard --per-pin
 ```
 
+### Test a host timing delivery directly
+
+Use this when the upstream provider has earliest and latest input
+delays. A single nominal offset at the raw pads is then unnecessary.
+The [arrival check](../../scripts/timing_arrivals.py) takes **27
+intervals**, one for each of reset and eight data inputs in each
+of three process corners. Values are signed integer fs in the
+`set_input_delay` convention relative to the clock of this macro.
+Include both input polarities, parent variation and launch error.
+Keep the same driver models, external loads, clock reference and
+250 ps internal uncertainty. Review the reference and any external
+driving-cell delay before using measured pin times. Changing a slew,
+load, exception or extraction needs a new timing analysis.
+
+The 312 fixed checks remain mandatory. Replace the 135 raw pad
+offset controls with the following absolute arrival tests.
+
+- Reuse 1,296 holds for the loaded 5% and 6% corners and 30
+  mixed 5% holds from the [joint check](#one-host-decision-across-the-measured-and-mixed-cases).
+- Recover the remaining direct 5% inputs from the timer. After
+  setting earliest rise and fall to the supplied common minimum,
+  the split-edge and collapsed-edge jobs coincide for each of the
+  two drivers. Check the original jobs and SDC before reducing
+  126 to 108 distinct jobs. This contributes 972 holds.
+- For each path remove its original input minimum and apply the
+  lower end of the interval. The threshold is the most demanding
+  of the resulting constraints, including the same 25/1/0 ps
+  reserves. Round inward to integer fs. The upper limit is the
+  retained 4 ns maximum used for setup.
+
+The native screen and kernel checks use all 2,298 input constraints.
+On the fast corner the earliest allowed values for reset, input 2
+and input 7 are **−513.450, −594.401 and −411.834 ps**. These are
+times at the input-delay reference, distinct from the offset applied
+upstream. The borrowed all-location profile at zero nominal offset
+and ±100 ps launch error misses exactly those three inputs. The
+projected row passes. So does the all-location projection at
++138 ps. The latter leaves only 0.40075105 ps of early margin.
+
+```sh
+python3 -B scripts/timing_arrivals.py --limits
+python3 -B scripts/timing_arrivals.py --profile row --emit
+python3 -B scripts/timing_arrivals.py --profile all --offset-ps 250 --require-pass
+python3 -B scripts/timing_arrivals.py --arrivals "$host_tsv" --require-pass
+```
+
+Use the emitted TSV for the format. Supply measured intervals in
+`$host_tsv` including all error allowances. A second jitter or
+offset argument on a supplied file is rejected. The threshold
+table itself is a boundary test. It provides no host measurement.
+This check covers synchronous timing in the stated model. An
+asynchronous reset release or external protocol with unconstrained
+edges needs its own treatment.
+
+### How much could clock changes buy?
+
+The 6% independent-wire stress still fails on the guarded layout.
+Would changing clock arrival alone fix even that case? Use all 6,039
+registers on their 775 actual clock leaves. Read the assignment from
+the gate netlist and check every connection against the DEF. Give each
+leaf one additional delay shared across registers, paths and corners.
+Keep port phase zero. Assume unchanged arcs, slews and common clock
+prefixes. A change to the final clock edge affects **both** the Q
+launch and the D capture at every attached register. This is an ideal
+calculation on the routed timing graph. The GDS stays unchanged.
+
+For a launch on leaf `a` and a capture on `b`, add `x[a] − x[b]` to
+hold slack and the opposite to setup. Subtract the required reserve
+and round down in fs, including on negative values. A hold path with
+remaining budget `h` requires `x[b] ≤ x[a] + h`. Swap the leaf
+indices for setup. The [Lean solver](../../Pinwheel/Timing/UsefulSkew.lean)
+starts all delays at zero. Tightening one of these constraints raises
+a lower bound on a leaf. Every iterate is below every feasible
+nonnegative solution. If an iterate passes, it is the least such
+schedule. Running out of iterations alone proves nothing.
+
+Use the default driver and 6 fF. At each of three process corners
+keep five coherent networks at 5%, then the mixed graphs with both
+resistance sets at 5% and 6%. The 21 graphs retain the 25, 1 and
+0 ps reserves respectively. Require both the zero-minimum macro
+and projected arrivals with ±100 ps error. Keep the 4 ns maximum.
+This is a different experiment from the [312 checks](#one-host-decision-across-the-measured-and-mixed-cases).
+
+The [measurement loop](../../scripts/timing_skew.py) first recorded
+11,546 necessary inequalities from winning paths. Its first 31-leaf
+proposal missed mixed 6% hold by **40.0855683 ps** on the newly
+exposed frontend path `_0281_/Q` to `_0707_/D`. Retain the
+counterexample in `leaves-guard-03/pass-2.json`. Repropagate after
+every proposal, then enlarge the table with new winners. The next
+schedule closed the modeled miss. Six complete sweeps, including the
+unchanged chip, produced 11,587 constraints. Each final schedule
+survived every path in a fresh propagation. The table alone contains
+necessary constraints. The reruns supply the feasibility evidence.
+
+| Scheme | Grid (ps) | Extra reserve (ps) | Moved leaves | Largest shift (ps) | Minimum row offset (ps) | Minimum all-location offset (ps) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `zero` | 0.001 | 0 | 37 | 101.552 | 56.629 | 199.629 |
+| `stress` | 0.001 | 2.572 on mixed 6% | 45 | 104.124 | 61.773 | 204.773 |
+| `balanced` | 0.001 | 1.715 on every graph | 43 | 103.267 | 60.059 | 203.059 |
+| `coarse` | 5 | 2.259 on mixed 6% | 46 | 105.000 | 63.454 | 206.454 |
+
+The latest offsets stay at +2,433.500 and +2,297.450 ps.
+Even on the projected row the shift cannot keep nominal launch
+aligned. In mixed 6%, reset to core `_4989_/D` has 3.80595072 ps
+of row hold, while reset to `_2914_/D` needs 60.43362416 ps
+of setup improvement. Both capture on leaf 592. Delaying that leaf
+improves setup but hurts hold. At whole fs precision this forces at
+least 60,434 − 3,805 = 56,629 fs later launch, even allowing signed
+clock changes.
+
+#### Why the clock margin is so small
+
+Three fast hold paths form a cycle. Each constraint bounds the
+capture phase minus the launch phase. Adding the three inequalities
+cancels every phase.
+
+| Frontend path | Leaves | Graph | Budget after reserve (fs, rounded down) |
+| --- | --- | --- | ---: |
+| `_1550_/Q` to `_1554_/D` | 186 → 185 | Mixed 6% | −2,741 |
+| `_1159_/Q` to `_1358_/D` | 185 → 187 | Mixed 6% | 2,880 |
+| `_1399_/Q` to `_1031_/D` | 187 → 186 | Primary MIN 5% | 5,006 |
+
+The sum is 5,145 fs. Sharing it across the two stressed legs
+permits at most 2,572 whole fs each. Sharing it across all three
+permits 1,715 fs each. On a 10 ps grid even a zero extra reserve
+gives budgets of −1, 0 and 0 ticks. A negative sum rules out
+every assignment on that grid. The kernel proofs use free signed
+clock phases, so allowing earlier clocks cannot evade these bounds.
+
+[ClockError.lean](../../Pinwheel/Timing/ClockError.lean) accounts
+for a further independent static error of up to `r` per leaf. A
+shared leaf pays nothing. A path between two distinct internal
+leaves needs `2r` additional room because either end can have
+the adverse sign. Even though all three worst assignments cannot
+happen together, every individual edge must pass its own worst
+assignment. Keep the original reserves and +250 ps nominal launch.
+
+| Phase grid | Necessary upper bound per leaf | Matching schedule on the 21 graphs |
+| --- | ---: | --- |
+| 1 fs | ±857 fs | `balanced` |
+| 1 ps | ±629 fs | Upper bound only |
+| 2 ps | ±503 fs | Upper bound only |
+| 5 ps | ±3 fs | `coarse` |
+
+For each grid Lean checked the ceiling. Trying to prove a
+one-fs tighter bound from the same cycle failed on every grid.
+For the two matching schedules, the full graphs supplied the
+additional evidence for feasibility. The 5 ps schedule leaves only 6.90245 fs beyond the primary
+MIN request. This is smaller than some discrepancies between
+the fixed graph and timer. The calculation gives **no basis for
+implementing these phase shifts**. It explains why the data-path
+repair and an actual host timing budget remain the priority.
+
+```sh
+python3 -B scripts/timing_skew.py --benchmark guard --explain
+python3 -B scripts/timing_skew.py --benchmark guard --fast --delays balanced
+```
+
+The fast version stops searching once it finds a strictly negative
+cycle. On this machine it took about half a second versus 5.7 s
+with the full pass count. The full check retained the original
+four schedules and byte-identical kernel proof and control logs.
+Its [tests](../../test/test_timing_skew.py) include all 729
+three-vertex graphs with an absent, +1 or −1 directed arc
+between every pair of distinct vertices.
+
 ## Streamout control
 
 Re-exporting the original ODB with the December PDK yielded the exact
@@ -3248,11 +3423,11 @@ This time excludes loading the raw reports and kernel checking.
 ## Local iteration
 
 Run `python3 -B scripts/check-timing.py` from the repository root to
-build the two native Lean programs, exercise the [portable checks](../validation.md)
+build the three native Lean programs, exercise the [portable checks](../validation.md)
 and replay the tracked measurements and kernel proofs. No local
 chip files or CAD installation are needed. After the build, use
 `python3 -B scripts/check-timing.py --quick` for a rerun with the
-two native binaries. Compare zero-minimum macro profiles and the
+screen and graph executables. Compare zero-minimum macro profiles and the
 remaining allowances after guard on the combined tables. Change
 the budget with `--period-ps`, `--uncertainty-ps`, `--guard-ps`,
 `--jitter-ps` and `--offset-ps`. Use
@@ -3681,6 +3856,25 @@ python3 -B scripts/timing_detour.py --attempt "$run" --shield "$run-wide" \
   --bank-sites --tag "$run-widened"
 ```
 
+For the guarded derivative start from the resized chip
+(`drive-01` in this run) with both resistance tables. The
+[site bound](#the-failed-3-ps-placement-gives-a-tighter-bound)
+is specific to this DEF. Use fresh tags, the same 100 µm guide
+limit and the 2,166 fs guard increment. Inspect the first route
+for antenna markers before the protection pass. The particular
+antenna failure and diode belong to the recorded run. Recheck
+all paths on the protected route.
+
+```sh
+python3 -B scripts/timing_shield.py --mixed "$run-mixed" --networks "$run-networks" \
+  --trial "$trial" --bus --row --extra-fs 2166 --tag "$run-guard"
+python3 -B scripts/timing_detour.py --attempt "$run" --shield "$run-guard" \
+  --timing "$timing" --deps "$deps" --trial "$trial" --guide-um 100 \
+  --bank-sites --tag "$run-guarded"
+python3 -B scripts/timing_detour.py --attempt "$run-guarded" --protect \
+  --timing "$timing" --deps "$deps" --guide-um 100 --tag "$run-guarded-protected"
+```
+
 The [comparison](../../scripts/timing_networks.py) checks the
 new complete 5% networks against 27 direct timer cases, including
 two earlier input profiles. For both 5% and 6%, the enlarged
@@ -3762,6 +3956,32 @@ entry and readiness trees available. For just the portable
 projection omit `--entry`, `--readiness`, `--tag` and `--recheck`.
 That mode uses the tracked tables and cannot authenticate the
 original physical run.
+
+### Recheck the absolute arrivals and ideal clock experiment
+
+The `arrivals-guard-03` report has SHA-256
+`8aa419f0b9ce7411bf06e33b9240dad98db4280581bfbaad852322d1bafc6db7`.
+It reopens the measured log and constraint pairs. Raising the
+4 ns input maximum on one channel by 1 fs and lowering a limiting
+early arrival by 1 fs both failed as intended. The initial rejection
+test on the short, deliberately invalid kernel input exhausted the
+smaller diagnostic depth. The generator now uses the existing
+16,384 depth even when no raw pad controls are present. Both invalid
+reductions now fail with the expected false-proposition diagnostic.
+
+The [clock experiment](#how-much-could-clock-changes-buy) report
+`leaves-guard-03/report.json` has SHA-256
+`bd5d86d8080086a28ce8f2a7f68af0820b111978c3a0e56a964f10408ab73f88`.
+Retain `pass-1.json` through `pass-6.json`, `leaves.tsv`, the
+generated proof, logs and original graph inputs. Both experiments
+require the 40-report replay above. The graph replay needs the
+matching native executables. Reproduce the recorded results with
+the pinned toolchain on the measurement machine.
+
+```sh
+python3 -B scripts/timing_arrivals.py --tag arrivals-guard-03 --trial "$trial" --recheck
+python3 -B scripts/timing_skew.py --tag leaves-guard-03 --recheck
+```
 
 ### Earlier measurements and controls
 

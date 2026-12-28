@@ -28,9 +28,12 @@ leaves +2.166 ps of hold and +7.541 ps of setup above the specified
 reserves. Aligned inputs at ±100 ps error work on the projected row.
 Across the whole sample, reset and bits 2 and 7 would need later
 launches. The [stronger mixed test](streaming-8x4-lean-timing-20261227.md#what-survived-the-135-edits)
-at 6% still fails internally, even with later launch. These are results
-under specific timing models. Integration, accepted extraction and
-loaded power analysis remain open.
+at 6% still fails internally, even with later launch. With all data
+delays fixed, [ideal clock changes](streaming-8x4-lean-timing-20261227.md#how-much-could-clock-changes-buy)
+can offset that failure. A three-path cycle limits the additional
+independent clock error to ±0.857 ps per leaf at whole-fs precision.
+Keep the data repairs for integration. The physical clock changes
+are untested. Accepted extraction and loaded power analysis remain open.
 
 The topic index records conclusions through 2026-10-27 and what could
 justify reopening them. Each linked study owns measurements, assumptions,

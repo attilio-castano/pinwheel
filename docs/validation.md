@@ -13,6 +13,8 @@ packaging for a single clean commit. It also checks the release inputs
 again after unpacking the ZIP. It leaves publication and filing to a
 separate decision.
 
+## Local timing checks on the 8×4
+
 The [8×4 timing study](research/streaming-8x4-lean-timing-20261227.md#local-iteration)
 has a fast local loop for evaluating a change before routing and a separate
 measurement loop for physical derivatives. Neither changes the submission
@@ -23,7 +25,7 @@ can reproduce a failing chip exactly. Read the signed slack and the
 budget limits separately.
 
 After that first build, `python3 -B scripts/check-timing.py --quick`
-uses the two native Lean programs and tracked chip tables. Read the
+uses the native screen and graph executables with tracked tables. Read the
 **combined model** first. Keep 4 ns interface maxima and alignment.
 Require the stated offset ±100 ps on all nine data and reset inputs.
 The default reserves are 25 ps for the 198 direct 5% checks, zero
@@ -82,16 +84,45 @@ alternate resistance extraction. The mixed 6% stress is separate
 from the combined result. The quick command runs no new physical
 measurements or kernel proofs.
 
-To run individual checks or change the assumptions, use
+### Check an incoming host profile or explore clock shifts
+
+Use [the absolute input check](research/streaming-8x4-lean-timing-20261227.md#test-a-host-timing-delivery-directly)
+when the host has supplied equivalent SDC input-delay intervals
+including launch error. Keep the same clock reference, slew, load
+and uncertainty. The 27 rows cover both edges of nine pins at
+three process corners, with times in signed integer fs. Preview
+the format with the first command. The second prints model limits.
+Use a measured file with the third command.
 
 ```sh
-lake build timing_screen timing_graph Pinwheel.Timing.Envelope Pinwheel.Timing.Sensitivity \
+python3 -B scripts/timing_arrivals.py --profile row --emit
+python3 -B scripts/timing_arrivals.py --limits
+python3 -B scripts/timing_arrivals.py --arrivals "$host_tsv" --require-pass
+```
+
+For an experiment with ideal clock delays on `guard-03`, use
+the [leaf solver](research/streaming-8x4-lean-timing-20261227.md#how-much-could-clock-changes-buy).
+The first command shows the limiting cycle and checks its proofs.
+The second prints the proposed changes. These questions keep every
+data arc fixed. Clock placement, loads and routing would have to be
+remeasured for any physical change.
+
+```sh
+python3 -B scripts/timing_skew.py --benchmark guard --explain
+python3 -B scripts/timing_skew.py --benchmark guard --fast --delays balanced
+```
+
+### Run individual timing checks
+
+```sh
+lake build timing_screen timing_graph timing_skew Pinwheel.Timing.Envelope Pinwheel.Timing.Sensitivity \
   Pinwheel.Timing.Aperture Pinwheel.Timing.Reserve Pinwheel.Timing.Cut Pinwheel.Timing.Spillover \
   Pinwheel.Timing.Mixed Pinwheel.Timing.Phase Pinwheel.Timing.Launch Pinwheel.Timing.Calibration \
-  Pinwheel.Timing.Offset Pinwheel.Timing.Crossing
+  Pinwheel.Timing.Offset Pinwheel.Timing.Crossing Pinwheel.Timing.ClockError Pinwheel.Timing.Shifted
 python3 -B scripts/timing_budget.py --compare
 lake env lean -DwarningAsError=true --run test/TimingClosure.lean
 .lake/build/bin/timing_graph --test
+.lake/build/bin/timing_skew --test
 python3 -B -m unittest discover -s test -p 'test_timing_*.py'
 python3 -B scripts/timing_budget.py --benchmark frozen
 python3 -B scripts/timing_budget.py --benchmark protect --min-input-ps 0 --min-output-ps 200

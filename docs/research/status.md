@@ -46,8 +46,9 @@ First establish the actual pad timing of data **and reset** against the
 clock and confirm the slot. With ±100 ps launch error the [joint model](streaming-8x4-lean-timing-20261227.md#one-host-decision-across-the-measured-and-mixed-cases)
 passes at zero nominal offset on the projected row. Across the full sample
 it needs at least +137.599249 ps. The stronger 6% mixed-wire experiment
-still fails internally. Reopen the [local tests](../validation.md) on
-accepted extraction and the actual loaded host. Check the shared reset
+still fails internally. Test [actual host input intervals](streaming-8x4-lean-timing-20261227.md#test-a-host-timing-delivery-directly)
+when available, then rerun timing on the accepted extraction with
+the actual loaded host. Check the shared reset
 sources and repeat power and reliability analysis on this layout.
 The repairs repurposed 3.87% of the original decap sites.
 
