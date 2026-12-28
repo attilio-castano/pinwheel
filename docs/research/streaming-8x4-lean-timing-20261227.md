@@ -2462,6 +2462,62 @@ python3 -B scripts/timing_sites.py --capture drive --row row-drive-01 \
   --review drive-review-01 --timing "$timing" --tag sites-drive-01 --recheck
 ```
 
+### Route at the site-limited guard
+
+`guard-drive-02` applied exactly the same 135 choices as the
+site screen at 2,166 fs. All 50 additions to the earlier plan
+were ordinary buffers. The two passes under `5b80b0e2` left the
+135 changes in place (131 buffers and four delay cells).
+`guard-02` took 835 s. It finished with zero route markers and
+one Metal3 cumulative antenna ratio of 218.15 versus 200 on
+`pw_delayed_5486`. Keep the failure in `route/after.rpt`.
+`guard-03` placed `pw_ant_3` 9.657 µm from the D pin of
+`engine.frontend._1571_` and finished in 750 s with zero markers
+and no antenna violations. The final netlist has 100,853 instances
+and 46,538 nets. Relative to the original, 267 clock routes
+changed. 9,332 of 240,957 decap sites are now used for other
+functions (1,100 × 7 and 408 × 4, **3.87%**). The loaded power
+consequences remain unmeasured.
+
+`guard-logic-03` passed all 6,039 register and 24 output comparisons,
+initialization, reset controls and trace replay. `select-guard-03`
+confirmed 2,282 cycles of lead. The 11 enclosure checks passed.
+
+| Routed result | Hold (ps) | Setup (ps) |
+| --- | ---: | ---: |
+| Primary, original constraints | +90.726 | +936.399 |
+| Primary, stock constraints | +27.178 | +209.649 |
+| Alternate resistance, original | +90.714 | +936.399 |
+| Alternate resistance, stock | +27.167 | +209.649 |
+| Alternate resistance, zero input and output minima | +27.167 | +209.649 |
+
+The active feedback on the stock chip was `engine.core._1787_`.
+The worst setup endpoint was `engine.frontend._1102_/D`.
+Minimum pulse slack on the 18 primary cases was 9.684472 ns.
+Fanout reached its limit of eight. The tightest capacitance
+margin was 3.874 fF and slew margin was 479.079 ps. The largest
+shared reset load was 0.090243 pF.
+
+The primary before/after comparison has one exception among
+these 135 edits. `pw_delay_5380` is 317.638 µm from
+`engine.core._1076_/D`. It gained at least 294.824 ps of hold
+but cost up to 1,328.546 ps setup against a 1,300 ps estimate.
+Setup there remained +2,007.566 ps. Across the full sequence
+589 of 5,344 edited pins fell outside at least one quoted effect.
+None missed the original 25 ps reserve. Use the measured replays
+for the decision. Prospective prices alone would not support it.
+
+The two graph audits had 375,399 edges per corner. All endpoint
+signs agreed with the timer. Maximum hold discrepancy was 2.220 fs.
+30 primary and 19 alternate setup observations exceeded the 10 fs
+diagnostic band, by up to 2.672 fs beyond the band. The fixed
+alternate graph had +27.16656775 ps of hold. Its sub-fs excess
+above the new target is smaller than the diagnostic differences.
+The primary setup crossing was predicted at 6.03789553%, earlier
+than on `skew-02`. At a 20 ns core cycle, the fixed peer model
+permits a clock-out to raw input of 31.9594006874 ns and requires
+stability through 59.3651310062 ns. The actual peer is unmeasured.
+
 ### One host decision across the measured and mixed cases
 
 The [contract check](../../scripts/timing_contract.py) intersects
