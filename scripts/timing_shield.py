@@ -24,6 +24,7 @@ import timing_mixed as mix
 import timing_networks as networks
 import timing_parent as tp
 import timing_readback as tr
+import timing_region as regional
 
 TARGETS = {"mixed": 1000, "five": 25000, "six": 0}
 
@@ -103,7 +104,7 @@ def complete(raw, pins, rate, corner, paths, classes):
     return mix.scores(run.stdout, offsets)
 
 
-def matrices(folder, work, wider=None, trial=None):
+def matrices(folder, work, wider=None, trial=None, *, row=False):
     report = read_json(folder / "report.json")
     require(report["attempt"] == work.name, "Mixed test belongs to another layout")
     source = tb.directory(report["cut"])
@@ -111,7 +112,11 @@ def matrices(folder, work, wider=None, trial=None):
     # inventory and the exact native mixed replay at both rates.
     if wider:
         require(trial, "Need the original trial to verify the alternate extraction")
-        data, alternate = networks.replay(wider, folder, trial)
+        partitions = {} if row else None
+        data, alternate = networks.replay(wider, folder, trial, partitions=partitions)
+        if row:
+            records = mix.parse((wider / "limits.tsv").read_text())
+            data[5] = regional.screen(data[5], partitions, records)
     else:
         data = mix.measure(source, folder, False, (5, 6))
     original = read_json(source / "report.json")
@@ -185,9 +190,10 @@ def reduction(table, selected, menu):
     return cap.pack(points)
 
 
-def selection(folder, work, out, create, *, bus=False, analyze=False, wider=None, trial=None):
+def selection(folder, work, out, create, *, bus=False, analyze=False, wider=None, trial=None, row=False):
     require(not wider or bus, "The enlarged experiment includes the matched bank")
-    data = matrices(folder, work, wider, trial)
+    require(not row or wider, "The row projection requires both extractions")
+    data = matrices(folder, work, wider, trial, row=row)
     table = debit(data, TARGETS)
     pins = set(cap.pin_names())
     require(len(table) == (39 if wider else 21) and all(row.keys() == pins for row in table.values()),
@@ -214,12 +220,14 @@ def selection(folder, work, out, create, *, bus=False, analyze=False, wider=None
         if bus:
             require("none" in first.values(), "The ordinary estimates already fit")
             netlist, _ = tr.statements((work / "route/implemented.v").read_text())
-            tr.bus_cells(cells, netlist, edits)
+            tr.bus_cells(cells, netlist, edits, word=row)
     raw = {k: tc.summarize(m) for k, m in data.items()}
     record = dict(schema="pinwheel.timing-shield.v1", attempt=work.name, mixed=folder.name,
                   source=digest(folder / "report.json"), parent=digest(work / "route/edits.json"),
                   bus=bus, general=control, timing=raw, targets_fs=TARGETS, screen=digest(out / "screen.json"),
                   artifacts={"joint.tsv": digest(path)}, cells=cells, qualified_timing=False)
+    if row:
+        record["row"] = regional.profile()
     if wider:
         record.update(networks=wider.name, alternate=digest(wider / "report.json"))
     if create:
@@ -234,7 +242,8 @@ def verify(tag, work, trial=None):
     report = read_json(out / "report.json")
     require(report["cells"], "No admissible repair")
     wider = tb.directory(report["networks"]) if report.get("networks") else None
-    return selection(tb.directory(report["mixed"]), work, out, False, bus=report["bus"], wider=wider, trial=trial)
+    return selection(tb.directory(report["mixed"]), work, out, False, bus=report["bus"], wider=wider, trial=trial,
+                     row="row" in report)
 
 
 if __name__ == "__main__":
@@ -243,6 +252,7 @@ if __name__ == "__main__":
     parser.add_argument("--tag", required=True)
     parser.add_argument("--bus", action="store_true", help="Also try two local estimates on the NOR bank")
     parser.add_argument("--networks", help="Recheck a two-extraction envelope and all 36 intact graphs")
+    parser.add_argument("--row", action="store_true", help="Charge the projected row and 102 ps in mixed cases")
     parser.add_argument("--trial", type=Path, help="Original extraction inputs for --networks")
     parser.add_argument("--analyze", action="store_true", help="Check windows without requesting a route")
     parser.add_argument("--recheck", action="store_true")
@@ -250,6 +260,6 @@ if __name__ == "__main__":
     source = tb.directory(args.mixed)
     attempt = tb.directory(read_json(source / "report.json")["attempt"])
     dest = tb.directory(args.tag) if args.recheck else tc.fresh(args.tag)
-    selection(source, attempt, dest, not args.recheck, bus=args.bus, analyze=args.analyze,
+    selection(source, attempt, dest, not args.recheck, bus=args.bus, analyze=args.analyze, row=args.row,
               wider=tb.directory(args.networks) if args.networks else None,
               trial=args.trial.resolve(strict=True) if args.trial else None)

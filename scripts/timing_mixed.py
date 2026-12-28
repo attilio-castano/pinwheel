@@ -142,7 +142,7 @@ def scores(text, changes):
     return {p: (x[1], x[0] // tg.FS, y[0] // tg.FS) for p, (x, y) in values.items()}
 
 
-def test_graph(raw, pins, pvt, rate, paths, singles):
+def test_graph(raw, pins, pvt, rate, paths, singles, *, partitions=None):
     graph = td.reweight(raw, rate)
     run = subprocess.run([tb.SOLVER, "--partition", "/dev/stdin"], input=graph, text=True,
                          capture_output=True, check=True, timeout=300)
@@ -156,6 +156,9 @@ def test_graph(raw, pins, pvt, rate, paths, singles):
             base = min(singles[rate, m + "-" + pvt, *key][i] for m in tc.RC)
             require(slack <= base, "Arc enclosure missed a complete model")
             rows.append("\t".join(map(str, (rate, pvt, *key, i, slack, base, pin, start))))
+    if partitions is not None and rate == 5:
+        require(pvt not in partitions, "Repeated mixed partition")
+        partitions[pvt] = run.stdout, changes
     result = scores(run.stdout, changes)
     return rows, result, hashlib.sha256(graph.encode()).hexdigest()
 

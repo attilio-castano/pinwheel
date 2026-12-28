@@ -144,6 +144,8 @@ def benchmark(name):
 def screen(folder):
     report = read_json(folder / "report.json")
     require(report["bus"] and report["targets_fs"] == sh.TARGETS, "Changed reserves or menu")
+    if "row" in report:
+        require("networks" in report and report["row"] == sh.regional.profile(), "Different row stress")
     work = tb.directory(report["attempt"])
     file_record(work / "route", "edits.json", report["parent"])
     file_record(folder, "screen.json", report["screen"])
@@ -169,6 +171,7 @@ def experiment(before, after, out, create):
     child, new, last, b = screen(after)
     wide = "networks" in old
     require(wide == ("networks" in new), "Different sets of wire models")
+    require(old.get("row") == new.get("row"), "Different launch projections")
     conditions = WIDE_CONDITIONS if wide else CONDITIONS
     request = read_json(child / "request.json")
     edits = read_json(child / "route/edits.json")

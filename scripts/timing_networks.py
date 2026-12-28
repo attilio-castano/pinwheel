@@ -108,7 +108,7 @@ def contain(wide, primary, alternates):
                 "Endpoint enclosure lost a measured case")
 
 
-def experiment(out, folder, host, sent, graphs, arcs, trial, create):
+def experiment(out, folder, host, sent, graphs, arcs, trial, create, *, partitions=None):
     inputs = (folder, host, sent, graphs, arcs)
     solver = digest(tb.SOLVER)
     original = read_json(folder / "report.json")
@@ -133,7 +133,8 @@ def experiment(out, folder, host, sent, graphs, arcs, trial, create):
             old, earlier, sha = mix.test_graph(prior, pins, pvt, rate, paths, singles)
             require(sha == original["graphs"][key], "Changed primary envelope")
             previous.extend(old)
-            large, results, projected[key] = mix.test_graph(merged, pins, pvt, rate, paths, singles)
+            large, results, projected[key] = mix.test_graph(
+                merged, pins, pvt, rate, paths, singles, partitions=partitions)
             rows.extend(large)
             others = []
             for model, raw in changed.items():
@@ -176,7 +177,7 @@ def experiment(out, folder, host, sent, graphs, arcs, trial, create):
     return matrices, intact_sets
 
 
-def replay(folder, source, trial):
+def replay(folder, source, trial, *, partitions=None):
     """Recompute both whole-chip tests before using these data for placement."""
     record = read_json(folder / "report.json")
     keys = ["pinwheel." + k for k in ("timing-mixed.v1", "timing-interface.v1", "timing-resistance.v2",
@@ -189,7 +190,7 @@ def replay(folder, source, trial):
         require(key in keys and key not in raw, "Unexpected or repeated physical input")
         raw[key] = path
     require(set(keys) == raw.keys() and raw[keys[0]] == source, "Not an extension of the primary mixed test")
-    return experiment(folder, *(raw[k] for k in keys), trial, False)
+    return experiment(folder, *(raw[k] for k in keys), trial, False, partitions=partitions)
 
 
 if __name__ == "__main__":

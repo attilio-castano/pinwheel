@@ -2042,6 +2042,45 @@ replay raises that limit for the 2,145-item ordinary buffer
 group, requires the standard axiom list for every group and
 still rejects the deliberately overstated effect.
 
+### A chip-side test for reset skew within the projected row
+
+Combine the wider mixed graph with the two borrowed profiles per
+slot from the [row experiment](#how-much-does-slot-placement-change-the-timing-budget).
+Keep the baseline 6 fF and driver. The 5% mixed graph alone had
++1.34263530 ps on reset into `engine.core._3938_/D`. Charging
+3.100 ps more on this channel gives **−1.75736470 ps**.
+Fourteen registers fall below 1 ps at a 100 ps advance.
+Other data inputs retain at least 106.166 ps. These are extrema
+over independently selected delays and borrowed arrivals.
+The direct timing runs measure intact networks separately.
+
+Try one more physical repair at zero offset. Use the same 39
+timing conditions, with the mixed conditions now including the
+earliest edge from the projected row and 102 ps advance. The
+extra 2 ps tests sensitivity to small changes after routing.
+For each input class first undo the exact earlier-of-zero-or-
+vacant charge. Reapply the earlier of zero and the new minimum
+before reducing over launches. Require that every endpoint
+retains its prior setup value, its hold cannot improve, the
+latest arrival stays within 4 ns, and the class and per-pin
+minima agree. Use this rule for choosing edits only on the
+expanded mixed test. The intact targets stay at 25 ps for
+5% derating and zero for 6%.
+
+The additional tight branch ends at bit 7 of word 10 in the
+core. Its register `_2914_` has only 243.028 ps setup to spend.
+Test the 27 ps gain and 240 ps cost hypothesis only with the
+measured NOR `_5822_._136_`, existing buffer `pw_delay_2426`
+within 11 µm, and a second buffer within 8 µm. Its original
+high reset driver on net7470 occupies a suitable site 5.342 µm
+from D. Assign that reset to the adjacent tie on net7492,
+which has just one receiver. Independent replay against the
+frozen DEF counts 3,619 removed private ties, 915 donors and at
+most seven receivers per donor across the proposed exchanges.
+The constant reset pin is distinct from the synchronous reset
+signal on the timed D path. The placement still needs physical
+readback, extraction and connectivity checks.
+
 ## Streamout control
 
 Re-exporting the original ODB with the December PDK yielded the exact
