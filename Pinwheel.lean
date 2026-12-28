@@ -190,6 +190,7 @@ import Pinwheel.Timing.Cut
 import Pinwheel.Timing.Envelope
 import Pinwheel.Timing.Launch
 import Pinwheel.Timing.Mixed
+import Pinwheel.Timing.Offset
 import Pinwheel.Timing.Phase
 import Pinwheel.Timing.Reserve
 import Pinwheel.Timing.Sensitivity

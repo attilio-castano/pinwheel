@@ -1,6 +1,7 @@
 import Pinwheel.Timing.Attainment
 import Pinwheel.Timing.Calibration
 import Pinwheel.Timing.Launch
+import Pinwheel.Timing.Offset
 import Pinwheel.Timing.Spillover
 import Pinwheel.Timing.Envelope
 import Pinwheel.Timing.Sensitivity
@@ -13,6 +14,10 @@ private def ensure (ok : Bool) (message : String) : IO Unit :=
   unless ok do throw (IO.userError message)
 
 def main : IO Unit := do
+  let repairs : List Effect := [⟨3, 9⟩, ⟨5, 13⟩, ⟨4, 12⟩]
+  let gain := Pinwheel.Timing.Offset.gain
+  ensure (gain 8 repairs == 0 && gain 9 repairs == 3 && gain 12 repairs == 4 && gain 13 repairs == 5)
+    "Only credit gains within the setup budget"
   -- The critical hold, earliest edge and latest edge can all differ.
   let c : Pinwheel.Timing.Launch.Channel := ⟨-5, 50, 11, [8], ⟨-7, 9⟩, [⟨-3, 12⟩]⟩
   ensure (c.window == ⟨-6, 38⟩) "independent launch samples"
