@@ -1,5 +1,52 @@
 # Lean timing and physical hold repair on the 8×4
 
+## Decision on December 28
+
+Use **`guard-03` for integration tests**. The [submission layout](streaming-8x4-submission-20261226.md)
+stays frozen. At 20 ns, buffers near the receiving registers
+and targeted changes to the input and return paths removed all
+4,293 stock hold failures on the routed chip. No exception or
+clock change was needed. The cost was about 283 ps of stock setup
+and 9,332 of 240,957 decap sites. All 13 local checks passed
+on [this GDS](#full-replay-of-guard-03). Fabrication remains open.
+
+| Minimum slack (ps) | Hold | Setup |
+| --- | ---: | ---: |
+| Frozen, stock | −56.632 | +493.092 |
+| Guarded, stock | +27.178 | +209.649 |
+| Guarded, 198 measured 5% cases | +27.166 | +209.550 |
+| Guarded, 72 loaded 6% cases | +22.615 | +7.541 |
+| Guarded, independent wire choices from both extractions at 5% | +3.723832 | +87.717703 |
+| Same independent choices at 6%, stress control | −11.692306 | −101.551292 |
+
+The [joint check](#one-host-decision-across-the-measured-and-mixed-cases)
+asks for 25 ps on the 198 cases, zero at loaded 6%, and 1 ps
+under independent wire choices at 5%. With ±100 ps launch error
+and the projected row, **2.166 ps of hold and 7.541 ps of setup**
+remain beyond those requests. The 6% independent-wire stress
+lies outside that set. Its internal failures survive later inputs.
+The [crossing analysis](#where-does-the-remaining-margin-run-out)
+shows where that model loses margin.
+
+First obtain the actual location, extracted host delays and an
+arrival guarantee for the raw data and reset relative to the
+clock. At zero nominal offset all 12 samples on the row fit but
+only 18 of 52 fit across locations. A common +250 ps offset
+clears all 52 in the model. The [individual tests](#which-input-launches-need-to-move)
+show why delaying reset alone is insufficient. The host also has
+[return timing obligations](#what-changes-for-a-returning-bit).
+The parent data are from a control, with no placed Pinwheel
+load at the selected site. Recheck timing, shared reset drivers,
+power and reliability on the accepted extraction of the actual
+integrated chip before considering promotion.
+
+For a short route through this record, start with the
+[fast local commands](../validation.md), the
+[site bound](#the-failed-3-ps-placement-gives-a-tighter-bound),
+the [routed result](#route-at-the-site-limited-guard), and
+the [evidence replay](#local-receipts). The earlier failed
+experiments explain the choices and their limits.
+
 ## Question and decision rule
 
 Can a local Lean calculation identify small data-path repairs on the actual
@@ -2790,6 +2837,14 @@ setup at the default reserves. Its nominal intervals are
 [+139.31393965, +2,297.450] ps across the control.
 The latter fails the command at +139 ps and passes at +140 ps.
 
+At 6%, borrowing all locations at +250 ps gives +20.056 ps
+and +19.639 ps. The loaded 5% all-location lower bound before
+reserve is +98.048 ps. The timer gave +0.952 ps at +99 ps,
+−0.048 ps at +98 ps and −98.048 ps at zero. The same reset
+path to `engine.frontend._0661_/D` controlled all three. At
+zero offset 481 distinct endpoints failed in 2,366 observations.
+Of these, 2,354 started on reset, eight on bit 2 and four on bit 7.
+
 ```sh
 python3 -B scripts/timing_stress.py --benchmark skew --jitter-ps 100 --guard-ps 25 --require-pass
 python3 -B scripts/timing_contract.py --benchmark skew --require row
@@ -2854,6 +2909,73 @@ assumptions. It is distinct from the +98/+99 ps timer experiment.
 python3 -B scripts/timing_replay.py --chip guard
 python3 -B scripts/timing_contract.py --benchmark guard --require row --explain
 python3 -B scripts/timing_contract.py --benchmark guard --fast --offset-ps 138 --require all
+```
+
+### Which input launches need to move?
+
+The [per-input check](../../scripts/timing_ports.py) uses the same
+312 clock conditions and asks for nine nominal offsets. For each
+pin, group the three PVT channels, each with its own holds and
+every included arrival. Require both borrowed profiles at each
+location. Include all 135 direct pad controls in **every** group.
+This last step is conservative for distinct offsets. Only the
+worst pin in each direct case was retained. The loaded and mixed
+tables have all the individual pin values.
+
+The kernel computes each intersection and checks the window
+theorem for any offset, clock charge and jitter. The tests corrupt
+the bit-2 lower bound by one unit. A common offset check alone
+could miss that error since reset dominates it. Intersecting the
+nine windows again must reproduce the common bounds. Pick the
+least nonnegative whole ps within each window and check the vector
+natively, then count locations independently using their own two
+profiles. The sample includes 51 occupied locations and the
+projected vacancy. These counts say nothing about free area.
+
+| Guarded launch at ±100 ps | Sampled locations passing all inputs |
+| --- | ---: |
+| All aligned, projected row only | 12 / 12 |
+| All aligned, entire sample | 18 / 52 |
+| Only reset at +138 ps | 19 / 52 |
+| Reset +138 ps, bit 2 +70 ps, bit 7 +41 ps | 52 / 52 |
+
+The lower bounds are +137.59924895 ps for reset, +69.849 ps for
+bit 2 and +40.866 ps for bit 7. At alignment one location fails
+only reset, four fail reset and bit 2, one fails reset and bit 7
+and 28 fail all three. Bit 4 is closest among the six remaining
+inputs with 1.553 ps left. On `skew-02` the least whole-ps
+values for these three inputs are +140, +70 and +38.
+
+Replay the three nonzero offsets on both polarities in the
+timer. The six remaining offsets stay zero. Use the all-location
+envelope and ±100 ps error. Each row below is a separate run
+of 72 loaded tests covering 6,051 endpoints. All times are ps.
+
+| Local run | Reset hold | Bit 2 hold | Bit 7 hold | Setup | Result |
+| --- | ---: | ---: | ---: | ---: | --- |
+| `pins5-split-guard-03` | 39.365 | 25.151 | 25.134 | 209.550 | Clears 25 |
+| `pins6-split-guard-03` | 18.512 | 1.298 | 3.068 | 7.541 | Clears zero |
+| `pins5-rst-guard-03`, only reset | 39.365 | −44.849 | −15.866 | 209.550 | Negative hold |
+| `pins5-trim-guard-03`, each of the three 1 ps earlier | 38.365 | 24.151 | 24.134 | 209.550 | Misses 25 |
+
+Bit 7 reaches `engine.frontend._0232_/D`. Bit 2 reaches
+`engine.frontend._0229_/D` and takes over at 6%. Reset alone
+leaves 12 negative observations on those two data pins. Moving
+the three launches 1 ps earlier leaves eight observations below
+the reserve with positive slack. Each shift prediction agreed
+within 1 fs. The two failing runs wrote their reports before
+the deliberate nonzero exit. The 5% direct timer does not
+exercise the mixed-wire reset limit, which is stricter.
+
+These minimal offsets are useful **boundary tests**. The
+0.134 ps minimum excess is too small to justify a host target
+from this evidence. Prefer more margin, for example a guaranteed
+common +250 ps if available, and verify the actual waveforms.
+
+```sh
+python3 -B scripts/timing_ports.py --benchmark guard --scope row --require-pass
+python3 -B scripts/timing_ports.py --benchmark guard --fast --offsets-ps 138 0 0 70 0 0 0 0 41 --require-pass
+python3 -B scripts/timing_replay.py --chip guard --per-pin
 ```
 
 ## Streamout control
@@ -3596,6 +3718,52 @@ both nontrivial reversals.
 The following paths are relative to `build/lean-timing/` and are ignored
 by Git. Retain the input bundle and local PDK as well as the ODB, DEF,
 netlist, logs, SPEFs and SDFs used by any promoted measurement.
+
+### Reopen a complete chip
+
+The [replay command](../../scripts/timing_replay.py) first checks the
+portable loaded windows and their deliberate boundary crossings. With
+the following local arguments it reopens the prior reports, including
+the score, original timer logs, exported views, exact GDS, launch
+samples, direct and mixed cases, and both adjacent basis points
+of each crossing. It also checks the logic replay and select lead
+of 2,282 cycles. The SHA-256 references below identify the resulting
+`report.json` in each folder. The input reports themselves are bound
+inside those receipts.
+
+| Replay | Source reports | Loaded challenges | Receipt SHA-256 |
+| --- | ---: | ---: | --- |
+| `replay-skew-02` | 36 | 7 | `60045c9afca662f650357a0933051683f270ffa36337e1f0da727f7efcc5030e` |
+| `replay-guard-03` | 36 | 7 | `40a70916eb4c728ce107b751f65a52baf62643300606dcf72199cbce451d5590` |
+| `replay-pins-guard-03` | 40 | 11 | `39db43bd20ede9fb04b8cb60da18c0c1138687a353adb624e12cb1f3f4c0a373` |
+
+The larger replay kept all 36 earlier source hashes and reproduced
+the seven measured results. It added the four independent input
+tests. All eleven predicted worst holds matched at the timer's
+reported fs precision. Four are negative controls, including the
+positive hold below reserve. Each chip reproduced the same joint
+decisions at zero and +250 ps offset. This step reads the evidence
+and recalculates the checks. It does not rerun routing or recreate
+the physical files. Allow about an hour for each full replay here.
+
+```sh
+python3 -B scripts/timing_replay.py --chip guard --per-pin \
+  --entry build/submission/entry-20261226-01 \
+  --readiness build/readiness/20261226 \
+  --tag replay-pins-guard-03 --recheck
+```
+
+For the 36-report comparisons omit `--per-pin` and use
+`--chip guard --tag replay-guard-03` or
+`--chip skew --tag replay-skew-02`. To write an independent
+receipt under `build/lean-timing`, omit `--recheck` and supply
+a fresh tag. Keep the GDS-specific inputs and the original
+entry and readiness trees available. For just the portable
+projection omit `--entry`, `--readiness`, `--tag` and `--recheck`.
+That mode uses the tracked tables and cannot authenticate the
+original physical run.
+
+### Earlier measurements and controls
 
 - `pilot-01/route/edits.json`, `pilot-review-02/report.json`,
   `pilot-review-02/effects.json` and `pilot-logic-01/report.json`
