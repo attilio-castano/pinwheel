@@ -160,7 +160,7 @@ def check_sources(rail, sources, requested, rectangles, expected_nodes=None):
     return dict(count=len(actual), sparse_centers_um=sorted(actual) if requested else None)
 
 
-def instance_voltages(path, rail, terminals):
+def instance_voltages(path, rail, terminals, *, instances=98904):
     values = {}
     with (path / f"{rail}-voltage.csv").open() as stream:
         for instance, terminal, layer, x, y, voltage in csv_rows(
@@ -169,7 +169,7 @@ def instance_voltages(path, rail, terminals):
             require(key in terminals and instance not in values and layer == "Metal1",
                     "Unexpected terminal voltage row")
             values[instance] = float(voltage)
-    require(len(values) == len(terminals) == 98904 and all(math.isfinite(v) for v in values.values()),
+    require(len(values) == len(terminals) == instances and all(math.isfinite(v) for v in values.values()),
             "Incomplete rail terminal voltages")
     return values
 

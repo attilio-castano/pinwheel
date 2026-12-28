@@ -81,6 +81,9 @@ def execute(out, deps, mode, mounts):
                     "-rd", "input=/input/design.gds", "-rd", "topcell=" + TOP,
                     "-rd", "report=/work/export/enclosure.xml", "-rd", "log=/work/export/enclosure-deck.log",
                     "-rd", "thr=1", "-rd", "threads=1", "-rd", "run_mode=deep"]
+    elif mode == "guard-power":
+        command += ["openroad", IMAGE, "-exit", "-threads", "1", "-metrics", "/work/export/metrics.json",
+                    "/work/export/inputs/analysis.tcl"]
     elif mode == "grid":
         command += ["python3", IMAGE, "-B", "/worker/scripts/streaming_8x4_closure24_pg_lifetime.py",
                     "native-supervise"]
