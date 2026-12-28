@@ -20,6 +20,7 @@ import timing_interface as ti
 import timing_load as load
 import timing_measure as tm
 import timing_phase as phase
+import timing_replay as replay
 import timing_select as select
 import timing_skew as skew
 
@@ -166,13 +167,8 @@ def read_groups(text, groups, tests, original):
 def inputs(rate):
     """Pin the replay, full layout, original timer plan and measured endpoint matrix."""
     tag = f"slots{rate}-all-250-guard-03"
-    replay = tb.directory("replay-pins-guard-03")
-    file_record(replay, "report.json", skew.REPLAY)
-    record = read_json(replay / "report.json")
-    file_record(tb.directory("views-guard-03"), "design.gds", record["gds"])
     source, review = tb.directory(tag), tb.directory("guard-review-03")
-    for directory in (source, review):
-        file_record(directory, "report.json", record["inputs"][directory.name])
+    record = replay.guard_record(source, review)
     report = read_json(source / "report.json")
     slots = report["slots"]
     require(report["attempt"] == record["attempt"] == "guard-03" and report["derate_pct"] == rate
@@ -286,7 +282,7 @@ def experiment(out, rate, size, pilot, deps):
     for name, modes in scores.items():
         print(name, "sample" if pilot else "all", {m: x["slack_fs"] for m, x in modes.items()}, "fs")
     report = dict(schema="pinwheel.timing-skew-load.v1", rate=rate, gds=gds, source=source.name,
-                  replay=skew.REPLAY, phases=skew.BENCHMARKS["guard"], groups=len(groups), pilot=pilot,
+                  replay=replay.PINS, phases=skew.BENCHMARKS["guard"], groups=len(groups), pilot=pilot,
                   matrix=tc.matrix_hash(matrix), cases=len(keys), batches=batches, scores=scores,
                   paths=sum(len(rows) for p in paths.values() for rows in p.values()),
                   qualified_timing=False, physical_change=False)

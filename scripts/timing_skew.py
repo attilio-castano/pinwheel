@@ -20,6 +20,7 @@ import timing_graph as tg
 import timing_networks as networks
 import timing_phase as phase
 import timing_proof as proof
+import timing_replay as replay
 import timing_slots as slots
 
 SOLVER = tc.ROOT / ".lake/build/bin/timing_skew"
@@ -467,19 +468,11 @@ def close(models, clocks, names, spreads, retain):
     return collected, cache, history
 
 
-# The prior replay independently reconstructed these graphs from the
-# two resistance extractions and checked the full layout lineage.
-REPLAY = "39db43bd20ede9fb04b8cb60da18c0c1138687a353adb624e12cb1f3f4c0a373"
-
-
 def sources():
     import hashlib
     import timing_mixed as mixed
 
-    replay = tb.directory("replay-pins-guard-03")
-    file_record(replay, "report.json", REPLAY)
-    record = read_json(replay / "report.json")
-    file_record(tb.directory("views-guard-03"), "design.gds", record["gds"])
+    record = replay.guard_record()
 
     def bound(tag, refs):
         folder = tb.directory(tag)
@@ -555,7 +548,7 @@ def experiment(out, create):
                 f.write(body)
         require(body == (out / filename).read_text(), "Different clock evidence")
     require(solver == digest(SOLVER), "Changed clock solver")
-    report = dict(schema="pinwheel.timing-skew.v1", replay=REPLAY, attempt="guard-03", gds=gds,
+    report = dict(schema="pinwheel.timing-skew.v1", replay=replay.PINS, attempt="guard-03", gds=gds,
                   graph=digest(tb.SOLVER), solver=solver, profiles=slots.SHA, latest_fs=latest,
                   schemes=schemes, witnesses=winners, history=history,
                   artifacts={k: digest(out / k) for k in files}, qualified_timing=False, physical_change=False)

@@ -35,6 +35,21 @@ RUNS = {
     "guard": ("guard-03", "contract-guard-03", "2a490f4a76476430fac18d8b6589bf18379849eb423703e6b593fad4226bda27"),
     "skew": ("skew-02", "contract-details-skew-02", "0b71b3955a6d8c2ad153f4ef4c6cd06fb67f2137d6938e7f8e0a0d60c9132c85"),
 }
+PINS = "39db43bd20ede9fb04b8cb60da18c0c1138687a353adb624e12cb1f3f4c0a373"
+
+
+def guard_record(*folders):
+    """Pin the exact layout, its 40-input replay and each additional input receipt used here."""
+    run, _, gds = RUNS["guard"]
+    replay = tb.directory("replay-pins-" + run)
+    file_record(replay, "report.json", PINS)
+    record = read_json(replay / "report.json")
+    require(record["attempt"] == run and record["gds"] == gds, "Different guarded layout")
+    file_record(tb.directory("views-" + run), "design.gds", gds)
+    for folder in folders:
+        require(folder == tb.directory(folder.name), "Need local measurement folders")
+        file_record(folder, "report.json", record["inputs"][folder.name])
+    return record
 
 
 def measured(samples, loaded, rate):
