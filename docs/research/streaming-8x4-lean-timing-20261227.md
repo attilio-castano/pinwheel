@@ -2158,6 +2158,62 @@ slack was at least 9.645217 ns and electrical violations were
 zero. The SPI select caveat persists. Same-edge ordering can
 miss by 3,354.006 ps. Retain the separately tested select lead.
 
+### Placement and extraction of the 85 edits
+
+The two passes under `4ce0e371` started from `drive-01`.
+`skew-01` finished in 762 s with zero routing markers. It had
+one antenna violation. The Metal3 cumulative ratio at
+`engine.frontend._1424_/D` was 223.94 versus 200 on
+`pw_delayed_5419`. Retain its `route/after.rpt` as a failed
+control. `skew-02` added `pw_ant_3` on that branch 12.782 µm
+from D. The 707 s reroute completed with zero routing markers
+and zero antenna findings.
+
+The filled result contains 100,730 instances and 46,488 nets.
+Readback identified 266 clock routes with changes relative to
+the frozen layout. The timing results below use fresh extraction.
+The buffer at `_2914_` landed 5.342 µm from D and the new reset
+connection measured 6.076 µm. The maximum shared reset load was
+0.09033 pF with up to seven receivers per donor. Of the original
+240,957 decap sites, 9,016 were used for other functions
+(1,060 × 7 and 399 × 4), **3.74% of their footprint**.
+The width of `decap_8` is 3.36 µm in the supplied LEF. Each
+site is 0.48 µm. The footprint change does not determine the
+change in stored charge or local voltage.
+
+`skew-logic-02` checked the 6,039 register functions and
+24 outputs, initialization, two reset mutants and all four
+mismatch controls. It reproduced the original public trace.
+`select-skew-02` passed with the 2,282-cycle select lead.
+`enclosure-skew-02` passed all 11 supplementary checks.
+
+On the 18 original timing cases the repaired design gave
++88.658 ps hold and +963.306 ps setup under the initial model.
+With stock constraints the minima were **+25.212 ps** at
+the feedback into `engine.core._0653_` and **+221.590 ps**
+at `engine.frontend._1102_/D`. All paths passed. The smallest
+pulse slack was 9.685032 ns. Worst fanout was eight, at its
+limit. Maximum capacitance retained 3.384 fF at `fanout612/X`
+and maximum slew had 483.547 ps left.
+
+All 85 new edits fit their assumed net prices on these cases.
+The 74 ordinary buffers gave at least 33.831 ps of hold with at
+most 946.082 ps of setup cost. The core bit-7 stage gave at
+least **37.295 ps** of hold for at most **106.221 ps** of setup
+cost, leaving +67.289 ps hold and +327.754 ps setup there.
+The bit-56 stage cost up to 166.427 ps. The earlier repair
+estimates still have 582 misses. Use direct measurements for
+the actual layout.
+
+| Local view for `skew-02` | SHA-256 |
+| --- | --- |
+| Implemented Verilog | `96f99ae19710a8ccc404d6f1614ac47551cdd3b89231db0e3ac3b89a9e337680` |
+| Filled ODB | `3e8ce8bf8128e18c86efc10350ddddad80fb7b4636acb3f4e2c27f2c371f486f` |
+| Reference CDL | `03bc58f3a2ef94a8ffd426a0f3fa9dbb33bb4b70ab05d3c1a31cf4c906c80311` |
+| Abstract LEF | `341924a41118da6b1cc25e6ce2c2cdf76dccaac147b7e4f5452e2ea197f813f2` |
+| GDS as exported | `0b71b3955a6d8c2ad153f4ef4c6cd06fb67f2137d6938e7f8e0a0d60c9132c85` |
+| GDS after timestamp normalization | `e46eb7f94f40dba661f425d9d3c4d769657c5e4a71c576c7c5ec85a4969d1702` |
+
 ## Streamout control
 
 Re-exporting the original ODB with the December PDK yielded the exact
