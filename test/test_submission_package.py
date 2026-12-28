@@ -1,4 +1,5 @@
 """Check the release transport without a PDK, an account or a real layout."""
+import importlib.util
 from pathlib import Path
 import re
 import sys
@@ -100,10 +101,32 @@ class PackageTests(unittest.TestCase):
                     directory = self.root / f"{mask}-{design}"
                     if mask == (7 if design == tt.GUARD else 0):
                         pkg.prepare(archive, directory, design)
+                        if design == tt.GUARD:
+                            entries = pkg.restore_views(self.target, asset=archive, design=design)
+                            self.assertEqual({r["path"]: r["sha256"] for r in entries}, pins(design))
                     else:
                         with self.assertRaisesRegex(ValueError, "Changed ZIP member"):
                             pkg.prepare(archive, directory, design)
                         self.assertFalse(directory.exists())
+
+    def test_release_environment_passes_the_design_to_recovery(self):
+        script = tt.ROOT / "scripts/prepare-submission.py"
+        spec = importlib.util.spec_from_file_location("prepare_release", script)
+        entry = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(entry)
+        lease = self.root / "heavy.lock"
+        lease.touch()
+        base = [str(script), "--out", str(self.target), "--tools", str(self.root), "--lease", str(lease)]
+        with mock.patch.object(entry, "prepare") as prepare:
+            for flags, design in (([], tt.FROZEN), (["--design", tt.GUARD], tt.GUARD)):
+                with mock.patch.object(sys, "argv", [*base, *flags, "--asset", str(self.archive)]):
+                    entry.main()
+                self.assertEqual(prepare.call_args.args[-2:], (self.archive, design))
+            with mock.patch.object(sys, "argv", [*base, "--design", tt.GUARD, "--bundle", str(self.archive)]), \
+                    mock.patch.object(sys, "stderr"), self.assertRaises(SystemExit):
+                entry.main()
+            self.assertEqual(prepare.call_count, 2)
+        self.assertFalse(self.target.exists())
 
     def test_hosted_provenance_is_bound_to_run_and_revision(self):
         self.assertEqual(self.id, dict(app="custom_gds action", commit="a" * 40,
