@@ -8,6 +8,10 @@ Keep source, tests and the manual workflow on the normal branch. Keep the
 large physical files out of Git. The ZIP used as a release asset can be
 rebuilt from a reviewed input and is checked against the tagged source.
 
+The [guard-03 rehearsal](#guard-03) is the current local route. The
+[release-day checklist](#release-day) covers the unresolved eligibility,
+hosted run and filing steps.
+
 ## Run the demo
 
 To check the host interface, example programs, evidence readers and
@@ -37,8 +41,8 @@ this output to the [published figure](images/hx711-gain.svg).
 The peer stays connected for a second read. The identical second
 program returns different test values because the first pulse counts
 selected different channels.
-For an optional functional gate comparison, add `--asset "$ASSET" --models
-"$MODELS"`. Use the release ZIP and the directory
+For a guard-03 functional gate comparison, add `--asset "$ASSET" --models
+"$MODELS" --design guard-03`. Use the release ZIP and the directory
 `$D/pdk/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog` from the
 preparation below. No network access is needed for either demo.
 To check the netlist extracted from the official `tt_submission` artifact,
@@ -57,7 +61,76 @@ SHA-256 in the [workflow](../.github/workflows/ttihp27a.yml) and set
 `PINWHEEL_TOOLS` to the directory containing `oss-cad-suite/`. The IHP
 models are unmodified. Functional simulation assumes ideal gate timing.
 
+## Guard-03
+
+**Use `--design guard-03` for the hold-repaired candidate.** Omitting
+`--design` selects the frozen November fallback. Each selection requires
+one coherent set of three physical files. The RTL, license and TT metadata
+are identical. See the [guard-03 measurements and receipts](research/streaming-8x4-guard-release-20261228.md)
+for the decision and the remaining external inputs.
+
+**Rehearse from the ZIP.** With the [prepared tools](#prepare-the-local-environment)
+in `D`, use the local or released input ZIP as `ASSET`. Use new paths for
+`V` and `T`. The first command verifies every member before restoring
+the GDS, LEF and logical Verilog. Keep Git clean throughout.
+
+```sh
+V="$PWD/build/guard-views-01"
+T=guard-entry-01
+python3 -B scripts/submission_package.py restore-views "$V" --design guard-03 --asset "$ASSET"
+python3 -B scripts/check-submission.py --resources "$D" --tag "$T" --design guard-03 --views "$V"
+python3 -B scripts/check-submission.py --verify --tag "$T" --design guard-03
+```
+
+**Full local rehearsal.** On the development machine use the following
+instead of the preceding rehearsal. It also checks transistor LVS, antenna,
+gate-to-schematic connectivity, local timing, power, reset and the shuttle
+model. The schematic and raw engineering files are private local inputs.
+The ZIP alone cannot reproduce these extra checks. Use a fresh `T` and
+the [engineering tag](research/streaming-8x4-guard-release-20261228.md#reproduce-the-engineering-checks)
+matching the reviewed layout. Use the retained shared CAD lock.
+
+```sh
+D="$PWD/build/readiness/20261226/dependencies"
+B="$PWD/build/lean-timing"
+T=guard-entry-02
+export DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib
+python3 -B scripts/check-submission.py --tag "$T" --design guard-03 --resources "$D" \
+  --views "$B/guard-restored-01" --reference-cdl "$B/views-guard-03/complete-reference.cdl" \
+  --guard-evidence guard-release-01
+python3 -B scripts/check-submission.py --verify --tag "$T" --design guard-03
+```
+
+Open `build/submission/$T/review.md`. The runner replays the engineering
+checks and compares the gate demo and sensor results to the separate
+selector run. It copies `guard-evidence.json`, `guard-sources.json` and
+`host-limits.tsv` into this attempt. Offline `--verify` reopens the
+evidence at the same clean commit. It does not rerun the CAD tools.
+
+**Check the host.** The limit table has one line per input and process
+corner. Ask for the actual earliest and latest SDC-equivalent arrivals
+at the macro relative to its clock, in signed integer femtoseconds.
+Include data, reset, both polarities, variation and launch error. Keep the
+header and replace **both** values in each of the 27 rows. The limits
+themselves are not a measurement. Use Lean's [timing tools](validation.md)
+to check the proposed row first and a provider file `ARRIVALS` when available.
+
+```sh
+python3 -B scripts/timing_contract.py --benchmark guard --require row --explain
+python3 -B scripts/timing_arrivals.py --arrivals "$ARRIVALS" --require-pass
+```
+
+This assumes the same clock, slew, load and extraction models. For physical
+release, repeat on the integrated layout under the accepted models. Sequence
+power, selection and synchronous initialization as described in the
+[bring-up notes](research/streaming-8x4-guard-release-20261228.md#reset-and-bring-up).
+The [remaining competition steps](#release-day) are separate.
+
 ## Rehearse a clean commit
+
+The examples here exercise the **frozen fallback**. Use [guard-03](#guard-03)
+for the selected candidate. The archived `--trial` and `--layout-bundle`
+options apply only to the November layout.
 
 Use the [prepared dependencies](#prepare-the-local-environment) in `D`
 and a fresh local attempt name. Keep the checkout clean until the command
@@ -167,7 +240,8 @@ active and share one CAD lock across checkouts.
 Use the preserved `pinwheel-8x4-hold-cap-rehearsal.tar.gz` from the
 [recovery record](research/local-evidence/recovery.md) as `BUNDLE`.
 Alternatively use `--asset "$ASSET"` in place of `--bundle "$BUNDLE"`
-with an existing verified release ZIP. Only the three physical files are
+with a frozen ZIP, or `--asset "$ASSET" --design guard-03` with the
+candidate ZIP. Only the three physical files are
 recovered. The rest of the candidate comes from the current checkout.
 
 ```sh
@@ -417,8 +491,8 @@ Neither workflow runs automatically on push or merge.
 
 ## Release day
 
-Use [ttihp27a.yml](../.github/workflows/ttihp27a.yml) for the frozen
-package. The older `tt-rehearsal.yml` and November custom-GDS example
+Use [ttihp27a.yml](../.github/workflows/ttihp27a.yml) with the same
+`design` selection used in the local rehearsal. The older `tt-rehearsal.yml` and November custom-GDS example
 are preserved with the original research receipts.
 
 The submission form accepts links to technical files. Once the exact
@@ -454,7 +528,8 @@ evidence even if the development branch moves.
    Rehearse the exact commit to be tagged. Recheck the displayed asset hash.
 3. **Publish with approval.** Use a simple tag such as `ttihp27a-v1`.
    Attach only `pinwheel-ttihp27a.zip` as the release input. Dispatch
-   `ttihp27a.yml` on that tag. The workflow keeps the rest of the research
+   `ttihp27a.yml` on that tag **with the `guard-03` input** for this candidate.
+   The default `frozen` input will reject it. The workflow keeps the rest of the research
    tree out of the official action’s documentation glob.
 4. **Check the hosted evidence.** Require successful `gds`, `precheck`
    and `verify` jobs for the same commit and run. Confirm that
@@ -474,9 +549,10 @@ evidence even if the development branch moves.
    at the end of the GitHub Actions run URL.
 
    ```sh
-   python3 -B scripts/check-submission.py --tag "$T" --verify --compare-run "$RUN_ID"
+   python3 -B scripts/check-submission.py --tag "$T" --design guard-03 --verify --compare-run "$RUN_ID"
    ```
 
+   Substitute `--design frozen` for a deliberately selected fallback.
    This option uses an authenticated [GitHub CLI](https://cli.github.com/manual/gh_run_view)
    with read access to `attilio-castano/pinwheel`. It checks that the repository
    and release are public and the tag resolves to the rehearsed commit.

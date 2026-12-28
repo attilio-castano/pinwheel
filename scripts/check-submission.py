@@ -1,9 +1,10 @@
-"""Rehearse the frozen TTIHP27a entry from a clean commit. No publication or submission."""
+"""Rehearse a pinned TTIHP27a entry from a clean commit. No publication or submission."""
 import argparse
 import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -24,7 +25,7 @@ DEB = "klayout_0.30.12-1_ubuntu24.04_amd64.deb"
 BOUNDARIES = {"host": 8, "serial": 6, "uart": 15, "i2c": 12}
 BRINGUP = ["i2c_read", "i2c_write", "spi_duplex", "uart_rx"]
 WORKFLOWS = (".github/workflows/ttihp27a.yml", ".github/workflows/ttihp27a-stock.yml")
-SCHEMA = "pinwheel.local-submission.v3"
+SCHEMA = "pinwheel.local-submission.v4"
 PORTABLE = ("test_submission_*.py", "test_streaming_ready_transport.py", "test_streaming_ready_wire_cases.py")
 
 
@@ -97,11 +98,12 @@ def chip_summary(manifest, rows):
     return dict(manifest_sha256=digest(manifest), rows=len(rows), warnings=warnings)
 
 
-def verify_behavior(directory):
+def verify_behavior(directory, design=tt.FROZEN):
+    views = tt.view_hashes(design)
     report = read_json(directory / "receipt.json")
     require(report["passed"] is True and report["suite"] == "all"
-            and report["netlist_sha256"] == tt.VIEWS[tt.TOP + ".v"]
-            and report["target_gds_sha256"] == tt.VIEWS[tt.TOP + ".gds"]
+            and report["design"] == design and report["netlist_sha256"] == views[tt.TOP + ".v"]
+            and report["target_gds_sha256"] == views[tt.TOP + ".gds"]
             and report["pdk_revision"] == tt.CURRENT.pdk and report["model_sha256"] == behavior.PDK_MODELS,
             "Wrong gate simulation, PDK or model inputs")
     demo = report["succession"]["exact"]
@@ -131,12 +133,28 @@ def boundary_count(mode, rows):
     return len(rows)
 
 
-def verify_demo(directory):
+def boundary_models(out, design):
+    expected = {**tt.view_hashes(design), **behavior.PDK_MODELS}
+    result = {}
+    for mode in BOUNDARIES:
+        directory = out / mode
+        model = read_json(directory / "model.json")
+        pins = model["inputs"]
+        require(len(pins) == len(expected) and {Path(p).name: v for p, v in pins.items()} == expected
+                and model["compile"]["exit_code"] == 0, "Wrong boundary model for " + mode)
+        file_record(directory, "bridge.sv", model["bridge"]["sha256"])
+        file_record(directory, "exact.vvp", model["compile"]["output"]["sha256"])
+        result[mode] = digest(directory / "model.json")
+    return result
+
+
+def verify_demo(directory, design=tt.FROZEN):
     from streaming_ready_hx711 import check_following, check_paused
 
     report = read_json(directory / "report.json")
     runs = report["runs"]
-    require(report["complete"] is True and report["board_exercised"] is False and set(runs) == {"rtl", "gates"}
+    require(report["design"] == design and report["netlist_sha256"] == tt.view_hashes(design)[tt.TOP + ".v"]
+            and report["complete"] is True and report["board_exercised"] is False and set(runs) == {"rtl", "gates"}
             and runs["rtl"]["result"] == runs["gates"]["result"]
             and runs["rtl"]["sensor"] == runs["gates"]["sensor"], "Incomplete public demo")
     sensor = runs["rtl"]["sensor"]
@@ -216,24 +234,25 @@ def diagnostic_summary(name, directory):
                 scenarios={s: {k: v for k, v in r.items() if k != "cases"} for s, r in rows.items()})
 
 
-def layout_summary(out):
+def layout_summary(out, design=tt.FROZEN):
     import submission_connectivity as connectivity
     import submission_layout as layout
 
     run = out / "layout"
-    physical = layout.verify(run)
+    physical = layout.verify(run, design)
     require(physical == read_json(run / "readback.json"), "Layout readback changed")
     graph = connectivity.bind(out / "equivalence", out / "candidate/release" / (tt.TOP + ".v"),
-                              out / "reference.cdl")
+                              out / "reference.cdl", design)
     require(graph["cdl_sha256"] == physical["cdl"], "LVS and proof use different schematics")
     return dict(report_sha256=digest(run / "readback.json"), circuit_pairs=physical["circuit_pairs"],
                 antenna_categories=physical["antenna_categories"], connectivity=graph)
 
 
-def verify_local(tag, report, commit):
+def verify_local(tag, report, commit, design=tt.FROZEN):
     """Reopen a completed attempt in place. No tools, network or private PDK required."""
     check_tag(tag)
     out = BUILD / "submission" / tag
+    require(design in tt.DESIGNS and report.get("design") == design, "Submission design mismatch")
     require(report["schema"] == SCHEMA and report["tag"] == tag
             and report["status"] == "local-pass" and report["phase"] == "complete"
             and report["commit"] == commit, "Use a complete rehearsal of the current clean commit")
@@ -245,14 +264,20 @@ def verify_local(tag, report, commit):
     require("layout" in report, "Missing layout selection")
     if report["layout"] is not None:
         expected.add("layout")
-        require(report["layout"] == layout_summary(out), "Layout evidence changed")
+        require(report["layout"] == layout_summary(out, design), "Layout evidence changed")
     require(type(diagnostics["requested"]) is bool, "Missing diagnostic selection")
+    require(design == tt.FROZEN or not diagnostics["requested"], "Frozen diagnostics cannot accompany guard-03")
     selected = ("power", "timing", "current", "reply", "shift") if diagnostics["requested"] else ()
     require(diagnostics.keys() == {"requested", *selected},
             "Unexpected diagnostics")
     for name in selected:
         expected.add(name)
         require(diagnostics[name] == diagnostic_summary(name, out / name), "Diagnostic evidence changed")
+    if "engineering" in gates or (out / "guard-evidence.json").exists():
+        import submission_guard_review as guard
+        expected.add("engineering")
+        require(gates.get("engineering") == guard.readback(out, design, gates["demo"]),
+                "Guard engineering receipts changed")
     require(logs.keys() == expected, "Missing or unexpected command receipts")
     for name, result in logs.items():
         require(result["exit_code"] == 0, f"{name} did not exit successfully")
@@ -271,29 +296,40 @@ def verify_local(tag, report, commit):
     require(gates["rtl"] == verify_rtl(read_json(rtl / "report.json"), commit), "Regenerated RTL report changed")
     for name, sha in package.RTL.items():
         file_record(rtl / "src", name, sha)
-    require(gates["inputs"] == package.inputs(out / "candidate"), "Release inputs changed")
-    require(gates["equivalence"] == equivalence.verify(out / "equivalence"), "Equivalence evidence changed")
+    require(gates["inputs"] == package.inputs(out / "candidate", design), "Release inputs changed")
+    require(gates["equivalence"] == equivalence.verify(out / "equivalence", design), "Equivalence evidence changed")
     counts = {m: boundary_count(m, json.loads((out / (m + ".log")).read_text())) for m in BOUNDARIES}
-    require(gates["behavior"] == verify_behavior(out / "behavior") and gates["boundaries"] == counts,
+    require(gates["models"] == boundary_models(out, design), "Boundary model evidence changed")
+    require(gates["behavior"] == verify_behavior(out / "behavior", design) and gates["boundaries"] == counts,
             "Gate evidence changed")
-    require(gates["precheck"] == tt.verify(out / "precheck"), "Precheck evidence changed")
-    package.verify_package(out / "package", out / "precheck", gates["package"])
-    require(gates["demo"] == verify_demo(out / "demo") and gates["demo"]["trace"] == gates["behavior"]["demo"],
+    require(gates["precheck"] == tt.verify(out / "precheck", design), "Precheck evidence changed")
+    package.verify_package(out / "package", out / "precheck", gates["package"], design)
+    require(gates["demo"] == verify_demo(out / "demo", design) and gates["demo"]["trace"] == gates["behavior"]["demo"],
             "Packaged pin traces changed")
     return out / "package" / package.ASSET
 
 
 class Rehearsal:
-    def __init__(self, tag, deps, trial=None, layout_bundle=None):
+    def __init__(self, tag, deps, trial=None, layout_bundle=None, *, design=tt.FROZEN, views=None, cdl=None,
+                 guard_evidence=None):
+        require(design in tt.DESIGNS, "Unknown submission design")
+        require(design == tt.FROZEN or (not trial and not layout_bundle),
+                "The archive and trial apply only to the frozen fallback")
+        require(not (cdl and layout_bundle), "Select one reference schematic")
+        require(guard_evidence is None or design == tt.GUARD, "Guard evidence requires guard-03")
+        self.guard_evidence = guard_evidence
         self.out = destination(tag)
         self.tag = tag
         self.deps = deps.resolve(strict=True)
+        self.design = design
+        self.views = views.resolve(strict=True) if views else self.deps / "views"
+        self.cdl = cdl.resolve(strict=True) if cdl else None
         self.trial = trial.resolve(strict=True) if trial else None
         self.layout_bundle = layout_bundle.resolve(strict=True) if layout_bundle else None
         self.python = self.deps / "venv/bin/python"
         self.candidate = self.out / "candidate"
         self.precheck = self.out / "precheck"
-        self.report = dict(schema=SCHEMA, commit=snapshot(), tag=tag,
+        self.report = dict(schema=SCHEMA, commit=snapshot(), tag=tag, design=design,
                            status="running", hosted=False, submitted=False, board_exercised=False,
                            fabrication_qualified=False, custom_gds_eligibility="unconfirmed",
                            gates={}, logs={}, layout=None, diagnostics={"requested": trial is not None})
@@ -319,11 +355,14 @@ class Rehearsal:
 
     def resources(self):
         package.source_inputs()
+        if self.guard_evidence is not None:
+            import submission_guard_review as guard
+            guard.reopen_summary(guard.local(self.guard_evidence))
         for path in (self.python, self.deps / "actionlint", self.deps / "heavy.lock"):
             require(path.is_file(), f"Missing local dependency {path}")
         file_record(self.deps, DEB, tt.release.UPSTREAM_DEB_SHA)
-        for name, sha in tt.VIEWS.items():
-            file_record(self.deps / "views", name, sha)
+        for name, sha in tt.view_hashes(self.design).items():
+            file_record(self.views, name, sha)
         tt.release.check_action(self.deps / "action", tt.CURRENT)
         support = subprocess.check_output(["git", "-C", self.deps / "support", "rev-parse", "HEAD"],
                                           text=True, timeout=15).strip()
@@ -337,7 +376,12 @@ class Rehearsal:
         if self.layout_bundle:
             import submission_connectivity as connectivity
             connectivity.restore(self.layout_bundle, self.out / "reference.cdl")
-        if self.trial or self.layout_bundle:
+        if self.cdl:
+            from submission_layout import SCHEMATICS
+            file_record(self.cdl.parent, self.cdl.name, SCHEMATICS[self.design])
+            shutil.copyfile(self.cdl, self.out / "reference.cdl")
+            file_record(self.out, "reference.cdl", SCHEMATICS[self.design])
+        if self.trial or self.layout_bundle or self.cdl:
             from streaming_8x4_e982_native import IMAGE
             subprocess.run(["docker", "image", "inspect", IMAGE],
                            check=True, stdout=subprocess.DEVNULL, timeout=30)
@@ -367,53 +411,65 @@ class Rehearsal:
         self.script("rtl", "check-release-rtl.py", "--tag", self.tag, "--simulate")
         rtl = BUILD / "release-rtl" / self.tag
         gates["rtl"] = verify_rtl(read_json(rtl / "report.json"), self.report["commit"])
-        gates["inputs"] = package.copy_inputs(self.candidate, self.deps / "views", rtl / "src")
+        gates["inputs"] = package.copy_inputs(self.candidate, self.views, rtl / "src", self.design)
         directory = self.out / "equivalence"
         self.script("equivalence", "submission_equivalence.py", "--candidate", self.candidate,
-                    "--deps", self.deps, "--out", directory, timeout=1500)
-        gates["equivalence"] = equivalence.verify(directory)
-        tt.stage(self.precheck, self.candidate / "release")
+                    "--deps", self.deps, "--out", directory, "--design", self.design, timeout=1500)
+        gates["equivalence"] = equivalence.verify(directory, self.design)
+        tt.stage(self.precheck, self.candidate / "release", self.design)
 
     def simulate(self, models):
         tools = (self.deps / "tools/oss-cad-suite/bin").resolve(strict=True)
         vvp = tools / "vvp"
-        common = ["--release", self.candidate, "--models", models, "--iverilog", tools / "iverilog"]
+        common = ["--release", self.candidate, "--design", self.design, "--models", models,
+                  "--iverilog", tools / "iverilog"]
         directory = self.out / "behavior"
         self.script("behavior", "streaming_8x4_jane_street_behavior.py", "--suite", "all",
                     *common, "--vvp", vvp, "--out", directory, timeout=10800)
-        self.report["gates"]["behavior"] = verify_behavior(directory)
+        self.report["gates"]["behavior"] = verify_behavior(directory, self.design)
         counts = {}
         for mode in BOUNDARIES:
             rows = json.loads(self.script(mode, "streaming_8x4_timing_boundaries.py", vvp, mode,
                                           *common, "--out", self.out / mode, timeout=7200))
             counts[mode] = boundary_count(mode, rows)
         self.report["gates"]["boundaries"] = counts
+        self.report["gates"]["models"] = boundary_models(self.out, self.design)
 
     def physical(self, models):
         self.save("precheck")
         gates = self.report["gates"]
-        gates["precheck"] = tt.run(self.precheck, self.deps, self.python, self.deps / "heavy.lock")
+        gates["precheck"] = tt.run(self.precheck, self.deps, self.python, self.deps / "heavy.lock",
+                                   design=self.design)
         directory = self.out / "package"
         self.script("package", "submission_package.py", "pack", directory, self.candidate, self.precheck,
-                    self.deps / DEB, python=self.python, timeout=600)
+                    self.deps / DEB, "--design", self.design, python=self.python, timeout=600)
         receipt = read_json(directory / "receipt.json")
         require(receipt["hosted"] is False and receipt["submitted"] is False, "Wrong artifact scope")
         file_record(directory, package.ASSET, receipt["asset_sha256"])
         file_record(directory, "tt_submission-local-preview.zip", receipt["preview_sha256"])
-        require(tt.verify(self.precheck) == gates["precheck"] and package.inputs(self.candidate) == gates["inputs"],
+        require(tt.verify(self.precheck, self.design) == gates["precheck"]
+                and package.inputs(self.candidate, self.design) == gates["inputs"],
                 "Precheck evidence or candidate changed")
         gates["package"] = receipt
         demo = self.out / "demo"
         self.script("demo", "demo-entry.py", "--sensor", "--asset", directory / package.ASSET,
-                    "--models", models, "--out", demo)
-        gates["demo"] = verify_demo(demo)
+                    "--models", models, "--out", demo, "--design", self.design)
+        gates["demo"] = verify_demo(demo, self.design)
         require(gates["demo"]["trace"] == gates["behavior"]["demo"], "Packaged demo differs from source run")
 
     def diagnostics(self):
-        if self.layout_bundle:
+        if self.layout_bundle or self.cdl:
             self.script("layout", "submission_layout.py", "--deps", self.deps,
+                        "--design", self.design, "--views", self.candidate / "release",
                         "--out", self.out / "layout", "--cdl", self.out / "reference.cdl", timeout=2400)
-            self.report["layout"] = layout_summary(self.out)
+            self.report["layout"] = layout_summary(self.out, self.design)
+        if self.guard_evidence is not None:
+            import submission_guard_review as guard
+            folder = guard.local(self.guard_evidence)
+            self.script("engineering", "submission_guard_review.py", "--verify", "--deps", self.deps,
+                        "--tag", self.guard_evidence, timeout=1200)
+            gates = self.report["gates"]
+            gates["engineering"] = guard.attach(self.out, folder, self.design, gates["demo"])
         if self.trial is None:
             return
         reports = self.report["diagnostics"]
@@ -446,7 +502,7 @@ class Rehearsal:
             require(commit == self.report["commit"], "Source commit changed during rehearsal")
             self.save("readback")
             complete = dict(self.report, status="local-pass", phase="complete")
-            verify_local(self.tag, complete, commit)
+            verify_local(self.tag, complete, commit, self.design)
             with (self.out / "review.md").open("x", encoding="utf-8") as stream:
                 stream.write(review.render(complete))
             self.report = complete
@@ -463,13 +519,23 @@ def main():
     parser.add_argument("--tag", help="local attempt name, required with --resources or --verify")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--portable", action="store_true", help="test the entry and host interface with Python alone")
-    mode.add_argument("--resources", type=Path, help="prepared dependencies and frozen views")
+    mode.add_argument("--resources", type=Path, help="prepared local dependencies")
     mode.add_argument("--verify", action="store_true", help="reopen a completed rehearsal without running CAD")
     parser.add_argument("--compare-run", metavar="ID",
                         help="with --verify, download a completed Pinwheel release run and compare to local evidence")
     parser.add_argument("--trial", type=Path, help="audit restored DC data and run archived and current timing")
     parser.add_argument("--layout-bundle", type=Path, help="also compare every gate terminal and rerun LVS and antenna")
+    tt.add_design(parser)
+    parser.add_argument("--views", type=Path, help="directory with the three pinned physical inputs")
+    parser.add_argument("--reference-cdl", type=Path, help="exact private schematic for strict LVS and antenna")
+    parser.add_argument("--guard-evidence", help="replay and attach a local guard-03 engineering tag")
     args = parser.parse_args()
+    if args.guard_evidence is not None and (not args.resources or args.design != tt.GUARD):
+        parser.error("--guard-evidence requires --resources and --design guard-03")
+    if (args.views or args.reference_cdl) and not args.resources:
+        parser.error("--views and --reference-cdl require --resources")
+    if args.design != tt.FROZEN and (args.trial or args.layout_bundle or args.portable):
+        parser.error("The archived diagnostics require frozen. Portable tests cover both designs.")
     if sys.version_info < (3, 12) or not __debug__:
         parser.error("Use Python 3.12+ with assertions enabled")
     if args.compare_run is not None and not args.verify:
@@ -486,7 +552,7 @@ def main():
             parser.error("--verify uses the diagnostic selection in the completed report")
         check_tag(args.tag)
         report = read_json(BUILD / "submission" / args.tag / "report.json")
-        asset = verify_local(args.tag, report, snapshot())
+        asset = verify_local(args.tag, report, snapshot(), args.design)
         summary = BUILD / "submission" / args.tag / "review.md"
         require(summary.read_text(encoding="utf-8") == review.render(report), "Local review changed")
         print("Verified local rehearsal of", report["commit"])
@@ -494,12 +560,14 @@ def main():
         print(summary)
         if args.compare_run is not None:
             from submission_downloads import collect
-            collect(args.compare_run, report, verify_demo, snapshot)
+            collect(args.compare_run, report, lambda path: verify_demo(path, args.design), snapshot)
         return
     os.environ["PINWHEEL_TOOLS"] = str((args.resources / "tools").resolve(strict=True))
     os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
     os.environ.setdefault("LEAN_NUM_THREADS", "4")
-    rehearsal = Rehearsal(args.tag, args.resources, args.trial, args.layout_bundle)
+    rehearsal = Rehearsal(args.tag, args.resources, args.trial, args.layout_bundle,
+                          design=args.design, views=args.views, cdl=args.reference_cdl,
+                          guard_evidence=args.guard_evidence)
     rehearsal.run()
     print("Local competition rehearsal passed. No hosted result, eligibility decision or fabrication approval.")
     print(rehearsal.out / "review.md")

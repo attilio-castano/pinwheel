@@ -10,7 +10,7 @@ import tarfile
 from streaming_8x4_tt_rehearsal import digest, file_record, read_json, require
 from streaming_tt_signoff import write
 from submission_package import restore_views, source_inputs
-from submission_precheck import CURRENT, PDK, ROOT, check_pdk, release
+from submission_precheck import CURRENT, FROZEN, PDK, ROOT, add_design, check_pdk, release
 from submission_stock import STOCK
 from submission_timing import BASE_SDC
 
@@ -78,7 +78,7 @@ def prepare_parent(out):
     write(out / "prepared.json", dict(schema="pinwheel.local-parent-resources.v1", sources=SOURCES))
 
 
-def prepare(out, tools, lease, bundle, asset):
+def prepare(out, tools, lease, bundle, asset, design=FROZEN):
     source_inputs()
     require(platform.system() == "Darwin" and platform.machine() == "arm64",
             "Only the native macOS arm64 release toolchain is pinned here")
@@ -94,7 +94,7 @@ def prepare(out, tools, lease, bundle, asset):
     out.mkdir(parents=True)
     (out / "tools").symlink_to(tools, target_is_directory=True)
     (out / "heavy.lock").symlink_to(lease)
-    views = restore_views(out / "views", bundle=bundle, asset=asset)
+    views = restore_views(out / "views", bundle=bundle, asset=asset, design=design)
     os.environ.update(UV_CACHE_DIR=str(out / "uv-cache"), UV_PYTHON_INSTALL_DIR=str(out / "python"),
                       PYTHONDONTWRITEBYTECODE="1")
     for name, (repo, commit) in REPOSITORIES.items():
@@ -124,7 +124,8 @@ def prepare(out, tools, lease, bundle, asset):
               capture=True)
     (out / "librelane-base.sdc").write_bytes(sdc)
     file_record(out, "librelane-base.sdc", BASE_SDC)
-    write(out / "prepared.json", dict(schema="pinwheel.submission-resources.v1", repositories=REPOSITORIES,
+    write(out / "prepared.json", dict(schema="pinwheel.submission-resources.v2", repositories=REPOSITORIES,
+                                      design=design,
                                       views=views, pdk=CURRENT.pdk, stock_image=STOCK.image,
                                       actionlint=digest(out / "actionlint"), converter=digest(out / DEB),
                                       base_sdc=BASE_SDC))
@@ -141,12 +142,16 @@ def main():
     source.add_argument("--bundle", type=Path)
     source.add_argument("--asset", type=Path)
     source.add_argument("--parent-only", action="store_true", help="prepare the optional offline placement check")
+    add_design(parser)
     args = parser.parse_args()
+    if args.design != FROZEN and not args.asset:
+        parser.error("Use --asset for guard-03. The recovery bundle supplies only frozen views.")
     if args.parent_only:
         return prepare_parent(args.out.resolve())
     if args.lease is None:
         parser.error("The release tools require --lease")
-    prepare(args.out.resolve(), args.tools.resolve(strict=True), args.lease.resolve(strict=True), args.bundle, args.asset)
+    prepare(args.out.resolve(), args.tools.resolve(strict=True), args.lease.resolve(strict=True),
+            args.bundle, args.asset, args.design)
 
 
 if __name__ == "__main__":

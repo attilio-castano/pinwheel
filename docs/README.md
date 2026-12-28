@@ -47,6 +47,8 @@ the [physical inputs](../physical/README.md) and
 | Change a protocol or pin timing | [Protocol models](#protocols-and-pin-timing) | The shared [engine contract](engine/engine-model.md) and [input latency](input-latency.md) |
 | Compare storage, fetch, or paired execution | [Storage primitives](storage-primitives.md) | [Fetch deadlines](fetch-contract-study.md) and [paired execution](storage/compact-execution-study.md) |
 | Explain the latest buffered TT result | [Overnight routing and qualification](physical/tt-buffered-overnight-campaign.md) | [Next experiments](research/tt-buffered-next-experiments.md) and the [tracked result manifest](../physical/experiments/tt-buffered-overnight-campaign-results.json) |
+| Rehearse the Jane Street candidate | [Guard-03 release workflow](submission.md#guard-03) | [Engineering evidence and custody](research/streaming-8x4-guard-release-20261228.md) |
+| Test the hold margin on the routed 8×4 | [Local Lean comparison and per-input checks](validation.md) | [Guarded layout and remaining host limits](research/streaming-8x4-lean-timing-20261227.md#full-replay-of-guard-03) |
 | Explain earlier timing or routing results | [Physical targets](physical-targets.md) | [Organization study](physical/physical-organization-study.md) and [routing diagnostics](routing-diagnostics.md) |
 | Reproduce or extend an experiment | [Development setup](development.md) | [Validation](validation.md) and the [research workflow](research/README.md) |
 

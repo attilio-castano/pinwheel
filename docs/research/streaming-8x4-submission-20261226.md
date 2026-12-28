@@ -3,6 +3,10 @@
 [Entry](../jane-street-8x4-entry.md) · [How to reproduce](../submission.md) ·
 [Fabrication decision](status.md#fabrication-blockers)
 
+The [December 28 guard-03 rehearsal](streaming-8x4-guard-release-20261228.md)
+uses the same RTL and its own layout, timing, reset and power evidence.
+This December 26 record describes the protected fallback.
+
 ## Decision
 
 Keep the [November reference](streaming-8x4-ttihp27a-acceptance-20261115.md).

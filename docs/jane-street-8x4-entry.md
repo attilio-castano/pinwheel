@@ -2,7 +2,7 @@
 
 **How do you tell whether a programmable pin engine can handle a protocol its designer forgot?**
 
-After freezing the 8×4 layout, I tried to read a load-cell converter with it.
+After freezing the first 8×4 layout, I tried to read a load-cell converter with it.
 One four-word program read the right 24-bit value and silently selected the wrong gain for the next reading.
 One extra rising edge was enough. Fixing it took a change to the uploaded program.
 The four [SystemVerilog files](../src/) and the gates stayed the same.
@@ -188,7 +188,7 @@ describe the separate links between models, register equations and gates.
 * In the four-upload demo, RTL and gates agreed on every recorded
   observation across 22,323 core edges. Both also passed the HX711
   peer and controls. The HX711 result is a simulation experiment.
-* I also tried the [Tiny Tapeout selector](research/streaming-8x4-submission-20261226.md#address-selection)
+* I also tried the [Tiny Tapeout selector](research/streaming-8x4-guard-release-20261228.md#placement-and-host-timing)
   with real controller and multiplexer netlists in a local placement.
   I made every other design drive unknown values and swept all 1,024
   addresses. Only one enabled Pinwheel. After selecting it, the four
@@ -207,34 +207,43 @@ and physical reports are the evidence for the corresponding claims.
 
 ## Layout and limits
 
-The Tiny Tapeout top is `tt_um_pinwheel_streaming_ready_d2`. I hardened
-the 8×4 design locally and made [physical repairs](research/streaming-8x4-hold-cap-trial-20261107.md#changes-and-physical-scope).
-The last repair added a delay cell on a short path and replaced five
-buffers with larger ones to handle their loads. I checked the resulting
-gates against the RTL and the layout against the transistor schematic.
-I also [tried the standard template](research/streaming-8x4-submission-20261226.md#stock-routing)
-from the same RTL. That separate local build timed out after 6½ hours
-in detailed routing.
+The Tiny Tapeout top is `tt_um_pinwheel_streaming_ready_d2`.
+The four RTL files are the same in both layouts. I also ran the
+[standard template](research/streaming-8x4-submission-20261226.md#stock-routing)
+locally from those files. It was still routing at the 6½-hour stop.
+The release candidate uses the Tiny Tapeout custom-GDS path, subject
+to organizer confirmation.
 
-The frozen CMOS5L layout passed ten local Tiny Tapeout checks, including main DRC
-and Verilog syntax. I also [compared the gate netlist](../scripts/submission_connectivity.py)
-used in the equivalence proof with the schematic used for layout verification.
-All 98,904 instances agreed, including their signal and supply connections
-and 78 intentionally open outputs. The [December IHP checks](../scripts/submission_layout.py)
-matched all 39 circuit pairs in transistor-level LVS with strict port
-checking and found no violations in 23 antenna categories. The
-[earlier physical checks](research/streaming-8x4-hold-cap-physical-20261107.md)
-also cover enclosure.
+Why change a layout that already passed local precheck? With the current
+tools and provisional wiring models, the November version missed the
+stock hold requirement at 4,293 endpoints. Its worst path was 56.632 ps
+short. Stretching the clock period cannot fix a race at the same edge.
 
-The 20 ns period is a design target. [Re-extracting the frozen wiring](research/streaming-8x4-submission-20261226.md#what-changed-in-the-timing-result)
-with the current tools and provisional rules gives +31.6 ps worst hold
-slack under the original constraints and −56.6 ps under the stock
-LibreLane 3.1.0 settings. A slower clock alone does not fix a same-edge
-hold failure. That is why [the metadata](../info.yaml) leaves the
-operating frequency unspecified (`clock_hz: 0`). Board operation, the
-parent clock and power budgets, and fabrication approval remain open.
-The experimental Ethernet SNI transmitter needs 60 MHz, above the 50 MHz
-design target. It is excluded from the demonstrated protocol set.
+I used [Lean to compare candidate delays](research/streaming-8x4-lean-timing-20261227.md),
+placed buffers near receiving registers and adjusted short input and
+return paths. A delay helps hold and consumes setup time. The early
+plans also changed other routes. I repeated placement checks, routing,
+extraction, timing and logical comparison on the resulting design.
+On **guard-03**, the worst stock hold slack is **+27.178 ps** and setup is
+**+209.649 ps** across nine combinations of wiring and device corners
+at 20 ns. The clock and exceptions stayed fixed. Lean checks the
+implications of the supplied timing data. The accuracy of those data
+depends on the physical models.
+
+The [candidate checks](research/streaming-8x4-guard-release-20261228.md)
+match the proof netlist against the schematic across 100,853 instances.
+The transistor comparison matched 40 circuit pairs with strict port
+checking. All 23 antenna categories cleared. Reusing space changed
+the power grid loads and some reset connections, so I replayed two
+workloads for power and tested the heaviest shared reset networks
+with transistor models.
+
+The 50 MHz target remains unqualified. A stronger test that independently
+varies wire delays at 6% still fails. The actual parent clock, data and
+reset arrivals, pad loads, power ramp and supply impedance remain open.
+[The metadata](../info.yaml) leaves the operating frequency unspecified
+(`clock_hz: 0`). The experimental Ethernet SNI transmitter needs 60 MHz
+and is outside the demonstrated set.
 
 [Local rehearsal and release procedure](submission.md) ·
 [Fabrication decision](research/status.md#fabrication-blockers) ·

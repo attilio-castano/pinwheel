@@ -74,3 +74,15 @@ root = "test.StreamGraphExample"
 [[lean_exe]]
 name = "switch_replay"
 root = "test.SwitchReplay"
+
+[[lean_exe]]
+name = "timing_screen"
+root = "test.TimingScreen"
+
+[[lean_exe]]
+name = "timing_graph"
+root = "test.TimingGraph"
+
+[[lean_exe]]
+name = "timing_skew"
+root = "test.TimingSkew"

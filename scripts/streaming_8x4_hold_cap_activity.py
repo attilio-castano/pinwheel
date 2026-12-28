@@ -88,19 +88,19 @@ def stimulus_and_expected(trace):
     return "\n".join(drives) + "\n", observations
 
 
-def observed_pins(inventory):
+def observed_pins(inventory, *, signal_count=42210):
     instances = inventory["instances"]
     signal = set(instances) - inventory["physical_only_instances"].keys()
     pins = {(name, pin) for name in signal for pin, row in instances[name]["terminals"].items()
             if row["signal_type"] in ("SIGNAL", "CLOCK")}
     ff = {(name, pin) for name in signal if instances[name]["master"] == "sg13cmos5l_dfrbpq_1"
           for pin in ("D", "CLK", "Q", "RESET_B")}
-    require(len(signal) == 42210 and len(ff) == 6039 * 4 and ff <= pins, "Wrong candidate signal/FF inventory")
+    require(len(signal) == signal_count and len(ff) == 6039 * 4 and ff <= pins, "Wrong candidate signal/FF inventory")
     return pins, ff
 
 
-def vcd_activity(path, inventory, cycles):
-    expected, ff = observed_pins(inventory)
+def vcd_activity(path, inventory, cycles, *, signal_count=42210):
+    expected, ff = observed_pins(inventory, signal_count=signal_count)
     declarations, ports, scopes, timescale = set(), {}, [], []
     with path.open("rb") as stream:
         in_timescale = False

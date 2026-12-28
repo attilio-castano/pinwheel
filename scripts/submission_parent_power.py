@@ -14,7 +14,7 @@ from zipfile import ZipFile
 from streaming_8x4_tt_rehearsal import digest, file_record, read_json, require
 from streaming_tt_signoff import write
 from submission_parent import NAME, ROOT, SOURCES, SWITCH, TOP, check_slots
-from submission_precheck import VIEWS
+from submission_precheck import FROZEN, add_design, view_hashes
 
 # Public TinyTapeout/tinytapeout-ihp-27a/actions/runs/51764353844
 ARCHIVES = {
@@ -206,7 +206,7 @@ class Grid:
         return 5 * low
 
 
-def audit(assets, check):
+def audit(assets, check, design=FROZEN):
     from streaming_8x4_hold_cap_parent_attachment import db, pins_in_drawing
     import yaml
 
@@ -254,12 +254,17 @@ def audit(assets, check):
                 == (NAME, 1, 15, 8, 4, "hp"), "Different fixed placement")
         switch = lef(SWITCH)
     # This location is also checked by the independent multiplexer placement.
-    target = read_json(check / "report.json")["fixed"]
+    parent = read_json(check / "report.json")
+    pins = view_hashes(design)
+    require((parent["schema"] == "pinwheel.local-parent.v1" and design == FROZEN) or
+            (parent["schema"] == "pinwheel.local-parent.v2" and parent["design"] == design and parent["pins"] == pins),
+            "Different parent design")
+    target = parent["fixed"]
     require(target["leaf_nm"] == [707520, 3462480, 1724160, 710640] and target["orientation"] == "FS"
             and target["switch_nm"] == [695040, 3462480, 9600, 710640] and target["switch"] == SWITCH,
             "Unexpected geometry in fixed experiment")
     leaf = check / "preview/tt_submission"
-    for name, sha in VIEWS.items():
+    for name, sha in pins.items():
         file_record(leaf, name, sha)
     actual = db.Layout()
     actual.read(str(leaf / (TOP + ".gds")))
@@ -268,6 +273,11 @@ def audit(assets, check):
     proposed, straps = grid.check(abstract.read_text(), (707520, 3462480, "FS"), switch, (695040, 3462480, "FS"))
     cuts = {k: sum(grid.layout.cell("VIA_" + name).shapes(layout.find_layer(125, 0)).size()
                    for _, _, name in hits) for k, hits in proposed.items()}
+    landings = {}
+    for rail in ("VPWR", "VGND"):
+        for _, _, name in proposed[rail]:
+            box = grid.masters[name][0]
+            landings[name] = [box.left, box.bottom, box.right, box.top]
     gaps = [grid.clearance(strap) for strap in straps]
     require(len(straps) == 8 and all(n > 0 for n in gaps)
             and {k: len(v) for k, v in proposed.items()} == dict(
@@ -276,8 +286,10 @@ def audit(assets, check):
     # Moving a strap up by 6 µm must create a positive-area overlap.
     shifted = straps[0].moved(0, 6000)
     require(not (db.Region(shifted) & grid.all_top).is_empty(), "Missed overlap control")
-    return dict(schema="pinwheel.parent-power-projection.v1", control=sorted(controls), observed=dict(counts),
+    return dict(schema="pinwheel.parent-power-projection.v2", control=sorted(controls), observed=dict(counts),
+                design=design, pins=pins, parent=digest(check / "report.json"),
                 projected={k: len(v) for k, v in proposed.items()}, contacts=proposed, fixed=target,
+                leaf_metal4_landings_nm=landings,
                 observed_straps=strap_count, projected_straps=list(map(str, straps)), projected_cuts=cuts,
                 clearance_nm=gaps, shifted_strap_overlap=True,
                 archives=ARCHIVES, routed=False, allocated=False, qualified=False)
@@ -287,11 +299,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("assets", "check", "out"):
         parser.add_argument("--" + name, type=Path, required=True)
+    add_design(parser)
     args = parser.parse_args()
     out = args.out.resolve()
     require(out.is_relative_to(ROOT / "build") and not out.exists(), "Use a fresh directory under build/")
     out.mkdir(parents=True)
-    result = audit(args.assets.resolve(), args.check.resolve())
+    result = audit(args.assets.resolve(), args.check.resolve(), args.design)
     write(out / "report.json", result)
     print(len(result["control"]), "observed projects", result["observed"])
     print("Projected arrays", result["projected"])

@@ -12,6 +12,29 @@ The [separate standard build](streaming-8x4-submission-20261226.md#stock-routing
 reproduced the smaller synthesis but timed out after 6½ hours on four
 local CPUs before completing the route.
 
+[Routed hold repair](streaming-8x4-lean-timing-20261227.md) tests the
+same chip with different physical implementations. At 20 ns the
+reference misses stock hold by 56.632 ps. Four thousand of its worst
+failing launch and capture pairs are self-loops. Moving either clock
+endpoint moves the other by the same amount. The first protected
+derivative passed the 72-case check but lost hold with earlier pad
+arrivals. Adding targeted input, register and return-path repairs
+produced [`guard-03`](streaming-8x4-lean-timing-20261227.md#full-replay-of-guard-03).
+Stock hold improved from 4,293 failing endpoints to zero and +27.178 ps.
+Setup fell from +493.092 to +209.649 ps.
+
+At 20 ns and 250 ps uncertainty the [combined comparison](../validation.md)
+leaves +2.166 ps of hold and +7.541 ps of setup above the specified
+reserves. Aligned inputs at ±100 ps error work on the projected row.
+Across the whole sample, reset and bits 2 and 7 would need later
+launches. The [stronger mixed test](streaming-8x4-lean-timing-20261227.md#what-survived-the-135-edits)
+at 6% still fails internally, even with later launch. With all data
+delays fixed, [ideal clock changes](streaming-8x4-lean-timing-20261227.md#how-much-could-clock-changes-buy)
+can offset that failure. A three-path cycle limits the additional
+independent clock error to ±0.857 ps per leaf at whole-fs precision.
+Keep the data repairs for integration. The physical clock changes
+are untested. Accepted extraction and loaded power analysis remain open.
+
 The topic index records conclusions through 2026-10-27 and what could
 justify reopening them. Each linked study owns measurements, assumptions,
 commands and proof boundaries. The [journal](journal.md) keeps dated receipts.

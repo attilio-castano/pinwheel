@@ -1,4 +1,5 @@
 """Check the release transport without a PDK, an account or a real layout."""
+import importlib.util
 from pathlib import Path
 import re
 import sys
@@ -51,7 +52,7 @@ class PackageTests(unittest.TestCase):
 
     def test_recovery_checks_the_whole_asset_before_writing(self):
         inputs = {"release/NOTICE": pkg.INPUTS["NOTICE"], "LICENSE": pkg.INPUTS["LICENSE"]}
-        with mock.patch.object(pkg, "VIEWS", {"NOTICE": inputs["release/NOTICE"]}), \
+        with mock.patch.object(tt, "VIEWS", {"NOTICE": inputs["release/NOTICE"]}), \
                 mock.patch.object(pkg, "INPUTS", inputs):
             for name, valid in (("good", True), ("bad", False)):
                 archive = self.root / (name + ".zip")
@@ -69,6 +70,63 @@ class PackageTests(unittest.TestCase):
                     self.assertFalse((self.root / "bad").exists())
                     with self.assertRaisesRegex(ValueError, "Unexpected rehearsal archive"):
                         pkg.restore_views(self.root / "bad", bundle=archive)
+
+    def test_two_implementations_and_no_mixed_release(self):
+        self.assertEqual(pkg.manifest(tt.FROZEN), pkg.INPUTS)
+        self.assertEqual(set(pkg.manifest(tt.GUARD)), set(pkg.INPUTS))
+        self.assertEqual({p for p, sha in pkg.INPUTS.items() if pkg.manifest(tt.GUARD)[p] != sha},
+                         {"release/" + name for name in tt.VIEWS})
+        self.assertEqual(tt.view_hashes(tt.FROZEN)[tt.TOP + ".gds"], tt.release.GDS)
+        self.assertEqual(tt.view_hashes(tt.GUARD)[tt.TOP + ".gds"],
+                         "2a490f4a76476430fac18d8b6589bf18379849eb423703e6b593fad4226bda27")
+        with self.assertRaises(ValueError):
+            pkg.manifest("guard-04")
+        with self.assertRaisesRegex(ValueError, "frozen fallback"):
+            pkg.restore_views(self.target, bundle=self.archive, design=tt.GUARD)
+
+        # Exercise all eight triples without depending on private CAD files.
+        import hashlib
+        names = list(tt.VIEWS)
+        def pins(design):
+            return {name: hashlib.sha256((name + design).encode()).hexdigest() for name in names}
+
+        with mock.patch.object(tt, "GUARD_VIEWS", pins(tt.GUARD)), \
+                mock.patch.object(pkg, "INPUTS", {"release/" + n: v for n, v in pins(tt.FROZEN).items()}):
+            for mask in range(8):
+                archive = self.root / f"{mask}.zip"
+                with ZipFile(archive, "x") as z:
+                    for i, name in enumerate(names):
+                        z.writestr("release/" + name, name + (tt.GUARD if mask & (1 << i) else tt.FROZEN))
+                for design in tt.DESIGNS:
+                    directory = self.root / f"{mask}-{design}"
+                    if mask == (7 if design == tt.GUARD else 0):
+                        pkg.prepare(archive, directory, design)
+                        if design == tt.GUARD:
+                            entries = pkg.restore_views(self.target, asset=archive, design=design)
+                            self.assertEqual({r["path"]: r["sha256"] for r in entries}, pins(design))
+                    else:
+                        with self.assertRaisesRegex(ValueError, "Changed ZIP member"):
+                            pkg.prepare(archive, directory, design)
+                        self.assertFalse(directory.exists())
+
+    def test_release_environment_passes_the_design_to_recovery(self):
+        script = tt.ROOT / "scripts/prepare-submission.py"
+        spec = importlib.util.spec_from_file_location("prepare_release", script)
+        entry = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(entry)
+        lease = self.root / "heavy.lock"
+        lease.touch()
+        base = [str(script), "--out", str(self.target), "--tools", str(self.root), "--lease", str(lease)]
+        with mock.patch.object(entry, "prepare") as prepare:
+            for flags, design in (([], tt.FROZEN), (["--design", tt.GUARD], tt.GUARD)):
+                with mock.patch.object(sys, "argv", [*base, *flags, "--asset", str(self.archive)]):
+                    entry.main()
+                self.assertEqual(prepare.call_args.args[-2:], (self.archive, design))
+            with mock.patch.object(sys, "argv", [*base, "--design", tt.GUARD, "--bundle", str(self.archive)]), \
+                    mock.patch.object(sys, "stderr"), self.assertRaises(SystemExit):
+                entry.main()
+            self.assertEqual(prepare.call_count, 2)
+        self.assertFalse(self.target.exists())
 
     def test_hosted_provenance_is_bound_to_run_and_revision(self):
         self.assertEqual(self.id, dict(app="custom_gds action", commit="a" * 40,
@@ -151,6 +209,9 @@ class PackageTests(unittest.TestCase):
         workflow = (tt.ROOT / ".github/workflows/ttihp27a.yml").read_text()
         self.assertIn("on:\n  workflow_dispatch:\n", workflow)
         self.assertNotIn("  push:", workflow)
+        self.assertIn("default: frozen", workflow)
+        self.assertIn("          - guard-03", workflow)
+        self.assertEqual(workflow.count('--design "$PINWHEEL_DESIGN"'), 3)
         for job in ("custom_gds", "precheck"):
             self.assertIn(f"TinyTapeout/tt-gds-action/{job}@{tt.CURRENT.action}", workflow)
         self.assertEqual(workflow.count("tools-ref: " + tt.CURRENT.support), 2)

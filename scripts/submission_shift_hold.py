@@ -64,12 +64,15 @@ def count(rows, index):
 
 
 def monitor(out, deps, corpus):
+    return monitor_model(out, deps, corpus, deps / "views" / (TOP + ".v"), behavior.NETLIST)
+
+
+def monitor_model(out, deps, corpus, net, net_sha):
     suite = deps / "tools/oss-cad-suite/bin"
     models = deps / "pdk" / PDK / "libs.ref/sg13cmos5l_stdcell/verilog"
-    net = deps / "views" / (TOP + ".v")
     trace = corpus / "exact-succession.bin"
     file_record(corpus, trace.name, TRACE)
-    file_record(net.parent, net.name, behavior.NETLIST)
+    file_record(net.parent, net.name, net_sha)
     require(behavior.model_revision(models) == CURRENT.pdk, "Wrong IHP revision")
     for name, sha in behavior.PDK_MODELS.items():
         file_record(models, name, sha)
@@ -80,7 +83,7 @@ def monitor(out, deps, corpus):
     require(behavior.replay_rtl(suite / "vvp", executable, trace) == TRACE, "Public trace differed")
     path = out / "activity.txt"
     return dict(samples=observations(path), activity=digest(path), monitor=digest(bridge), public_trace=TRACE,
-                compilation=meta, netlist=behavior.NETLIST, models=behavior.PDK_MODELS)
+                compilation=meta, netlist=net_sha, models=behavior.PDK_MODELS)
 
 
 def observations(path):

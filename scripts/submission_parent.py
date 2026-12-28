@@ -12,6 +12,7 @@ from streaming_8x4_tt_clean_harden import git_archive
 from streaming_8x4_tt_rehearsal import digest, file_record, read_json, require
 from streaming_tt_signoff import write
 from submission_package import ARTIFACT, PDK, ROOT, TOP, unpack
+from submission_precheck import FROZEN, add_design, view_hashes
 
 SOURCES = {
     "shuttle": ("tinytapeout-ihp-27a", "3c66f7c4593b62ca7990b1f4016b801352a6e5d4"),
@@ -53,14 +54,14 @@ def check_slots(original, placed):
     return indexed[NAME]
 
 
-def roundtrip(preview, out):
+def roundtrip(preview, out, design=FROZEN):
     """Use the precheck environment, since the shuttle renderer requires an older KLayout."""
     import importlib.metadata
     import klayout.db as db
     from submission_package import OAS, PREVIEW, artifact, layouts_equal
 
     require(importlib.metadata.version("klayout") == "0.30.8", "Wrong precheck reader")
-    receipt = artifact(preview, PREVIEW)
+    receipt = artifact(preview, PREVIEW, design)
     converted = out / (TOP + ".gds")
     layout = db.Layout()
     layout.read(str(preview / OAS))
@@ -187,7 +188,7 @@ def placement(tt, filename):
                 instance=leaf.inst_name, switch=switch.mod_name)
 
 
-def run(resources, snapshot, archive, out):
+def run(resources, snapshot, archive, out, design=FROZEN):
     import yaml
 
     require(out.is_relative_to(ROOT / "build") and not out.exists(), "Use a fresh attempt under build/")
@@ -204,8 +205,8 @@ def run(resources, snapshot, archive, out):
         os.environ.pop(name, None)
     preview = out / "preview"
     unpack(archive, preview, ARTIFACT)
-    code = "from submission_parent import roundtrip, Path;import sys;roundtrip(*map(Path,sys.argv[1:]))"
-    subprocess.run([resources / "venv/bin/python", "-B", "-c", code, preview, out],
+    code = "from submission_parent import roundtrip, Path;import sys;roundtrip(*map(Path,sys.argv[1:3]),sys.argv[3])"
+    subprocess.run([resources / "venv/bin/python", "-B", "-c", code, preview, out, design],
                    cwd=ROOT / "scripts", check=True, timeout=180)
     control, added = scratch / "control", scratch / "added"
     before = configure(snapshot, control, out)
@@ -232,7 +233,12 @@ def run(resources, snapshot, archive, out):
     fixed = out / "fixed.yaml"
     tt.ModulePlacer(tt.TinyTapeout.get_config(), str(constrained)).save_modules(str(fixed))
     alternative = check_slots(baseline, modules(fixed))
-    report = dict(schema="pinwheel.local-parent.v1", sources=SOURCES, config=CONFIG, hosted=False,
+    pins = view_hashes(design)
+    for name, sha in pins.items():
+        file_record(preview / "tt_submission", name, sha)
+    file_record(added / "projects" / TOP, TOP + ".v", pins[TOP + ".v"])
+    report = dict(schema="pinwheel.local-parent.v2", sources=SOURCES, config=CONFIG, hosted=False,
+                  design=design, pins=pins,
                   allocated=False, preview=digest(archive), geometry=digest(out / "geometry.json"),
                   index=comparison, automatic=placement(tt, selected), fixed=placement(tt, fixed),
                   preserved=len(baseline), alternative=alternative, wrapper=exercise(resources, added, out, slot))
@@ -244,5 +250,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("resources", "snapshot", "preview", "out"):
         parser.add_argument("--" + name, type=Path, required=True)
+    add_design(parser)
     args = parser.parse_args()
-    run(args.resources.resolve(), args.snapshot.resolve(), args.preview.resolve(strict=True), args.out.resolve())
+    run(args.resources.resolve(), args.snapshot.resolve(), args.preview.resolve(strict=True), args.out.resolve(),
+        args.design)

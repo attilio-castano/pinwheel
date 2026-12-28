@@ -1,4 +1,4 @@
-"""Digital pin timing boundary cases for the frozen Pinwheel release.
+"""Digital pin timing boundary cases for a pinned Pinwheel release.
 
 Run against the exact zero-delay Icarus model from the release behavior
 replay. These tests vary samples on whole core clock edges.
@@ -15,7 +15,8 @@ from pathlib import Path
 from pad_io import PadDrive
 from streaming_8x4_bringup import DEPTH, TOP
 from streaming_8x4_e982_native import require, sha, write
-from streaming_8x4_jane_street_behavior import GDS, NETLIST, PDK_MODELS, artifact, compile_model
+from streaming_8x4_jane_street_behavior import PDK_MODELS, artifact, compile_model
+from submission_precheck import FROZEN, add_design, view_hashes
 from streaming_compile import jtag_image
 from streaming_peers import StreamingJTAGPeer, StreamingSPIPeer
 from streaming_ready_compile import Instruction, i2c_image, lower, spi_image
@@ -260,12 +261,13 @@ def i2c_checks(open_rtl, profiles=((4, 4, 31), (5, 3, 255), (18, 18, 255), (256,
     return results
 
 
-def build_frozen_model(release, models, compiler, out):
+def build_model(release, models, compiler, out, design):
     netlist = release / 'release' / (TOP + '.v')
     vendor = {models / name: digest for name, digest in PDK_MODELS.items()}
-    expected = {netlist: NETLIST, release / 'release' / (TOP + '.gds'): GDS, **vendor}
+    expected = {release / 'release' / name: value for name, value in view_hashes(design).items()}
+    expected.update(vendor)
     for path, digest in expected.items():
-        require(sha(path) == digest, f'Frozen release or vendor model hash differs for {path}')
+        require(sha(path) == digest, f'Selected release or vendor model hash differs for {path}')
 
     out.mkdir(parents=True, exist_ok=False)
     bridge = out / 'bridge.sv'
@@ -284,16 +286,17 @@ def main():
     parser.add_argument('model', nargs='?', type=Path, help='exact.vvp from the archived release evidence')
     suites = {'serial': serial_checks, 'host': host_checks, 'uart': uart_checks, 'i2c': i2c_checks}
     parser.add_argument('suite', choices=suites)
-    parser.add_argument('--release', type=Path, help='path to the unpacked frozen release overlay')
+    parser.add_argument('--release', type=Path, help='path to the unpacked release overlay')
     parser.add_argument('--models', type=Path, help='directory containing the pinned vendor Verilog')
     parser.add_argument('--iverilog', type=Path, help='Icarus compiler for the fresh model')
     parser.add_argument('--out', type=Path, help='new directory for the compiled model and its receipt')
+    add_design(parser)
     args = parser.parse_args()
     if not __debug__:
         parser.error('this diagnostic requires assertions')
     build_options = (args.release, args.models, args.iverilog, args.out)
     if args.model is not None:
-        if any(build_options):
+        if any(build_options) or args.design != FROZEN:
             parser.error('choose the archived model or supply all four fresh-build options')
         expected = 'c7b1917969a60f9107ff889ad3255fdd45ee05bcfb22348b3848a351e7c2d81a'
         if sha(args.model) != expected:
@@ -302,8 +305,8 @@ def main():
     else:
         if not all(build_options):
             parser.error('provide the archived model or --release, --models, --iverilog and --out')
-        model = build_frozen_model(args.release.resolve(strict=True), args.models.resolve(strict=True),
-                                   args.iverilog.resolve(strict=True), args.out.resolve())
+        model = build_model(args.release.resolve(strict=True), args.models.resolve(strict=True),
+                            args.iverilog.resolve(strict=True), args.out.resolve(), args.design)
     open_rtl = partial(QuadRTL, args.vvp.resolve(strict=True), model, record_limit=0)
     print(json.dumps(suites[args.suite](open_rtl), indent=2))
 

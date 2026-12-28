@@ -68,12 +68,12 @@ class DownloadTests(unittest.TestCase):
             folder = root / "pinwheel-verification"
             folder.mkdir()
             geometry = {"cells": 1}
-            report = dict(artifact=dict(identity=self.identity, geometry=geometry, sha256={"file": "a"}),
+            report = dict(design="frozen", artifact=dict(identity=self.identity, geometry=geometry, sha256={"file": "a"}),
                           release_tag=self.tag, precheck={"passed": True})
             demo = dict(trace={"edges": 2}, sensor={"sample": 1}, report_sha256="b")
             gates = dict(portable={"wire": 4}, demo=demo,
                          package=dict(readback=dict(geometry=geometry), asset_sha256="a"))
-            local = dict(commit=self.commit, gates=gates)
+            local = dict(design="frozen", commit=self.commit, gates=gates)
 
             def compare(*, data=self.data, paths=self.paths, wire=4, received=report, seen=demo):
                 (folder / "verified-submission.json").write_text(json.dumps(received))
@@ -82,9 +82,10 @@ class DownloadTests(unittest.TestCase):
                 return download.compare(root, data, local, lambda _: seen)
 
             self.assertEqual(compare()["identity"], self.identity)
-            check.assert_called_once_with(root / "tt_submission", self.identity)
+            check.assert_called_once_with(root / "tt_submission", self.identity, "frozen")
             for change in (dict(data=dict(self.data, headBranch="main")), dict(wire=3),
-                           dict(paths="something else"), dict(seen=dict(demo, trace={})),
+                           dict(paths="something else"), dict(received=dict(report, design="guard-03")),
+                           dict(seen=dict(demo, trace={})),
                            dict(seen=dict(demo, sensor={})), dict(received=dict(report, precheck={})),
                            dict(received=dict(report, artifact={})), dict(received=dict(report, release_tag="../x"))):
                 with self.subTest(change=change), self.assertRaises(ValueError):

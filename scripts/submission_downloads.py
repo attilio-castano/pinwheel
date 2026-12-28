@@ -52,24 +52,26 @@ def compare(out, data, local, verify_demo):
     checked = out / "pinwheel-verification"
     received = read_json(checked / "verified-submission.json")
     tag = received["release_tag"]
-    links = package.technical_links(identity, tag)
+    design = local["design"]
+    links = package.technical_links(identity, tag, design)
     # The job requires GITHUB_REF_TYPE=tag and records GITHUB_REF_NAME.
     # Also check the branch field if the API populated it for a tag.
     require(data["headBranch"] in (None, "", tag, "refs/tags/" + tag)
             and (checked / "pinwheel-links.md").read_text(encoding="utf-8") == links,
             "Release tag or technical links do not match this run")
     gates = local["gates"]
-    hashes = package.artifact_hashes(out / "tt_submission", identity)
+    hashes = package.artifact_hashes(out / "tt_submission", identity, design)
     geometry = gates["package"]["readback"]["geometry"]
     result = package.hosted_reports(out / "precheck_reports")
-    require(received == dict(release_tag=tag, artifact=dict(identity=identity, geometry=geometry, sha256=hashes),
-                             precheck=result), "Downloaded views or reports differ from the hosted verification")
+    require(received == dict(design=design, release_tag=tag, precheck=result,
+                             artifact=dict(identity=identity, geometry=geometry, sha256=hashes)), "Downloaded views or reports differ from the hosted verification")
     log = checked / "portable-tests.log"
     require(decode_json(log.read_text().splitlines()[-1]) == gates["portable"], "Different public tests")
     directory = checked / "build/entry-demo/hosted"
     demo = verify_demo(directory)
     require(all(demo[k] == gates["demo"][k] for k in ("trace", "sensor")), "Hosted demo differs from local")
-    return dict(tag=tag, identity=identity, attempt=data["attempt"], asset_sha256=gates["package"]["asset_sha256"],
+    return dict(tag=tag, design=design, identity=identity, attempt=data["attempt"],
+                asset_sha256=gates["package"]["asset_sha256"],
                 artifact=hashes, precheck=result, demo=demo["report_sha256"], portable=digest(log),
                 verification=digest(checked / "verified-submission.json"), links=digest(checked / "pinwheel-links.md"))
 

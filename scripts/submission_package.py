@@ -12,7 +12,9 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from streaming_8x4_jane_street_release import BUNDLE_ARCHIVE_SHA, RTL, convert_staged_gds, layouts_equal
 from streaming_8x4_tt_rehearsal import digest, file_record, read_json, require
-from submission_precheck import CURRENT, METADATA, PDK, ROOT, TOP, VIEWS, read_reports, staged_files
+from submission_precheck import (
+    CURRENT, FROZEN, METADATA, PDK, ROOT, TOP, VIEWS, add_design, read_reports, staged_files, view_hashes,
+)
 import streaming_tt_signoff as signoff
 
 ASSET = "pinwheel-ttihp27a.zip"
@@ -52,8 +54,16 @@ def check_action_tag():
     return dict(tag=ACTION_TAG, commit=target)
 
 
-def inputs(directory):
-    return [file_record(directory, name, sha) for name, sha in sorted(INPUTS.items())]
+def manifest(design):
+    if design == FROZEN:
+        return INPUTS
+    views = view_hashes(design)
+    require(views.keys() == VIEWS.keys(), "Incomplete submission design")
+    return {**INPUTS, **{"release/" + name: sha for name, sha in views.items()}}
+
+
+def inputs(directory, design=FROZEN):
+    return [file_record(directory, name, sha) for name, sha in sorted(manifest(design).items())]
 
 
 def source_inputs():
@@ -61,10 +71,10 @@ def source_inputs():
     return [file_record(ROOT, k, v) for k, v in INPUTS.items() if not k.startswith("release/")]
 
 
-def copy_inputs(out, views, rtl):
-    """Use regenerated RTL and only the physical views from the frozen handoff."""
+def copy_inputs(out, views, rtl, design=FROZEN):
+    """Use regenerated RTL and only the physical views from the selected handoff."""
     out.mkdir(parents=True, exist_ok=False)
-    for name, expected in INPUTS.items():
+    for name, expected in manifest(design).items():
         if name.startswith("release/"):
             root, relative = views, Path(name).name
         elif name.startswith("src/"):
@@ -74,7 +84,7 @@ def copy_inputs(out, views, rtl):
         file_record(root, relative, expected)
         (out / name).parent.mkdir(exist_ok=True)
         shutil.copyfile(root / relative, out / name)
-    return inputs(out)
+    return inputs(out, design)
 
 
 def write_zip(archive, directory, paths):
@@ -111,16 +121,20 @@ def unpack(archive, directory, paths):
                 shutil.copyfileobj(src, dst)
 
 
-def prepare(archive, directory):
-    unpack(archive, directory, INPUTS)
-    return inputs(directory)
+def prepare(archive, directory, design=FROZEN):
+    members = manifest(design)
+    verify_zip(archive, members)
+    unpack(archive, directory, members)
+    return inputs(directory, design)
 
 
-def restore_views(directory, *, bundle=None, asset=None):
+def restore_views(directory, *, bundle=None, asset=None, design=FROZEN):
     """Recover just the three immutable views without installing any archived code."""
     require((bundle is None) != (asset is None), "Select one physical source")
+    views = view_hashes(design)
     files = {}
     if bundle is not None:
+        require(design == FROZEN, "The rehearsal archive is only for the frozen fallback")
         require(digest(bundle) == BUNDLE_ARCHIVE_SHA, "Unexpected rehearsal archive")
         paths = {f"bundle/package/{kind}/{TOP}.{suffix}": f"{TOP}.{suffix}"
                  for kind, suffix in (("gds", "gds"), ("lef", "lef"), ("verilog", "v"))}
@@ -133,19 +147,19 @@ def restore_views(directory, *, bundle=None, asset=None):
                     files[name] = src.extractfile(item).read()
     else:
         with ZipFile(asset) as src:
-            require(sorted(src.namelist()) == sorted(INPUTS), "Unexpected asset inventory")
-            for path, expected in INPUTS.items():
+            require(sorted(src.namelist()) == sorted(manifest(design)), "Unexpected asset inventory")
+            for path, expected in manifest(design).items():
                 require(src.getinfo(path).file_size <= 40 * 1024 * 1024, "Unexpected release member")
                 data = src.read(path)
                 require(hashlib.sha256(data).hexdigest() == expected, "Release input changed: " + path)
                 if path.startswith("release/"):
                     files[Path(path).name] = data
-    require({k: hashlib.sha256(v).hexdigest() for k, v in files.items()} == VIEWS, "Wrong physical views")
+    require({k: hashlib.sha256(v).hexdigest() for k, v in files.items()} == views, "Wrong physical views")
     directory.mkdir(parents=True, exist_ok=False)
     for name, data in files.items():
         with (directory / name).open("xb") as dest:
             dest.write(data)
-    return [file_record(directory, k, v) for k, v in sorted(VIEWS.items())]
+    return [file_record(directory, k, v) for k, v in sorted(views.items())]
 
 
 def hosted_identity(repository, commit, run):
@@ -155,10 +169,11 @@ def hosted_identity(repository, commit, run):
     return dict(app="custom_gds action", repo=url, commit=commit, workflow_url=f"{url}/actions/runs/{run}")
 
 
-def technical_links(identity, tag):
+def technical_links(identity, tag, design=FROZEN):
     """Public links for the organizer form, generated only after artifact readback."""
     require(re.fullmatch("[a-zA-Z0-9][a-zA-Z0-9._-]*", tag) and identity["commit"] and identity["repo"]
             and identity["workflow_url"], "Expected a hosted release, never a local preview")
+    gds = view_hashes(design)[TOP + ".gds"]
     repo, commit = identity["repo"], identity["commit"]
     blob, tree = (f"{repo}/{kind}/{commit}" for kind in ("blob", "tree"))
     return f"""# Pinwheel 8×4 entry links
@@ -178,22 +193,23 @@ and supply team information privately before filing.
 - [Release input ZIP]({repo}/releases/download/{tag}/{ASSET})
 - [GDS, precheck and gate replay]({identity['workflow_url']})
 
-The ZIP contains the frozen inputs. The run contains Tiny Tapeout’s
+The ZIP contains the reviewed `{design}` inputs with GDS SHA-256
+`{gds}`. The run contains Tiny Tapeout’s
 generated artifact, check reports and Pinwheel's comparison to the RTL.
 """
 
 
-def artifact_hashes(directory, identity):
+def artifact_hashes(directory, identity, design=FROZEN):
     names = {p.relative_to(directory).as_posix() for p in directory.rglob("*") if not p.is_dir()}
     require(names == ARTIFACT, "Unexpected Tiny Tapeout artifact contents")
     require(all(not p.is_symlink() for p in directory.rglob("*")), "Unexpected artifact symlink")
-    staged_files(directory)
+    staged_files(directory, design)
     require(read_json(directory / COMMIT) == identity, "Wrong submission provenance")
     return {k: digest(directory / k) for k in sorted(names)}
 
 
-def artifact(directory, identity):
-    hashes = artifact_hashes(directory, identity)
+def artifact(directory, identity, design=FROZEN):
+    hashes = artifact_hashes(directory, identity, design)
     # OASIS representation can differ between builds. Compare layout and labels.
     geometry = layouts_equal(directory / f"tt_submission/{TOP}.gds", directory / OAS)
     return dict(identity=identity, geometry=geometry, sha256=hashes)
@@ -203,36 +219,39 @@ def hosted_reports(directory):
     return dict(read_reports(directory), results_xml_sha256=digest(directory / "results.xml"))
 
 
-def package(out, candidate, precheck, deb):
+def package(out, candidate, precheck, deb, design=FROZEN):
     """Assemble two different ZIPs and reopen both, including the GDS/OASIS pair."""
-    inputs(candidate)
-    staged_files(precheck)
-    convert_staged_gds(precheck, deb)
+    inputs(candidate, design)
+    staged_files(precheck, design)
+    convert_staged_gds(precheck, deb, gds_sha256=view_hashes(design)[TOP + ".gds"])
     signoff.write(precheck / COMMIT, PREVIEW)
     out.mkdir(parents=True, exist_ok=False)
     asset = out / ASSET
     preview = out / "tt_submission-local-preview.zip"
-    write_zip(asset, candidate, INPUTS)
+    write_zip(asset, candidate, manifest(design))
     write_zip(preview, precheck, ARTIFACT)
-    prepare(asset, out / "checked-inputs")
+    prepare(asset, out / "checked-inputs", design)
     unpack(preview, out / "checked-preview", ARTIFACT)
-    verified = artifact(out / "checked-preview", PREVIEW)
+    verified = artifact(out / "checked-preview", PREVIEW, design)
     for name, sha in verified["sha256"].items():
         require(sha == digest(precheck / name), "Local preview differs from staging")
-    return dict(asset_sha256=digest(asset), preview_sha256=digest(preview), readback=verified,
+    return dict(design=design, asset_sha256=digest(asset), preview_sha256=digest(preview), readback=verified,
                 hosted=False, submitted=False)
 
 
-def verify_package(directory, precheck, receipt):
-    require(receipt == read_json(directory / "receipt.json")
+def verify_package(directory, precheck, receipt, design=FROZEN):
+    staged_files(precheck, design)
+    require(receipt["design"] == design and receipt == read_json(directory / "receipt.json")
             and receipt["hosted"] is False and receipt["submitted"] is False, "Local package receipt changed")
     preview = "tt_submission-local-preview.zip"
     file_record(directory, ASSET, receipt["asset_sha256"])
     file_record(directory, preview, receipt["preview_sha256"])
-    verify_zip(directory / ASSET, INPUTS)
+    verify_zip(directory / ASSET, manifest(design))
     checked = receipt["readback"]
-    require(checked["identity"] == read_json(precheck / COMMIT) == PREVIEW
-            and checked["geometry"] == read_json(precheck / "conversion.json")["geometry"]
+    conversion = read_json(precheck / "conversion.json")
+    require(conversion["target_gds_sha256"] == view_hashes(design)[TOP + ".gds"]
+            and checked["identity"] == read_json(precheck / COMMIT) == PREVIEW
+            and checked["geometry"] == conversion["geometry"]
             and checked["geometry"]["geometry_tolerance_dbu"] == 0
             and checked["sha256"] == {k: digest(precheck / k) for k in ARTIFACT},
             "Preview provenance or checked geometry differs")
@@ -260,26 +279,29 @@ def main():
     check.add_argument("--tag", help="also write public technical links for this release tag")
     for name in ("repository", "commit", "run"):
         check.add_argument("--" + name, required=True)
+    for command in (stage, restore, pack, check):
+        add_design(command)
     args = parser.parse_args()
     source_inputs()
     if args.command == "check-action":
         result = check_action_tag()
     elif args.command == "prepare":
-        result = prepare(args.archive, args.directory)
+        result = prepare(args.archive, args.directory, args.design)
     elif args.command == "restore-views":
-        result = restore_views(args.directory, bundle=args.bundle, asset=args.asset)
+        result = restore_views(args.directory, bundle=args.bundle, asset=args.asset, design=args.design)
     elif args.command == "pack":
         from submission_precheck import verify
         precheck = args.precheck.resolve(strict=True)
-        verify(precheck)
-        result = package(args.out.resolve(), args.candidate.resolve(strict=True), precheck, args.deb)
-        verify(precheck)
+        verify(precheck, args.design)
+        result = package(args.out.resolve(), args.candidate.resolve(strict=True), precheck, args.deb, args.design)
+        verify(precheck, args.design)
         signoff.write(args.out / "receipt.json", result)
     else:
         identity = hosted_identity(args.repository, args.commit, args.run)
-        result = dict(artifact=artifact(args.directory, identity), precheck=hosted_reports(args.reports))
+        result = dict(design=args.design, artifact=artifact(args.directory, identity, args.design),
+                      precheck=hosted_reports(args.reports))
         if args.tag:
-            links = technical_links(identity, args.tag)
+            links = technical_links(identity, args.tag, args.design)
             result["release_tag"] = args.tag
             with Path("pinwheel-links.md").open("x", encoding="utf-8") as f:
                 f.write(links)

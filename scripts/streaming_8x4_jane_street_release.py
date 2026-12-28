@@ -166,9 +166,9 @@ def convert(out, bundle, deb):
     convert_staged_gds(out, deb)
 
 
-def convert_staged_gds(out, deb):
+def convert_staged_gds(out, deb, *, gds_sha256=GDS):
     """Run the action's converter on the reviewed GDS, independent of the bundle layout."""
-    file_spec(out, {"path": ASSETS["gds"], "sha256": GDS})
+    file_spec(out, {"path": ASSETS["gds"], "sha256": gds_sha256})
     require(digest(deb) == UPSTREAM_DEB_SHA, "Wrong upstream Tiny Tapeout converter package")
     path = out / "tt_submission"
     oasis = path / f"{TOP}.oas"
@@ -182,9 +182,10 @@ def convert_staged_gds(out, deb):
     argv = [*prefix, "--mount", f"type=bind,source={path},target=/release", "--workdir", "/release",
             "--entrypoint", "strm2oas", image, f"{TOP}.gds", f"{TOP}.oas"]
     subprocess.run(argv, check=True, timeout=120)
+    file_spec(out, {"path": ASSETS["gds"], "sha256": gds_sha256})
     geometry = layouts_equal(path / f"{TOP}.gds", oasis)
     write(out / "conversion.json", dict(schema="pinwheel.streaming-8x4-jane-street-conversion.v1",
-        argv=argv, target_gds_sha256=GDS, tiny_tapeout_deb_sha256=UPSTREAM_DEB_SHA,
+        argv=argv, target_gds_sha256=gds_sha256, tiny_tapeout_deb_sha256=UPSTREAM_DEB_SHA,
         klayout=version, image=image, oasis=record(out, oasis), geometry=geometry))
 
 

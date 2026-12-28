@@ -5,9 +5,9 @@ import tarfile
 import streaming_tt_cdl_context as cdl
 from streaming_8x4_tt_rehearsal import digest, file_record, read_json, require
 import submission_equivalence as equivalence
-from submission_layout import CDL
+from submission_layout import CDL, SCHEMATICS
 from submission_package import BUNDLE_ARCHIVE_SHA
-from submission_precheck import TOP, VIEWS
+from submission_precheck import FROZEN, GUARD, TOP, view_hashes
 
 RAILS = {"VDD": "VPWR", "VSS": "VGND"}
 
@@ -79,18 +79,21 @@ def compare(module, definitions, vectors):
                 unused_ports=sorted(ports.keys() - set(nets.values())))
 
 
-def bind(proof, verilog, schematic):
-    evidence = equivalence.verify(proof)
-    file_record(verilog.parent, verilog.name, VIEWS[TOP + ".v"])
-    file_record(schematic.parent, schematic.name, CDL)
+def bind(proof, verilog, schematic, design=FROZEN):
+    evidence = equivalence.verify(proof, design)
+    file_record(verilog.parent, verilog.name, view_hashes(design)[TOP + ".v"])
+    file_record(schematic.parent, schematic.name, SCHEMATICS[design])
     graph = proof / "netlist.json"
     module = read_json(graph)["modules"][TOP]
     definitions = cdl.modules(schematic.read_text())
     vectors = set(re.findall(r"^ *wire \[0:0\] \\(\S+) *;$", verilog.read_text(), re.M))
     require(len(vectors) == 15 and vectors <= module["netnames"].keys(), "Width-one declarations changed")
     result = compare(module, definitions, vectors)
-    require(result == dict(instances=98904, terminals=321984, rails=197808, isolated=78, signals=124098,
-                           connected_nets=41983, unused_ports=[f"uio_in[{i}]" for i in range(8)]),
+    counts = {FROZEN: (321984, 124098, 41983), GUARD: (333361, 131577, 43911)}
+    terminals, signals, nets = counts[design]
+    instances = equivalence.INSTANCES[design]
+    require(result == dict(instances=instances, terminals=terminals, rails=2 * instances, isolated=78,
+                           signals=signals, connected_nets=nets, unused_ports=[f"uio_in[{i}]" for i in range(8)]),
             "Incomplete comparison with the exact logical netlist")
     return dict(**result, proof_sha256=evidence["report_sha256"], graph_sha256=digest(graph),
                 netlist_sha256=digest(verilog), cdl_sha256=digest(schematic))

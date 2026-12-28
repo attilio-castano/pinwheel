@@ -12,7 +12,7 @@ from streaming_8x4_tt_rehearsal import file_record, require
 from streaming_ready_hx711 import demonstrate
 from streaming_tt_signoff import write
 from submission_package import ROOT, prepare
-from submission_precheck import VIEWS
+from submission_precheck import FROZEN, add_design, view_hashes
 from submission_waveform import waveform
 
 TRACE = "a4cacb076ff79221228d60c5ccda0a867a902944a64121c33a3a1c036ecd151c"
@@ -34,9 +34,10 @@ def check_gate_warnings(log):
             "2026-09-13 release for gate tests (see docs/submission.md).")
 
 
-def run(out, asset=None, models=None, sensor=False, *, netlist=None):
+def run(out, asset=None, models=None, sensor=False, *, netlist=None, design=FROZEN):
     require(not (asset and netlist) and bool(asset or netlist) == bool(models),
             "Choose one gate source and supply the two IHP models together")
+    require(models or design == FROZEN, "A physical implementation requires its gate model")
     compiler, vvp = tool("iverilog"), tool("vvp")
     bridge = out / "bridge.sv"
     bridge.write_text(bridge_source(DEPTH))
@@ -45,10 +46,11 @@ def run(out, asset=None, models=None, sensor=False, *, netlist=None):
         file_record(ROOT / "src", name, sha)
     if asset is not None:
         overlay = out / "verified-inputs"
-        prepare(asset, overlay)
+        prepare(asset, overlay, design)
         netlist = overlay / f"release/{TOP}.v"
     if netlist is not None:
-        file_record(netlist.parent, netlist.name, VIEWS[TOP + ".v"])
+        netlist_sha = view_hashes(design)[TOP + ".v"]
+        file_record(netlist.parent, netlist.name, netlist_sha)
         for name, sha in PDK_MODELS.items():
             file_record(models, name, sha)
         sources["gates"] = [*(models / name for name in PDK_MODELS), netlist]
@@ -68,7 +70,11 @@ def run(out, asset=None, models=None, sensor=False, *, netlist=None):
         if label == "gates":
             require(result == runs["rtl"]["result"], "Gate and RTL observations differ")
             require(runs[label].get("sensor") == runs["rtl"].get("sensor"), "Sensor results differ")
-        write(out / "report.json", dict(runs=runs, complete=len(runs) == len(sources), board_exercised=False))
+        if label == "gates":
+            file_record(netlist.parent, netlist.name, netlist_sha)
+        write(out / "report.json", dict(runs=runs, complete=len(runs) == len(sources), board_exercised=False,
+                                        design=design if netlist else None,
+                                        netlist_sha256=netlist_sha if netlist else None))
     return runs
 
 
@@ -76,10 +82,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sensor", action="store_true", help="also read the HX711 peer and test its gain selection")
     gate = parser.add_mutually_exclusive_group()
-    gate.add_argument("--asset", type=Path, help="also run the frozen gate netlist from the release input ZIP")
+    gate.add_argument("--asset", type=Path, help="also run the selected gate netlist from the release input ZIP")
     gate.add_argument("--netlist", type=Path, help="also run the checked netlist from the TT output artifact")
     parser.add_argument("--models", type=Path, help="directory containing the two IHP functional Verilog models")
     parser.add_argument("--out", type=Path, help="fresh directory below build/ for logs and traces")
+    add_design(parser)
     args = parser.parse_args()
     if bool(args.asset or args.netlist) != bool(args.models):
         parser.error("Use --models and one of --asset or --netlist together for the optional gate replay")
@@ -94,7 +101,7 @@ def main():
         out.mkdir(parents=True)
     print("Demo files", out, flush=True)
     runs = run(out, args.asset, args.models.resolve(strict=True) if args.models else None,
-               args.sensor, netlist=args.netlist.absolute() if args.netlist else None)
+               args.sensor, netlist=args.netlist.absolute() if args.netlist else None, design=args.design)
     result = runs["rtl"]["result"]
     print("One cold reset, four different instruction images, no warm reset")
     for row in result["cases"]:

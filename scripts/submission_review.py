@@ -1,7 +1,7 @@
 """Render a short local decision record from a verified submission rehearsal."""
 from streaming_8x4_tt_rehearsal import require
 from submission_package import ASSET
-from submission_precheck import TOP, VIEWS
+from submission_precheck import TOP, view_hashes
 
 
 def physical(diagnostics):
@@ -56,12 +56,46 @@ There were {power['outside_table']:,} observations outside the width table.
 No new power solve, transient analysis or electrical qualification was performed."""
 
 
+def guard_physical(data):
+    timing, power, reset, selector = (data[k] for k in ("timing", "power", "reset", "selector"))
+    stock, host = timing["stock"], timing["host"]
+    ps, counts = host["units_per_ps"], host["accepted"]
+    cases, vias = power["cases"], power["vias"]
+    peak = max(v["peak_ratio"] for v in cases.values())
+    landing = max(m for v in cases.values() for m in v["landing_ma"].values())
+    return f"""[Guard-03 engineering checks](guard-evidence.json) · [Raw receipt identities](guard-sources.json)
+· [Host limits in integer fs](host-limits.tsv)
+
+| Check on the packaged layout | Local result |
+| --- | --- |
+| Stock 20 ns constraints, {stock['cases']} draft extraction and library combinations | {stock['hold_fs']/1000:+.3f} ps hold and {stock['setup_fs']/1000:+.3f} ps setup across {stock['endpoints']:,} endpoints |
+| Lean timing checks | {host['fixed_checks']} clock constraints, {host['arrival_checks']:,} input conditions. The proposed row retains {host['hold']/ps:.3f} ps hold and {host['setup']/ps:.3f} ps setup after reserves |
+| Proposed shuttle wrapper | All {selector['codes']:,} selector codes checked. Example address {selector['address']} preserved {selector['others']} other placements and replayed the packaged demo and sensor |
+| Reset | {reset['pins']:,} tied pins on {reset['networks']:,} nets, {reset['shared']} shared. Two extracted trees passed {reset['captures']} captures at three device corners |
+| DC power | {cases['reset-upload-slot']['power_w']*1000:.3f} mW reset/upload and {cases['demo-slot']['power_w']*1000:.3f} mW demo. Worst modeled drop at one cell was {max(v['drop_mv'] for v in cases.values()):.3f} mV |
+| Current and drawing checks | {peak:.2%} peak of the covered limits. Traced 92,291 out-of-table edges separately. Reviewed {vias['arrays']:,} arrays. Largest projected net landing bound {landing:.5f} mA |
+
+### Before relying on silicon
+
+- Obtain the assigned location, host clock, input arrivals including reset, driver slew, return loads and
+  board timing. At ±100 ps launch error, {counts['0']['row']}/12 row samples and {counts['0']['all']}/52 overall
+  fit at zero offset. A modeled +250 ps shift of data and reset covers {counts['250']['all']}/52.
+  No offset has been applied to a board. Check the [host contract](../../../docs/submission.md#guard-03).
+- Get the accepted extraction and rerun timing on the integrated parent. The independent-wire 6% stress
+  still fails both hold and setup outside the checked operating model.
+- Confirm shared tie usage, ramp and reset sequencing. The two transistor examples used a {reset['ramp_ns']} ns ramp,
+  quiet neighbors and the first clock at {reset['first_edge_ns']} ns. The latest 90% crossing was
+  {reset['settled90_ns']:.4f} ns. The public reset uses synchronous initialization.
+- Check actual supply contacts and switch resistance, dynamic droop, temperature and individual conductor
+  and contact currents. The DC sources were ideal. Drawn widths do not qualify local current density."""
+
+
 def render(report):
     require(report["status"] == "local-pass" and report["phase"] == "complete"
             and report["custom_gds_eligibility"] == "unconfirmed"
             and not any(report[k] for k in ("hosted", "submitted", "board_exercised", "fabrication_qualified")),
             "A local review requires a complete rehearsal with no external claims")
-    tag = report["tag"]
+    tag, design = report["tag"], report["design"]
     g = report["gates"]
     f, w, eq = g["foundation"], g["witness"], g["equivalence"]
     checks = g["precheck"]
@@ -86,7 +120,7 @@ There is no board result or fabrication approval.
 | --- | --- |
 | Source commit | `{report['commit']}` |
 | [Release input ZIP](package/{ASSET}) | `{g['package']['asset_sha256']}` |
-| Frozen GDS | `{VIEWS[TOP + '.gds']}` |
+| GDS of `{design}` | `{view_hashes(design)[TOP + '.gds']}` |
 | Tiny Tapeout action | `{g['resources']['action']}` |
 
 ## What passed
@@ -112,7 +146,7 @@ There is no board result or fabrication approval.
 
 ## Physical limits
 
-{physical(report['diagnostics'])}
+{guard_physical(g["engineering"]) if "engineering" in g else physical(report["diagnostics"])}
 
 ## Before filing
 
@@ -121,5 +155,5 @@ There is no board result or fabrication approval.
 3. Verify the hosted commit, run and artifacts before using the organizer form.
 
 Recheck this local evidence at the same clean commit with
-`python3 -B scripts/check-submission.py --tag {tag} --verify`.
+`python3 -B scripts/check-submission.py --tag {tag} --design {design} --verify`.
 """

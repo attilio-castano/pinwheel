@@ -7,11 +7,153 @@ equivalence, physical fit, or an operating frequency.
 
 For Jane Street, run `python3 -B scripts/check-submission.py --portable`
 and try the [public demo](submission.md#run-the-demo).
-The [full rehearsal](submission.md#rehearse-a-clean-commit) runs the
+The [full guard-03 rehearsal](submission.md#guard-03) runs the
 foundation, Witness, RTL, gate simulations, Tiny Tapeout precheck and
 packaging for a single clean commit. It also checks the release inputs
 again after unpacking the ZIP. It leaves publication and filing to a
 separate decision.
+
+## Local timing checks on the 8×4
+
+The [8×4 timing study](research/streaming-8x4-lean-timing-20261227.md#local-iteration)
+has a fast local loop for evaluating a change before routing and a separate
+measurement loop for physical derivatives. Neither changes the submission
+selection. Run `python3 -B scripts/check-timing.py` for the portable
+timing regression, chip comparisons and kernel proofs. It uses the
+pinned Lean toolchain, Python and the tracked tables. A passing test
+can reproduce a failing chip exactly. Read the signed slack and the
+budget limits separately.
+
+After that first build, `python3 -B scripts/check-timing.py --quick`
+uses the native screen and graph executables with tracked tables. Read the
+**combined model** first. Keep 4 ns interface maxima and alignment.
+Require the stated offset ±100 ps on all nine data and reset inputs.
+The default reserves are 25 ps for the 198 direct 5% checks, zero
+for the 72 loaded 6% checks and 1 ps for the 42 mixed 5% class
+pairs. The row and all-location tests borrow input arrivals from
+the December control. Neither gives the final host timing.
+
+Use `--period-ps`, `--uncertainty-ps`, `--guard-ps`, `--mixed-guard-ps`,
+`--six-guard-ps`, `--jitter-ps` or `--offset-ps` to change one assumption.
+The comparison prints failing rows as well as passing ones. For a
+pass/fail exit status on a specific design and scope, run the second
+or third command below. `--explain` names a witness for every limit.
+Omit `--fast` to recheck the combined kernel proof.
+
+```sh
+python3 -B scripts/check-timing.py --quick --offset-ps 250
+python3 -B scripts/timing_contract.py --benchmark guard --fast --require row --explain
+python3 -B scripts/timing_contract.py --benchmark guard --fast --offset-ps 250 --require all
+```
+
+On [the guarded layout](research/streaming-8x4-lean-timing-20261227.md#full-replay-of-guard-03)
+the default row passes. At zero offset the all-location test fails.
+At ±100 ps of launch error, +137 ps misses the combined budget by
+0.599249 ps on reset. The smallest passing whole-ps common offset
+is +138 ps. A projected parent profile supplies this offset only
+if the host can guarantee it. The locations are timing samples,
+including occupied locations where Pinwheel cannot be placed.
+
+Use the following checks to inspect each input, challenge the first
+failing derate and isolate the measured loaded tests. The first
+command computes the least nonnegative whole-ps offsets in the
+specified order. The second tests the supplied vector without
+rebuilding proofs. The third isolates the mixed-wire limits and
+the last shows the loaded intervals with zero reserve.
+
+```sh
+python3 -B scripts/timing_ports.py --benchmark guard --require-pass
+python3 -B scripts/timing_ports.py --benchmark guard --fast --offsets-ps 138 0 0 70 0 0 0 0 41 --require-pass
+python3 -B scripts/timing_crossing.py --benchmark guard
+python3 -B scripts/timing_replay.py --chip guard
+```
+
+The order is reset followed by `ui_in[0]` through `ui_in[7]`.
+Reducing the offset of any of the three delayed inputs by 1 ps
+must fail the second command. The worst remaining input budget is
+only 0.134 ps. Use this vector for regression testing. An engineering
+target needs more room and the timing of the actual host. The
+[local receipts](research/streaming-8x4-lean-timing-20261227.md#local-receipts)
+also describe the larger replay against the GDS, extracted paths
+and parent artifacts on the measurement machine.
+
+The other tables separate the zero-minimum macro, direct, launch,
+mixed wire and private repair tests. Independent choices of wire
+delays at each arc are a sensitivity test. The `both` rows include the
+alternate resistance extraction. The mixed 6% stress is separate
+from the combined result. The quick command runs no new physical
+measurements or kernel proofs.
+
+### Check an incoming host profile or explore clock shifts
+
+Use [the absolute input check](research/streaming-8x4-lean-timing-20261227.md#test-a-host-timing-delivery-directly)
+when the host has supplied equivalent SDC input-delay intervals
+including launch error. Keep the same clock reference, slew, load
+and uncertainty. The 27 rows cover both edges of nine pins at
+three process corners, with times in signed integer fs. Preview
+the format with the first command. The second prints model limits.
+Use a measured file with the third command.
+
+```sh
+python3 -B scripts/timing_arrivals.py --profile row --emit
+python3 -B scripts/timing_arrivals.py --limits
+python3 -B scripts/timing_arrivals.py --arrivals "$host_tsv" --require-pass
+```
+
+For an experiment with ideal clock delays on `guard-03`, use
+the [leaf solver](research/streaming-8x4-lean-timing-20261227.md#how-much-could-clock-changes-buy).
+The first command shows the limiting cycle and checks its proofs.
+The second prints the proposed changes. These questions keep every
+data arc fixed. Clock placement, loads and routing would have to be
+remeasured for any physical change.
+
+```sh
+python3 -B scripts/timing_skew.py --benchmark guard --explain
+python3 -B scripts/timing_skew.py --benchmark guard --fast --delays balanced
+```
+
+### Run individual timing checks
+
+```sh
+lake build timing_screen timing_graph timing_skew Pinwheel.Timing.Envelope Pinwheel.Timing.Sensitivity \
+  Pinwheel.Timing.Aperture Pinwheel.Timing.Reserve Pinwheel.Timing.Cut Pinwheel.Timing.Spillover \
+  Pinwheel.Timing.Mixed Pinwheel.Timing.Phase Pinwheel.Timing.Launch Pinwheel.Timing.Calibration \
+  Pinwheel.Timing.Offset Pinwheel.Timing.Crossing Pinwheel.Timing.ClockError Pinwheel.Timing.Shifted
+python3 -B scripts/timing_budget.py --compare
+lake env lean -DwarningAsError=true --run test/TimingClosure.lean
+.lake/build/bin/timing_graph --test
+.lake/build/bin/timing_skew --test
+python3 -B -m unittest discover -s test -p 'test_timing_*.py'
+python3 -B scripts/timing_budget.py --benchmark frozen
+python3 -B scripts/timing_budget.py --benchmark protect --min-input-ps 0 --min-output-ps 200
+python3 -B scripts/timing_proof.py --benchmark protect
+python3 -B scripts/timing_launch.py --benchmark margin --guard-ps 25 --jitter-ps 100
+python3 -B scripts/timing_launch.py --benchmark return --guard-ps 25 --jitter-ps 100
+python3 -B scripts/timing_peer.py --benchmark margin --cycles 5 --guard-ps 25
+python3 -B scripts/timing_capacity.py --benchmark frozen --guard-fs 15000 --screen-only
+python3 -B scripts/timing_capacity.py --benchmark frozen --guard-fs 30000 --pin engine.frontend._1100_/D
+```
+
+The [benchmark tables](../test/fixtures/streaming-8x4-timing/) contain
+the routed path class minima. The comparison shows the limiting launch
+and capture under stock delays, 0 ps input and 200 ps output minimums,
+and zero minimums on both sides. A negative result is a model failure
+under the specified constraints. Pass timing flags such as
+`--uncertainty-ps 266 --min-input-ps 0 --min-output-ps 200` to compare
+a single budget. Omitted parameters retain the stock values.
+The proof commands check the period and uncertainty envelope, pad launch
+interval and SPI/JTAG return window in the Lean kernel. Each rejects an
+incorrect bound. The launch calculation applies to data and reset under the
+specified parent and macro models. It requires separate checks for
+internal paths and enable.
+
+The capacity command works in integer femtoseconds. The 15 ps example
+reproduces all 6,039 register decisions of the original compact screen.
+Omit `--screen-only` to check both reserve ceilings in the kernel. The
+first uses the measured windows and candidate cell estimates. The
+second permits any ideal nonnegative delay per register. A missing choice
+identifies a limit of the assumed options. Both calculations assume the
+stated net effects. New layouts need fresh physical measurements.
 
 The [integration record](history/branch-integration.md) identifies retained interfaces,
 experimental backends and proof obligations at consolidation. When integrating
