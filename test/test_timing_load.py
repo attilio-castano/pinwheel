@@ -87,6 +87,28 @@ class Load(unittest.TestCase):
         with self.assertRaises(ValueError):
             load.slot_profile(windows, "row", 100000, 0)
 
+    def test_individual_launch_offsets_move_both_edges_once(self):
+        import timing_slots as slots
+        base = slots.benchmark()[slots.SELECTED]
+        windows = {pvt: {pin: {"earliest": [x], "latest": [y]}
+                         for (test, pin), (x, y, *_rest) in base.items() if pvt == test} for pvt in load.tc.PVT}
+        offsets = load.by_input([138000, 0, 0, 70000, 0, 0, 0, 0, 41000])
+        self.assertEqual({p: v for p, v in offsets.items() if v},
+                         {"rst_n": 138000, "ui_in[2]": 70000, "ui_in[7]": 41000})
+        start = load.slot_profile(windows, "all", 100000, 0)
+        shifted = load.slot_profile(windows, "all", 100000, offsets)
+        self.assertEqual(shifted["offset_fs"], offsets)
+        for pvt, pin in base:
+            self.assertEqual(start["advances_fs"][pvt][pin] - shifted["advances_fs"][pvt][pin], offsets[pin])
+            key = pvt + "-" + pin
+            self.assertEqual(shifted["latest_fs"][key] - start["latest_fs"][key], offsets[pin])
+        for bad in ({"rst_n": 1}, {**offsets, "clk": 0}, {**offsets, "rst_n": True},
+                    {**offsets, "ui_in[5]": 2297451}):
+            with self.assertRaises(ValueError):
+                load.slot_profile(windows, "all", 100000, bad)
+        with self.assertRaises(ValueError):
+            load.by_input([0] * 8)
+
     def test_signed_changes_bound_both_old_and_new_winners(self):
         change = dict.fromkeys(load.tp.ORDER[1:], 0)
         change.update({"rst_n": -30, "ui_in[0]": 10})

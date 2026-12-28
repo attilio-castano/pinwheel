@@ -233,6 +233,11 @@ def advance(spec, fs):
     return changed
 
 
+def by_input(values):
+    """Reset first, then inputs 0 through 7, in the exact measured pin order."""
+    return dict(zip(tp.ORDER[1:], values, strict=True))
+
+
 def slot_profile(windows, region, jitter, offset):
     """Translate the common selected-slot profiles using the archived timing samples."""
     from timing_slots import SHA, SELECTED, benchmark, envelope
@@ -240,6 +245,9 @@ def slot_profile(windows, region, jitter, offset):
     require(region in ("row", "all") and jitter > 0, "Specify a slot set and pad error")
     slots = benchmark()
     worst = envelope(slots, region == "row")
+    moves = dict.fromkeys(tp.ORDER[1:], offset) if type(offset) is int else offset
+    require(isinstance(moves, dict), "Expected a common offset or a map by input")
+    deltas(moves)
     advances, latest = {}, {}
     for pvt in tc.PVT:
         changes = {}
@@ -248,8 +256,8 @@ def slot_profile(windows, region, jitter, offset):
             port = windows[pvt][pin]
             require(start == min(port["earliest"]) and end == max(port["latest"]), "Wrong base launch")
             (low, *_), (_, high, *_) = worst[pvt, pin]
-            changes[pin] = start - low + jitter - offset
-            latest[pvt + "-" + pin] = high + jitter + offset
+            changes[pin] = start - low + jitter - moves[pin]
+            latest[pvt + "-" + pin] = high + jitter + moves[pin]
         advances[pvt] = deltas(changes)
     require(max(latest.values()) <= 4_000_000, "Shifted upper bound exceeds setup input constraint")
     return dict(source=SHA, region=region, offset_fs=offset, jitter_fs=jitter,
@@ -424,13 +432,20 @@ if __name__ == "__main__":
     parser.add_argument("--aligned", help="Reopen these unshifted loaded outputs before testing --early-ps")
     parser.add_argument("--early-ps", type=int, default=0, help="Advance every reset and data input by this amount")
     parser.add_argument("--slots", choices=("row", "all"), help="Apply the slot spread as well as --early-ps")
-    parser.add_argument("--offset-ps", type=int, default=0, help="Nominal data and reset offset for --slots")
+    launch = parser.add_mutually_exclusive_group()
+    launch.add_argument("--offset-ps", type=int, default=0, help="Nominal data and reset offset for --slots")
+    launch.add_argument("--offsets-ps", type=int, nargs=9, metavar="PS",
+                        help="Nominal --slots offsets for rst_n then ui_in[0] through ui_in[7]")
     args = parser.parse_args()
     require(args.guard_fs >= 0, "Negative guard")
+    offset = args.offset_ps * 1000
+    if args.offsets_ps:
+        require(args.slots, "Individual launch offsets need a slot scope")
+        offset = by_input([v * 1000 for v in args.offsets_ps])
     totals = experiment(tb.directory(args.output), tb.directory(args.resistance), args.assets.resolve(strict=True),
                         args.trial.resolve(strict=True), tc.fresh(args.tag) if args.deps else tb.directory(args.tag),
                         args.deps.resolve(strict=True) if args.deps else None,
                         tb.directory(args.aligned) if args.aligned else None, args.early_ps * 1000,
-                        args.derate_pct, args.slots, args.offset_ps * 1000)
+                        args.derate_pct, args.slots, offset)
     print(totals)
     require(min(totals["hold_fs"], totals["setup_fs"]) >= args.guard_fs, "Missed the requested timing reserve")
