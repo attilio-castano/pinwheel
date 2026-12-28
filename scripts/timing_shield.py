@@ -54,6 +54,7 @@ WIDE = {
     "drive": ("286ecfba69b39d16961e8203ef584f4b4091d5d75112352e633834e6dedbad0b", (25202, 312417), (16899, 140556)),
     "shield": ("1b406f23b54e7bba0d4ec3b10767bf9db1754f41b55a5e1a9711e9116b89905d", (25202, 308476), (20280, 107953)),
     "widen": ("88a388b327a96c09b2c383c0353d29c3dbbe7b399718e473e700e7ee02708a8d", (25202, 222512), (20303, 20687)),
+    "skew": ("b381a63d74cfe5db4b5b4a00a8f73b3af181844e933f1a6e7728549fb1c91573", (25202, 221588), (20305, 19754)),
 }
 
 
@@ -69,6 +70,7 @@ def no_improvement(earlier, later):
 ROW = {
     "drive": "53328988a777880873b587dd07d31bb1144ea2c00c33f4f600ebd1ea4c3e16a0",
     "widen": "000f2d04a75c8a95fa639a318d2714ad03e59491b82512fb00c2874f4e3a3d44",
+    "skew": "9be9c40622a34d3d9f2d4b77484f49b8f62372a611a1169654b7610678ecc1dc",
 }
 
 
@@ -123,7 +125,7 @@ def complete(raw, pins, rate, corner, paths, classes):
     return mix.scores(run.stdout, offsets)
 
 
-def matrices(folder, work, wider=None, trial=None, *, row=False):
+def matrices(folder, work, wider=None, trial=None, *, row=False, partitions=None):
     report = read_json(folder / "report.json")
     require(report["attempt"] == work.name, "Mixed test belongs to another layout")
     source = tb.directory(report["cut"])
@@ -131,7 +133,8 @@ def matrices(folder, work, wider=None, trial=None, *, row=False):
     # inventory and the exact native mixed replay at both rates.
     if wider:
         require(trial, "Need the original trial to verify the alternate extraction")
-        partitions = {} if row else None
+        if row and partitions is None:
+            partitions = {}
         data, alternate = networks.replay(wider, folder, trial, partitions=partitions)
         if row:
             records = mix.parse((wider / "limits.tsv").read_text())

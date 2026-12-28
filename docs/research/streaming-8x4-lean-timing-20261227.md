@@ -2284,6 +2284,31 @@ No nominal offset can fix the stronger mixed 6% internal failures.
 These bounds retain the 4 ns setup maximum. A positive offset
 requires a real guarantee from the system driving the pins.
 
+### How much of the new margin came from the edits?
+
+`row-skew-02` charges 25 ps to intact 5%, zero to intact 6% and 1 ps
+to the mixed 5% result. The latter includes the earlier of zero
+and the projected row at −102 ps. All 6,039 D pins and 12 outputs
+clear the three reserves at once. The least extra room after
+rounding down is **157 fs** on `engine.frontend._0919_/D`.
+`wide-skew-02` and `row-skew-02` both admit an extra 14,134 fs
+with the menu relaxed to every register, 19,754 fs with an ideal
+one-for-one delay and 166,050 fs on the fixed outputs. These
+are capacity bounds for independent edits. The existing chip
+has much less room.
+
+`calibration-skew-02` compares the same 39 observations on
+`drive-01` and `skew-02` at each of the 85 requested destinations.
+All 3,315 comparisons meet the hypothesized gain and cost limits.
+The smallest common surplus for a cell family was 8,981 fs across
+the 74 ordinary buffers. The tightest surplus with one price per
+pin was 16,669 fs on `engine.core._0979_/D`. The reroute changed
+at least one reduced bound at 5,959 *other* endpoints. All but
+seven endpoints changed somewhere in the joint table. This is
+why the full replay matters even with accurate local estimates.
+The smallest ratio of worst cost to least gain on an edited
+pin was 108,612 / 39,090 ≈ 2.78 at `engine.core._2317_/D`.
+
 ## Streamout control
 
 Re-exporting the original ODB with the December PDK yielded the exact

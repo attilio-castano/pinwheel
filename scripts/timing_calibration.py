@@ -23,6 +23,7 @@ MODULE = "Pinwheel.Timing.Calibration"
 BENCHMARKS = {
     "shield": ("drive", "f3f2574265291a097cb588c1fe179458e6720910e3931c72f1fb0b0673595044", "primary"),
     "widen": ("drive", "3d0506523b1c4236470d9dd9f2c4b1bb06c97bd302ba8ed94862880359a73368", "both"),
+    "skew": ("drive", "cb3358eb0fcab9c5843ab499ae38f5b116edb768ba3bc503e42b0c33635ca9f1", "row"),
 }
 CONDITIONS = tuple(sorted(f"{test}-{case}" for test in sh.TARGETS for case in
                           (tc.PVT if test == "mixed" else tc.CORNERS)))
