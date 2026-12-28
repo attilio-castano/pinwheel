@@ -8,6 +8,7 @@ import argparse
 import subprocess
 import sys
 
+import timing_arrivals as arrivals
 import timing_budget as budget
 import timing_calibration as calibration
 import timing_capacity as capacity
@@ -173,9 +174,11 @@ def main():
             "Missing loaded or mixed reference")
     require(calibration.BENCHMARKS.keys() <= shield.BENCHMARKS.keys(), "Orphaned calibration")
     require(replay.RUNS.keys() <= contract.BENCHMARKS.keys(), "Missing loaded timing comparison")
+    require(arrivals.BENCHMARKS.keys() == {"guard"} and "guard" in replay.RUNS, "Missing arrival check")
     require(skew.BENCHMARKS.keys() <= replay.RUNS.keys(), "Missing replayed layout for phase bounds")
     require(contract.PATHS.keys() == contract.BENCHMARKS.keys(), "Missing combined timing witnesses")
     require(crossing.BENCHMARKS.keys() <= networks.BENCHMARKS.keys(), "Orphaned mixed crossing")
+    arrivals.regress()
     profiles = slots.benchmark()
     for name in budget.BENCHMARKS:
         hi, lo, *_ = proof.check(budget.benchmark(name), budget.REPLAY["edge"])

@@ -189,8 +189,10 @@ def program(slots, observations, same_row, lo, hi):
 def channel_definitions(slots, profiles, same_row, scale, controls):
     """Supply one reference and a nonempty list of holds in units per fs."""
     require(scale > 0 and profiles.keys() == slots[SELECTED].keys(), "Incomplete launch inputs or units")
+    # Even without raw pad controls, 312 chip rows plus the absolute
+    # input profiles need this depth for the false-bound diagnostic.
     lines = ["import Pinwheel.Timing.Launch", "open Pinwheel.Timing.Launch Pinwheel.Timing.Closure",
-             "set_option maxHeartbeats 8000000", f"set_option maxRecDepth {16384 if controls else 4096}",
+             "set_option maxHeartbeats 8000000", "set_option maxRecDepth 16384",
              "deriving instance DecidableEq for Window"]
     names = {}
     for pvt in tc.PVT:
