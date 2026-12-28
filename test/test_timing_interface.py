@@ -1,6 +1,7 @@
 """Keep stress cases separate and require every primary input launch."""
 from pathlib import Path
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
@@ -8,6 +9,21 @@ import timing_interface as ti
 
 
 class Interface(unittest.TestCase):
+    def test_staged_parasitics_are_independent_and_never_overwritten(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for ext in (".spef", ".sdc"):
+                src, dst = (root / (name + ext) for name in ("original", "staged"))
+                src.write_bytes(b"input" * 10000)
+                ti.copy_input(src, dst)
+                self.assertFalse(dst.samefile(src))
+                self.assertEqual(dst.read_bytes(), src.read_bytes())
+                dst.write_bytes(b"new")
+                self.assertEqual(src.read_bytes(), b"input" * 10000)
+                with self.assertRaisesRegex(ValueError, "existing input"):
+                    ti.copy_input(src, dst)
+                self.assertEqual(dst.read_bytes(), b"new")
+
     def test_min_only(self):
         stock = ("set_input_delay $input_delay_value -clock $clocks $all_inputs_wo_clk_rst\n"
                  "set_output_delay $output_delay_value -clock $clocks [all_outputs]\n"

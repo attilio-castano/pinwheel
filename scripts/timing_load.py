@@ -9,7 +9,6 @@ from decimal import Decimal, ROUND_CEILING, ROUND_FLOOR
 import hashlib
 from pathlib import Path
 import re
-import shutil
 from zipfile import ZipFile
 
 from streaming_8x4_tt_rehearsal import digest, file_record, read_json, require
@@ -360,7 +359,7 @@ def challenge(work, host, output, resistance, assets, trial, out, deps, aligned=
         target = out / "inputs" / ("alt-" + rc + ".spef")
         source = resistance / "timing/inputs" / (rc + ".spef")
         if deps:
-            shutil.copyfile(source, target)
+            ti.copy_input(source, target)
         plan["inputs"]["/work/" + target.name] = digest(source)
     if deps:
         write(out / "inputs/plan.json", plan)

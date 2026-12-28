@@ -6,6 +6,8 @@ min delays in a fresh copy. The external timing contract is unknown.
 import argparse
 from pathlib import Path
 import shutil
+import subprocess
+import sys
 
 from streaming_8x4_tt_rehearsal import digest, file_record, read_json, require
 from streaming_tt_signoff import write
@@ -110,6 +112,17 @@ def results(out, original, trial, edits):
     return matrix, checks, inputs, report
 
 
+def copy_input(source, target):
+    """Keep fresh independent copies, sharing immutable SPEF blocks when supported."""
+    require(not target.exists() and not target.is_symlink(), "Staging over an existing input")
+    if sys.platform == "darwin" and source.suffix == ".spef":
+        # macOS cp -c uses clonefile and falls back to a regular copy.
+        subprocess.run(["/bin/cp", "-c", source.absolute(), target.absolute()], check=True)
+    else:
+        shutil.copyfile(source, target)
+    require(not target.is_symlink() and not target.samefile(source), "Shared input inode")
+
+
 def stage_inputs(out, source, plan):
     """Copy the hashed top-level sandbox inputs for an isolated STA run."""
     root = out / "inputs"
@@ -118,7 +131,7 @@ def stage_inputs(out, source, plan):
     for path, sha in plan["inputs"].items():
         if Path(path).parent == Path("/work"):
             name = Path(path).name
-            shutil.copyfile(source / "inputs" / name, root / name)
+            copy_input(source / "inputs" / name, root / name)
             file_record(root, name, sha)
 
 
