@@ -28,6 +28,7 @@ EXTERNAL = (*PROJECTED, "pads", "muxpads")
 GROUPS = (*MACRO, *("itf_" + k for k in MACRO), *PROJECTED, *to.PAIRS)
 BENCHMARKS = {
     "skew": "8f9ef1c17450225277d3c1b8ab52bd99183efeaf300ffb6759adf0501fc87f44",
+    "guard": "de6ee43336f6c274b52a423b927e116d3400cdf2bb78e6ca5e4068c15937f700",
 }
 
 

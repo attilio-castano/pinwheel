@@ -39,6 +39,21 @@ class Stress(unittest.TestCase):
         for offset, expected in ((-23053, -1), (-23052, 0), (2435400, 0), (2435401, -1)):
             self.assertEqual(min(ts.margin(bounds, 20000000, 250000, 25000, 100000, offset).values()), expected)
 
+    def test_site_limited_route_keeps_25_ps_at_every_loaded_endpoint(self):
+        text = ts.benchmark("guard")
+        points = ts.capacity.benchmark("guard")
+        limits = ts.limits(*ts.parse(text))
+        self.assertEqual(limits, (277166, 19540450, 397465, 2535400))
+        where = ts.witnesses(text, points=points, channels=ts.launch.parse(ts.launch.benchmark("guard")))
+        self.assertIn("engine.core._1787_/Q -> engine.core._1787_/D", where["hold"])
+        self.assertIn("rst_n -> engine.frontend._0661_/D", where["pad_hold"])
+        self.assertEqual(ts.margin(limits, 20000000, 250000, 25000, 100000),
+                         dict(hold=2166, setup=184550, pad_hold=22465, pad_latest=2435400))
+        regs = {p: v for p, v in points.items() if p.endswith("/D")}
+        self.assertEqual(ts.capacity.bounds(regs), ((27166, "engine.core._1787_/D"),
+                                                   (144360, "engine.frontend._1102_/D")))
+        self.assertEqual(sum(h < 30000 for h, _ in regs.values()), 182)
+
     def test_chip_tables_include_the_complete_loaded_group(self):
         for name in ts.BENCHMARKS:
             text = ts.benchmark(name)
