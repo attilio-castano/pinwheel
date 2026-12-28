@@ -51,7 +51,7 @@ class PackageTests(unittest.TestCase):
 
     def test_recovery_checks_the_whole_asset_before_writing(self):
         inputs = {"release/NOTICE": pkg.INPUTS["NOTICE"], "LICENSE": pkg.INPUTS["LICENSE"]}
-        with mock.patch.object(pkg, "VIEWS", {"NOTICE": inputs["release/NOTICE"]}), \
+        with mock.patch.object(tt, "VIEWS", {"NOTICE": inputs["release/NOTICE"]}), \
                 mock.patch.object(pkg, "INPUTS", inputs):
             for name, valid in (("good", True), ("bad", False)):
                 archive = self.root / (name + ".zip")
@@ -69,6 +69,41 @@ class PackageTests(unittest.TestCase):
                     self.assertFalse((self.root / "bad").exists())
                     with self.assertRaisesRegex(ValueError, "Unexpected rehearsal archive"):
                         pkg.restore_views(self.root / "bad", bundle=archive)
+
+    def test_two_implementations_and_no_mixed_release(self):
+        self.assertEqual(pkg.manifest(tt.FROZEN), pkg.INPUTS)
+        self.assertEqual(set(pkg.manifest(tt.GUARD)), set(pkg.INPUTS))
+        self.assertEqual({p for p, sha in pkg.INPUTS.items() if pkg.manifest(tt.GUARD)[p] != sha},
+                         {"release/" + name for name in tt.VIEWS})
+        self.assertEqual(tt.view_hashes(tt.FROZEN)[tt.TOP + ".gds"], tt.release.GDS)
+        self.assertEqual(tt.view_hashes(tt.GUARD)[tt.TOP + ".gds"],
+                         "2a490f4a76476430fac18d8b6589bf18379849eb423703e6b593fad4226bda27")
+        with self.assertRaises(ValueError):
+            pkg.manifest("guard-04")
+        with self.assertRaisesRegex(ValueError, "frozen fallback"):
+            pkg.restore_views(self.target, bundle=self.archive, design=tt.GUARD)
+
+        # Exercise all eight triples without depending on private CAD files.
+        import hashlib
+        names = list(tt.VIEWS)
+        def pins(design):
+            return {name: hashlib.sha256((name + design).encode()).hexdigest() for name in names}
+
+        with mock.patch.object(tt, "GUARD_VIEWS", pins(tt.GUARD)), \
+                mock.patch.object(pkg, "INPUTS", {"release/" + n: v for n, v in pins(tt.FROZEN).items()}):
+            for mask in range(8):
+                archive = self.root / f"{mask}.zip"
+                with ZipFile(archive, "x") as z:
+                    for i, name in enumerate(names):
+                        z.writestr("release/" + name, name + (tt.GUARD if mask & (1 << i) else tt.FROZEN))
+                for design in tt.DESIGNS:
+                    directory = self.root / f"{mask}-{design}"
+                    if mask == (7 if design == tt.GUARD else 0):
+                        pkg.prepare(archive, directory, design)
+                    else:
+                        with self.assertRaisesRegex(ValueError, "Changed ZIP member"):
+                            pkg.prepare(archive, directory, design)
+                        self.assertFalse(directory.exists())
 
     def test_hosted_provenance_is_bound_to_run_and_revision(self):
         self.assertEqual(self.id, dict(app="custom_gds action", commit="a" * 40,

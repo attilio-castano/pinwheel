@@ -1,4 +1,4 @@
-"""Run the December TTIHP27a precheck on the exact frozen Pinwheel views.
+"""Run the December TTIHP27a precheck on a pinned set of Pinwheel views.
 
 The archived November runner retains its original defaults. This adapter
 selects a second, reviewed set of upstream sources and checks the changed
@@ -42,11 +42,30 @@ VIEWS = {
     f"{TOP}.lef": "04a956a96fff1b7008d9c2f324866fbb8147e385f57244c81c3ab16474583efd",
     f"{TOP}.v": "6b50411924e8bcd369137c0187b25d08e2b0f1f1c5baafbce700a657d893d90e",
 }
+FROZEN = "frozen"
+GUARD = "guard-03"
+DESIGNS = (FROZEN, GUARD)
+GUARD_VIEWS = {
+    f"{TOP}.gds": "2a490f4a76476430fac18d8b6589bf18379849eb423703e6b593fad4226bda27",
+    f"{TOP}.lef": "77289d9f2a07788a588d0a740e13555e5fb616cc22a4c04ca7f5c793a34a577a",
+    f"{TOP}.v": "bb67b7e2eb2490981ac54c4d638b4f27794531e5851d7d77fd8857f599d246cc",
+}
 METADATA = {
     "info.yaml": "41ec64927b9f38f37b5f64bc2a8d979610d78bc917ea651c47b5aa1be6dd2207",
     "docs/info.md": "d5b40163e298e017b613d6b746dc1a8bda7d00ddbb32cca2c0157b8a701df5f8",
     "LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
 }
+
+
+def add_design(parser):
+    parser.add_argument("--design", choices=DESIGNS, default=FROZEN,
+                        help="select one complete physical implementation (default frozen)")
+
+
+def view_hashes(design):
+    """Select by caller intent. A file or receipt never chooses its own checks."""
+    require(design in DESIGNS, "Unknown submission design")
+    return VIEWS if design == FROZEN else GUARD_VIEWS
 
 
 def selected_checks(source, tech_data):
@@ -101,42 +120,43 @@ def check_pdk(pdk):
     require(hashlib.sha256(manifest.encode()).hexdigest() == KLAYOUT_TREE, "KLayout PDK contents differ")
 
 
-def staged_files(out):
+def staged_files(out, design=FROZEN):
     records = [file_record(out, k, v) for k, v in METADATA.items()]
-    records += [file_record(out, "tt_submission/" + k, v) for k, v in VIEWS.items()]
+    records += [file_record(out, "tt_submission/" + k, v) for k, v in view_hashes(design).items()]
     require(read_json(out / "tt_submission/pdk.json") == {"PDK": PDK}, "Wrong PDK")
     return records
 
 
-def stage(out, views):
+def stage(out, views, design=FROZEN):
     """Take only the three physical inputs. Use tracked project metadata."""
     out.mkdir(parents=True, exist_ok=False)
     (out / "tt_submission").mkdir()
     (out / "docs").mkdir()
-    for name, expected in VIEWS.items():
+    for name, expected in view_hashes(design).items():
         file_record(views, name, expected)
         shutil.copyfile(views / name, out / "tt_submission" / name)
     for name, expected in METADATA.items():
         file_record(ROOT, name, expected)
         shutil.copyfile(ROOT / name, out / name)
     signoff.write(out / "tt_submission/pdk.json", {"PDK": PDK})
-    return staged_files(out)
+    return staged_files(out, design)
 
 
-def run(out, deps, python, lease, timeout=4800):
+def run(out, deps, python, lease, timeout=4800, *, design=FROZEN):
     """Use a common lease across attempts, including independent checkouts."""
     pdk = deps / "pdk"
     check_pdk(pdk)
     release.run_precheck(out, deps / "support", deps / "action", pdk, python, lease.resolve(strict=True), timeout,
-                         lambda: staged_files(out), release.GDS, revision=CURRENT, inventory=inventory)
+                         lambda: staged_files(out, design), view_hashes(design)[TOP + ".gds"],
+                         revision=CURRENT, inventory=inventory)
     check_pdk(pdk)
-    return verify(out)
+    return verify(out, design)
 
 
-def verify(out):
+def verify(out, design=FROZEN):
     """Reopen the actual outputs and require all checks, even on a green exit."""
-    staged_files(out)
-    return verify_run(out, release.GDS)
+    staged_files(out, design)
+    return verify_run(out, view_hashes(design)[TOP + ".gds"])
 
 
 def verify_run(out, gds_sha256):
@@ -174,11 +194,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for option in ("views", "deps", "python", "lease", "out"):
         parser.add_argument("--" + option, type=Path, required=True)
+    add_design(parser)
     args = parser.parse_args()
     out = args.out.resolve()
     require(out.is_relative_to(ROOT / "build"), "Use a fresh build directory")
-    stage(out, args.views.resolve(strict=True))
-    result = run(out, args.deps.resolve(strict=True), args.python.absolute(), args.lease.resolve(strict=True))
+    stage(out, args.views.resolve(strict=True), args.design)
+    result = run(out, args.deps.resolve(strict=True), args.python.absolute(), args.lease.resolve(strict=True),
+                 design=args.design)
     print(result)
 
 
