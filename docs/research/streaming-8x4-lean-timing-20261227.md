@@ -2153,6 +2153,7 @@ remain external premises.
 | `return-01` | 95.605 to 2,433.500 | 238.605 to 2,297.450 |
 | `aperture-01` | −18.794 to 2,433.500 | 124.206 to 2,297.450 |
 | `drive-01` | −18.795 to 2,433.500 | 124.205 to 2,297.450 |
+| `widen-02` | −19.944 to 2,433.500 | 123.056 to 2,297.450 |
 
 These are nominal offsets **for data and reset** including
 25 ps input reserve and ±100 ps launch uncertainty. On `drive-01`
@@ -2163,6 +2164,16 @@ interval excludes zero. It would take a guaranteed offset to
 use it. If alignment is also required that experiment fails.
 A real slot can be outside either sample. Retain the requirement
 for its own timing and a host contract.
+
+For `widen-02` the original vacant projection admits −23.044
+to +2,435.400 ps. Full reset at (1, 16) costs an additional
+3.100 ps, and at (26, 19) an additional 146.100 ps. The full
+data-bit-5 trace tightens the late end by 1.900 or 137.950 ps.
+All four witnesses agree with `drive-01` in identity. At zero
+nominal offset a 100 ps advance still gives +44.944 ps on
+the earliest same-row input, but the whole-control extrapolation
+predicts −98.056 ps. These figures are predictions for fixed
+receiver models. Test the signs independently in the timer.
 
 ### Test changes in the controlling launch
 
