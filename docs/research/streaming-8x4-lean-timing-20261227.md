@@ -2421,6 +2421,7 @@ remain external premises.
 | `aperture-01` | −18.794 to 2,433.500 | 124.206 to 2,297.450 |
 | `drive-01` | −18.795 to 2,433.500 | 124.205 to 2,297.450 |
 | `widen-02` | −19.944 to 2,433.500 | 123.056 to 2,297.450 |
+| `skew-02` | −19.952 to 2,433.500 | 123.048 to 2,297.450 |
 
 These are nominal offsets **for data and reset** including
 25 ps input reserve and ±100 ps launch uncertainty. On `drive-01`
@@ -2441,6 +2442,14 @@ nominal offset a 100 ps advance still gives +44.944 ps on
 the earliest same-row input, but the whole-control extrapolation
 predicts −98.056 ps. These figures are predictions for fixed
 receiver models. Test the signs independently in the timer.
+
+With the same guards, the original projected input range on
+`skew-02` is −23.052 to 2,435.400 ps. The earliest and latest
+controlling inputs on the row and whole sample are unchanged.
+The earliest allowed offset is only 8 fs lower than on
+`widen-02`. In the intact test the minimum reset path is to
+`engine.frontend._0661_/D`, not one of the added core targets.
+The effect is larger under independent arc variation.
 
 ### Test changes in the controlling launch
 
