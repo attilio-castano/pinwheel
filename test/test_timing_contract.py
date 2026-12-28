@@ -58,6 +58,35 @@ class Contract(unittest.TestCase):
         failed = gate.region.limits(self.slots, True, {**chip, "bad": (249 * PS, 0)}, channels, controls)
         self.assertIsNone(gate.region.window(failed, guard=0))
 
+    def test_every_witness_agrees_with_the_native_input_bounds(self):
+        self.assertEqual(gate.PATHS.keys(), gate.BENCHMARKS.keys())
+        for name in gate.BENCHMARKS:
+            obs = gate.benchmark(name)
+            measured, labels = gate.explain(name, obs[0])
+            for params in ((25, 1, 0), (0, 0, 75), (150, 0, 0), (0, 250, 0)):
+                data = gate.inputs(self.slots, *obs, *params)
+                for same in (True, False):
+                    bounds, paths = gate.witnesses(self.slots, same, obs, measured, labels, *params)
+                    self.assertEqual(bounds, gate.region.limits(self.slots, same, *data))
+                    self.assertEqual(set(paths), {"early", "late", "hold", "setup"})
+                    if name == "skew" and params == (25, 1, 0):
+                        self.assertIn("engine.frontend._0919_/D@1", paths["hold"])
+                        self.assertIn("engine.frontend._1102_/D  6%", paths["setup"])
+                        self.assertIn("rst_n -> engine.core._2587_/D", paths["early"])
+                        self.assertIn("full (1, 16)" if same else "full (26, 19)", paths["early"])
+
+    def test_reject_missing_repeated_or_wrong_launch_witness(self):
+        loaded = gate.benchmark("skew")[0]
+        measured = gate.stress.cases(gate.stress.benchmark("skew"))[2]
+        raw = (gate.tc.ROOT / "test/fixtures/streaming-8x4-timing/skew-paths.tsv").read_text()
+        first, tail = raw.split("\n", 1)
+        fields = first.split("\t")
+        replacements = [*fields[:3], "ena" if fields[3] != "ena" else "rst_n", *fields[4:]]
+        for bad in (tail, first + "\n" + raw, "\t".join(replacements) + "\n" + tail,
+                    first.rsplit("\t", 1)[0] + "\n" + tail):
+            with self.assertRaises(ValueError):
+                gate.parse_paths(bad, loaded, measured)
+
     def test_cross_row_result_as_a_direct_intersection(self):
         examples = [(self.loaded, (self.chip, self.pads), self.mixed)]
         examples.extend(gate.benchmark(name) for name in gate.BENCHMARKS)

@@ -168,6 +168,7 @@ def main():
     require(contract.BENCHMARKS.keys() <= (stress.BENCHMARKS.keys() & networks.BENCHMARKS.keys()),
             "Missing loaded or mixed reference")
     require(calibration.BENCHMARKS.keys() <= shield.BENCHMARKS.keys(), "Orphaned calibration")
+    require(contract.PATHS.keys() == contract.BENCHMARKS.keys(), "Missing combined timing witnesses")
     require(crossing.BENCHMARKS.keys() <= networks.BENCHMARKS.keys(), "Orphaned mixed crossing")
     profiles = slots.benchmark()
     for name in budget.BENCHMARKS:
@@ -222,7 +223,7 @@ def main():
             limit, pin, _ = sites.check(points, distances, 0)
             print(f"{name:9} passive site screen   extra ≤ {limit/1000:.3f} ps at {pin}")
         if name in contract.BENCHMARKS:
-            contract.compare(name, prove=True)
+            contract.compare(name, prove=True, details=True)
         if name in private.BENCHMARKS:
             private.summary(private.benchmark(name))
         if name in calibration.BENCHMARKS:

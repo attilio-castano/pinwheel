@@ -23,31 +23,41 @@ can reproduce a failing chip exactly. Read the signed slack and the
 budget limits separately.
 
 After that first build, `python3 -B scripts/check-timing.py --quick`
-runs the two native Lean programs against the tracked chip tables.
-The first comparison uses zero input and output minima and fixed
-4 ns maxima. The combined comparison charges a 25 ps reserve and
-a ±100 ps pad launch interval in addition to alignment. Each row
-names a controlling path or endpoint, measurement and corner for
-the smallest allowance. The two checks with a late edge use
-the same 4 ns maximum input constraint as the direct measurements.
-Change the assumptions with `--period-ps`, `--uncertainty-ps`,
-`--guard-ps`, `--jitter-ps` or `--offset-ps`. A failed row flags
-that design and budget. The input-only table shows whether the
-requested pad offset fits the sampled profiles on the projected
-row and across all rows. A 250 ps offset can be tested with
-`python3 -B scripts/check-timing.py --quick --offset-ps 250`.
-The final table varies the wire model
-independently at each arc. Read it as a sensitivity test. It uses
-the selected period and uncertainty with fixed pad assumptions and
-shows raw slack before reserve for each tested derate. The `both`
-rows include the alternate resistance extraction. The quick command
-uses the existing results without rerunning CAD or kernel proofs.
+uses the two native Lean programs and tracked chip tables. Read the
+**combined model** first. Keep 4 ns interface maxima and alignment.
+Require the stated offset ±100 ps on all nine data and reset inputs.
+The default reserves are 25 ps for the 198 direct 5% checks, zero
+for the 72 loaded 6% checks and 1 ps for the 42 mixed 5% class
+pairs. The row and all-location tests borrow input arrivals from
+the December control. Neither gives the final host timing.
+
+Use `--period-ps`, `--uncertainty-ps`, `--guard-ps`, `--mixed-guard-ps`,
+`--six-guard-ps`, `--jitter-ps` or `--offset-ps` to change one assumption.
+The comparison prints failing rows as well as passing ones. For a
+pass/fail exit status on a specific design and scope, run the second
+or third command below. `--explain` names a witness for every limit.
+Omit `--fast` to recheck the combined kernel proof.
+
+```sh
+python3 -B scripts/check-timing.py --quick --offset-ps 250
+python3 -B scripts/timing_contract.py --benchmark skew --fast --require row --explain
+python3 -B scripts/timing_contract.py --benchmark skew --fast --offset-ps 250 --require all
+```
+
+The other tables separate the zero-minimum macro, direct, launch,
+mixed wire and private repair tests. Independent choices of wire
+delays at each arc are a sensitivity test. The `both` rows include the
+alternate resistance extraction. The mixed 6% stress is separate
+from the combined result. The quick command runs no new physical
+measurements or kernel proofs.
 
 To run individual checks or change the assumptions, use
 
 ```sh
 lake build timing_screen timing_graph Pinwheel.Timing.Envelope Pinwheel.Timing.Sensitivity \
-  Pinwheel.Timing.Aperture Pinwheel.Timing.Reserve Pinwheel.Timing.Cut Pinwheel.Timing.Spillover
+  Pinwheel.Timing.Aperture Pinwheel.Timing.Reserve Pinwheel.Timing.Cut Pinwheel.Timing.Spillover \
+  Pinwheel.Timing.Mixed Pinwheel.Timing.Phase Pinwheel.Timing.Launch Pinwheel.Timing.Calibration \
+  Pinwheel.Timing.Offset Pinwheel.Timing.Crossing
 python3 -B scripts/timing_budget.py --compare
 lake env lean -DwarningAsError=true --run test/TimingClosure.lean
 .lake/build/bin/timing_graph --test

@@ -24,6 +24,9 @@ import timing_stress as stress
 BENCHMARKS = {
     "skew": "c07b2c2eba9a8b0c66f2abb80c6c27b7e693d260cbe2b78defb43cca9bd24556",
 }
+PATHS = {
+    "skew": "bf91534d0d162f23e4ccb54cf9dd4e760c2ecbc88faa58e9d622b9c7bdd70862",
+}
 HEADER = ["rate", "profile", "corner", "hold", "setup", *slots.PORTS]
 CASES = {(r, p, c) for r in (5, 6) for p in load.PROFILES for c in tc.CORNERS}
 
@@ -98,10 +101,95 @@ def envelope(samples, same_row, data, prove):
     return bounds
 
 
-def compare(name, *, prove=False, period=20000, uncertainty=250, jitter=100, offset=0,
+def parse_paths(text, loaded, measured):
+    """Retain the counterexample even when the chosen launch is not the original worst."""
+    ends = set(stress.capacity.pin_names())
+    starts = {"ena", *slots.PORTS, *(p[:-1] + "Q" for p in ends if p.endswith("/D"))}
+    paths = {}
+    for line in text.splitlines():
+        rate, profile, corner, start, end, capture, *ports = line.split("\t")
+        key = int(rate), profile, corner
+        require(key in loaded and key not in paths and start in starts and len(ports) == len(slots.PORTS)
+                and {end, capture, *ports} <= ends, "Unknown or repeated loaded witness")
+        dest = dict(zip(slots.PORTS, ports, strict=True))
+        if key[0] == 5:
+            src, dst, setup, pin, first, _ = measured[profile, corner]
+            scores = loaded[key][2]
+            require((src, dst, setup, first) == (start, end, capture, dest[pin])
+                    and scores[pin] == min(scores.values()), "Different 5% timing witness")
+        paths[key] = start, end, capture, dest
+    require(paths.keys() == CASES, "Missing loaded witnesses")
+    return paths
+
+
+def witnesses(samples, same, observations, measured, paths, guard, mixed_guard, six_guard):
+    """Reconstruct all four bounds separately from the controlling paths in raw units.
+
+    Translate port holds directly by the difference from the original
+    location. The setup report names the endpoint but omits the start.
+    """
+    loaded, (rows, pads), mixed = observations
+    spread = slots.envelope(samples, same)
+    chip, early, late = [], [], []
+    fs, ps = tg.FS, tb.PS
+    for key, (hold, setup) in rows.items():
+        src, end, capture, pin, dest, last = measured[key]
+        case = "5% " + " ".join(key)
+        chip.append(((hold - guard*1000) * fs, (setup - guard*1000) * fs,
+                     f"{src} -> {end}  {case}", f"{capture}  {case}"))
+        if key in pads:
+            early.append(((pads[key][0] - guard*1000) * fs, f"{pin} -> {dest}  {case}"))
+            late.append((pads[key][1] * fs, f"{last}  {case}"))
+    for key, (hold, setup, ports) in loaded.items():
+        rate, profile, corner = key
+        pvt = corner.split("-", 1)[1]
+        reserve = (guard if rate == 5 else six_guard) * 1000
+        case = f"{rate}% {profile} {corner}"
+        src, end, capture, destinations = paths[key]
+        if rate == 6:
+            chip.append(((hold - reserve) * fs, (setup - reserve) * fs,
+                         f"{src} -> {end}  {case}", f"{capture}  {case}"))
+        for pin, h in ports.items():
+            arrival, _, slot, mode = spread[pvt, pin][0]
+            baseline = samples[slots.SELECTED][pvt, pin][0]
+            score = (h + arrival - baseline - reserve) * fs
+            early.append((score, f"{pin} -> {destinations[pin]}  {case}  {mode} {slot}"))
+    for pvt in tc.PVT:
+        for src, dst in tb.COUNTS:
+            pair = [mixed[5, pvt, src, dst, i] for i in (0, 1)]
+            h = pair[0][0] - region.charge(samples, pvt, src) - mixed_guard*ps
+            s = pair[1][0] - mixed_guard*ps
+            labels = [f"{launch} -> {pin}  mixed 5% {pvt}" for _, _, pin, launch in pair]
+            chip.append((h, s, *labels))
+            if src in slots.PORTS:
+                arrival, _, slot, mode = spread[pvt, src][0]
+                early.append((h + arrival*fs, f"{labels[0]}  {mode} {slot}"))
+    for (pvt, pin), (_, (_, arrival, slot, mode)) in spread.items():
+        late.append(((4000000 - arrival) * fs, f"{pin}  {pvt}  {mode} {slot}"))
+    require((len(chip), len(early), len(late)) == (312, 1461, 162), "Different diagnostic coverage")
+    h, start = min((v[0], v[2]) for v in chip)
+    s, end = min((v[1], v[3]) for v in chip)
+    lo, first = min(early)
+    hi, last = min(late)
+    bounds = h + 250*ps, 19750*ps - s, -lo - 250*ps, hi
+    return bounds, dict(hold=start, setup=end, early=first, late=last)
+
+
+def explain(name, loaded):
+    file = name + "-paths.tsv"
+    root = tc.ROOT / "test/fixtures/streaming-8x4-timing"
+    file_record(root, file, PATHS[name])
+    measured = stress.cases(stress.benchmark(name))[2]
+    return measured, parse_paths((root / file).read_text(), loaded, measured)
+
+
+def compare(name, *, prove=False, details=False, period=20000, uncertainty=250, jitter=100, offset=0,
             guard=25, mixed_guard=1, six_guard=0):
     samples = slots.benchmark()
-    data = inputs(samples, *benchmark(name), guard, mixed_guard, six_guard)
+    observations = benchmark(name)
+    data = inputs(samples, *observations, guard, mixed_guard, six_guard)
+    if details:
+        measured, paths = explain(name, observations[0])
     passed = {}
     for same in (True, False):
         area = "row" if same else "all"
@@ -115,10 +203,15 @@ def compare(name, *, prove=False, period=20000, uncertainty=250, jitter=100, off
         span = "empty" if not pair else f"[{pair[0] / tb.PS:+.8f}, {pair[1] / tb.PS:+.8f}]"
         detail = "   ".join(f"{k} {v / tb.PS:+.6f}" for k, v in margins.items())
         print(f"{name:9} {area:3}  {'PASS' if passed[area] else 'FAIL'}   {detail}   {span}")
+        if details:
+            observed, labels = witnesses(samples, same, observations, measured, paths, guard, mixed_guard, six_guard)
+            require(observed == bounds, "Witnesses disagree with native clock or launch interval")
+            for key, label in labels.items():
+                print(f"    {key:6} {label}")
     return passed
 
 
-def table(five, six):
+def table(five, six, details=None):
     lines = ["\t".join(HEADER)]
     for rate, folder in ((5, five), (6, six)):
         report = read_json(folder / "report.json")
@@ -134,6 +227,11 @@ def table(five, six):
             points, ports = tc.read_case(raw), ti.ports(raw)
             h, s = (min(v[i] for v in points.values()) for i in (1, 2))
             lines.append("\t".join(map(str, [r, profile, corner, h, s, *(ports[p][1] for p in slots.PORTS)])))
+            if details is not None:
+                end = min(pin for pin, row in points.items() if row[1] == h)
+                capture = min(pin for pin, row in points.items() if row[2] == s)
+                details.append("\t".join([str(r), profile, corner, points[end][0], end, capture,
+                                          *(ports[p][0] for p in slots.PORTS)]))
     return "\n".join(lines) + "\n"
 
 
@@ -158,7 +256,8 @@ def capture(run, name, out, trial, assets, create):
     load.slot_profile(windows, "all", 100000, 0)
     for rate, ref in ((5, five), (6, six)):
         load.challenge(work, host, output, resistance, assets, trial, ref, None, rate=rate)
-    raw = table(five, six)
+    details = []
+    raw = table(five, six, details)
     loaded = parse(raw)
     samples = slots.benchmark()
     data = inputs(samples, loaded, stress.parse(stress.benchmark(name)), mix.parse(networks.benchmark(name)))
@@ -172,6 +271,21 @@ def capture(run, name, out, trial, assets, create):
     report = dict(schema="pinwheel.timing-contract.v1", attempt=run, benchmark=name, gds=summary["gds"],
                   inputs={f.name: digest(f / "report.json") for f in (combined, wires, five, six)},
                   slots=slots.SHA, artifacts={path.name: digest(path)}, qualified_timing=False)
+    if create or read_json(out / "report.json")["schema"] == "pinwheel.timing-contract.v2":
+        text = "\n".join(details) + "\n"
+        measured = stress.cases(stress.benchmark(name))[2]
+        paths = parse_paths(text, loaded, measured)
+        observations = loaded, stress.parse(stress.benchmark(name)), mix.parse(networks.benchmark(name))
+        for same in (True, False):
+            bounds, _ = witnesses(samples, same, observations, measured, paths, 25, 1, 0)
+            require(bounds == region.limits(samples, same, *data), "Changed witness limits")
+        path = out / "paths.tsv"
+        if create:
+            with path.open("x") as stream:
+                stream.write(text)
+        require(path.read_text() == text, "Different path witnesses")
+        report["schema"] = "pinwheel.timing-contract.v2"
+        report["artifacts"][path.name] = digest(path)
     if create:
         write(out / "report.json", report)
     require(read_json(out / "report.json") == report, "Changed launch sources")
@@ -189,6 +303,7 @@ def main():
     parser.add_argument("--trial", type=Path)
     parser.add_argument("--recheck", action="store_true")
     parser.add_argument("--fast", action="store_true", help="Run the native intersections without elaborating proofs")
+    parser.add_argument("--explain", action="store_true", help="Show the witness for each constraint")
     parser.add_argument("--require", choices=("row", "all"), help="Fail if the selected interval excludes this offset")
     knobs = dict(period=20000, uncertainty=250, jitter=100, offset=0, guard=25, mixed_guard=1, six_guard=0)
     for key, default in knobs.items():
@@ -197,7 +312,7 @@ def main():
     settings = {k: getattr(args, k) for k in knobs if getattr(args, k) is not None}
     files = (args.run, args.tag, args.assets, args.trial)
     if args.capture:
-        require(all(files) and not (settings or args.require or args.fast), "Supply only the run, tag and sources")
+        require(all(files) and not (settings or args.require or args.fast or args.explain), "Supply only the run, tag and sources")
         out = tb.directory(args.tag) if args.recheck else tc.fresh(args.tag)
         capture(args.run, args.capture, out, args.trial.resolve(strict=True), args.assets.resolve(strict=True),
                 not args.recheck)
@@ -205,7 +320,8 @@ def main():
     require(not (any(files) or args.recheck), "Unexpected sources with portable benchmark")
     print("Joint allowances after reserves in ps. Row and all refer to borrowed launch locations.")
     print(knobs | settings)
-    results = compare(args.benchmark, prove=not args.fast, **(knobs | settings))
+    require(not args.explain or args.benchmark in PATHS, "No path table for this benchmark")
+    results = compare(args.benchmark, prove=not args.fast, details=args.explain, **(knobs | settings))
     require(not args.require or results[args.require], "Outside the requested timing region")
 
 
