@@ -14,7 +14,9 @@ from streaming_8x4_tt_rehearsal import digest, file_record, read_json, require
 from streaming_mapped_flow import quoted
 from streaming_tt_signoff import write
 from submission_package import RTL, inputs
-from submission_precheck import PDK, ROOT, TOP, VIEWS
+from submission_precheck import FROZEN, GUARD, PDK, ROOT, TOP, add_design, view_hashes
+
+INSTANCES = {FROZEN: 98904, GUARD: 100853}
 
 LIBERTY = "sg13cmos5l_stdcell_typ_1p20V_25C.lib"
 LIB_SHA = "34163f3e7de9f854afac57332ba06f1739b78e7ac35660a8a5ddd39c570124ad"
@@ -284,18 +286,19 @@ def compare_models(out, suite, lib, read, lower, *, instances_expected=98904):
         verdict(result.stdout, control)
 
 
-def compare(out, deps, candidate):
+def compare(out, deps, candidate, design=FROZEN):
     out.mkdir(parents=True, exist_ok=False)
     lib = deps / "pdk" / PDK / "libs.ref/sg13cmos5l_stdcell/lib" / LIBERTY
     suite = deps / "tools/oss-cad-suite"
     before = tools(suite)
-    pinned = inputs(candidate)
+    pinned = inputs(candidate, design)
     require(digest(lib) == LIB_SHA, "Liberty mismatch")
     check_ff(lib)
     read, lower = commands(candidate, lib)
-    compare_models(out, suite, lib, read, lower)
-    require(tools(suite) == before and digest(lib) == LIB_SHA and inputs(candidate) == pinned, "Inputs changed")
-    result = dict(schema="pinwheel.release-equivalence.v2", equivalent=True, netlist=VIEWS[TOP + ".v"],
+    compare_models(out, suite, lib, read, lower, instances_expected=INSTANCES[design])
+    require(tools(suite) == before and digest(lib) == LIB_SHA and inputs(candidate, design) == pinned,
+            "Inputs changed")
+    result = dict(schema="pinwheel.release-equivalence.v2", equivalent=True, netlist=view_hashes(design)[TOP + ".v"],
                   rtl=RTL, liberty=LIB_SHA, tools=before, states=BITS, outputs=24, inputs=19,
                   clock_pins=BITS, reset_pins=BITS, rejected_controls=list(CONTROLS),
                   initialization_edge_proved=["gold", "gate"], zero_default_controls_rejected=2,
@@ -304,10 +307,11 @@ def compare(out, deps, candidate):
     return result
 
 
-def verify(out):
+def verify(out, design=FROZEN):
     receipt = read_json(out / "report.json")
     require(receipt["schema"] == "pinwheel.release-equivalence.v2" and receipt["equivalent"] is True
-            and receipt["rtl"] == RTL and receipt["netlist"] == VIEWS[TOP + ".v"] and receipt["liberty"] == LIB_SHA
+            and receipt["rtl"] == RTL and receipt["netlist"] == view_hashes(design)[TOP + ".v"]
+            and receipt["liberty"] == LIB_SHA
             and receipt["states"] == receipt["clock_pins"] == receipt["reset_pins"] == BITS
             and receipt["outputs"] == 24 and receipt["inputs"] == 19 and receipt["timing_checked"] is False
             and receipt["initialization_edge_proved"] == ["gold", "gate"]
@@ -333,8 +337,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ("candidate", "deps", "out"):
         parser.add_argument("--" + key, required=True, type=Path)
+    add_design(parser)
     args = parser.parse_args()
     out = args.out.resolve()
     require(out.is_relative_to(ROOT / "build"), "Use a fresh build directory")
-    compare(out, args.deps.resolve(strict=True), args.candidate.resolve(strict=True))
-    print(verify(out))
+    compare(out, args.deps.resolve(strict=True), args.candidate.resolve(strict=True), args.design)
+    print(verify(out, args.design))

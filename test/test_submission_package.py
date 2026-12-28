@@ -186,6 +186,9 @@ class PackageTests(unittest.TestCase):
         workflow = (tt.ROOT / ".github/workflows/ttihp27a.yml").read_text()
         self.assertIn("on:\n  workflow_dispatch:\n", workflow)
         self.assertNotIn("  push:", workflow)
+        self.assertIn("default: frozen", workflow)
+        self.assertIn("          - guard-03", workflow)
+        self.assertEqual(workflow.count('--design "$PINWHEEL_DESIGN"'), 3)
         for job in ("custom_gds", "precheck"):
             self.assertIn(f"TinyTapeout/tt-gds-action/{job}@{tt.CURRENT.action}", workflow)
         self.assertEqual(workflow.count("tools-ref: " + tt.CURRENT.support), 2)

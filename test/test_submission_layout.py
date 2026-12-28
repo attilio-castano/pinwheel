@@ -70,6 +70,18 @@ Xlast result bus[0] VPWR VGND sg13cmos5l_inv_1
             job.assert_not_called()
             self.assertFalse((root / "attempt").exists())
 
+    def test_guarded_schematic_and_layout_cannot_use_frozen_evidence(self):
+        frozen = layout.request()
+        guard = layout.request(layout.GUARD)
+        self.assertNotEqual(frozen["source_odb_sha256"], guard["source_odb_sha256"])
+        self.assertEqual({name for name, sha in frozen["input_sha256"].items()
+                          if sha != guard["input_sha256"][name]}, {"/input/actual.gds", "/input/actual.cdl"})
+        self.assertEqual(guard["input_sha256"]["/input/actual.gds"], layout.view_hashes(layout.GUARD)[layout.TOP + ".gds"])
+        self.assertNotEqual(layout.GUARD_RESULTS["lvs"], layout.RESULTS["lvs"])
+        self.assertEqual(layout.GUARD_RESULTS["antenna"], layout.RESULTS["antenna"])
+        with self.assertRaises(ValueError):
+            layout.request("other")
+
     def test_green_boolean_is_insufficient_without_circuit_inventory(self):
         reader = layout.WORKER["scripts/streaming_tt_layout.py"]
         for kind, mode in (("antenna", "geometry"), ("lvs", "lvs")):

@@ -9,6 +9,7 @@ import struct
 import time
 
 from pad_io import PadDrive
+from submission_precheck import FROZEN, add_design, view_hashes
 from process_group import run_captured
 from streaming_8x4_bringup import DEPTH, TOP
 from streaming_8x4_e982_native import require, sha, write
@@ -204,8 +205,9 @@ def model_revision(models):
     return match[1] if match else None
 
 
-def run(release, models, compiler, vvp, out, suite):
-    paths = {release / f"release/{TOP}.gds": GDS, release / f"release/{TOP}.v": NETLIST}
+def run(release, models, compiler, vvp, out, suite, design=FROZEN):
+    views = view_hashes(design)
+    paths = {release / "release" / name: value for name, value in views.items()}
     paths.update({release / "src" / name: digest for name, digest in RTL.items()})
     paths.update({models / name: digest for name, digest in PDK_MODELS.items()})
     require(all(sha(path) == digest for path, digest in paths.items()), "Release or vendor model hash differs")
@@ -214,7 +216,8 @@ def run(release, models, compiler, vvp, out, suite):
     netlist = release / f"release/{TOP}.v"
     out.mkdir(parents=True, exist_ok=False)
     result = dict(schema=SCHEMA, passed=False, scope="Finite functional public-pin simulation",
-                  target_gds_sha256=GDS, netlist_sha256=NETLIST, pdk_revision=model_revision(models),
+                  target_gds_sha256=views[TOP + ".gds"], netlist_sha256=views[TOP + ".v"],
+                  pdk_revision=model_revision(models), design=design,
                   model_reference_revision=PDK_REVISION, model_sha256=PDK_MODELS,
                   inputs={str(path): artifact(path) for path in [*paths, compiler, vvp, Path(__file__)]},
                   stages={}, suite=suite, board_exercised=False)
@@ -267,9 +270,10 @@ def main():
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--suite", choices=("all", "demo"), default="all",
                         help="Run the complete regression or just the four-protocol succession fixture")
+    add_design(parser)
     args = parser.parse_args()
     run(args.release.resolve(strict=True), args.models.resolve(strict=True), args.iverilog.resolve(strict=True),
-        args.vvp.resolve(strict=True), args.out.resolve(), args.suite)
+        args.vvp.resolve(strict=True), args.out.resolve(), args.suite, args.design)
 
 
 if __name__ == "__main__":

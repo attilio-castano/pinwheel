@@ -4,6 +4,18 @@ name: Pinwheel TTIHP27a release precheck
 # The action creates GitHub artifacts and never submits to a shuttle.
 on:
   workflow_dispatch:
+    inputs:
+      design:
+        description: Physical implementation in the reviewed ZIP
+        required: true
+        type: choice
+        default: frozen
+        options:
+          - frozen
+          - guard-03
+
+env:
+  PINWHEEL_DESIGN: ${{ inputs.design }}
 
 permissions:
   contents: read
@@ -31,7 +43,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --pattern pinwheel-ttihp27a.zip
-          python3 -B pinwheel/scripts/submission_package.py prepare pinwheel-ttihp27a.zip .
+          python3 -B pinwheel/scripts/submission_package.py prepare pinwheel-ttihp27a.zip . --design "$PINWHEEL_DESIGN"
       - uses: TinyTapeout/tt-gds-action/custom_gds@cb8b42247b1281559588339aa31dc0229e10a273 # ttihp27a
         with:
           pdk: ihp-sg13cmos5l
@@ -77,7 +89,7 @@ jobs:
           python -m pip install klayout==0.30.8
           python -B scripts/submission_package.py verify-hosted candidate reports \
             --repository "$GITHUB_REPOSITORY" --commit "$GITHUB_SHA" --run "$GITHUB_RUN_ID" \
-            --tag "$GITHUB_REF_NAME" \
+            --tag "$GITHUB_REF_NAME" --design "$PINWHEEL_DESIGN" \
             | tee verified-submission.json
         shell: bash
       - name: Check out the two IHP functional models
@@ -100,7 +112,7 @@ jobs:
             https://github.com/YosysHQ/oss-cad-suite-build/releases/download/2026-09-13/oss-cad-suite-linux-x64-20260913.tgz
           echo "3df702b34cb83ed7bc540c02fa26008b7cfa379b645f441f0de876a84873da6b  $PINWHEEL_TOOLS/suite.tgz" | sha256sum -c -
           tar -xzf "$PINWHEEL_TOOLS/suite.tgz" -C "$PINWHEEL_TOOLS"
-          python -B scripts/demo-entry.py --sensor --out build/entry-demo/hosted \
+          python -B scripts/demo-entry.py --sensor --out build/entry-demo/hosted --design "$PINWHEEL_DESIGN" \
             --models ihp/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog \
             --netlist candidate/tt_submission/tt_um_pinwheel_streaming_ready_d2.v
           cmp docs/images/hx711-gain.svg build/entry-demo/hosted/gain.svg
