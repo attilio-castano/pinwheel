@@ -22,6 +22,7 @@ import timing_peer as peer
 import timing_phase as phase
 import timing_proof as proof
 import timing_region as regional
+import timing_replay as replay
 import timing_shield as shield
 import timing_sites as sites
 import timing_slots as slots
@@ -168,6 +169,7 @@ def main():
     require(contract.BENCHMARKS.keys() <= (stress.BENCHMARKS.keys() & networks.BENCHMARKS.keys()),
             "Missing loaded or mixed reference")
     require(calibration.BENCHMARKS.keys() <= shield.BENCHMARKS.keys(), "Orphaned calibration")
+    require(replay.RUNS.keys() <= contract.BENCHMARKS.keys(), "Missing loaded timing comparison")
     require(contract.PATHS.keys() == contract.BENCHMARKS.keys(), "Missing combined timing witnesses")
     require(crossing.BENCHMARKS.keys() <= networks.BENCHMARKS.keys(), "Orphaned mixed crossing")
     profiles = slots.benchmark()
@@ -224,6 +226,8 @@ def main():
             print(f"{name:9} passive site screen   extra ≤ {limit/1000:.3f} ps at {pin}")
         if name in contract.BENCHMARKS:
             contract.compare(name, prove=True, details=True)
+        if name in replay.RUNS:
+            replay.describe(replay.windows(name, prove=True))
         if name in private.BENCHMARKS:
             private.summary(private.benchmark(name))
         if name in calibration.BENCHMARKS:
