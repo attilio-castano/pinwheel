@@ -1,7 +1,7 @@
 """Render a short local decision record from a verified submission rehearsal."""
 from streaming_8x4_tt_rehearsal import require
 from submission_package import ASSET
-from submission_precheck import TOP, VIEWS
+from submission_precheck import TOP, view_hashes
 
 
 def physical(diagnostics):
@@ -61,7 +61,7 @@ def render(report):
             and report["custom_gds_eligibility"] == "unconfirmed"
             and not any(report[k] for k in ("hosted", "submitted", "board_exercised", "fabrication_qualified")),
             "A local review requires a complete rehearsal with no external claims")
-    tag = report["tag"]
+    tag, design = report["tag"], report["design"]
     g = report["gates"]
     f, w, eq = g["foundation"], g["witness"], g["equivalence"]
     checks = g["precheck"]
@@ -86,7 +86,7 @@ There is no board result or fabrication approval.
 | --- | --- |
 | Source commit | `{report['commit']}` |
 | [Release input ZIP](package/{ASSET}) | `{g['package']['asset_sha256']}` |
-| Frozen GDS | `{VIEWS[TOP + '.gds']}` |
+| GDS of `{design}` | `{view_hashes(design)[TOP + '.gds']}` |
 | Tiny Tapeout action | `{g['resources']['action']}` |
 
 ## What passed
@@ -121,5 +121,5 @@ There is no board result or fabrication approval.
 3. Verify the hosted commit, run and artifacts before using the organizer form.
 
 Recheck this local evidence at the same clean commit with
-`python3 -B scripts/check-submission.py --tag {tag} --verify`.
+`python3 -B scripts/check-submission.py --tag {tag} --design {design} --verify`.
 """

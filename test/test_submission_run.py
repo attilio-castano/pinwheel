@@ -107,7 +107,7 @@ class RehearsalTests(unittest.TestCase):
                 run.chip_summary(path, rows)
 
     def test_readback_requires_complete_local_receipts_for_this_commit(self):
-        report = dict(schema=run.SCHEMA, tag="demo", status="local-pass",
+        report = dict(schema=run.SCHEMA, tag="demo", design="frozen", status="local-pass",
                       phase="complete", commit="base", hosted=False, submitted=False, board_exercised=False,
                       fabrication_qualified=False, custom_gds_eligibility="unconfirmed", gates={}, logs={},
                       diagnostics={"requested": False}, layout=None)
@@ -119,6 +119,19 @@ class RehearsalTests(unittest.TestCase):
                 run.verify_local("demo", {**report, **changes}, "base")
         with self.assertRaises(ValueError):
             run.verify_local("../demo", report, "base")
+
+    def test_design_is_selected_independently_of_local_receipts(self):
+        with self.assertRaisesRegex(ValueError, "design mismatch"):
+            run.verify_local("tag", {"design": "guard-03"}, "sha")
+        with self.assertRaisesRegex(ValueError, "design mismatch"):
+            run.verify_local("tag", {"design": "frozen"}, "sha", "guard-03")
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            for args in (dict(trial=root), dict(layout_bundle=root)):
+                with self.assertRaisesRegex(ValueError, "frozen fallback"):
+                    run.Rehearsal("tag", root, design="guard-03", **args)
+            with self.assertRaisesRegex(ValueError, "one reference"):
+                run.Rehearsal("tag", root, layout_bundle=root, cdl=root)
 
     def test_missing_mode_case_or_source_fails(self):
         report = dict(source_commit="base", worktree_clean=True, passed=True, rtl_identical=True,
