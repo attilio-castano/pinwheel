@@ -137,6 +137,7 @@ def main():
             "Orphaned phase or resistance result")
     require(shield.WIDE.keys() <= (networks.BENCHMARKS.keys() & shield.BENCHMARKS.keys()),
             "Orphaned joint resistance experiment")
+    require(shield.ROW.keys() <= shield.WIDE.keys(), "Missing reference for the row screen")
     require(calibration.BENCHMARKS.keys() <= shield.BENCHMARKS.keys(), "Orphaned calibration")
     profiles = slots.benchmark()
     for name in budget.BENCHMARKS:
@@ -182,6 +183,8 @@ def main():
             shield.certify(name)
         if name in shield.WIDE:
             shield.certify(name, True)
+        if name in shield.ROW:
+            shield.certify(name, True, row=True)
         if name in calibration.BENCHMARKS:
             calibration.benchmark(name)
         if name in capacity.BENCHMARKS:

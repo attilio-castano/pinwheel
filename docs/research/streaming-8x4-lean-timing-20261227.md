@@ -2081,6 +2081,16 @@ The constant reset pin is distinct from the synchronous reset
 signal on the timed D path. The placement still needs physical
 readback, extraction and connectivity checks.
 
+The `row-drive-01` screen changes the reduced window at 251 pins.
+Of these, 20 need a change of cell. It preserves the 65 earlier
+choices and adds 19 ordinary buffers and the constrained buffer
+at `_2914_`. That endpoint needs at least 3.110 ps and has only
+3.028 ps extra setup room under the proposed price. The existing
+choice at `_0919_` still has just 156 fs of modeled extra room.
+The pre-route control without the bit-56 price fails at the same
+pin as before. All six proposed site distances were checked on
+`drive-01` before this run.
+
 ### Intersect the mixed graph and the host interval
 
 The [joint projection](../../scripts/timing_region.py) takes

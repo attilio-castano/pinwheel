@@ -21,8 +21,8 @@ from timing_route_worker import LOCAL_LIMITS
 
 MODULE = "Pinwheel.Timing.Calibration"
 BENCHMARKS = {
-    "shield": ("drive", "f3f2574265291a097cb588c1fe179458e6720910e3931c72f1fb0b0673595044", False),
-    "widen": ("drive", "3d0506523b1c4236470d9dd9f2c4b1bb06c97bd302ba8ed94862880359a73368", True),
+    "shield": ("drive", "f3f2574265291a097cb588c1fe179458e6720910e3931c72f1fb0b0673595044", "primary"),
+    "widen": ("drive", "3d0506523b1c4236470d9dd9f2c4b1bb06c97bd302ba8ed94862880359a73368", "both"),
 }
 CONDITIONS = tuple(sorted(f"{test}-{case}" for test in sh.TARGETS for case in
                           (tc.PVT if test == "mixed" else tc.CORNERS)))
@@ -134,11 +134,14 @@ def certify(text, before, after, wide=False):
 
 
 def benchmark(name):
-    parent, sha, wide = BENCHMARKS[name]
+    parent, sha, mode = BENCHMARKS[name]
+    require(mode in ("primary", "both", "row"), "Unknown comparison")
+    wide, row = mode != "primary", mode == "row"
     folder = tc.ROOT / "test/fixtures/streaming-8x4-timing"
     file = name + "-calibration.tsv"
     file_record(folder, file, sha)
-    return certify((folder / file).read_text(), sh.benchmark(parent, wide), sh.benchmark(name, wide), wide)
+    before, after = (sh.benchmark(n, wide, row=row) for n in (parent, name))
+    return certify((folder / file).read_text(), before, after, wide)
 
 
 def screen(folder):

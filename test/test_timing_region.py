@@ -5,6 +5,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import timing_region as region
+import timing_calibration as cal
 import timing_networks as both
 import timing_shield as sh
 
@@ -77,6 +78,19 @@ class ProjectedRow(unittest.TestCase):
             region.slots.channel_program(self.samples, {}, False, 0, 0)
         with self.assertRaises(ValueError):
             region.slots.channel_program(self.samples, channels, True, 0, 0, 0)
+
+    def test_measured_row_adds_twenty_buffers_including_a_private_core_branch(self):
+        original = sh.benchmark("drive", True)
+        revised = sh.benchmark("drive", True, row=True)
+        self.assertEqual(sum(revised[k] != v for k, v in original.items()), 251)
+        before, after = (cal.selected(points, True) for points in (original, revised))
+        self.assertLess(before.items(), after.items())
+        self.assertEqual((len(before), len(after)), (65, 85))
+        tight = sh.tr.relocate.WORD
+        self.assertEqual((after[tight], revised[tight]), ("buf_bus8", (-3110, 243028)))
+        self.assertEqual([p for p in after.keys() - before.keys() if after[p] != "buf_1"], [tight])
+        with self.assertRaises(ValueError):
+            sh.benchmark("drive", row=True)
 
     def test_extra_two_ps_cost_and_alignment(self):
         h, _ = region.mix.limits(region.translate(self.rows, self.samples, True, 0, region.ADVANCE), 5)

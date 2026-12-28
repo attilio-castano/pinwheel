@@ -63,12 +63,22 @@ def no_improvement(earlier, later):
             "Enlarging the set of wire choices raised an endpoint bound")
 
 
-def benchmark(name, wide=False):
+# Same 36 intact conditions and driver, with 102 ps and the borrowed row
+# in place of the vacant 100 ps projection in all three mixed conditions.
+ROW = {
+    "drive": "53328988a777880873b587dd07d31bb1144ea2c00c33f4f600ebd1ea4c3e16a0",
+}
+
+
+def benchmark(name, wide=False, *, row=False):
     root = tc.ROOT / "test/fixtures/streaming-8x4-timing"
-    path = name + ("-wide.tsv" if wide else "-joint.tsv")
+    require(not row or wide, "Borrowed profile needs the wider table")
+    path = name + ("-row.tsv" if row else "-wide.tsv" if wide else "-joint.tsv")
     single = cut.parse(cut.benchmark(name))
     if wide:
         sha, five, six = WIDE[name]
+        if row:
+            sha = ROW[name]
         for rate, minima in ((5, five), (6, six)):
             single[rate, "alternate"] = tuple(v * tg.FS for v in minima)
     else:
@@ -76,17 +86,24 @@ def benchmark(name, wide=False):
     file_record(root, path, sha)
     points = cap.unpack((root / path).read_text())
     varied = networks if wide else mix
-    reconcile(points, single, mix.parse(varied.benchmark(name)))
+    records = mix.parse(varied.benchmark(name))
+    if row:
+        records = regional.translate(records, regional.slots.benchmark(), True, 0, regional.ADVANCE)
+    reconcile(points, single, records)
     if wide:
-        no_improvement(benchmark(name), points)
+        # Compare primary → both → row, one inclusion at a time.
+        prior = benchmark(name, wide=row)
+        no_improvement(prior, points)
+        if row:
+            require(all(s == prior[p][1] for p, (_, s) in points.items()), "Changed row setup")
     return points
 
 
-def certify(name, wide=False):
-    points = benchmark(name, wide)
+def certify(name, wide=False, *, row=False):
+    points = benchmark(name, wide, row=row)
     cells, ideal, outputs, plan = cap.check(points, 0, tm.TANDEM if wide else tm.BUS)
     stats = Counter(plan.values())
-    experiment = "both" if wide else "primary"
+    experiment = "row" if row else "both" if wide else "primary"
     print(f"{name:9} {experiment:7} joint extra reserve in fs   menu {cells}, ideal {ideal}, fixed output {outputs}. "
           f"Missing {stats['none']}, edits {len(plan)-stats['none']-stats['keep']}")
     return cells, ideal, outputs, plan
