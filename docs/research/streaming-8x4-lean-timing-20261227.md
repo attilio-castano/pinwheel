@@ -2214,6 +2214,43 @@ the actual layout.
 | GDS as exported | `0b71b3955a6d8c2ad153f4ef4c6cd06fb67f2137d6938e7f8e0a0d60c9132c85` |
 | GDS after timestamp normalization | `e46eb7f94f40dba661f425d9d3c4d769657c5e4a71c576c7c5ec85a4969d1702` |
 
+### Native replay on the 85-edit chip
+
+Both supply nets connect to the expected 201,460 supply terminals
+in `grid-skew-02`. The alternate resistance replay in
+`itf-skew-02` gives a worst stock hold of +25.203 ps with
++221.590 ps setup. The audited transition export, exhaustive
+replay and partition checks in `arcs-skew-02`, `cert-skew-02`
+and `budget-skew-02` include every timed endpoint in the nine
+primary networks. The other resistance has its own transition
+and graph check. Across the 27 primary stock, early and edge
+comparisons the largest errors, rounded up, were 1.718 fs hold
+and 12.226 fs setup. Twelve setup comparisons exceeded 10 fs.
+No sign changed. A native query took 4.75–6.18 ms in these
+three samples on the previously compiled class table.
+
+The exact primary macro inequalities in `proof-skew-02` are
+
+```text
+U + G ≤ 275.21236765 ps
+P − U − G ≥ 19,528.41132855 ps
+```
+
+The direct 275 and 276 ps uncertainty challenges in
+`limit-skew-02` gave +0.212 and −0.788 ps hold. Thirteen
+endpoints failed at the higher value, including eleven feedback
+paths. The same hold ceiling holds for both protected attempts.
+For the five-cycle return experiment with a 25 ps guard, allow
+at most 31,961.13814720 ps from clock output to raw input and
+require stability through 59,365.06613205 ps from launch.
+
+On the intact graphs at 6%, `derate-skew-02` yields +20.056214
+and +19.754190 ps. At 7%, hold retains +14.591051 ps while setup
+loses 182.080292 ps. At 8%, the respective results are +9.125889
+and −383.914773 ps. `rate-skew-02` proves the first setup crossing
+at (6 + 1975418994/20183448151)% or about **6.09787%**. Hold
+remains nonnegative through 8% in this experiment.
+
 ## Streamout control
 
 Re-exporting the original ODB with the December PDK yielded the exact

@@ -21,6 +21,7 @@ BENCHMARKS = {
     "drive": "c4c42e3e0198894dd346313afb7b346e1d75022739640f625bab81bd283d263e",
     "shield": "3d6b486bc25f9a2f9d6dfb00e55bd2dbcc72720fcb9011904f793b26e3254210",
     "widen": "c60bd5e9fa0d89c23a722ed453873f927fadfedef0adaa617dee414a48db1107",
+    "skew": "af9a44a99a585415055092b57611b1752bdd1a3c0d8d033d87afd6ed1a5d2530",
 }
 P = 20000 * tb.PS
 IO = 4000 * tb.PS

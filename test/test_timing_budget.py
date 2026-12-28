@@ -99,6 +99,7 @@ class Budget(unittest.TestCase):
             "drive": (27521235530, 1943758206720),
             "shield": (27521236765, 1944152393325),
             "widen": (27521236765, 1952748726125),
+            "skew": (27521236765, 1952841132855),
         }
         period, uncertainty = tb.REPLAY["edge"][:2]
         self.assertEqual(tb.BENCHMARKS.keys(), expected.keys())
