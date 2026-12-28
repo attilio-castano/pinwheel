@@ -16,7 +16,7 @@ from streaming_ready_hx711 import demonstrate
 from streaming_tt_signoff import write
 from submission_parent import CONFIG, PDK, ROOT, SOURCES, TOP, TRACE
 from submission_parent_power import ARCHIVES
-from submission_precheck import VIEWS
+from submission_precheck import FROZEN, add_design, view_hashes
 
 FIXED = "d8dfd6424239fd43632de9d706402b1feeeaeea1dfb3e7afb30b2b3bb4769fa9"
 WRAPPER = "259e439dbfa854d86f55f8dd230d80f491c38aad8f0e4b10d1a0f1196cf29b16"
@@ -107,8 +107,22 @@ def prepare(snapshot, archive, fixed, out):
     (out / "bridge.sv").write_text(bridge())
 
 
-def run(resources, snapshot, archive, check, out):
+def parent_views(check, design):
+    parent = read_json(check / "report.json")
+    pins = view_hashes(design)
+    if design == FROZEN and parent["schema"] == "pinwheel.local-parent.v1":
+        require("design" not in parent and "pins" not in parent, "Mixed parent version")
+    else:
+        require(parent["schema"] == "pinwheel.local-parent.v2" and parent["design"] == design
+                and parent["pins"] == pins, "Different parent candidate")
+    for path, sha in pins.items():
+        file_record(check / "preview/tt_submission", path, sha)
+    return parent
+
+
+def run(resources, snapshot, archive, check, out, design=FROZEN):
     require(out.is_relative_to(ROOT / "build") and not out.exists(), "Use a fresh directory under build/")
+    parent = parent_views(check, design)
     out.mkdir(parents=True)
     file_record(check, "fixed.yaml", FIXED)
     prepare(snapshot, archive, check / "fixed.yaml", out)
@@ -118,7 +132,6 @@ def run(resources, snapshot, archive, check, out):
     (out / LIB).write_text(tristate_model((models / LIB).read_text()))
     file_record(out, LIB, MODELS)
     gates = check / f"preview/tt_submission/{TOP}.v"
-    file_record(gates.parent, gates.name, VIEWS[gates.name])
     require(not re.search(r"sg13cmos5l_(?:ebufn|einvn)_", gates.read_text()),
             "The tri-state workaround would affect a Pinwheel cell")
     tools = resources / "tools/oss-cad-suite/bin"
@@ -145,9 +158,10 @@ def run(resources, snapshot, archive, check, out):
             and trace["exit_code"] == 0, "Selector changed the public trace")
     print("All 1024 selector codes checked. Four programs matched.", flush=True)
     sensor = demonstrate(tools / "vvp", exe)
-    direct = read_json(check / "report.json")["wrapper"]["result"]
+    direct = parent["wrapper"]["result"]
     require(trace == direct, "Selector and direct wrapper differ")
-    write(out / "report.json", dict(schema="pinwheel.selector.v1", address=49, codes=1024, others_unknown=51,
+    write(out / "report.json", dict(schema="pinwheel.selector.v2", address=49, codes=1024, others_unknown=51,
+                                    design=design, pins=view_hashes(design), parent=digest(check / "report.json"),
                                     original_rejected=True, tri_state_model=MODELS, original_models=PDK_MODELS,
                                     files={f.name: digest(f) for f in [*sources, out / "tt_defs.vh"]},
                                     result=trace, sensor=sensor, allocated=False, board_exercised=False))
@@ -158,6 +172,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("resources", "snapshot", "archive", "check", "out"):
         parser.add_argument("--" + name, type=Path, required=True)
+    add_design(parser)
     args = parser.parse_args()
     run(args.resources.resolve(), args.snapshot.resolve(), args.archive.resolve(), args.check.resolve(),
-        args.out.resolve())
+        args.out.resolve(), args.design)

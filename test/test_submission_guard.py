@@ -1,5 +1,7 @@
 """The guarded release keeps the old design and rail evidence separate."""
+from copy import deepcopy
 from pathlib import Path
+from unittest.mock import patch
 import sys
 import tempfile
 import unittest
@@ -8,6 +10,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import submission_guard_activity as activity
 import submission_guard_contacts as contacts
 import submission_guard_power as power
+import submission_guard_geometry as geometry
+from submission_precheck import FROZEN, GUARD, GUARD_VIEWS, VIEWS
+import submission_selector as selector
 from streaming_8x4_hold_cap_ir_readback import instance_voltages
 
 
@@ -59,6 +64,39 @@ class GuardTests(unittest.TestCase):
         data["fixed"]["orientation"] = "N"
         with self.assertRaises(ValueError):
             contacts.landings(data, "VPWR")
+
+    def test_guard_dc_pairing(self):
+        rows = [dict(case=name, contacts=supply, power_w=w, edges=719961, outside_table=92291,
+                     rails={rail: dict(segments=dict(Metal1=dict(outside_table=count)))
+                            for rail, count in (("VGND", 58564), ("VPWR", 33727))})
+                for name, w in (("demo", 0.023), ("reset-upload", 0.024)) for supply in (None, "slot")]
+        self.assertEqual(geometry.matrix(rows), "slot")
+        with self.assertRaises(ValueError):
+            geometry.matrix(rows[1:])
+        for k, v in (("case", "demo"), ("contacts", "other"), ("contacts", None), ("power_w", 0.023),
+                     ("edges", 719960), ("outside_table", 92290), ("rails", {})):
+            bad = deepcopy(rows)
+            bad[-1][k] = v
+            with self.assertRaises(ValueError):
+                geometry.matrix(bad)
+
+    def test_selector_matches_all_parent_views(self):
+        check = Path("check")
+        for design, pins, other in ((FROZEN, VIEWS, GUARD), (GUARD, GUARD_VIEWS, FROZEN)):
+            parent = dict(schema="pinwheel.local-parent.v2", design=design, pins=pins)
+            with patch.object(selector, "read_json", return_value=parent), patch.object(selector, "file_record") as f:
+                self.assertEqual(selector.parent_views(check, design), parent)
+                self.assertEqual(f.call_count, len(pins))
+                with self.assertRaises(ValueError):
+                    selector.parent_views(check, other)
+                parent["pins"] = {**pins, "extra": "tampered"}
+                with self.assertRaises(ValueError):
+                    selector.parent_views(check, design)
+        with patch.object(selector, "read_json", return_value=dict(schema="pinwheel.local-parent.v1")), \
+                patch.object(selector, "file_record"):
+            selector.parent_views(check, FROZEN)
+            with self.assertRaises(ValueError):
+                selector.parent_views(check, GUARD)
 
     def test_diagnostic_input_tags_stay_local(self):
         for bad in ("", "../victim", "/tmp", None, "nested/tag"):
