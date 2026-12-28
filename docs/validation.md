@@ -7,7 +7,7 @@ equivalence, physical fit, or an operating frequency.
 
 For Jane Street, run `python3 -B scripts/check-submission.py --portable`
 and try the [public demo](submission.md#run-the-demo).
-The [full rehearsal](submission.md#rehearse-a-clean-commit) runs the
+The [full guard-03 rehearsal](submission.md#guard-03) runs the
 foundation, Witness, RTL, gate simulations, Tiny Tapeout precheck and
 packaging for a single clean commit. It also checks the release inputs
 again after unpacking the ZIP. It leaves publication and filing to a

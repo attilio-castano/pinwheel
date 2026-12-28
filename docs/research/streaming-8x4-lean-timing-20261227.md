@@ -2,8 +2,10 @@
 
 ## Decision on December 28
 
-Use **`guard-03` for integration tests**. The [submission layout](streaming-8x4-submission-20261226.md)
-stays frozen. At 20 ns, buffers near the receiving registers
+Use **`guard-03` for the local Jane Street rehearsal**. The
+[guard-03 release study](streaming-8x4-guard-release-20261228.md) binds
+this route to the ZIP, selector, reset and electrical checks. The
+[November fallback](streaming-8x4-submission-20261226.md) stays frozen. At 20 ns, buffers near the receiving registers
 and targeted changes to the input and return paths removed all
 4,293 stock hold failures on the routed chip. No exception or
 clock change was needed. The cost was about 283 ps of stock setup
@@ -2532,8 +2534,9 @@ one Metal3 cumulative antenna ratio of 218.15 versus 200 on
 and no antenna violations. The final netlist has 100,853 instances
 and 46,538 nets. Relative to the original, 267 clock routes
 changed. 9,332 of 240,957 decap sites are now used for other
-functions (1,100 × 7 and 408 × 4, **3.87%**). The loaded power
-consequences remain unmeasured.
+functions (1,100 × 7 and 408 × 4, **3.87%**). The follow-up
+[DC analysis](streaming-8x4-guard-release-20261228.md#power-and-current)
+replayed two workloads. Transient rail behavior remains unmeasured.
 
 `guard-logic-03` passed all 6,039 register and 24 output comparisons,
 initialization, reset controls and trace replay. `select-guard-03`

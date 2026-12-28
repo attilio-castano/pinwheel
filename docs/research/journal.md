@@ -40,6 +40,7 @@ or interrupted work.
 | 2026-12-14 | [Local recovery drill](#2026-12-14--local-recovery-drill) | Restoration and custody limits |
 | 2026-12-26 | [Submission rehearsal](#2026-12-26--submission-rehearsal) | RTL, physical evidence, release asset and timing assumptions |
 | 2026-12-27 | [Lean timing and hold repair](#2026-12-27--lean-timing-and-hold-repair) | Measured register and input repairs, derates and pad timing |
+| 2026-12-28 | [Guard-03 for Jane Street](#2026-12-28--guard-03-for-jane-street) | GDS identity, local release, host, power and reset |
 
 ## Future receipt shape
 
@@ -6748,3 +6749,17 @@ within adjacent basis points. The parent SDF stress still exposed
 negative slack on reset and data. `margin-01` improved hold but missed
 the extra 25 ps reserve at an untouched endpoint. `feedback-25-01`
 used the measured change to select one more repair.
+
+## 2026-12-28 — Guard-03 for Jane Street
+
+Use the [guarded layout](streaming-8x4-guard-release-20261228.md)
+for the local competition rehearsal. The [40-input replay](streaming-8x4-lean-timing-20261227.md#full-replay-of-guard-03)
+binds GDS `2a490f4a…` to +27.178 ps worst stock hold and +209.649 ps
+setup. The 6% independent-wire stress still fails. Keep the November
+fallback protected. The local selector matched the demo and sensor at
+the sole enabled address among 1,024 codes. Four nominal DC solves and
+six transistor reset examples passed their screens. The
+[engineering receipt](streaming-8x4-guard-release-20261228.md#local-receipts-and-custody)
+is checked by `755b148d` with semantic digest `53373cb7…`.
+ZIP restoration matched all three views. No hosted result, eligibility
+decision, filing, assignment or fabrication clearance is recorded.

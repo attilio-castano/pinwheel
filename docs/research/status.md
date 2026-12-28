@@ -6,65 +6,55 @@ receipts and linked studies for measurements and reproduction.
 
 ## Jane Street entry
 
-The [December rehearsal](streaming-8x4-submission-20261226.md) keeps the
-November reference in this repository. A release asset supplies the exact
-physical files to the [manual workflow](../submission.md#release-day).
-Regeneration, gate equivalence, functional replay, transistor LVS, antenna
-and all ten current local prechecks passed. The HDL and gates also ran
-a new load-cell converter program after the layout was frozen.
-
-On the [December 25 project list](streaming-8x4-submission-20261226.md#local-shuttle-configuration),
-the upstream placer could add Pinwheel even with all 51 existing macros
-fixed. The automatically generated user wrapper reproduced the full
-four-upload trace. The [controller test](streaming-8x4-submission-20261226.md#address-selection)
-also selected the fixed placement at exactly one of 1,024 addresses and
-matched the trace. Both placements were local experiments. The
-[assembled control](streaming-8x4-submission-20261226.md#power-connections-in-the-december-shuttle)
-confirmed 1,590 contact locations. The switch and rail contacts for
-Pinwheel remain projected until the parent includes this macro.
+Use **[guard-03](streaming-8x4-guard-release-20261228.md)** for the next
+competition release. [Rehearse it](../submission.md#guard-03) in this
+repository with `--design guard-03`. The [December fallback](streaming-8x4-submission-20261226.md)
+remains intact and has a known stock hold failure. Never mix its GDS,
+LEF, netlist, schematic or power evidence with guard-03.
 
 The [competition](../competition.md) still needs a confirmed submission
-route and a public revision with a passing hosted GDS and precheck.
-The [December standard build](streaming-8x4-submission-20261226.md#stock-routing)
-timed out locally after 6½ hours in detailed routing. The last complete
-pass had 192 markers. Verify that the long local run and the additional
-physical repairs on the frozen layout qualify for the custom-GDS option.
+route, a public revision with passing hosted GDS and precheck, and an entry
+receipt. The [standard build](streaming-8x4-submission-20261226.md#stock-routing)
+was still routing when stopped locally after 6½ hours. The last complete
+pass had 192 markers. Ask whether that evidence and the physical repairs
+qualify for the custom-GDS option. No hosted timeout is established.
 The organizer deadline is January 18, 2027 at 11:59 pm Anywhere on Earth.
-No filing or shuttle allocation is implied.
 
 ## Local hold repair
 
-Keep the rehearsed layout frozen. Use the [guarded 8×4](streaming-8x4-lean-timing-20261227.md#full-replay-of-guard-03)
-for the next integration experiment. On the same 20 ns clock the
-frozen GDS misses stock hold by 56.632 ps. The routed derivative
-`guard-03` clears it by **27.178 ps** with **209.649 ps** of setup.
-All 13 local checks passed on GDS `2a490f4a…`. It has its own logic,
-layout, electrical and timing evidence and is outside the submission
-package.
+At 20 ns the [guarded 8×4](streaming-8x4-lean-timing-20261227.md#full-replay-of-guard-03)
+moves from −56.632 ps on the frozen design to **+27.178 ps hold and
++209.649 ps setup**. The 13 local checks include the ten Tiny Tapeout
+prechecks. Replaying the [joint timing model](streaming-8x4-lean-timing-20261227.md#one-host-decision-across-the-measured-and-mixed-cases)
+leaves 2.166 ps hold and 7.541 ps setup after its reserves at the
+projected row. The stronger 6% independent-wire experiment fails internally.
 
-First establish the actual pad timing of data **and reset** against the
-clock and confirm the slot. With ±100 ps launch error the [joint model](streaming-8x4-lean-timing-20261227.md#one-host-decision-across-the-measured-and-mixed-cases)
-passes at zero nominal offset on the projected row. Across the full sample
-it needs at least +137.599249 ps. The stronger 6% mixed-wire experiment
-still fails internally. Test [actual host input intervals](streaming-8x4-lean-timing-20261227.md#test-a-host-timing-delivery-directly)
-when available, then rerun timing on the accepted extraction with
-the actual loaded host. Check the shared reset
-sources and repeat power and reliability analysis on this layout.
-The repairs repurposed 3.87% of the original decap sites.
+With the 51 other modules fixed, the [selector test](streaming-8x4-guard-release-20261228.md#placement-and-host-timing)
+found exactly one address for guard-03 and matched the packaged trace and
+sensor. No address has been assigned. Get actual input arrivals and
+reset relative to the parent clock. With ±100 ps error, zero offset
+covers 12/12 samples on the projected row but only 18/52 overall.
+
+The [power audit](streaming-8x4-guard-release-20261228.md#power-and-current)
+covers two workloads and two ideal source maps. The largest DC loss was
+1.071 mV. Repurposing 3.87% of the decap sites still needs transient
+analysis. The [reset study](streaming-8x4-guard-release-20261228.md#reset-and-bring-up)
+checks all tied pins and exercises two extracted shared trees. Actual
+tie-cell permission, supply ramp and coupling remain open.
 
 ## Fabrication blockers
 
-**Fabrication NO-GO. Local rehearsal GO.** This decision applies to the frozen
-Pinwheel 8×4 GDS with SHA-256
-`d4cd48f0919ac47ec4b2ceb061bc5dc6a217ce730b02b819a6b7e09d9e73c832`.
-All three gates are open. The [acceptance memo](streaming-8x4-ttihp27a-acceptance-20261115.md)
-has the detailed requests and supporting evidence.
+**Fabrication NO-GO. Local rehearsal GO.** The proposed guard-03 GDS has
+SHA-256 `2a490f4a76476430fac18d8b6589bf18379849eb423703e6b593fad4226bda27`.
+The same three gates remain open for the November fallback. Its
+[acceptance memo](streaming-8x4-ttihp27a-acceptance-20261115.md) records
+prior requests and assumptions.
 
 | Open gate | Who must act | Evidence that closes it |
 | --- | --- | --- |
-| TTIHP27a submission and 8×4 allocation pending | Pinwheel and Tiny Tapeout | Pinwheel packaged the frozen GDS locally and passed all ten pinned Tiny Tapeout prechecks. Verify that the hosted `tt_submission` contains the same GDS (SHA-256 above) and passes precheck. Record Tiny Tapeout’s acceptance of that revision and GDS for a contiguous 8×4 slot on TTIHP27a. [Local package and precheck results](streaming-8x4-jane-street-release-20261114.md#executed-checks) |
-| Qualified timing | IHP or an accepted extraction provider, Tiny Tapeout, and Pinwheel | Accepted five-layer extraction rules or corner SPEFs for the exact filled GDS, with RC-to-Liberty corner pairings. The actual mux clock and I/O budget includes earliest arrivals and slew at `ui_in[3]` and `ui_in[5]`. Setup, hold and electrical checks pass using those inputs. [Timing intake](streaming-8x4-hold-cap-timing-intake-20261114.md) |
-| Qualified power | Tiny Tapeout, IHP, and Pinwheel | Tiny Tapeout confirms TopVia1 attachment to the frozen Metal4 rails and supplies the assigned parent contacts, voltage range, and shared supply and return impedance. Static and transient rail loss and wire, via and contact currents pass against the accepted electrical and reliability limits under the declared workloads and operating range. [Parent power evidence](streaming-8x4-hold-cap-parent-attachment-20261115.md) |
+| TTIHP27a acceptance and allocation | Pinwheel and Tiny Tapeout | Verify the hosted GDS identity and precheck. Record acceptance of the exact revision and a contiguous 8×4 assignment. |
+| Qualified timing | IHP or an accepted extraction provider, Tiny Tapeout and Pinwheel | Accepted five-layer extraction and library pairing, actual clock and [input delays](../submission.md#guard-03) including reset, slews and output loads. Check setup, hold, pulse width, selection and electrical limits on the integrated chip. |
+| Qualified power and reliability | Tiny Tapeout, IHP and Pinwheel | Confirm shared tie usage, TopVia1 geometry, switch, power-up and return paths, impedance and voltage range. Check DC and transient rail loss, heat and wire, via and contact currents against accepted limits. |
 
 A [fresh stock source-to-GDS run](streaming-8x4-tt-clean-harden-20261115.md)
 becomes an acceptance requirement if Tiny Tapeout requires fresh hardening
@@ -74,8 +64,8 @@ gate's closeout here with the supporting receipt and its GDS binding.
 
 ## Current 8×4 decision
 
-Use the frozen November 7 hold/capacitance candidate as the current local
-rehearsal reference. Its ODB is `dc654986…` and GDS is `d4cd48f0…`. The
+The frozen November 7 hold/capacitance candidate remains the fallback
+reference for the following historical measurements. Its ODB is `dc654986…` and GDS is `d4cd48f0…`. The
 [fresh rehearsal bundle](streaming-8x4-hold-cap-rehearsal-20261107.md) packages
 the exact handoff assets, selected raw evidence and committed source.
 Verification passed after extracting the actual archive and blocking reads
