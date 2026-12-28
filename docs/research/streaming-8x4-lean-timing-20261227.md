@@ -2518,6 +2518,64 @@ than on `skew-02`. At a 20 ns core cycle, the fixed peer model
 permits a clock-out to raw input of 31.9594006874 ns and requires
 stability through 59.3651310062 ns. The actual peer is unmeasured.
 
+### What survived the 135 edits?
+
+On the projected row with ±100 ps launch error the 5% mixed
+reset hold increased to **+6.40075105 ps**, now limited by
+`engine.core._4366_/D`. At the design advance of 102 ps it
+retains +4.40075105 ps. The new internal limit is the path
+from `engine.frontend._1413_/Q` to `engine.frontend._1417_/D`.
+Slow mixed setup is limited by reset to `engine.core._2918_/D`
+at 5% and by `engine.core._2199_/Q` to
+`engine.frontend._1102_/D` at 6%.
+
+| Mixed wires before borrowing other locations | Derate | Hold (ps) | Setup (ps) | Missed hold | Missed setup |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Primary | 5% | +6.66040040 | +100.92611760 | 0 | 0 |
+| Both | 5% | +3.72383165 | +87.71770330 | 0 | 0 |
+| Primary | 6% | −2.47452460 | −95.71243310 | 3 | 8 |
+| Both | 6% | −11.69230574 | −101.55129198 | 43 | 8 |
+
+The primary 5% phase check found no negative sums among 52
+opposing leaf pairs. With both extractions and the 1 ps reserve,
+the 5% offset window is [−5.40075105, +2,433.500] ps within
+the projected row and [+137.59924895, +2,297.450] ps across the
+control. The latter misses aligned launch before guard by
+136.599249 ps on reset, 14.786458 ps on bit 2 and 8.434026 ps
+on bit 7. In the mixed 6% test, +250 ps nominal fixes those
+external misses but leaves an internal hold failure of 3.999841 ps
+and a setup failure of 101.551292 ps. A host offset cannot repair
+either one. This is an independent-arc stress result.
+
+`wide-guard-03` and `row-guard-03` have no failing pins. The
+latter has at least **2.166 ps** extra across the 39 conditions,
+including the 102 ps advance for the mixed test. This reaches
+the ceiling predicted from sites on the earlier DEF. After
+routing, the limiting hold pin is still `engine.core._1787_/D`
+and the next has 2.227 ps. Extra setup is tightest on
+`engine.frontend._1102_/D` with 7.654 ps. Here even a free
+choice of ideal nonnegative data delays cannot improve that
+upper bound. The fixed outputs allow 166.050 ps extra.
+
+`calibration-guard-03` compares 5,265 observations against
+`guard-drive-02`. The wider comparison finds two setup exceptions.
+
+| Endpoint | Option | Distance (µm) | Least hold gain (ps) | Worst setup cost (ps) | Assumed cost (ps) |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Core 1076 | ordinary buffer | 317.638 | 290.191 | 1,339.086 | 1,300 |
+| Frontend 1102 | tandem position | 4.383 | 33.497 | 180.408 | 180 |
+
+The first overrun is in the alternate slow MAX case at 6%.
+The second is in the mixed slow case at 5%. The smallest
+per-pin surplus for a price covering all 39 measurements is
++7.422 ps at the tandem site. A single price for the 124
+ordinary buffers is **impossible** even at zero extra reserve.
+The largest measured setup debit exceeds the least available
+setup by 30.323 ps. This concerns one shared estimate. The routed
+estimates at different pins vary.
+At 5,915 of 5,916 unedited endpoints at least one reduced
+bound changed. All 6,051 changed somewhere in the full table.
+
 ### One host decision across the measured and mixed cases
 
 The [contract check](../../scripts/timing_contract.py) intersects

@@ -53,6 +53,23 @@ class Calibration(unittest.TestCase):
         with self.assertRaises(ValueError):
             cal.parse(text.replace(pin, "t/D"), {"t/D": before[pin]}, {"t/D": after[pin]}, True)
 
+    def test_guarded_route_passes_even_though_no_single_buffer_price_fits(self):
+        a = cal.sh.benchmark("drive", True, row=True)
+        b = cal.sh.benchmark("guard", True, row=True)
+        src = cal.tc.ROOT / "test/fixtures/streaming-8x4-timing/guard-calibration.tsv"
+        rows = cal.parse(src.read_text(), a, b, True, 2166)
+        self.assertEqual(len(rows), 135)
+        self.assertEqual(min((h, pin) for pin, (h, _) in b.items()), (2166, "engine.core._1787_/D"))
+        self.assertEqual(min((s, pin) for pin, (_, s) in b.items()), (7654, "engine.frontend._1102_/D"))
+        ordinary = [p for p, (cell, _, _) in rows.items() if cell == "buf_1"]
+        pairs = [case for pin in ordinary for case in rows[pin][2]]
+        self.assertEqual(len(pairs), 124 * 39)
+        self.assertEqual(cal.peak(cal.limits(pairs)), -30323)
+        self.assertEqual(min(cal.peak(cal.limits(samples)) for _, _, samples in rows.values()), 7422)
+        self.assertEqual({pin for pin, (op, _, series) in rows.items()
+                          if cal.limits(series)[2] > cal.tm.TANDEM[op][1]},
+                         {"engine.core._1076_/D", "engine.frontend._1102_/D"})
+
     def test_both_resistance_tables_match_the_wider_route_plan(self):
         before = cal.sh.benchmark("drive", True)
         after = cal.sh.benchmark("shield", True)
