@@ -21,6 +21,7 @@ BENCHMARKS = {
     "skew": "53f7f685f310a3a60961c26b700e6f152df692c3cf4965c8ad9bb23244be5886",
     "guard": "4dc2d34611c0befc3e351ec3aecadc7d8177247e9816ed1ca55cff5f0486c946",
     "widen": "86d1411f10861ecea422a5224d16cb82c81b2537e662c213d5d51dde6424d91f",
+    "shield": "d28a379d8f65be1efaf9967c729659129f3cd7bb71bdb836b719c4e079419e3d",
 }
 # Includes every keep and both restricted placement choices before mapping
 # buf_close to buf_1 in compact-01. Pin names and choices, one per line.
