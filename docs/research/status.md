@@ -1,6 +1,6 @@
 # Research status
 
-Updated 2026-12-26. This page owns the **active decision and next evidence
+Updated 2026-12-28. This page owns the **active decision and next evidence
 gates**. Read [results](results.md) for conclusions, [journal](journal.md) for
 receipts and linked studies for measurements and reproduction.
 
@@ -31,6 +31,25 @@ pass had 192 markers. Verify that the long local run and the additional
 physical repairs on the frozen layout qualify for the custom-GDS option.
 The organizer deadline is January 18, 2027 at 11:59 pm Anywhere on Earth.
 No filing or shuttle allocation is implied.
+
+## Local hold repair
+
+Keep the rehearsed layout frozen. Use the [guarded 8×4](streaming-8x4-lean-timing-20261227.md#full-replay-of-guard-03)
+for the next integration experiment. On the same 20 ns clock the
+frozen GDS misses stock hold by 56.632 ps. The routed derivative
+`guard-03` clears it by **27.178 ps** with **209.649 ps** of setup.
+All 13 local checks passed on GDS `2a490f4a…`. It has its own logic,
+layout, electrical and timing evidence and is outside the submission
+package.
+
+First establish the actual pad timing of data **and reset** against the
+clock and confirm the slot. With ±100 ps launch error the [joint model](streaming-8x4-lean-timing-20261227.md#one-host-decision-across-the-measured-and-mixed-cases)
+passes at zero nominal offset on the projected row. Across the full sample
+it needs at least +137.599249 ps. The stronger 6% mixed-wire experiment
+still fails internally. Reopen the [local tests](../validation.md) on
+accepted extraction and the actual loaded host. Check the shared reset
+sources and repeat power and reliability analysis on this layout.
+The repairs repurposed 3.87% of the original decap sites.
 
 ## Fabrication blockers
 

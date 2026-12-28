@@ -16,12 +16,21 @@ local CPUs before completing the route.
 same chip with different physical implementations. At 20 ns the
 reference misses stock hold by 56.632 ps. Four thousand of its worst
 failing launch and capture pairs are self-loops. Moving either clock
-endpoint moves the other by the same amount. The protected derivative
-passed the local 72-case timing check with 15.149 ps of hold slack and
-434.360 ps of setup slack. The [local comparison](../validation.md)
-can reproduce the fixed-delay predictions from the tracked tables.
-The [pad projection](streaming-8x4-lean-timing-20261227.md#what-reaches-the-selected-slot)
-shows why the external launch budget still matters.
+endpoint moves the other by the same amount. The first protected
+derivative passed the 72-case check but lost hold with earlier pad
+arrivals. Adding targeted input, register and return-path repairs
+produced [`guard-03`](streaming-8x4-lean-timing-20261227.md#full-replay-of-guard-03).
+Stock hold improved from 4,293 failing endpoints to zero and +27.178 ps.
+Setup fell from +493.092 to +209.649 ps.
+
+At 20 ns and 250 ps uncertainty the [combined comparison](../validation.md)
+leaves +2.166 ps of hold and +7.541 ps of setup above the specified
+reserves. Aligned inputs at ±100 ps error work on the projected row.
+Across the whole sample, reset and bits 2 and 7 would need later
+launches. The [stronger mixed test](streaming-8x4-lean-timing-20261227.md#what-survived-the-135-edits)
+at 6% still fails internally, even with later launch. These are results
+under specific timing models. Integration, accepted extraction and
+loaded power analysis remain open.
 
 The topic index records conclusions through 2026-10-27 and what could
 justify reopening them. Each linked study owns measurements, assumptions,

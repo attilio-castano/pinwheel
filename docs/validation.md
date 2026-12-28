@@ -40,9 +40,40 @@ Omit `--fast` to recheck the combined kernel proof.
 
 ```sh
 python3 -B scripts/check-timing.py --quick --offset-ps 250
-python3 -B scripts/timing_contract.py --benchmark skew --fast --require row --explain
-python3 -B scripts/timing_contract.py --benchmark skew --fast --offset-ps 250 --require all
+python3 -B scripts/timing_contract.py --benchmark guard --fast --require row --explain
+python3 -B scripts/timing_contract.py --benchmark guard --fast --offset-ps 250 --require all
 ```
+
+On [the guarded layout](research/streaming-8x4-lean-timing-20261227.md#full-replay-of-guard-03)
+the default row passes. At zero offset the all-location test fails.
+At ±100 ps of launch error, +137 ps misses the combined budget by
+0.599249 ps on reset. The smallest passing whole-ps common offset
+is +138 ps. A projected parent profile supplies this offset only
+if the host can guarantee it. The locations are timing samples,
+including occupied locations where Pinwheel cannot be placed.
+
+Use the following checks to inspect each input, challenge the first
+failing derate and isolate the measured loaded tests. The first
+command computes the least nonnegative whole-ps offsets in the
+specified order. The second tests the supplied vector without
+rebuilding proofs. The third isolates the mixed-wire limits and
+the last shows the loaded intervals with zero reserve.
+
+```sh
+python3 -B scripts/timing_ports.py --benchmark guard --require-pass
+python3 -B scripts/timing_ports.py --benchmark guard --fast --offsets-ps 138 0 0 70 0 0 0 0 41 --require-pass
+python3 -B scripts/timing_crossing.py --benchmark guard
+python3 -B scripts/timing_replay.py --chip guard
+```
+
+The order is reset followed by `ui_in[0]` through `ui_in[7]`.
+Reducing the offset of any of the three delayed inputs by 1 ps
+must fail the second command. The worst remaining input budget is
+only 0.134 ps. Use this vector for regression testing. An engineering
+target needs more room and the timing of the actual host. The
+[local receipts](research/streaming-8x4-lean-timing-20261227.md#local-receipts)
+also describe the larger replay against the GDS, extracted paths
+and parent artifacts on the measurement machine.
 
 The other tables separate the zero-minimum macro, direct, launch,
 mixed wire and private repair tests. Independent choices of wire
