@@ -1,5 +1,7 @@
 """The guarded release keeps the old design and rail evidence separate."""
 from copy import deepcopy
+import hashlib
+import json
 from pathlib import Path
 from unittest.mock import patch
 import sys
@@ -12,6 +14,7 @@ import submission_guard_feeds as feeds
 import submission_guard_contacts as contacts
 import submission_guard_power as power
 import submission_guard_geometry as geometry
+import submission_guard_review as review
 from submission_precheck import FROZEN, GUARD, GUARD_VIEWS, VIEWS
 import submission_selector as selector
 from streaming_8x4_hold_cap_ir_readback import instance_voltages
@@ -112,6 +115,35 @@ class GuardTests(unittest.TestCase):
         for raw in ("nan", "-1.000e-06", "1e-06", "1.0000e-06", "0.001e-03"):
             with self.assertRaises(ValueError):
                 feeds.upper_ma(raw)
+
+    def test_engineering_readback_rejects_changed_limits_or_wrong_demo(self):
+        demo = dict(trace=dict(edges=22323), sensor=dict(paused=True))
+        limits = b"limits"
+        row = dict(design=GUARD, pins=GUARD_VIEWS, qualified=False, submitted=False, hosted=False,
+                   limits_sha256=hashlib.sha256(limits).hexdigest(),
+                   selector=dict(trace=demo["trace"], sensor=review.identity(demo["sensor"])))
+        manifest = dict(schema="pinwheel.guard-engineering-inputs.v1", tags={k: k for k in review.ROLE},
+                        sources={**{k: "a" * 64 for k in review.ROLE + ("a", "b", "c", "d")},
+                                 "replay-pins-" + GUARD: review.replay.PINS}, checks=review.identity(row))
+        with tempfile.TemporaryDirectory() as tmp, patch.object(review, "REVIEWED", review.identity(row)):
+            out = Path(tmp)
+            (out / review.SUMMARY).write_text(json.dumps(row))
+            (out / review.SOURCES).write_text(json.dumps(manifest))
+            (out / review.LIMITS).write_bytes(limits)
+            self.assertEqual(review.readback(out, GUARD, demo)["pins"], GUARD_VIEWS)
+            with self.assertRaises(ValueError):
+                review.readback(out, FROZEN, demo)
+            for bad in (dict(demo, sensor={}), dict(demo, trace={})):
+                with self.assertRaises(ValueError):
+                    review.readback(out, GUARD, bad)
+            for field, changed in (("pins", VIEWS), ("qualified", True), ("extra", 1)):
+                (out / review.SUMMARY).write_text(json.dumps({**row, field: changed}))
+                with self.assertRaises(ValueError):
+                    review.readback(out, GUARD, demo)
+            (out / review.SUMMARY).write_text(json.dumps(row))
+            (out / review.LIMITS).write_bytes(limits + b"0")
+            with self.assertRaises(ValueError):
+                review.readback(out, GUARD, demo)
 
     def test_diagnostic_input_tags_stay_local(self):
         for bad in ("", "../victim", "/tmp", None, "nested/tag"):

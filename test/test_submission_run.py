@@ -130,6 +130,8 @@ class RehearsalTests(unittest.TestCase):
             for args in (dict(trial=root), dict(layout_bundle=root)):
                 with self.assertRaisesRegex(ValueError, "frozen fallback"):
                     run.Rehearsal("tag", root, design="guard-03", **args)
+            with self.assertRaisesRegex(ValueError, "Guard evidence"):
+                run.Rehearsal("tag", root, guard_evidence="guard-release-01")
             with self.assertRaisesRegex(ValueError, "one reference"):
                 run.Rehearsal("tag", root, layout_bundle=root, cdl=root)
 

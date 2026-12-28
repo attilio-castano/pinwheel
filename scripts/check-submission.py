@@ -273,6 +273,11 @@ def verify_local(tag, report, commit, design=tt.FROZEN):
     for name in selected:
         expected.add(name)
         require(diagnostics[name] == diagnostic_summary(name, out / name), "Diagnostic evidence changed")
+    if "engineering" in gates or (out / "guard-evidence.json").exists():
+        import submission_guard_review as guard
+        expected.add("engineering")
+        require(gates.get("engineering") == guard.readback(out, design, gates["demo"]),
+                "Guard engineering receipts changed")
     require(logs.keys() == expected, "Missing or unexpected command receipts")
     for name, result in logs.items():
         require(result["exit_code"] == 0, f"{name} did not exit successfully")
@@ -305,11 +310,14 @@ def verify_local(tag, report, commit, design=tt.FROZEN):
 
 
 class Rehearsal:
-    def __init__(self, tag, deps, trial=None, layout_bundle=None, *, design=tt.FROZEN, views=None, cdl=None):
+    def __init__(self, tag, deps, trial=None, layout_bundle=None, *, design=tt.FROZEN, views=None, cdl=None,
+                 guard_evidence=None):
         require(design in tt.DESIGNS, "Unknown submission design")
         require(design == tt.FROZEN or (not trial and not layout_bundle),
                 "The archive and trial apply only to the frozen fallback")
         require(not (cdl and layout_bundle), "Select one reference schematic")
+        require(guard_evidence is None or design == tt.GUARD, "Guard evidence requires guard-03")
+        self.guard_evidence = guard_evidence
         self.out = destination(tag)
         self.tag = tag
         self.deps = deps.resolve(strict=True)
@@ -347,6 +355,9 @@ class Rehearsal:
 
     def resources(self):
         package.source_inputs()
+        if self.guard_evidence is not None:
+            import submission_guard_review as guard
+            guard.reopen_summary(guard.local(self.guard_evidence))
         for path in (self.python, self.deps / "actionlint", self.deps / "heavy.lock"):
             require(path.is_file(), f"Missing local dependency {path}")
         file_record(self.deps, DEB, tt.release.UPSTREAM_DEB_SHA)
@@ -452,6 +463,13 @@ class Rehearsal:
                         "--design", self.design, "--views", self.candidate / "release",
                         "--out", self.out / "layout", "--cdl", self.out / "reference.cdl", timeout=2400)
             self.report["layout"] = layout_summary(self.out, self.design)
+        if self.guard_evidence is not None:
+            import submission_guard_review as guard
+            folder = guard.local(self.guard_evidence)
+            self.script("engineering", "submission_guard_review.py", "--verify", "--deps", self.deps,
+                        "--tag", self.guard_evidence, timeout=1200)
+            gates = self.report["gates"]
+            gates["engineering"] = guard.attach(self.out, folder, self.design, gates["demo"])
         if self.trial is None:
             return
         reports = self.report["diagnostics"]
@@ -510,7 +528,10 @@ def main():
     tt.add_design(parser)
     parser.add_argument("--views", type=Path, help="directory with the three pinned physical inputs")
     parser.add_argument("--reference-cdl", type=Path, help="exact private schematic for strict LVS and antenna")
+    parser.add_argument("--guard-evidence", help="replay and attach a local guard-03 engineering tag")
     args = parser.parse_args()
+    if args.guard_evidence is not None and (not args.resources or args.design != tt.GUARD):
+        parser.error("--guard-evidence requires --resources and --design guard-03")
     if (args.views or args.reference_cdl) and not args.resources:
         parser.error("--views and --reference-cdl require --resources")
     if args.design != tt.FROZEN and (args.trial or args.layout_bundle or args.portable):
@@ -545,7 +566,8 @@ def main():
     os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
     os.environ.setdefault("LEAN_NUM_THREADS", "4")
     rehearsal = Rehearsal(args.tag, args.resources, args.trial, args.layout_bundle,
-                          design=args.design, views=args.views, cdl=args.reference_cdl)
+                          design=args.design, views=args.views, cdl=args.reference_cdl,
+                          guard_evidence=args.guard_evidence)
     rehearsal.run()
     print("Local competition rehearsal passed. No hosted result, eligibility decision or fabrication approval.")
     print(rehearsal.out / "review.md")
