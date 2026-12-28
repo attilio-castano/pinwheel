@@ -2506,6 +2506,45 @@ also tests the measured 5% family on its own. Only input
 timing moves with the host offset. The peer must still meet its
 output and select requirements.
 
+### Full replay of skew-02
+
+`score-skew-02` reopened the lineage through the 85 edits and
+the antenna correction. All 13 local checks passed with no
+missing evidence. The measured reserve in this gate is 25 ps.
+The design GDS SHA-256 is
+`0b71b3955a6d8c2ad153f4ef4c6cd06fb67f2137d6938e7f8e0a0d60c9132c85`.
+The 23-category antenna check was clean, LVS passed with
+40 pairs, and the local Tiny Tapeout precheck passed. The
+332 geometry and 21 pin-label categories returned zero markers,
+as did the zero-area check. This result is local to the macro.
+
+`stress-skew-02` repeated the assessment, checked the 198-case
+table and compared the 100 ps advance with 72 separate loaded
+measurements. With a 25 ps reserve, the clock alone has 0.203 ps
+left on hold and 196.494 ps on setup.
+With 100 ps launch error the selected-slot interval is
+[−23.052, +2,435.400] ps. The full per-endpoint table prices an
+extra private stage under the ordinary local menu. Here the
+register ceiling is 27.167 ps at the same `_1787_` pin.
+
+`contract-skew-02` adds the loaded 6% tests and the mixed
+class and location checks. At 6% the 72 aligned, 72 advanced and
+72 projected-row tests each gave hold +20.056 ps and setup
++19.639 ps. The projected-row 5% test and the all-location
++250 ps 5% test each gave +25.203 and +221.494 ps. The maximum
+advance error was 1 fs. The independent combined proof has
+**+0.15718665 ps** of extra hold and **+19.639 ps** of extra
+setup at the default reserves. Its nominal intervals are
+[−3.68606035, +2,433.500] ps on the projected row and
+[+139.31393965, +2,297.450] ps across the control.
+The latter fails the command at +139 ps and passes at +140 ps.
+
+```sh
+python3 -B scripts/timing_stress.py --benchmark skew --jitter-ps 100 --guard-ps 25 --require-pass
+python3 -B scripts/timing_contract.py --benchmark skew --require row
+python3 -B scripts/timing_contract.py --benchmark skew --fast --offset-ps 250 --require all
+```
+
 ## Streamout control
 
 Re-exporting the original ODB with the December PDK yielded the exact

@@ -23,6 +23,16 @@ class Capacity(unittest.TestCase):
         with self.assertRaises(ValueError):
             cap.compact(dict.fromkeys(regs, "keep"))
 
+    def test_register_only_advance_on_the_routed_85_edit_design(self):
+        points = cap.benchmark("skew")
+        regs = {p: v for p, v in points.items() if p.endswith("/D")}
+        cells, ideal = cap.bounds(regs)
+        self.assertEqual(cells, (27167, "engine.core._1787_/D"))
+        self.assertEqual(ideal, (151409, "engine.frontend._1102_/D"))
+        self.assertEqual(min(min(v) for p, v in points.items() if p not in regs), 288092)
+        self.assertEqual(sum(h < 25000 for h, _ in regs.values()), 0)
+        self.assertEqual(sum(h < 27166 for h, _ in regs.values()), 35)
+
     def test_bounds_are_tight_over_small_signed_inputs(self):
         with patch.dict(cap.tc.LOCAL, {"keep": (0, 0), "cell": (2, 4)}, clear=True):
             for h, s in itertools.product(range(-5, 9), repeat=2):

@@ -21,6 +21,36 @@ def observations():
 
 
 class Stress(unittest.TestCase):
+    def test_measured_clock_and_input_witnesses_at_the_limit(self):
+        text = ts.benchmark("skew")
+        rows, pads = ts.parse(text)
+        self.assertEqual((len(rows), len(pads)), (198, 135))
+        bounds = ts.limits(rows, pads)
+        self.assertEqual(bounds, (275203, 19528506, 398052, 2535400))
+        q = ts.capacity.benchmark("skew")
+        ts.capacity.reconcile(q, bounds)
+        where = ts.witnesses(text, points=q, channels=ts.launch.parse(ts.launch.benchmark("skew")))
+        self.assertIn("engine.core._0653_/Q -> engine.core._0653_/D", where["hold"])
+        self.assertIn("engine.frontend._1102_/D", where["setup"])
+        self.assertIn("rst_n", where["pad_hold"])
+        self.assertIn("ui_in[5]", where["pad_latest"])
+        phase = ts.phase_plan(bounds, 20000000, 250000, 25000, 100000)
+        self.assertEqual(phase["offsets"], (-23052, 2435400))
+        for offset, expected in ((-23053, -1), (-23052, 0), (2435400, 0), (2435401, -1)):
+            self.assertEqual(min(ts.margin(bounds, 20000000, 250000, 25000, 100000, offset).values()), expected)
+
+    def test_chip_tables_include_the_complete_loaded_group(self):
+        for name in ts.BENCHMARKS:
+            text = ts.benchmark(name)
+            chip, pads = ts.parse(text)
+            self.assertEqual((len(chip), len(pads)), (126, 63) if name == "margin" else (198, 135))
+            points = ts.capacity.benchmark(name) if name in ts.capacity.BENCHMARKS else None
+            ts.witnesses(text, points=points, channels=ts.launch.parse(ts.launch.benchmark(name)))
+            if points:
+                ts.capacity.reconcile(points, ts.limits(chip, pads))
+            with self.assertRaises(ValueError):
+                ts.parse("\n".join(text.splitlines()[:-1]))
+
     def test_independent_chip_and_pad_witnesses(self):
         lines = observations()
         text = "\n".join(lines)

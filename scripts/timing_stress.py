@@ -26,7 +26,9 @@ MACRO = ("stock", "early", "edge")
 PROJECTED = ("aligned", "stress", "split", "mux", "muxstress")
 EXTERNAL = (*PROJECTED, "pads", "muxpads")
 GROUPS = (*MACRO, *("itf_" + k for k in MACRO), *PROJECTED, *to.PAIRS)
-BENCHMARKS = {}
+BENCHMARKS = {
+    "skew": "8f9ef1c17450225277d3c1b8ab52bd99183efeaf300ffb6759adf0501fc87f44",
+}
 
 
 def benchmark(name):

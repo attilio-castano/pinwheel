@@ -21,7 +21,9 @@ import timing_region as region
 import timing_slots as slots
 import timing_stress as stress
 
-BENCHMARKS = {}
+BENCHMARKS = {
+    "skew": "c07b2c2eba9a8b0c66f2abb80c6c27b7e693d260cbe2b78defb43cca9bd24556",
+}
 HEADER = ["rate", "profile", "corner", "hold", "setup", *slots.PORTS]
 CASES = {(r, p, c) for r in (5, 6) for p in load.PROFILES for c in tc.CORNERS}
 

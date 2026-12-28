@@ -18,6 +18,7 @@ import timing_proof as proof
 
 BENCHMARKS = {
     "frozen": "80dad13663c2241fa6cd84db3b283bd6ecbbbe021b8bd7767858da8a1c602d04",
+    "skew": "53f7f685f310a3a60961c26b700e6f152df692c3cf4965c8ad9bb23244be5886",
 }
 # Includes every keep and both restricted placement choices before mapping
 # buf_close to buf_1 in compact-01. Pin names and choices, one per line.
