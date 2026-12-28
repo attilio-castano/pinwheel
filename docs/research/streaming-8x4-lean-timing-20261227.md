@@ -1984,6 +1984,64 @@ already built table the median latency was 4.642 ms.
 | GDS as exported | `d1a97f816163a39674f35a487c28b8adc64c05ebee5f4784b05a0e708ed3dfc0` |
 | GDS after timestamp normalization | `54c0e7065d874896a7ee3e1d83236c82a172976593d59882efae83fb2d6123c1` |
 
+### Does the physical result survive the wider timing tests?
+
+The 275.21236765 ps hold ceiling for `widen-02` predicts that
+275 ps of clock uncertainty works and 276 ps fails. Without
+changing the 20 ns period the direct challenge in `limit-widen-02`
+gave +0.212 ps and −0.788 ps at the two settings. All 6,051
+endpoints passed at the former. At the latter, 12 of the 13
+hold misses were on feedback. Setup retained +197.513 and
++196.513 ps. Agreement was within 1 fs for hold and 3 fs for setup.
+
+Increasing the macro derate from 5 to 6% still gives +20.054 ps
+hold and +20.687 ps setup on the primary intact graphs. The
+[derate proof](#varying-the-early-and-late-derates) predicts the
+first setup crossing at (6 + 413748114/4036506661)% or about
+6.10250%, again on bit 56. The nine intact graphs stay positive
+for hold through 8%. This uses 54,459 endpoint and corner pairs
+per mode. The archived projection with a 100 ps advance and
+both zero macro minima gives the following stronger stress.
+
+| Independent choices | Derate | Hold (ps) | Setup (ps) | Hold misses | Setup misses |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Primary | 5% | +4.052169 | +119.063132 | 0 | 0 |
+| Both extractions | 5% | +1.157230 | +113.242099 | 0 | 0 |
+| Primary | 6% | −3.675545 | −81.681738 | 10 | 5 |
+| Both extractions | 6% | −19.470610 | −87.441496 | 79 | 6 |
+
+In the larger 5% test `engine.frontend._1287_/Q` to
+`engine.frontend._0919_/D` leaves 157 whole fs beyond the
+target. In the larger 6% test it is reset into
+`engine.core._3938_/D` that limits hold. This is a stress
+on the delays, not a measured failure of an intact network.
+All 52 opposing phase comparisons in `phase-widen-02` are
+nonnegative. The two 112/114 paths give a 74.100476 ps
+upper bound on their common achievable slack by skew alone.
+
+The 39-condition result now selects **keep on every endpoint**.
+Allowing arbitrary reassignment of the catalogue at every D
+pin gives a 14.134 ps extra-reserve bound at `_2937_`. At that
+level 1,960 choices would need to change. The ideal-delay
+limit is 20.687 ps at bit 56. Unchanged outputs allow 166.050 ps.
+
+The separate paired test in `calibration-widen-04` includes all
+2,535 observations on the 65 edits relative to `drive-01`. None
+missed the assumed price. Ordinary buffers now have at least
+33.454 ps measured gain and at most 953.415 ps cost. A shared
+effect covering those samples can support at most 8.981 ps extra
+on the edited group. Bit 56 gained at least 36.704 ps and cost
+at most 167.143 ps. Changes in the reduced margins extended to
+5,979 unedited endpoints. This limits any inference about
+repeating the selection on a different route.
+
+The empty `calibration-widen-02` attempt paired unequal numbers
+of conditions and was rejected. The equal-size run ending in
+`-03` exceeded the kernel's default recursion depth. The accepted
+replay raises that limit for the 2,145-item ordinary buffer
+group, requires the standard axiom list for every group and
+still rejects the deliberately overstated effect.
+
 ## Streamout control
 
 Re-exporting the original ODB with the December PDK yielded the exact

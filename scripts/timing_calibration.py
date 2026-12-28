@@ -22,6 +22,7 @@ from timing_route_worker import LOCAL_LIMITS
 MODULE = "Pinwheel.Timing.Calibration"
 BENCHMARKS = {
     "shield": ("drive", "f3f2574265291a097cb588c1fe179458e6720910e3931c72f1fb0b0673595044", False),
+    "widen": ("drive", "3d0506523b1c4236470d9dd9f2c4b1bb06c97bd302ba8ed94862880359a73368", True),
 }
 CONDITIONS = tuple(sorted(f"{test}-{case}" for test in sh.TARGETS for case in
                           (tc.PVT if test == "mixed" else tc.CORNERS)))
@@ -43,6 +44,9 @@ def peak(bounds):
 
 def program(groups, wrong=False):
     src = f"import {MODULE}\nopen {MODULE}\n"
+    if max(map(len, groups.values()), default=0) > 1024:
+        # Each sample consumes recursive kernel reductions even in a flat batch.
+        src += "set_option maxRecDepth 8192\n"
     for i, samples in enumerate(groups.values()):
         need, gain, cost, room = bounds = limits(samples)
         rows = [f"⟨⟨{a}, {b}⟩, ⟨{x}, {y}⟩⟩" for a, b, x, y in samples]

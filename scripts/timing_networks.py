@@ -26,6 +26,7 @@ import timing_spillover as pair
 BENCHMARKS = {
     "drive": "6a66c9404f78cee920f70006558a20784ba15c5c72e3d2ba472d3733fc4d13b4",
     "shield": "b2abb06abeff221ef3a71a8e873ff4bce50468335676f5b97c38534db33edf0f",
+    "widen": "89a7422e34e61f998dbd48345df1d958628d9466c832b86fb14740787979110b",
 }
 
 
