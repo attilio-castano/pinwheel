@@ -144,12 +144,13 @@ def main():
         return
     if custom:
         parser.error("Set --quick for custom budgets")
-    run("lake", "build", "timing_screen", "timing_graph", proof.MODULE, "Pinwheel.Timing.Sensitivity",
+    run("lake", "build", "timing_screen", "timing_graph", "timing_skew", proof.MODULE, "Pinwheel.Timing.Sensitivity",
         "Pinwheel.Timing.Aperture", cut.MODULE, capacity.MODULE, "Pinwheel.Timing.Spillover",
         "Pinwheel.Timing.Mixed", "Pinwheel.Timing.Phase", "Pinwheel.Timing.Launch", private.MODULE,
         calibration.MODULE, crossing.MODULE)
     run("lake", "env", "lean", "-DwarningAsError=true", "--run", "test/TimingClosure.lean")
     run(budget.SOLVER, "--test")
+    run(ROOT / ".lake/build/bin/timing_skew", "--test")
     run(sys.executable, "-B", "-m", "unittest", "discover", "-s", "test", "-p", "test_timing_*.py")
     budget.compare_benchmarks()
     print("\nKernel checks on the recorded 8×4 tables, all times in ps")

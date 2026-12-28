@@ -82,3 +82,7 @@ root = "test.TimingScreen"
 [[lean_exe]]
 name = "timing_graph"
 root = "test.TimingGraph"
+
+[[lean_exe]]
+name = "timing_skew"
+root = "test.TimingSkew"
