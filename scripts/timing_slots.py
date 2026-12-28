@@ -186,13 +186,13 @@ def program(slots, observations, same_row, lo, hi):
     return channel_program(slots, profiles, same_row, lo, hi)
 
 
-def channel_program(slots, profiles, same_row, lo, hi, scale=1, controls=()):
+def channel_definitions(slots, profiles, same_row, scale, controls):
     """Supply one reference and a nonempty list of holds in units per fs."""
     require(scale > 0 and profiles.keys() == slots[SELECTED].keys(), "Incomplete launch inputs or units")
     lines = ["import Pinwheel.Timing.Launch", "open Pinwheel.Timing.Launch Pinwheel.Timing.Closure",
              "set_option maxHeartbeats 8000000", f"set_option maxRecDepth {16384 if controls else 4096}",
              "deriving instance DecidableEq for Window"]
-    names = []
+    names = {}
     for pvt in tc.PVT:
         for pin in PORTS:
             key = pvt, pin
@@ -206,7 +206,7 @@ def channel_program(slots, profiles, same_row, lo, hi, scale=1, controls=()):
                 for i in (0, 2):
                     spans.append(f"⟨{vals[i]*scale}, {vals[i+1]*scale}⟩")
             name = f"channel{len(names)}"
-            names.append(name)
+            names[key] = name
             lines.append(f"def {name} : Channel := ⟨{base}, {4000000*scale}, {holds[0]}, {holds[1:]}, "
                          f"{spans[0]}, [{', '.join(spans[1:])}]⟩")
     if controls:
@@ -217,21 +217,31 @@ def channel_program(slots, profiles, same_row, lo, hi, scale=1, controls=()):
         holds, late = zip(*controls)
         require(all(0 <= v <= 4000000 * scale for v in late), "Control outside the 4 ns maximum")
         spans = [f"⟨0, {4000000 * scale - v}⟩" for v in late]
-        names.append("fixedChannels")
+        names[None] = "fixedChannels"
         lines.append(f"def fixedChannels : Channel := ⟨0, {4000000*scale}, {holds[0]}, {list(holds[1:])}, "
                      f"{spans[0]}, [{', '.join(spans[1:])}]⟩")
-    lines.append(f"def others := [{', '.join(names[1:])}]")
-    lines.append(f"theorem measured : shared channel0 others = ⟨{lo}, {hi}⟩ := by decide +kernel")
-    return "\n".join(lines) + """
-theorem slotWindow (d : Int) (j g : Nat) :
-    (∀ c ∈ channel0 :: others, c.fits d j g) ↔
-""" + f"    ({lo} : Int) + g + j ≤ d ∧ d + j ≤ {hi} := by" + """
-  rw [← common, measured, Window.accepts_iff]
+    return lines, names
+
+
+def group_program(names, lo, hi, suffix=""):
+    """Check the exact intersection and its characterization for one group of inputs."""
+    first, *rest = names
+    return f"""def others{suffix} := [{', '.join(rest)}]
+theorem measured{suffix} : shared {first} others{suffix} = ⟨{lo}, {hi}⟩ := by decide +kernel
+theorem slotWindow{suffix} (d : Int) (j g : Nat) :
+    (∀ c ∈ {first} :: others{suffix}, c.fits d j g) ↔
+    ({lo} : Int) + g + j ≤ d ∧ d + j ≤ {hi} := by
+  rw [← common, measured{suffix}, Window.accepts_iff]
   dsimp only
   omega
 
-#print axioms slotWindow
+#print axioms slotWindow{suffix}
 """
+
+
+def channel_program(slots, profiles, same_row, lo, hi, scale=1, controls=()):
+    lines, names = channel_definitions(slots, profiles, same_row, scale, controls)
+    return "\n".join(lines) + "\n" + group_program(names.values(), lo, hi)
 
 
 def certify(slots, observations, same_row, result):

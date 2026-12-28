@@ -20,6 +20,7 @@ import timing_networks as networks
 import timing_offset as private
 import timing_peer as peer
 import timing_phase as phase
+import timing_ports as ports
 import timing_proof as proof
 import timing_region as regional
 import timing_replay as replay
@@ -228,6 +229,7 @@ def main():
             contract.compare(name, prove=True, details=True)
         if name in replay.RUNS:
             replay.describe(replay.windows(name, prove=True))
+            require(ports.check(name, False), "Minimum launch plan failed on a replayed layout")
         if name in private.BENCHMARKS:
             private.summary(private.benchmark(name))
         if name in calibration.BENCHMARKS:
