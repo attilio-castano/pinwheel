@@ -41,3 +41,54 @@ run on invalid comparisons or resource pressure, retain the failure, then
 revise the test. No new layout runs, publication or changes to the entry.
 Source, evidence and remaining questions belong here under the
 [project workflow](README.md#artifacts-and-closeout).
+
+## How long must equality take?
+
+In the [elapsed-time model](../../Pinwheel/Collective/Coding.lean), a
+participant represents its value by a list of nonnegative integers. Use the
+same codebook for everyone. Each round begins in synchrony and costs 14
+clocks plus eight times the largest digit in that round. Only the time of
+the final rising edge is available to the decoder. This excludes watching
+intermediate edges, looking at one's own input while decoding, varying the
+number of rounds between values, or using different roles.
+
+**At least one byte must take 126 clocks to compare with itself.** Here is
+the argument behind `byte_lower_bound`. Delete the first digit of each
+codeword. If two tails now coincide, the mixed run takes exactly the same
+time as the self-comparison of the larger head. No decoder can make both
+decisions correctly. Thus the tails must all be distinct.
+
+If every agreement finished by tick 125, a word of length r could have
+total weight at most floor((125 − 14r) / 8). Count the tails with at most
+that weight. For nine or more rounds even the base cost exceeds 125. For
+zero through eight rounds Lean enumerates the possible tails and checks
+that there are fewer than 256 in every case. This argument allows unequal
+weights and arbitrary digit sizes.
+
+**Five rounds attain the bound.** Choose the first 256 of the 330 ordered
+five-tuples of weight seven. For two such words the final rise is at
+
+\[
+  126 + 4\sum_i |x_i-y_i|.
+\]
+
+This follows by doubling the sum of coordinatewise maxima. The smallest
+nonzero distance is two. A reference rising at tick 136 distinguishes the
+two cases if the raw input used for the final decision comes from six
+clocks after the last rise. With equal inputs this is tick 132. With
+unequal inputs the earliest is 140. The `byte_book`, `byte_time` and
+`byte_decision` theorems check the codebook, identity and decision rule.
+The 126-clock optimum concerns **agreement** in this model. Neither the
+upload time nor worst-case disagreement time is optimized by that theorem.
+
+```sh
+lake --no-cache build Pinwheel.Collective.Coding
+python3.12 -B -m unittest test.test_collective
+python3.12 -B scripts/check-collective.py --tag byte-example --suite byte_cases
+```
+
+The Python arithmetic test covers all 65,536 ordered byte pairs. The last
+command checks six public-pin examples with Icarus (`iverilog`, `vvp` on
+PATH). Use a fresh tag on each run. It makes a separate measurement of the
+engine assumptions above. The ideal time formula by itself says nothing
+about clocks drifting apart, output loads, the board or fabrication.
