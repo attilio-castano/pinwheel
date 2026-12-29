@@ -21,6 +21,10 @@ shuttle integration.
 
 ## Research beyond the entry
 
+The [collective protocols study](collective-protocols.md) asks what
+several copies of the existing engine can compute on shared wires.
+Its first comparison charges the cost of changing the operands.
+
 **Can a chip that chooses its next action from a device reply fit in the
 same 8×4 area?** The [entry’s I²C program](../jane-street-8x4-entry.md#the-architecture)
 records acknowledgments for the host to inspect after the transfer. If
