@@ -130,3 +130,14 @@ This result assumes the two delays and the emitted waveform. The Python
 tests check those assumptions at public pins on selected executions.
 The [linked-machine proof](collective-protocols.md#what-the-connected-proof-checks)
 covers a different pair of instructions.
+
+[Sender.lean](../../Pinwheel/Collective/Sender.lean) derives the waveform
+from the Ready transition function. Its starting point is `SourceArmed`.
+The program is already running, the operands are fully accepted and the
+pending shifter and FIFO contents represent the given nonempty bit list.
+The result includes the four leading holds, both closing pulses and the
+completed state just after edge 19 + 4n. [ComparePrograms.lean](../../Pinwheel/Collective/ComparePrograms.lean)
+checks the encoded words. [Preloaded.lean](../../Pinwheel/Collective/Preloaded.lean)
+carries the operand through reservations and the clocks between them.
+This leaves the public command sequence that establishes the starting
+conditions outside the sender proof.

@@ -6894,3 +6894,14 @@ that sandbox. The simulation still ran at ordinary priority.
 `eq-02` additionally checked all three four-clock comparisons and a
 deliberately incorrect three-clock control. `cb3db911` records the
 runner and portable tests. The feedback model built at `order-proof-01`.
+
+Clean `cb3db911`, `build/collective/order-03`, ran `ordering`,
+`equality_control`, `raw_equality`, `selection` and `lookup`. The RTL and
+guard-03 each produced 27 device traces with 727,374 pre-edge observations
+in total, digest
+`a3386fc086ba8fdd0b0c4f3f0dba72191d434d8d48244225b2919d496edf505b`.
+They agree on the deliberately wrong answer too. Zero-delay digital
+models only. The preloaded operand proof entered Git at `fe548bcb`.
+The sender proof built at `programs-01`, `pulse-01` and `sender-01`.
+`#print axioms Pinwheel.Collective.Comparison.sends` reported only the
+three standard axioms.
