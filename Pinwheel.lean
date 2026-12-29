@@ -210,8 +210,7 @@ import Pinwheel.Collective.Hardware
 import Pinwheel.Collective.Deadline
 import Pinwheel.Collective.Temporal
 import Pinwheel.Collective.Lookup
-import Pinwheel.Collective.FiveInputs
-import Pinwheel.Collective.SerialTiming
+import Pinwheel.Collective.SerialFrame
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.

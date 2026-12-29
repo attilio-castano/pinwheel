@@ -254,3 +254,23 @@ to the timing command. These directories contain the guarded replay
 receipt, GDS and original budget report with its nine TSVs. A restored
 `budget-guard-03` from the local dossier also works. The GDS and
 partitions stay outside Git.
+
+## From the input track to a data window
+
+[SerialFrame.lean](../../Pinwheel/Collective/SerialFrame.lean)
+defines the three pulses and ARM transition, the sampling premise
+`Observed`, and a direct substitution of raw pin levels on every
+tick after upload. `Serial.realizable` constructs such a digital track
+for any allowed leads and widths. The acquisition proof recovers the
+seven clock levels and the required ARM interval. A kernel check
+matches those obligations to the actual post-upload reads.
+
+[Five.serial](../../PinwheelWitness/Five.lean) is the combined
+conditional result for shift zero. For any allowed inputs and power-up
+registers, subject to the sampling and delay assumptions, it supplies
+the public drive trace and release, all four stable observations at
+each of the 578 rise positions, and setup and hold inequalities for
+every TXD and TX_EN path in the table. This links the digital and
+numerical results. Stability between the modeled launch edges and
+the meaning of the fixed arcs as physical bounds are still assumptions.
+The code does not simulate analog behavior.

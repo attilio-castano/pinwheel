@@ -7025,3 +7025,9 @@ checked the table and bounds. The three standard axioms suffice for
 `Serial.input`, `output`, `choices` and `boundary`.
 RTL pilot `sni-phase-01` checked the unchanged program, ten controls
 and all three other launch phases. The 40 portable tests passed.
+
+Clean `3f08398d`, `sni-phase-02`, compared 81,228 edges per model,
+digest `0451671ed672bf90418eb8ae2abe555cd437de06b00b46f2136c637ffdecb7e3`.
+The [combined theorem](ethernet-five.md#from-the-input-track-to-a-data-window)
+built in `sni-frame-01` and `sni-frame-witness-01`. The three standard
+axioms suffice for `Five.serial` and `Serial.realizable`.

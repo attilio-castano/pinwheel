@@ -1,4 +1,4 @@
-import Pinwheel.Collective.FiveInputs
+import Pinwheel.Collective.SerialFrame
 
 /-! Cold-to-release witnesses for both sampled SNI clock widths. -/
 namespace Pinwheel.Collective.Five
@@ -26,5 +26,15 @@ private theorem samples : (actual == mask) = true := by
 
 theorem flexible (startup : Package.State 1) (raw : Nat → BitVec 2) :
     Works startup (varied raw) := vary_inputs startup checked.1 (beq_iff_eq.mp samples) raw
+
+set_option maxRecDepth 50000 in
+/-- Conditional delivery including the disabled rises, quantified over
+starting registers, raw inputs and the external timing box. -/
+theorem serial (startup : Package.State 1) (raw : Nat → BitVec 2)
+    (p : Serial.Start) (io : Serial.Observed p raw) (c o j d : Nat)
+    (time : c + o + j + 579*d ≤ 9879) :
+    Serial.Delivered startup raw p c o j d := by
+  apply Serial.deliver startup raw checked.1 (flexible startup raw) _ p io c o j d time
+  decide +kernel
 
 end Pinwheel.Collective.Five
