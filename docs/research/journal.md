@@ -6954,3 +6954,8 @@ result net. They are exploratory receipts. The durable
 [Boolean stream family](collective-logic.md) uses a different phase
 offset. `bit-04` checked all sixteen functions, two 64-bit XOR examples
 and a silent last-cell failure in RTL.
+
+The [six-clock lower bound](collective-logic.md#why-six-clocks) and
+the stream construction built in `temporal-01`. Checking `one_sample`
+needed no axioms. The three standard axioms suffice for `xor_period`
+and `stream`. These statements use raw samples and a rearming contract.

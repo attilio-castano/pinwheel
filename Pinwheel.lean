@@ -208,6 +208,7 @@ import Pinwheel.Collective.Coding
 import Pinwheel.Collective.Linked
 import Pinwheel.Collective.Hardware
 import Pinwheel.Collective.Deadline
+import Pinwheel.Collective.Temporal
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.

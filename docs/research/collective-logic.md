@@ -42,8 +42,8 @@ blanks X. For XOR the i-th position begins at s = 9 + 6i.
 | s + 4, s + 5 | 0 | B[i] | B can trigger D. |
 | s + 6 | A[i+1] or final 1 | 1 | Latest trigger for D, start of next position |
 
-A one advances the X event by one clock. B one advances the Y event
-by two clocks. The difference between the two event times therefore
+Setting A[i] to one advances X by one clock. Setting B[i] to one
+advances Y by two. The difference between the two event times therefore
 identifies **both** inputs.
 
 | A | B | C event | D sample | Difference | G for XOR |
@@ -87,9 +87,35 @@ one extra cell. After the last payload bit the senders supply X = 1
 at the last Y marker to let it finish. Removing the extra cell makes
 XOR of 0 and 0 return 1 on an otherwise successful transaction.
 
+## Why six clocks?
+
+Suppose each input independently chooses one of two event times per
+position. Allow any four offsets and either output polarity. C tests
+membership in one interval at least two clocks wide. Both C and D need
+at least four clocks before accepting another event. Permit every
+transition between successive pairs of input bits.
+
+A period of five or less leaves at most one clock of movement on
+each track. Zero movement on either would lose an input. Shifting
+both by one produces three consecutive time differences. The middle
+one comes from a diagonal of the table. To get XOR we would have to
+cover only that middle tick, or cover both ends without the middle.
+Neither is possible. Six clocks suffice.
+
+The [Lean model](../../Pinwheel/Collective/Temporal.lean) proves this
+bound (`xor_period`) and excludes every simultaneous single-bit
+encoding and decoder in the wired-AND model (`one_sample`). It proves
+coverage of all tables (`universal`), correct rearming between windows
+(`rearm`) and correct samples for arbitrary streams of inputs
+(`stream`). These are theorems about pulse timing. They assume the
+programs generate and capture the described events. A different
+encoder, a wider wire interface or state carried across positions
+can change the bound.
+
 ## Evidence and costs
 
 ```sh
+lake --no-cache build Pinwheel.Collective.Temporal
 python3.12 -B -m unittest test.test_collective
 python3.12 -B scripts/check-collective.py --tag logic-example --suite logic --suite streaming_xor
 ```
