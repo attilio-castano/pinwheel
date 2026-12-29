@@ -187,3 +187,51 @@ class CopyInput(unittest.TestCase):
         write(receipt, dict(models={}))
         with self.assertRaisesRegex(ValueError, "SHA-256"):
             load.alternate_inputs(self.root, report_sha, out, dict(inputs={}), False)
+
+
+class PrimaryInputs(unittest.TestCase):
+    def test_plan_keeps_authority_if_file_changes_after_verification(self):
+        import submission_extract as rcx
+        from submission_sta_native import check
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+
+            def fixture(name):
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(name)
+                return digest(path)
+
+            config = fixture(f"pdk/{rcx.PDK}/libs.tech/librelane/sg13cmos5l_stdcell/config.tcl")
+            base = fixture("librelane-base.sdc")
+            netlist = rcx.TOP + ".v"
+            view = fixture("views/" + netlist)
+            lib = fixture("lib.lib")
+            models, cases = {}, []
+            for model in rcx.RULE_SHA:
+                archive = f"timing/run/{model}/flow/01-openroad-rcx/nom/{rcx.TOP}.nom.spef"
+                models[model] = dict(extracted_sha256=fixture(f"results/{model}.spef"),
+                                     reference_sha256=fixture(archive))
+                for corner in measure.tc.PVT:
+                    cases.append(dict(model=model, corner=corner, env={"_CURRENT_CORNER_LIBS": "/work/lib.lib"},
+                                      input_sha256={"/work/lib.lib": lib, "/work/inputs/core.sdc":
+                                                    digest(rcx.ROOT / "physical/streaming-tt.sdc")}))
+            out = root / "new"
+            bad = out / "inputs/MIN.spef"
+
+            def change_after_copy(source, target, sha):
+                staging.copy_input(source, target, sha)
+                if target == bad:
+                    target.write_bytes(b"wrong")
+
+            with (patch.object(rcx.timing, "CONFIG", config), patch.object(rcx.timing, "BASE_SDC", base),
+                  patch.object(rcx, "VIEWS", {netlist: view}), patch.object(rcx, "IO", {}),
+                  patch.object(rcx, "copy_input", side_effect=change_after_copy)):
+                sha = rcx.stage_timing(out, root, root, dict(cases=cases), models, root)
+            expected = measure.read_json(out / "inputs/plan.json")["inputs"]["/work/MIN.spef"]
+            self.assertEqual(expected, models["MIN"]["extracted_sha256"])
+            with self.assertRaisesRegex(ValueError, "Input changed"):
+                check(bad, expected)
+            with self.assertRaisesRegex(ValueError, "SHA-256"):
+                measure.validate_inputs(out, sha)

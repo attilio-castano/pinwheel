@@ -6,6 +6,7 @@ Each sample owns one temporary input directory. Only the report survives.
 import argparse
 import ctypes
 import gzip
+import hashlib
 import os
 from pathlib import Path
 import platform
@@ -40,33 +41,36 @@ def private_size(path):
 
 
 def footprint(root):
-    stats = [p.stat() for p in root.iterdir()]
-    spefs = list(root.glob("*.spef"))
-    private = [private_size(p) for p in spefs]
+    files = list(root.iterdir())
+    stats = [p.stat() for p in files]
+    spefs = [p for p in files if p.suffix == ".spef"]
+    private = {p: private_size(p) for p in files}
     return dict(logical=sum(s.st_size for s in stats), blocks_bytes=sum(s.st_blocks * 512 for s in stats),
+                private=None if None in private.values() else sum(private.values()),
                 spef_logical=sum(p.stat().st_size for p in spefs),
-                spef_private=None if None in private else sum(private))
+                spef_private=None if any(private[p] is None for p in spefs) else sum(private[p] for p in spefs))
 
 
-def log_sample(results, checks):
+def log_sample(results, logs):
     """Compress each raw log independently and require exact round trips in RAM."""
     sizes = {}
     for level in (1, 6):
         raw = encoded = 0
         start = perf_counter()
-        for key, row in checks.items():
+        for key, sha in logs.items():
             name = key + ".log"
-            file_record(results, name, row["log_sha256"])
+            require((results / name).stat().st_size <= 16 * 2**20, "Unexpected log size")
+            file_record(results, name, sha)
             data = (results / name).read_bytes()
             packed = gzip.compress(data, compresslevel=level, mtime=0)
-            require(gzip.decompress(packed) == data, "Lossy log round trip")
+            require(hashlib.sha256(gzip.decompress(packed)).hexdigest() == sha, "Lossy log round trip")
             raw += len(data)
             encoded += len(packed)
         sizes[str(level)] = dict(original=raw, compressed=encoded, seconds=perf_counter() - start)
     return sizes
 
 
-def benchmark(build, out):
+def benchmark(build, out, loads):
     archive = build / "lean-timing"
     ready = build / "readiness/20261226"
     trial = ready / "inputs/frozen-evidence/8x4-hold-cap-20261107/trial-02"
@@ -74,7 +78,9 @@ def benchmark(build, out):
     timing, extraction = work / "timing", work / "extraction"
     receipts = archive / "replay-pins-guard-03"
     file_record(receipts, "report.json", replay.PINS)
-    file_record(review, "report.json", read_json(receipts / "report.json")["inputs"][review.name])
+    reports = read_json(receipts / "report.json")["inputs"]
+    file_record(review, "report.json", reports[review.name])
+    file_record(timing, "inputs.json", "88fd93ae1e6eb228e5444c7c7a7daa3c62e6bba7dd8ebfb7b50b47f105d73f47")
     matrix, hashes = graph.inputs(timing, review)
     request, _ = measure.sta.authority(trial)
     info = read_json(timing / "inputs.json")
@@ -116,22 +122,38 @@ def benchmark(build, out):
                 require(all(staged["inputs"][p] == value for p, value in controls.items()), "Changed SPEFs")
                 samples.append(dict(stage=stage.__name__, plan=sha, stage_s=middle - start,
                                     verify_s=stop - middle, **footprint(dest / "inputs")))
-    require(len({s["plan"] for s in samples if s["stage"] == "arcs"}) == 1, "Unstable arc plan")
+    # Pinned by the pre-change staging benchmark, separate from any arc observations.
+    require({s["plan"] for s in samples if s["stage"] == "arcs"} ==
+            {"ef5a2235b53f4ac50ff4f0294f96543f7da4c44bcdd495db2795b979f0c24e4f"}, "Changed arc plan")
     checks = read_json(review / "checks.json")
     require(checks.keys() == matrix.keys(), "Wrong log inventory")
+    logs = {key: row["log_sha256"] for key, row in checks.items()}
+    inventory = set(logs.values())
+    compressed = {"guard-03": log_sample(timing / "results", logs)}
+    if loads:
+        for tag in ("load-guard-03", "loaded6-guard-03"):
+            folder = archive / tag
+            file_record(folder, "report.json", reports[tag])
+            record = read_json(folder / "report.json")
+            tasks = measure.validate_files(folder, record["plan"])["tasks"]
+            require({t["name"] for t in tasks} == record["logs"].keys() and len(tasks) == 72,
+                    "Unexpected load sweep")
+            inventory.update(record["logs"].values())
+            compressed[tag] = log_sample(folder / "results", record["logs"])
     return dict(host=platform.system(), release=platform.release(), python=platform.python_version(),
                 matrix=tc.matrix_hash(matrix), review=digest(review / "report.json"), inputs=info,
                 spef_unique=sum({sha: sizes[p] for p, sha in controls.items()}.values()),
                 spef_outside_tasks=sum(sizes[p] for p in controls.keys() - active),
-                samples=samples, gzip=log_sample(timing / "results", checks))
+                samples=samples, distinct_logs=len(inventory), gzip=compressed)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--build", type=Path, required=True)
     parser.add_argument("--tag", required=True)
+    parser.add_argument("--loads", action="store_true", help="Also check the two retained 72-case load sweeps")
     args = parser.parse_args()
     out = tc.fresh(args.tag)
-    report = benchmark(args.build.resolve(strict=True), out)
+    report = benchmark(args.build.resolve(strict=True), out, args.loads)
     write(out / "report.json", report)
     print(out, digest(out / "report.json"))
