@@ -8,12 +8,29 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 from collective.programs import (alice, bob, complementary, composition, intersection_image,
-                                 marker_image, threshold, timed_image)
+                                 marker_image, observe_image, offer_image, threshold, timed_image)
+from collective.resident import event_bus
 from collective.wires import Network, open_drain
 from streaming_ready_compile import decode
 
 
 class Programs(unittest.TestCase):
+    def test_event_programs(self):
+        tx, rx = offer_image(), observe_image()
+        self.assertEqual((tx.words, tx.idle_enabled), ((0x40140804a1c01819, 2), 1))
+        self.assertEqual((rx.words, rx.idle_enabled), ((0x4028000800000001, 2), 0))
+        self.assertEqual(decode(rx.words[0]).cell.rx_input, 0)
+
+    def test_strobe(self):
+        # Enabled low drivers on bits 1 and 2 share the same event line.
+        def raw(*enabled):
+            return event_bus(0, [SimpleNamespace(levels=0, enabled=e) for e in (*enabled, 0)])[0]
+        self.assertEqual(raw(1, 1), 2)  # idle
+        self.assertEqual(raw(7, 1), 0)  # arm
+        self.assertEqual(raw(5, 0), 0)  # low phase, even with data one
+        self.assertEqual(raw(2, 0), 1)  # slot misses
+        self.assertEqual(raw(0, 0), 3)  # witness
+
     def test_wire_contract(self):
         image = intersection_image()
         self.assertEqual((image.words, image.idle_enabled), ((0x4014080e80401819, 2), 1))

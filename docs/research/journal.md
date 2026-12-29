@@ -6829,3 +6829,24 @@ The earlier fallback and both guard rehearsals remain local. Preserve
 their inputs and readbacks. This run checked the supplied layout.
 [Hosted verification and filing](../competition.md#entry-status) remain
 open, as do the [fabrication checks](status.md#fabrication-blockers).
+
+## 2026-12-29 — Computation across Pinwheel pins
+
+The [collective study](collective-protocols.md) started at `37b4ef8f`.
+Clean `dd5f281c`, `build/collective/public-01/passed.json`, ran the
+first six suites of `scripts/check-collective.py`. Across 30 chip
+traces per implementation, RTL and zero-delay guard-03 each recorded
+376,287 edges. The two result digests were identical,
+`f1ccaebfa86926682cfc3400c74a58a1eec363a47dfe4681447f76483ff46525`.
+This includes the wrong-answer case with periods 2, 3 and 19.
+The short AND test with periods 4, 5 and 7 succeeded. Local trace files,
+tool hashes, source identities, configurations and compilation records
+are under that attempt. The inputs include the unmodified netlist in
+`guard-entry-20261229-01/candidate/release/` and its two IHP simulation
+models. These tests provide no board or physical timing evidence.
+
+`30b60b57` proves the 126-clock agreement bound in the elapsed-time
+model. `build/collective/code-01/build.log` is the initial build.
+The first resident protocol attempt `event-01` counted a pre-START
+high level. The corrected observation interval in `event-02` gave one
+answer in each of four RTL transfers with no program reloads.

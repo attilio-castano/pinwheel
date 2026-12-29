@@ -26,6 +26,23 @@ def intersection_image(ticks=4):
     return lower([Instruction("stream", cell, RELEASED), HALT], idle_enabled=1)
 
 
+def offer_image(ticks=4):
+    """Output 0 is ready. Tie output 1 (TX) and output 2 (ready copy) to event.
+
+    At a boundary both lines are low. While high, event means every
+    transmitter offers this slot. On return to idle only ready stays low.
+    """
+    cell = Cell(low_cycles=ticks, high_cycles=ticks, low_enabled=7, high_enabled=2,
+                tx_output=1, transmit=True, tx_enable_mode=True)
+    return lower([Instruction("stream", cell, RELEASED), HALT], idle_enabled=1)
+
+
+def observe_image():
+    """Capture ready on the first event. The guard and data see the same sampler."""
+    cell = Cell(receive=True, rx_input=0)
+    return lower([Instruction("stream", cell, Guard(2, 2)), HALT])
+
+
 def marker_image(width):
     """Return from a low pulse to the passive high level after exactly width clocks."""
     pulse = Cell(low_cycles=width - 6, high_cycles=4, low_enabled=2, high_enabled=2)

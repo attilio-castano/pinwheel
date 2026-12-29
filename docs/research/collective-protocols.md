@@ -92,3 +92,54 @@ command checks six public-pin examples with Icarus (`iverilog`, `vvp` on
 PATH). Use a fresh tag on each run. It makes a separate measurement of the
 engine assumptions above. The ideal time formula by itself says nothing
 about clocks drifting apart, output loads, the board or fabrication.
+
+## Two instructions per chip
+
+Two senders each have a bit for every slot. They want one answer. Is
+*any* slot acceptable to both? Each loads the same two words, then sends
+its own bits through normal TX exchanges. A third chip loads a different
+two words and returns a single bit in its normal RX stream. No chip
+depends on the value of another host's operand at load time.
+
+Wire two pulled-up lines. Every output either sinks its line or releases
+it. Connect output 0 of each sender to **ready** (input 0), and *both*
+outputs 1 and 2 to **event** (input 1). The observer listens to both.
+
+| Sender state | Output 0 | Output 1 | Output 2 |
+| --- | --- | --- | --- |
+| Idle | low | release | release |
+| Waiting for data | low | low | low |
+| Low phase | low | TX | low |
+| Guarded high phase | release | TX | release |
+
+Here TX sinks for zero and releases for one. Each sender waits for
+ready at high. Output 2 repeats the ready drive during a cell. This
+prevents an event from straddling two data slots. When ready is high,
+event is the intersection bit. When everyone returns to idle, event
+rises with ready low. That last event provides the negative answer,
+even if the input sets never overlap.
+
+Start all senders with equal, positive lengths and empty TX queues.
+Arm the observer **after** idle has been suppressed, then feed the
+senders in any order satisfying the slot timing requirements. The
+observer waits for event and records ready from the very same sampled
+input pair. In particular it does not read ready two clocks later.
+Keep everyone in the same transaction until all results have been
+drained and released. A missing sender can block progress indefinitely.
+
+The [programs](../../scripts/collective/programs.py) and
+[connected trials](../../scripts/collective/resident.py) use the same
+host path as the other experiments. On startup the wire can be high
+even before the first START. The first attempt `event-01` counted
+that as a slot and failed the trace assertion. `event-02` retains the
+startup transitions and checks the slot sequence from the last offer.
+
+```sh
+python3.12 -B scripts/check-collective.py --tag resident-example --suite resident
+```
+
+This two-word program uses every output of each sender. In the ideal
+model the tied low drivers do not fight each other. Real pull-ups,
+pad turnarounds, threshold crossings and the fan-out budget need
+separate analysis. Both correct framing and sufficient time for the
+observer to sample matter.
