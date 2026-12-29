@@ -208,6 +208,11 @@ def validate_files(out, expected_plan):
     require(receipt["status"] == "completed" and receipt["exit_code"] == 0
             and receipt["container_termination"]["status"] == "absent" and rcx.STOCK.image in receipt["argv"],
             "Unfinished or unexpected native worker")
+    return validate_inputs(out, expected_plan)
+
+
+def validate_inputs(out, expected_plan):
+    """Check the plan and its local inputs, without claiming a worker ran."""
     file_record(out / "inputs", "plan.json", expected_plan)
     plan = read_json(out / "inputs/plan.json")
     for name, sha in plan["inputs"].items():
