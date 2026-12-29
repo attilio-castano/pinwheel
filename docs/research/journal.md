@@ -6939,3 +6939,11 @@ The first [three-way comparison](collective-order.md), `three-01`,
 checked 14 transactions plus four timing controls on RTL. Both
 the five-clock and eight-clock clamp delays returned successful
 but incorrect outcomes on their respective controls.
+
+Clean `878fa143`, `build/collective/three-02`, ran `trichotomy`
+and `clamp_controls`. Each model recorded 335,740 edges, digest
+`b9da022e68cfee940889e42a5ca71a28d65a2d9edb9c1033650934ec8ed7f5a8`.
+The [exact delay window](collective-order.md#exact-clamp-window)
+built at `earliest-01` and `window-01`, the reader lower bound at
+`deadline-01`. The three standard axioms suffice for `Order.result`,
+`Order.window` and `Order.Deadline.bound`.

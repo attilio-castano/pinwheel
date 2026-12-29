@@ -150,3 +150,23 @@ assuming a correct answer.
 ```sh
 lake --no-cache build Pinwheel.Collective.Window
 ```
+
+## Why the reader needs twelve clocks
+
+[`Deadline.bound`](../../Pinwheel/Collective/Deadline.lean) only needs
+three two-bit tests and allows an arbitrary common closing waveform.
+In each of the two active phases of the frame either pass the pair or
+blank both wires. Use a fixed equal-level boundary. These are the
+masks that avoid premature triggers on equal prefixes.
+
+Some phase must pass the pair, or even 00 against 00 and 00 against
+10 are indistinguishable. Compare 00 against 10 and 01 against 11.
+In both cases the left operand is smaller, so both returned words must
+match. D triggers at the first exposed pair in both. With r = 1 it
+samples three clocks later at that same phase in the next cell.
+The first result bit would differ. C cannot have fired yet. This
+forces r ≥ 2. On the equal test D is still waiting at E and h ≥ 1,
+so its last edge is at least E + 2r + 2h + 6 ≥ E + 12.
+The bound concerns the two-sample, fixed-code reader, with the timing
+assumptions above. A different topology or output contract could
+have a different deadline.

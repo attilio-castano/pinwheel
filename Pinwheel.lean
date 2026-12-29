@@ -207,7 +207,7 @@ import Pinwheel.Collective.Agreement
 import Pinwheel.Collective.Coding
 import Pinwheel.Collective.Linked
 import Pinwheel.Collective.Hardware
-import Pinwheel.Collective.Window
+import Pinwheel.Collective.Deadline
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.
