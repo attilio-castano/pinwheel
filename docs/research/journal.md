@@ -7011,3 +7011,17 @@ built at `needed-01`, `five-package-02`, `needed-02` and
 `Playback.unchanged` and `Five.flexible`. The latter includes the
 fixed mask calculation. RTL pilot `needed-03` added the independent
 clock control. All 39 portable tests passed.
+
+Clean `ddd121e2`, `needed-04`, compared the two nominal frames and
+ten controls. Both models recorded 64,422 edges, matching digest
+`87ff50d6c561b0c52b4016f07f903dbae7db5524f16ef872b4d298ad4a71fdde`.
+The [phase study](ethernet-five.md#the-launch-decision-at-20-ns)
+reopened the guard-03 stock partitions. The timing parent is the
+retained `5fb3` worktree's `build/lean-timing`. The original budget
+is available under `build/submission/guard-dossier-20261229-01/inputs-01/build/lean-timing/budget-guard-03`
+there, report `c3e5b20d5d1cad7175755585a9c279ff449ffed0ee0ab9b2bc6a7864212d66ee`.
+Both reader modes passed. Lean builds `sni-path-01` and `sni-budget-01`
+checked the table and bounds. The three standard axioms suffice for
+`Serial.input`, `output`, `choices` and `boundary`.
+RTL pilot `sni-phase-01` checked the unchanged program, ten controls
+and all three other launch phases. The 40 portable tests passed.

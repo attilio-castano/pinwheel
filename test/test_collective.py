@@ -312,6 +312,25 @@ class Order(unittest.TestCase):
 
 
 class SerialTransmit(unittest.TestCase):
+    def test_whole_clock_shifts(self):
+        bits = sni.serial_bits(sni.fixture_frame())
+        times = range(sni.STOP + 12)
+        raw = [sni.Case("base").raw(t) for t in times]
+        for shift in (-2, -1, 0, 1):
+            with self.subTest(shift=shift):
+                words = sni.image(shift).words
+                self.assertEqual(words[:4] + words[5:], sni.image().words[:4] + sni.image().words[5:])
+                levels = [sni.expected_pins(bits, t-shift) for t in times]
+                _, seen, _ = sni.monitor(raw, levels)
+                self.assertEqual(sni.phy_accepts(seen), shift >= -1)
+                margin = sni.margin(bits, levels)
+                if shift == -2:
+                    self.assertEqual(margin, dict(wrong=2))
+                else:
+                    self.assertEqual(margin, dict(setup_ps=9879-20000*shift, hold_ps=24434+20000*shift))
+        with self.assertRaises(RuntimeError):
+            sni.image(-3)
+
     def test_input_dependence(self):
         altered = sni.Case("sparse", sparse=True)
         used = [t for t in range(-493, 11) if (altered.raw(t) ^ altered.input(t)) & 1 == 0]

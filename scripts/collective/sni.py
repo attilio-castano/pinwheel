@@ -25,11 +25,12 @@ STOP = LAST + 2
 TAG = 65537
 
 
-def image():
+def image(shift=0):
+    require(-2 <= shift <= 1, "Unsupported phase experiment")
     idle = Pins(enabled=3)
     sync = [Instruction("drive_wait", pins=idle, guard=g)
             for g in (Guard(2, 2), Guard(1, 1), Guard(1, 0), Guard(1, 1))]
-    delay = Instruction("pulse", Cell(low_cycles=3, high_cycles=3, low_enabled=3, high_enabled=3))
+    delay = Instruction("pulse", Cell(low_cycles=3, high_cycles=3+shift, low_enabled=3, high_enabled=3))
     data = Instruction("stream", Cell(low_cycles=2, high_cycles=2, low_levels=2, high_levels=2,
                                       low_enabled=3, high_enabled=3, transmit=True))
     return lower([*sync, delay, data, HALT], idle_enabled=3)
@@ -43,6 +44,7 @@ class Case:
     delay: int = 0
     slip: int = 0
     sparse: bool = False
+    shift: int = 0
 
     def raw(self, tick):
         """Indices relative to the arm edge. Width zero alternates one and two.
@@ -71,7 +73,7 @@ class Case:
 
     @property
     def stall(self):
-        return max(0, self.delay-112)
+        return max(0, self.delay-112-self.shift)
 
 
 def expected_pins(bits, tick, stall=0):
@@ -108,37 +110,74 @@ def monitor(raw, levels):
     return times, samples, stable
 
 
+def margin(bits, levels):
+    """Bound the whole lock interval using observed stable runs.
+
+    The latest possible setup path costs 4762 ps, hold credit at
+    least 1181 ps. Count idle observations before and after as well.
+    A negative margin rejects the uniform bound even when FCS passes.
+    """
+    windows = []
+    for k in range(2, 580):
+        t = 10 + BIT*k
+        target = 0 if k in (2, 579) else 2 | int(bits[k-3])
+        if levels[t-1] != target:
+            return dict(wrong=k)
+        first, end = t-1, t
+        while first and levels[first-1] == target:
+            first -= 1
+        while end < len(levels) and levels[end] == target:
+            end += 1
+        front = (t-first)*20000 - 4762 - 24700 - 25 - 20634
+        back = (end-t)*20000 + 1181 - 25 + 3278
+        windows.append((front, back))
+    front, back = map(min, zip(*windows))
+    return dict(setup_ps=front, hold_ps=back)
+
+
 def check_wire(case, bits, wire):
     raw = [case.raw(t) for t in range(len(wire))]
     levels = [s["levels"] for s in wire]
     times, samples, stable = monitor(raw, levels)
     accepted = phy_accepts(samples)
-    require(accepted == (not case.corrupt and not case.slip and case.stall < 3),
+    require(accepted == (not case.corrupt and not case.slip and case.stall < 3 and case.shift != -2),
             f"Wrong FCS/length result for {case.label}")
     rises = [FIRST + i*BIT + (case.slip if i >= 64 else 0)
              for i in range(WIRE_BITS + int(case.stall >= 3))]
+    if case.shift == -2:
+        rises.insert(0, FIRST-BIT)
     require(times == rises, f"Unexpected PHY sampling edges for {case.label}")
     mismatch = next((i for i, (x, y) in enumerate(zip(samples, bits)) if x != y), None)
-    if case.stall >= 3 or case.slip == 2:
+    if case.shift == -2:
+        require(mismatch == 0, "Extra leading observation missed")
+    elif case.stall >= 3 or case.slip == 2:
         require(mismatch == 65, f"Unexpected first damaged bit {mismatch}")
     else:
         require(mismatch is None and len(bits) == len(samples), "Bits changed")
-    end = STOP + case.stall
+    end = STOP + case.stall + case.shift
     for t, s in enumerate(wire):
-        expected = expected_pins(bits, t, case.stall)
+        expected = expected_pins(bits, t-case.shift, case.stall)
         require(s["enabled"] == 3 and s["levels"] == expected and
                 (s["wires"] >> 2) & 3 == expected and s["busy"] == (t < end),
                 f"Unexpected post-edge pads or ownership at {t}, expected {expected}, got {s}")
+    bounds = None
     if not case.stall and not case.slip:
-        require(min(stable) == 3, "Unexpected setup interval")
-        require(all(levels[t] == levels[t-1] for t in times), "Data changed on sampling edge")
+        bounds = margin(bits, levels)
+        if case.shift == -2:
+            require(bounds == dict(wrong=2), "Lost the early-enable failure")
+        else:
+            require(min(stable) == 3-case.shift, "Unexpected setup interval")
+            require(bounds == dict(setup_ps=9879-20000*case.shift, hold_ps=24434+20000*case.shift),
+                    "Wrong ps window from the observed waveform")
+            if case.shift >= 0:
+                require(all(levels[t] == levels[t-1] for t in times), "Data changed on sampling edge")
     return dict(first=times[0], last=times[-1], count=len(times), accepted=accepted,
                 stable_before=min(stable), halt=end, mismatch=mismatch,
-                sampled="".join(str(int(b)) for b in samples))
+                sampled="".join(str(int(b)) for b in samples), margin=bounds)
 
 
 def run(runner, case):
-    program = image()
+    program = image(case.shift)
     frame = fixture_frame()
     if case.corrupt:
         frame = frame[:-1] + bytes([frame[-1] ^ 1])
@@ -212,3 +251,7 @@ def sni_controls(runner):
              Case("sparse", sparse=True)]
     tests += [Case(f"offset{d:+d}", delay=d) for d in (-46, -45, 112, 113, 114, 115)]
     return [run(runner, c) for c in tests]
+
+
+def sni_phase(runner):
+    return [run(runner, Case(f"phase{i:+d}", shift=i)) for i in (-2, -1, 1)]

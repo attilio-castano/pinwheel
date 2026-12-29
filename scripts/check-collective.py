@@ -25,7 +25,7 @@ SUITES = {f.__name__: f for f in (exp.intersection, exp.bus_controls, exp.xor, e
                                    equality.equality_control, clocked.concurrent, clocked.cold,
                                    order.trichotomy, order.clamp_controls,
                                    logic.logic, logic.streaming_xor, table.changing_table, table.table_control,
-                                   sni.sni, sni.sni_controls)}
+                                   sni.sni, sni.sni_controls, sni.sni_phase)}
 
 
 def tool(name):

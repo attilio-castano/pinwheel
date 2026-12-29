@@ -153,3 +153,104 @@ independently. All 576 observations and the FCS still pass. Later
 clock error at the PHY itself matters because the engine makes no
 further corrections. This is a digital observation theorem, with
 no model of metastability.
+
+## The launch decision at 20 ns
+
+The raw input at the macro need only be valid for the reads above.
+In particular neither tick 6 nor tick 11 must be low. This matters
+when a 30 ns high overlaps the following 20 ns tick.
+
+The [compact observations](../../Pinwheel/Collective/SerialPaths.lean)
+use the guard-03 [fixed-arc partition](streaming-8x4-lean-timing-20261227.md#what-changes-for-a-returning-bit)
+at 250 ps uncertainty, 5% derating, stock driver and 6 fF load. There
+are nine corners and two polarities. The [reader](../../scripts/check-sni-timing.py)
+subtracts 4 ns from each stock hold slack and subtracts each setup
+slack from 16 ns. This removes the stock external allowance exactly
+once. Here are the worst results rounded outwards.
+
+| Macro path | Hold credit (ps) | Setup cost (ps) |
+| --- | ---: | ---: |
+| TX_CLK, `ui_in[3]` to first sample | 659 | 3,253 |
+| ARM, `ui_in[4]` to first sample | 443 | 2,697 |
+| TXD, output register to `uio_out[0]` | 1,198 | 4,762 |
+| TX_EN, output register to `uio_out[1]` | 1,181 | 4,739 |
+
+### Acquisition
+
+Use integer ps and reserve another 25 ps per check. Call the lead of a
+TX_CLK rise at the macro over its designated core tick A. The raw pin
+must stay low through the previous tick minus 634 ps, be high from
+3,278 to 634 ps before the designated tick and be low by 3,278 ps
+before the tick two periods later. For every width in 20,000–30,000 ps
+this is equivalent to **3,278 ≤ A ≤ 20,634**. A board must establish
+the pulse width at the macro, including any distortion in transit.
+Require three isolated pulses with those leads at ticks 0, 5 and 10
+and no other transitions in the observation windows. A single ARM
+transition after a long low can lead tick zero by 2,722–20,418 ps.
+Earlier reset, upload and host pin timing remain separate assumptions.
+
+### Tracking without further reads
+
+Use the last alignment rise at tick 10 as reference. For the PHY
+observation k periods later, the time relative to tick 10 + 5k is
+`−A − clock + error`. Include the disabled samples either side,
+so 2 ≤ k ≤ 579. Bound PHY-to-macro delay by C and macro-to-PHY
+delay by O, both nonnegative. Allow either sign of error up to
+`J + kD` for residual jitter J and drift D ps per 100 ns relative
+period. The model assumes the corresponding sequence of PHY rises.
+A missing rise or extra pulse is a different fault.
+
+A shift i moves the whole stream by i core periods. The new bit
+starts at `(i − 3) × 20000` ps and cannot change before
+`(i + 1) × 20000` ps, both relative to the observation tick. Apply
+4,762 ps and 1,181 ps to both output pins conservatively and include
+the PHY's 24,700 ps setup and zero hold. For any allowed lead range
+a to b the exact conditions in this common envelope are
+
+```
+b + C + O + J + 579D + 20000i ≤ 30513
+            J + 579D          ≤ 21156 + a + 20000i
+```
+
+[SerialTiming.lean](../../Pinwheel/Collective/SerialTiming.lean)
+proves both directions, the per-path implications and the only two
+possible whole-tick choices for the full lead interval. Exactness
+applies to the box of times and the common rounded costs. A particular
+pin, bit pattern or correlated board may have more margin.
+
+| Shift | Row 4 word | Setup budget for C + O + J + 579D | Hold budget for J + 579D | Simulated nominal FCS |
+| ---: | ---: | ---: | ---: | --- |
+| −2 | 817889296 | — | Already enabled one rise too soon | Fail, 577 samples |
+| −1 | 817891344 | 29,879 ps | 4,434 ps | Pass |
+| 0 | 817893392 | 9,879 ps | 24,434 ps | Pass |
+| +1 | 817895440 | −10,121 ps | 44,434 ps | Pass |
+
+Only the two middle choices can cover the full interval. The pin
+test measures the stable runs from the output trace independently.
+A valid FCS at +1 hides a setup deficit. Moving one tick earlier
+makes sense for a slow external path with tightly related clocks.
+The script, proofs of the drive trace and earlier refill limits in
+this study use shift zero. The other programs have simulation and
+the conditional interval analysis.
+
+As a boundary check, suppose both paths take up to 2 ns and D is
+10 ps, equivalent to 100 ppm of relative period error. At shift zero
+the box admits 89 ps of additional jitter. At 90 ps its earliest
+last observation fails the uniform setup bound. Those are illustrative
+inputs. Clock quality, wrapper and pad delay, actual loading and
+host service have not been measured. Even a successful calculation
+does not qualify a 50 MHz system.
+
+```sh
+lake --no-cache build Pinwheel.Collective.SerialTiming
+python3.12 -B scripts/check-sni-timing.py
+python3.12 -B scripts/check-collective.py --tag launch-example --suite sni --suite sni_phase
+```
+
+The portable check pins all 18 rows and cross-checks TX_CLK and the
+TX_EN setup observations with the existing peer fixture. To recheck
+extraction add `--timing "$LEAN_TIMING" --budget "$BUDGET_GUARD_03"`
+to the timing command. These directories contain the guarded replay
+receipt, GDS and original budget report with its nine TSVs. A restored
+`budget-guard-03` from the local dossier also works. The GDS and
+partitions stay outside Git.
