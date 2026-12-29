@@ -11,7 +11,7 @@ from collective.clocked import Port, data, receive, transaction
 from collective.correspondence import compare
 from collective.dynamic import labelled, predict, select
 from collective.equality import compare_bus, reference
-from collective import lanes, line, logic, sni, solo, table
+from collective import carry, carry_search, lanes, line, logic, sni, solo, table
 from collective.order import CLOSE, CODES, FAST, prediction, programs, pulse_mask
 from collective.programs import (alice, binary, bob, complementary, composition, counter_image, intersection_image,
                                  compare_latch, compare_reader, compare_source, marker_image,
@@ -449,6 +449,71 @@ class LaneSplit(unittest.TestCase):
             rx.add(3620, Opcode.RELEASE, tag=65537)
         with self.assertRaises(RuntimeError):
             next(rx.play(0, []))
+
+
+class Carry(unittest.TestCase):
+    def test_instructions(self):
+        images = carry.programs()
+        self.assertEqual(images[0], images[1])
+        self.assertEqual([im.words for im in images[1:]], [
+            (0x4000000400004, 0x80400000809, 2),
+            (0x8000000000004, 0x4014000010001009, 2),
+            (0x10400000, 0x8000018e9, 2)])
+        self.assertEqual([im.idle_enabled for im in images], [1, 1, 0, 0])
+
+    def test_rectangle(self):
+        for entries in itertools.product(range(2), repeat=4):
+            c, a, b, d = entries
+            solutions = list(carry_search.combine([(c, 1)], [(a, 1), (b, 1)], [(d, 1)]))
+            pairs = [codes for codes, _ in solutions
+                     if sorted([codes[0] & codes[3], codes[1] & codes[2]]) == sorted([a, b])]
+            self.assertEqual(bool(pairs), c & d == a & b)
+            for p, q, r, s in pairs:
+                self.assertEqual((p & r, q & s), (c, d))
+
+    def test_synthesis(self):
+        shortest, = carry_search.shortest(35)
+        self.assertEqual((shortest.slot, shortest.length, shortest.hits, shortest.samples),
+                         (3, 11, 6, 1 << 17))
+        d = next(carry_search.designs(7, 5))
+        self.assertEqual(d, carry_search.Design(7, 5, 7, 4, 1, 6, 2,
+                         tuple(int(s[::-1], 2) for code in carry.CODES for s in code), 1 << 27))
+        for design in [shortest, d]:
+            n, k, p = design.length, design.slot, design.stride
+            for a, b, c in itertools.product(range(2), repeat=3):
+                mask = design.codes[a] & design.codes[2+b]
+                inputs = [v for i in range(n) for v in [mask >> i & 1]*(k-1) + [1]]
+                time = design.late if c else design.early
+                events = []
+                for tick, high in enumerate(inputs):
+                    if high and tick >= time:
+                        events.append(tick)
+                        time = tick+p
+                self.assertEqual(len(events), design.hits)
+                self.assertEqual(time - n*k, design.late if a+b+c >= 2 else design.early)
+                t = design.samples.bit_length()-1
+                self.assertEqual(any(p+1-design.low <= t-s <= p+1 for s in events), (a+b+c) % 2)
+
+    def test_words(self):
+        for a, b in itertools.product(range(32), repeat=2):
+            pins, hits, samples, _ = carry.predict(a, b, 6)
+            self.assertEqual(len(hits), 24)
+            self.assertEqual(sum(pins[t][0] << i for i, t in enumerate(samples)), a+b)
+
+    def test_tight_sample(self):
+        for shift, value in ((-1, 453), (0, 198), (1, 130)):
+            pins, hits, samples, _ = carry.predict(108, 90, 9, shift)
+            self.assertEqual(sum(pins[t][0] << i for i, t in enumerate(samples)), value)
+            self.assertEqual([h - 5 - 35*i for i, h in enumerate(hits[3::4])],
+                             [29, 29, 29, 34, 34, 34, 34, 29, 29])
+
+    def test_long_scripts(self):
+        for n in (9, 10, 31, 32, 33, 9362):
+            p, q, c, d = carry.scripts([Port(4) for _ in range(4)], 65537, *carry.encode(0, 1, n), n)
+            self.assertEqual(len(p.frames), len(q.frames))
+            self.assertEqual(len(p.frames), (7*n+63)//64+2)
+            self.assertEqual(len(c.frames), 2)
+            self.assertEqual(len(d.frames), (n+31)//32+3)
 
 
 class Clocked(unittest.TestCase):
