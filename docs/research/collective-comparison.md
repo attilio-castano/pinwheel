@@ -108,3 +108,25 @@ The portable tests compare the mathematical waveform with all ordered
 byte pairs for all three predicates. The pin suites use selected
 transactions and compare every wire transition and completion time
 to the predicted trace.
+
+## Proof boundary
+
+[Comparison.lean](../../Pinwheel/Collective/Comparison.lean) checks the
+digital waveform model with one sample per clock, three data samples,
+one boundary sample and the two closing pulses. It solves the feedback
+condition directly. C sees the actual clamped X, including its own drive.
+`latch_time` proves its first detection time equals the one on the
+unclamped signal. `live` and `unique` establish existence and uniqueness
+of the two response times. `first_difference` proves the local decision
+rule. `comparisons` derives the three relations for any equal-length
+Boolean lists. `payload_bound` covers any deterministic network with
+the fixed-width input restriction above.
+
+```sh
+lake --no-cache build Pinwheel.Collective.Comparison
+```
+
+This result assumes the two delays and the emitted waveform. The Python
+tests check those assumptions at public pins on selected executions.
+The [linked-machine proof](collective-protocols.md#what-the-connected-proof-checks)
+covers a different pair of instructions.

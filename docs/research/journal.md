@@ -6887,3 +6887,10 @@ The individual counter and receiver timings built at `pipe-01` and
 entered Git at `d6d86c80`. The [connected proof](collective-protocols.md#what-the-connected-proof-checks)
 built at `linked-proof-01`. Lean reported only `propext`,
 `Classical.choice` and `Quot.sound` for its three results.
+
+The raw [comparator](collective-comparison.md) passed the first nine
+RTL trials in `eq-01`. The host could not lower process priority in
+that sandbox. The simulation still ran at ordinary priority.
+`eq-02` additionally checked all three four-clock comparisons and a
+deliberately incorrect three-clock control. `cb3db911` records the
+runner and portable tests. The feedback model built at `order-proof-01`.
