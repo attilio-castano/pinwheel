@@ -37,7 +37,8 @@ def dependencies(load, selection_sha):
         return load(name, sha)
 
     selection = metadata(SELECTION, selection_sha)
-    require(selection["schema"] == "pinwheel.timing-selection.v1" and selection["additional_sha256"].keys() == EXTRA,
+    require(selection["schema"] == "pinwheel.timing-selection.v1"
+            and isinstance(selection["additional_sha256"], dict) and selection["additional_sha256"].keys() == EXTRA,
             "Incomplete or unsupported timing selection")
     review = "lean-timing/" + tag(selection["review"])
     report = metadata(review + "/report.json", selection["review_sha256"])
@@ -49,9 +50,12 @@ def dependencies(load, selection_sha):
         bind(work + "/" + name, sha)
 
     evidence = report["evidence"]
-    require(evidence.keys() == {"checks.json", "effects.json", "screen.json"}, "Unexpected review evidence")
+    require(isinstance(evidence, dict) and evidence.keys() == {"checks.json", "effects.json", "screen.json"},
+            "Unexpected review evidence")
     checks = metadata(review + "/checks.json", evidence["checks.json"])
     screen = metadata(review + "/screen.json", evidence["screen.json"])
+    require(screen["schema"] == "pinwheel.timing-screen.v1" and screen["qualified_timing"] is False
+            and screen["matrix_sha256"] == report["matrix_sha256"], "Different or qualified timing screen")
     bind(review + "/effects.json", evidence["effects.json"])
     for name, key in (("matrix", "input"), ("options", "options"), ("windows", "output")):
         bind(f"{review}/{name}.tsv", screen[key + "_sha256"])

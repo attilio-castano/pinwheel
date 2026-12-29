@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 import pack
 import timing
+import timing_selection as selection
 
 
 def sample(load, sha):
@@ -75,8 +76,16 @@ class CompressedTiming(unittest.TestCase):
             timing.verify(self.archive, "a" * 64)
         pin = self.collect()
         self.object.rename(self.root / "missing")
-        with self.assertRaisesRegex(ValueError, "Missing"):
+        with self.assertRaisesRegex(ValueError, f"Missing compressed object {self.sha} for run/inputs/A.spef"):
             timing.verify(self.archive, pin, self.workspace)
+        self.assertFalse(self.workspace.exists())
+
+    def test_noncanonical_seal_fails_before_writing(self):
+        self.collect()
+        path = self.archive / "seal.json"
+        path.write_bytes(path.read_bytes() + b"\n")
+        with self.assertRaisesRegex(ValueError, "Noncanonical"):
+            timing.verify(self.archive, timing.digest(path), self.workspace)
         self.assertFalse(self.workspace.exists())
 
     def test_wrong_selection_pin_and_changed_alias_rejected(self):
@@ -88,7 +97,14 @@ class CompressedTiming(unittest.TestCase):
         self.assertFalse((self.archive / "seal.json").exists())
 
     def test_interrupted_writer_leaves_no_seal_or_reusable_attempt(self):
-        with patch.object(pack, "checked_stream", side_effect=InterruptedError):
+        def read_before_completion(*args):
+            self.assertTrue((self.archive / timing.PAYLOAD).is_dir())
+            with self.assertRaises(FileNotFoundError):
+                timing.verify(self.archive, "a" * 64, self.workspace)
+            self.assertFalse(self.workspace.exists())
+            raise InterruptedError
+
+        with patch.object(pack, "checked_stream", side_effect=read_before_completion):
             with self.assertRaises(InterruptedError):
                 self.collect()
         self.assertFalse((self.archive / "seal.json").exists())
@@ -179,3 +195,73 @@ class CompressedTiming(unittest.TestCase):
             timing.replay(self.workspace, pin)
         with self.assertRaises(FileExistsError):
             timing.verify(self.archive, pin, self.workspace)
+
+
+class ReviewedDerivative(unittest.TestCase):
+    """Exercise the real dependency resolver with tiny in-memory receipts."""
+
+    def setUp(self):
+        sha = "a" * 64
+        selector = Path(__file__).with_name("guard-03.json")
+        self.pin = "343f98e6e099ced32013eea6f1de33b706e15b99dccaf8abfebf533a3c2fd491"
+        self.spec = timing.document(selector.resolve(), self.pin)
+        self.review = "lean-timing/" + self.spec["review"]
+        self.work = "lean-timing/guard-03"
+        route = dict(request_sha256=sha, hashes=dict.fromkeys(
+            "design.def implemented.v design.odb edits.json native.json execution.json route.drc".split(), sha))
+        self.report = dict(schema="pinwheel.timing-derivative.v1", attempt="guard-03", route=route,
+                           qualified_timing=False, tapeout_ready=False, matrix_sha256=sha,
+                           evidence=dict.fromkeys(("checks.json", "screen.json", "effects.json"), sha))
+        self.screen = dict(schema="pinwheel.timing-screen.v1", qualified_timing=False, matrix_sha256=sha,
+                           input_sha256=sha, options_sha256=sha, output_sha256=sha)
+        self.checks = {s + "-" + c: dict(log_sha256=sha, sdf_sha256=sha)
+                       for s in selection.tc.SCENARIOS for c in selection.tc.CORNERS}
+        models = {rc: dict(log_sha256=sha, extracted_sha256=sha, reference_sha256=sha) for rc in selection.tc.RC}
+        self.receipt = dict(route=route, qualified_extraction=False, plan_sha256=sha, models=models)
+        self.plan = dict(inputs={"/work/MIN.spef": sha, "/nix/store/runtime": sha})
+        self.docs = {
+            selection.SELECTION: self.spec,
+            self.review + "/report.json": self.report,
+            self.review + "/screen.json": self.screen,
+            self.review + "/checks.json": self.checks,
+            self.work + "/timing/inputs.json": dict(plan_sha256=sha, extraction_sha256=sha),
+            self.work + "/extraction/receipt.json": self.receipt,
+            self.work + "/extraction/inputs/plan.json": dict(inputs={}),
+            self.work + "/timing/inputs/plan.json": self.plan,
+        }
+        self.check_plan = self.enterContext(patch.object(selection.tm, "check_plan"))
+
+    def resolve(self):
+        return selection.dependencies(lambda name, sha: self.docs[name], self.pin)[0]
+
+    def test_declared_scope(self):
+        paths = self.resolve()
+        self.assertEqual(self.check_plan.call_count, 2)
+        self.assertEqual(sum(name.endswith(".sdf") for name in paths), 9)
+        self.assertEqual(sum("/timing/results/" in name and name.endswith(".log") for name in paths), 18)
+        self.assertEqual(sum(name.endswith(".spef") for name in paths), 9)
+        self.assertIn(self.review + "/effects.json", paths)
+        self.assertNotIn("/nix/store/runtime", paths)
+        self.assertEqual(paths[self.work + "/route/placed.odb"], self.spec["additional_sha256"]["route/placed.odb"])
+
+    def test_incomplete_selection_or_experiment_alias(self):
+        with patch.dict(self.spec, review="../guard-review-03"), self.assertRaisesRegex(ValueError, "tag"):
+            self.resolve()
+        self.spec["additional_sha256"].pop("route/placed.odb")
+        with self.assertRaisesRegex(ValueError, "Incomplete"):
+            self.resolve()
+
+    def test_refuse_substituted_or_promoted_evidence(self):
+        for doc, change, error in (
+            (self.report, dict(tapeout_ready=True), "diagnostic"),
+            (self.screen, dict(qualified_timing=True), "qualified timing screen"),
+            (self.screen, dict(matrix_sha256="b" * 64), "Different"),
+            (self.receipt, dict(route={}), "extraction route"),
+            (self.plan, dict(inputs={"/work/MIN.spef": "b" * 64}), "Conflicting"),
+            (self.plan, dict(inputs={"/private/file": "b" * 64}), "external worker"),
+        ):
+            with self.subTest(change=change), patch.dict(doc, change), self.assertRaisesRegex(ValueError, error):
+                self.resolve()
+        self.checks.popitem()
+        with self.assertRaisesRegex(ValueError, "Wrong timing cases"):
+            self.resolve()

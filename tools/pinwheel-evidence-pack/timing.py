@@ -57,7 +57,8 @@ def publish(out, seal):
 
 
 def counts(paths, objects):
-    require(0 < len(paths) <= 512 and set(paths.values()) == set(objects), "Unexpected timing object inventory")
+    require(isinstance(paths, dict) and isinstance(objects, dict)
+            and 0 < len(paths) <= 512 and set(paths.values()) == set(objects), "Unexpected timing object inventory")
     for name in paths:
         relative_name(name)
     for sha, row in objects.items():
@@ -101,8 +102,10 @@ def verify_payload(root, seal):
     summary = counts(paths, objects)
     folder = local_path(root, PAYLOAD)
     require(folder.is_dir(), f"Payload directory unavailable: {folder}")
-    require({p.name for p in folder.iterdir()} == {sha + ".gz" for sha in objects},
-            "Missing or unexpected compressed object")
+    present = {p.name for p in folder.iterdir()}
+    for name, sha in paths.items():
+        require(sha + ".gz" in present, f"Missing compressed object {sha} for {name}")
+    require(len(present) == len(objects), "Unexpected compressed object")
     for sha, row in objects.items():
         require(type(row["gzip_bytes"]) is int and 0 < row["gzip_bytes"] <= LIMIT and hash_string(row["gzip_sha256"]),
                 "Malformed compressed identity")
@@ -156,6 +159,7 @@ def collect(build, selector, expected, out=None):
 def read_seal(root, expected):
     require(root.is_dir(), f"Unavailable directory, check the mounted volume: {root}")
     seal = document(root / "seal.json", expected)
+    require(pack.digest(pack.encode(seal)) == expected, "Noncanonical timing seal")
     require(seal["schema"] == SCHEMA and seal["external_runtime_packed"] is False
             and seal["physical_acceptance_claim"] is False and hash_string(seal["selection_sha256"]),
             "Unsupported timing seal")
