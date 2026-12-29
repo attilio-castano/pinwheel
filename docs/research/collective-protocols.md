@@ -182,3 +182,39 @@ more edge to include the change to idle made by the last completing chip.
 The reported `decision` time is the kth matching wire slot or, if absent,
 the first idle indication. It excludes the observer's subsequent sampling,
 execution and host read.
+
+### Can positive agreement use fewer slots?
+
+Suppose a fixed threshold k on common positions is the **positive**
+decision for equality. Give Alice and Bob any encoders, possibly different.
+For each value v, choose k positions shared by Alice(v) and Bob(v).
+The choices for different labels must be distinct. If u and v used the
+same positions, Alice(u) and Bob(v) would pass. In fact we need reject
+only the entries strictly above the diagonal for this bound.
+
+Thus the number of labels is at most the number of k-element subsets.
+This is sharp. Use each subset as a label for both parties. Intersection
+retains k elements precisely for matching labels. The same construction
+decides unanimity for any nonzero number of parties. Fixing the parties
+into two nonempty groups gives the two-party lower bound as well.
+
+The [Lean model](../../Pinwheel/Collective/Agreement.lean) proves
+`capacity`, `byte_lower_bound`, `byte_labels` and `byte_agreement`.
+Lean checks the small counts directly. Ten slots allow at most 252
+labels. Eleven slots at threshold three allow only 165. Hence for bytes
+eleven slots are optimal, and at this width the minimum threshold is
+four. The bound assumes a fixed width and a count at least k. Different
+decoders, event order, side information and varying lengths deserve
+separate analysis. Fewer observer words can also be traded for more TX
+bits using the very same construction.
+
+| Threshold k | First width with 256 labels | Available labels | Observer words here |
+| ---: | ---: | ---: | ---: |
+| 1 | 256 | 256 | 2 |
+| 2 | 24 | 276 | 4 |
+| 3 | 13 | 286 | 6 |
+| 4 | 11 | 330 | 8 |
+
+The experiments above fit in a single TX offer per sender. The 256-slot
+option would require refills. All counts exclude host framing. Recheck
+with `lake --no-cache build Pinwheel.Collective.Agreement`.

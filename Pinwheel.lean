@@ -203,6 +203,7 @@ import Pinwheel.Hardware.StreamingPhysical.Cover
 import Pinwheel.Hardware.StreamingPhysical.Device
 import Pinwheel.Hardware.StreamingPhysical.Input
 import Pinwheel.Hardware.StreamingPhysical.State
+import Pinwheel.Collective.Agreement
 import Pinwheel.Collective.Coding
 
 /-!

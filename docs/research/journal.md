@@ -6860,3 +6860,11 @@ up to the last post-edge completion. Sampling one more edge fixed the
 measurement. `k-02` exercised a 32-event observer and agreement of three
 five-of-eleven labels in RTL. `k-03` reduced the labels to four of eleven,
 saving two observer words on the six agreement cases.
+
+Clean `094828c5`, `build/collective/count-04`, ran `resident`,
+`agreement` and `threshold_cases`. Each model recorded 234,605 edges
+with digest
+`b9801712519667814b0648fbda35e22e0b0865f148741b0c81ac9db31f75ea38`.
+The [positive agreement proof](collective-protocols.md#can-positive-agreement-use-fewer-slots)
+has its initial build record at `build/collective/agree-01/build.log`.
+It treats sampled slot values as inputs.
