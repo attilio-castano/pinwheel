@@ -45,6 +45,7 @@ class Network:
         require(all(type(q) is int and q >= 0 for q in self.edges), "Invalid phase")
         self.resolve = resolve
         self.changes = []
+        self.completions = []
         self.time = None
 
     def step(self, target=None, pins=None):
@@ -62,6 +63,8 @@ class Network:
             reply = chip.tick(**(pins if i == target else IDLE),
                               drive=PadDrive(levels=inputs[i], enabled=3))
             require(reply["edge_inputs"] == inputs[i], "Sampled pin mismatch")
+            if before[i].busy and not chip.snapshot.busy:
+                self.completions.append((t, i))
             self.edges[i] += self.periods[i]
             if i == target:
                 result = reply

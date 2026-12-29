@@ -11,6 +11,7 @@ from collective.programs import (alice, bob, complementary, composition, interse
                                  marker_image, observe_image, offer_image, subset_code, threshold,
                                  timed_image)
 from collective.resident import event_bus
+from collective.timing import observe, regular, safe
 from collective.wires import Network, open_drain
 from streaming_ready_compile import decode
 
@@ -93,6 +94,33 @@ class Programs(unittest.TestCase):
                 cycles = 70 + 8 * sum(map(max, a, b))
                 self.assertEqual(cycles, 126 + 4 * sum(abs(x - y) for x, y in zip(a, b)))
                 self.assertEqual(cycles + 6 >= threshold(5, 8), i != j)
+
+
+class Observer(unittest.TestCase):
+    def test_lost_fourth(self):
+        hits = (True,) * 4
+        missed = observe(regular(hits, 7, 5), 0, 3, 0, 4)
+        self.assertEqual((missed.answer, missed.raw_time, missed.done), (0, 45, 57))
+        self.assertEqual(missed.seen, ((0, 9), (15, 21), (27, 33)))
+        fixed = observe(regular(hits, 7, 8), 0, 3, 0, 4)
+        self.assertEqual((fixed.answer, fixed.raw_time, fixed.done), (1, 51, 63))
+
+    def test_phase_boundary(self):
+        # Consecutive hits give an exact negative witness when a phase is lost.
+        for h, g, p, k in itertools.product(range(1, 12), range(1, 12), range(1, 8), (1, 2, 3, 4, 7, 32)):
+            wire = regular((True,) * k, h, g)
+            ok = all(observe(wire, 0, p, phase, k).answer for phase in range(p))
+            self.assertEqual(safe(h, g, p, k), ok, (h, g, p, k))
+
+    def test_arbitrary_small_words(self):
+        for word in itertools.product((False, True), repeat=6):
+            for h, g, period in [(7, 8, 3), (4, 2, 1), (4, 6, 2), (2, 10, 2)]:
+                wire = regular(word, h, g)
+                for k in range(1, 8):
+                    self.assertTrue(safe(h, g, period, k))
+                    for phase in range(period):
+                        hit = observe(wire, 0, period, phase, k)
+                        self.assertEqual(hit.answer, sum(word) >= k)
 
 
 class WireCut(unittest.TestCase):

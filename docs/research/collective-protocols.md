@@ -218,3 +218,49 @@ bits using the very same construction.
 The experiments above fit in a single TX offer per sender. The 256-slot
 option would require refills. All counts exclude host framing. Recheck
 with `lake --no-cache build Pinwheel.Collective.Agreement`.
+
+### When the observer is too slow
+
+Successful host status is insufficient. Take two synchronized emitters,
+four consecutive hits and the four-event observer. Measure time in sender
+clocks starting at the first ready sample. For equal emitter clocks with
+no stalls a slot has H = high duration + 3 clocks high, then G = low
+duration + 1 clocks low before the next slot. In the table, the observer
+period is three sender clocks. Intervals contain both endpoints.
+
+| H | G | Fourth high | First raw sample eligible for the final read | RX | Status of all three |
+| ---: | ---: | ---: | ---: | ---: | --- |
+| 7 | 5 | 36–42 | 45 | 0 | success |
+| 7 | 8 | 45–51 | 51 | 1 | success |
+
+The observer sampled the missed high at 36, 39 and 42. It could use none
+of these samples for the final read. A guard that accepts the raw sample
+at time t does so at t + 2P, for observer period P. From that raw sample
+the next drive-wait can use a sample at t + 2P. The final guarded stream
+can first use one at t + 4P because it also reserves a cell and runs its
+low phase. In the failing case the last separating low was seen at 33.
+At 45 the observer reads idle. The same mistake occurs with equal
+four-of-eleven labels for byte zero.
+
+The [timing predictor](../../scripts/collective/timing.py) works from
+raw pin histories. The RTL tests check both the returned bit and the
+exact public busy-to-idle edge. The `sampling` suite checks all slot
+boundaries and preserves the failure. The portable tests sweep every
+phase of regular short runs and also vary the data.
+
+```sh
+python3.12 -B scripts/check-collective.py --tag samples-example --suite sampling
+```
+
+For a single event the condition H ≥ P suffices. For two or more events
+on regular slots, the phase-independent bound under test is
+
+\[
+  H \ge P,\qquad G \ge P,\qquad
+  \max(H, 2P) + 5P \le 2H+G.
+\]
+
+The last term accounts for the final transition into the receive stream.
+There is also a fast synchronous choice. Low and high durations of one
+give H = 4, G = 2. The test observes a new slot every six sender clocks.
+These calculations use digital samples and zero delay.
