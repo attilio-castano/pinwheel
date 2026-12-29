@@ -9,6 +9,7 @@ import shutil
 from streaming_8x4_draft_rc_timing import RULE_SHA
 from streaming_8x4_tt_rehearsal import digest, file_record, read_json, require
 from streaming_tt_signoff import write
+from timing_staging import copy_input
 from submission_precheck import CURRENT, PDK, ROOT, TOP, VIEWS, check_pdk, release
 from submission_stock import STOCK
 import submission_timing as timing
@@ -205,8 +206,7 @@ def stage_timing(out, extraction, deps, request, models, trial):
                                   env=dict(env, _CURRENT_SPEF_BY_CORNER=spef)))
     require(IO.keys() <= sources.keys() and len(tasks) == 36, "Incomplete current tool matrix")
     for name, (source, sha) in sources.items():
-        shutil.copyfile(source, root / name)
-        file_record(root, name, sha)
+        copy_input(source, root / name, sha)
     (root / "alternate.tcl").write_text(current_probe())
     shutil.copyfile(Path(timing.__file__).with_name("submission_sta_native.py"), root / "worker.py")
     inputs = {"/work/" + p.name: digest(p) for p in root.iterdir()}

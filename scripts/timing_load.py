@@ -22,6 +22,7 @@ import timing_output as to
 import timing_parent as tp
 import timing_resistance as itf
 import timing_select as sel
+from timing_staging import copy_input
 
 SPEFS = {
     "GDS": (tp.PREFIX.removesuffix("def/") + "spef/nom/tt_ihp_wrapper.nom.spef",
@@ -340,6 +341,23 @@ def experiment(output, resistance, assets, trial, out, deps, aligned=None, early
     return challenge(work, host, output, resistance, assets, trial, out, deps, aligned, early, rate=rate, **extra)
 
 
+def alternate_inputs(resistance, report_sha, out, plan, create):
+    """Bind the renamed models to the resistance extraction, including on replay."""
+    file_record(resistance, "report.json", report_sha)
+    record = read_json(resistance / "report.json")
+    file_record(resistance, "extraction/receipt.json", record["extraction"])
+    models = read_json(resistance / "extraction/receipt.json")["models"]
+    for rc in tc.RC:
+        target = out / "inputs" / ("alt-" + rc + ".spef")
+        source = resistance / "timing/inputs" / (rc + ".spef")
+        sha = models[rc]["extracted_sha256"]
+        if create:
+            copy_input(source, target, sha)
+        else:
+            file_record(source.parent, source.name, sha)
+        plan["inputs"]["/work/" + target.name] = sha
+
+
 def challenge(work, host, output, resistance, assets, trial, out, deps, aligned=None, early=0, *, rate=5,
               profile=None):
     """Run or replay after the complete output and wire cases have been verified."""
@@ -363,12 +381,7 @@ def challenge(work, host, output, resistance, assets, trial, out, deps, aligned=
             target.write_text(text)
         require(target.read_text() == text, "Different return load constraint")
         plan["inputs"]["/work/" + name] = digest(target)
-    for rc in tc.RC:
-        target = out / "inputs" / ("alt-" + rc + ".spef")
-        source = resistance / "timing/inputs" / (rc + ".spef")
-        if deps:
-            ti.copy_input(source, target)
-        plan["inputs"]["/work/" + target.name] = digest(source)
+    alternate_inputs(resistance, spec["resistance"], out, plan, deps is not None)
     if deps:
         write(out / "inputs/plan.json", plan)
         tm.execute(out, deps, digest(out / "inputs/plan.json"))
