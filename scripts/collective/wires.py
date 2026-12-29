@@ -48,7 +48,10 @@ class Network:
         self.completions = []
         self.time = None
 
-    def step(self, target=None, pins=None):
+    def step(self, target=None, pins=None, *, parallel=None):
+        if parallel is not None:
+            require(target is None and pins is None and len(parallel) == len(self.chips)
+                    and len(set(self.edges)) == 1, "Parallel inputs require a common edge")
         t = self.time = min(self.edges)
         before = tuple(c.snapshot for c in self.chips)
         inputs = tuple(self.resolve(t, before))
@@ -56,18 +59,22 @@ class Network:
                 "Every chip needs exactly two resolved input bits")
         if not self.changes or self.changes[-1][1] != inputs:
             self.changes.append((t, inputs))
-        result = None
+        result = None if parallel is None else []
         for i, chip in enumerate(self.chips):
             if t != self.edges[i]:
                 continue
-            reply = chip.tick(**(pins if i == target else IDLE),
-                              drive=PadDrive(levels=inputs[i], enabled=3))
+            host = pins if i == target else IDLE
+            if parallel is not None:
+                host = parallel[i]
+            reply = chip.tick(**host, drive=PadDrive(levels=inputs[i], enabled=3))
             require(reply["edge_inputs"] == inputs[i], "Sampled pin mismatch")
             if before[i].busy and not chip.snapshot.busy:
                 self.completions.append((t, i))
             self.edges[i] += self.periods[i]
             if i == target:
                 result = reply
+            elif parallel is not None:
+                result.append(reply)
         return result
 
     def settle(self, limit):
@@ -108,7 +115,7 @@ class Port:
 
 
 @contextmanager
-def instances(vvp, executable, out, count):
+def instances(vvp, executable, out, count, *, scripted=False):
     """One public-port bridge, host session and unbroken binary trace per chip."""
     out.mkdir()
     with ExitStack() as files:
@@ -120,15 +127,17 @@ def instances(vvp, executable, out, count):
                 files.callback(trace.stream.close)
                 traces.append(trace)
                 chip = runs.enter_context(QuadRTL(vvp, executable, record_sink=trace))
-                host = ReadyHost(QuadTransport(chip), depth=DEPTH)
-                host.initialize()
                 chips.append(chip)
-                hosts.append(host)
+                if not scripted:
+                    host = ReadyHost(QuadTransport(chip), depth=DEPTH)
+                    host.initialize()
+                    hosts.append(host)
             report = {}
             yield chips, hosts, report
         report["traces"] = [trace.close() for trace in traces]
-        report["transactions"] = [
-            {op.name: num for op, num in h.transport.opcode_counts.items() if num} for h in hosts]
+        if not scripted:
+            report["transactions"] = [
+                {op.name: num for op, num in h.transport.opcode_counts.items() if num} for h in hosts]
 
 
 def finish(pending):

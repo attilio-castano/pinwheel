@@ -11,7 +11,7 @@ import subprocess
 import time
 
 from collective import experiments as exp
-from collective import dynamic, equality, resident
+from collective import clocked, dynamic, equality, resident
 from collective.wires import instances
 from streaming_8x4_jane_street_behavior import DEPTH, PDK_MODELS, RTL, TOP, bridge_source, compile_model
 from streaming_8x4_tt_rehearsal import digest, file_record, require
@@ -22,7 +22,7 @@ SUITES = {f.__name__: f for f in (exp.intersection, exp.bus_controls, exp.xor, e
                                    resident.agreement, resident.threshold_cases, resident.sampling,
                                    dynamic.dynamic, dynamic.dynamic_controls, dynamic.selection,
                                    dynamic.lookup, equality.raw_equality, equality.ordering,
-                                   equality.equality_control)}
+                                   equality.equality_control, clocked.concurrent)}
 
 
 def tool(name):
@@ -77,8 +77,8 @@ def run(args, out):
         save(folder / "build.json", compilation)
         results[name] = {}
 
-        def runner(label, n):
-            return instances(vvp, executable, folder / label, n)
+        def runner(label, n, *, scripted=False):
+            return instances(vvp, executable, folder / label, n, scripted=scripted)
 
         for suite in args.suite:
             print(f"{name}: {suite}", flush=True)

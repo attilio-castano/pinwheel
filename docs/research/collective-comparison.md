@@ -173,3 +173,31 @@ It does not assume the transmitted sequence or either match time.
 ```sh
 lake --no-cache build Pinwheel.Collective.Network
 ```
+
+## Four simultaneous host ports
+
+[clocked.py](../../scripts/collective/clocked.py) replaces one host
+transaction at a time with four independent quad ports sharing a clock.
+This requires more host I/O. It holds the two sampled inputs at zero
+during separate cold uploads. Connect the three nets after upload.
+Both senders and C start together. The reader START overlaps the two
+payload EXCHANGEs. Public pins still carry every command and response.
+
+| Common clock from join, zero based | Event for an eight-bit comparison |
+| ---: | --- |
+| 0 | Begin START frames on A, B and C |
+| 245 | Begin the TX frames on A and B, and START on D |
+| 337 | First GO sample |
+| 342 | First data pair |
+| 388 | Both senders halt on this edge |
+| 493 | Begin four empty exchanges |
+| 741 | All four responses checked, including reader data and CRC |
+| 989 | D has acknowledged the export and the other three are free |
+| 1,234 | All four released with successful responses |
+
+The `concurrent` suite uses 1-, 8-, 33- and 64-bit inputs on each image
+without reinstallation. Waiting an extra 30 clocks before polling the
+64-bit case covers its later completion. Per experiment the four cold
+uploads use 1,471, 1,471, 736 and 981 pin samples respectively. They
+are excluded from these operating costs. The per-chip host work is
+still substantial even though some of the clocks overlap.

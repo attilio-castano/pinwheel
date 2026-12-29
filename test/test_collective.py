@@ -7,6 +7,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
+from collective.clocked import Port, data, receive, transaction
 from collective.dynamic import labelled, predict, select
 from collective.equality import compare_bus, reference
 from collective.programs import (alice, bob, complementary, composition, counter_image, intersection_image,
@@ -16,6 +17,7 @@ from collective.resident import event_bus
 from collective.timing import observe, regular, safe
 from collective.wires import Network, open_drain
 from streaming_ready_compile import decode
+from streaming_transport import Opcode, StreamProtocolError, command, decode_request
 
 
 class Programs(unittest.TestCase):
@@ -188,6 +190,39 @@ class Comparator(unittest.TestCase):
                 self.assertEqual(reference(a, b, 1, 2, mode)[-1], expected, (a, b, mode))
 
 
+class Clocked(unittest.TestCase):
+    def test_framing(self):
+        port = Port(6)
+        start = port.issue(Opcode.START, expected_generation=1, bit_count=8)
+        short = data(port, 65537, "10100101")
+        full = data(port, 65537, "10" * 32)
+        self.assertEqual([r.sequence for r in (start, short, full)], [6, 7, 8])
+        self.assertEqual([short.opcode, full.opcode], [Opcode.EXCHANGE32, Opcode.EXCHANGE64])
+        self.assertEqual(short.payload & (2**64-1), 0xa5 << 56)
+        for request, duration in ((start, 245), (short, 248), (full, 248)):
+            frame = transaction(request)
+            self.assertEqual(len(frame), duration)
+            nibbles = [p["mosi"] for p in frame[:90] if p["sck"]]
+            self.assertEqual(len(nibbles), 44)
+            self.assertEqual(int("".join(f"{x:x}" for x in nibbles), 16), request.packet)
+            self.assertEqual(decode_request(request.packet), request)
+
+    def test_response_at_exact_edges(self):
+        request = command(5, Opcode.EXCHANGE0, tag=65537)
+        samples = [dict(ready=False, miso=0) for _ in range(248)]
+        samples[-106]["ready"] = True
+        packet = "5a2000050000000000000000000100010000000002400a00864e"
+        for q, digit in zip(samples[-104:-1:2], packet, strict=True):
+            q["miso"] = int(digit, 16)
+        self.assertEqual(receive(request, samples).rx_bits, (False,))
+        samples[-2]["miso"] ^= 1
+        with self.assertRaises(StreamProtocolError):
+            receive(request, samples)
+        samples[-106]["ready"] = False
+        with self.assertRaises(RuntimeError):
+            receive(request, samples)
+
+
 class WireCut(unittest.TestCase):
     class Toggle:
         def __init__(self, enabled):
@@ -211,6 +246,12 @@ class WireCut(unittest.TestCase):
     def test_bounded_run_detects_unfinished_node(self):
         with self.assertRaises(TimeoutError):
             Network([self.Toggle(1)]).settle(3)
+
+    def test_distinct_hosts_on_shared_edge(self):
+        net = Network([self.Toggle(1), self.Toggle(0)], periods=(2, 3))
+        self.assertEqual([r["edge_inputs"] for r in net.step(parallel=[{}, {}])], [2, 2])
+        with self.assertRaises(RuntimeError):
+            net.step(parallel=[{}, {}])
 
 
 if __name__ == "__main__":
