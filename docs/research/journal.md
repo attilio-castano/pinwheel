@@ -7044,3 +7044,11 @@ The first minimum-gap calculations at `rate-01` and `rate-04`
 used a solver with additional native axioms and are excluded. The
 replacement case proof at `rate-05` uses just the standard three
 axioms for `Rate.History.gap` and `Rate.History.attempts`.
+
+Clean `fa559b5b`, `rate-06`, compared 87,161 edges per model over
+`single_limit`, `striped` and `stripe_controls`, digest
+`805ccc0910740fcb83a6f5b01d000a050b6ac02741cbd9793ab0534874fad5a1`.
+The [capacity proofs](collective-receive.md#a-lower-bound-with-the-actual-queues)
+built in `rate-07` and `rate-08`. Standard axioms suffice for
+`Receiver.capacity`, `one_twenty_nine`, `period_at_least_eight` and
+`two_at_three`.

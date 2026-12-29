@@ -211,7 +211,7 @@ import Pinwheel.Collective.Deadline
 import Pinwheel.Collective.Temporal
 import Pinwheel.Collective.Lookup
 import Pinwheel.Collective.SerialFrame
-import Pinwheel.Collective.Rate
+import Pinwheel.Collective.ReceiveBound
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.

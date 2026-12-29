@@ -92,3 +92,52 @@ python3.12 -B scripts/check-collective.py --tag receive-example \
 
 Use the [replay instructions](collective-protocols.md#replay) to check
 the gate model as well.
+
+## A lower bound with the actual queues
+
+[ReceiveBound.lean](../../Pinwheel/Collective/ReceiveBound.lean)
+connects the service calculation to a depth-two Ready session.
+Start with an empty RX queue and partial register, valid structural
+invariants and a regular host state. Use ordinary busy transitions
+without reset or timeout. Every capture strictly before the last
+one in the study is nonfinal. No assumption about the contents of
+the data, successful delivery, a particular program or a well-behaved
+host is needed.
+
+Let B be bits captured so far and P the number of actual queue
+pops. At an edge in this interval
+
+```
+B = 32P + 32 × queued words + partial bits.
+```
+
+The equality follows from the real engine update, reservation and
+queue rules. Before another capture there can be at most 63 bits
+outside P. There must be room to receive, even when no chunk will
+be emitted on that edge. The earliest first pop after 32 captures
+at interval p is tick `31p + 1`. Further pops cost at least 245
+clocks each, even allowing a rejected simultaneous host action.
+
+* `Receiver.capacity` bounds arbitrary arrival schedules.
+* `Receiver.periodic_bound` shows that a capture following 64 + 32n
+  earlier periodic captures needs `31p + 1 + 245n < (64 + 32n)p`.
+  At p = 5 and n = 2 this requires 646 < 640. Thus one device
+  cannot reach bit 129 at that cadence. The earlier test reaches 128.
+  At p = 7 and n = 11 the inequality fails as well. Any stream of
+  at least 417 evenly spaced captures needs p ≥ 8.
+* `Receiver.volume` allows a listener to skip arbitrary positions.
+  In a span S ending at its final capture it can take at most
+  `64 + 32 × ceil(S/245)` bits. Even the first pop is credited
+  immediately for this loose bound.
+* `Receiver.two_at_three` permits two independent listeners with
+  arbitrary assignments and starting times. If each uses at most
+  3N ticks to capture its share of N raw bits, N ≤ 832. This is a
+  ceiling, with no claim that 832 is reachable.
+
+These statements concern raw RX captures in one session on each
+device. Coding, compression, an external store, faster receivers
+or additional devices change the question.
+
+```sh
+lake --no-cache build Pinwheel.Collective.ReceiveBound
+```
