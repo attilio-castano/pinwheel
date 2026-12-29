@@ -8,7 +8,8 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 from collective.programs import (alice, bob, complementary, composition, intersection_image,
-                                 marker_image, observe_image, offer_image, threshold, timed_image)
+                                 marker_image, observe_image, offer_image, subset_code, threshold,
+                                 timed_image)
 from collective.resident import event_bus
 from collective.wires import Network, open_drain
 from streaming_ready_compile import decode
@@ -20,6 +21,25 @@ class Programs(unittest.TestCase):
         self.assertEqual((tx.words, tx.idle_enabled), ((0x40140804a1c01819, 2), 1))
         self.assertEqual((rx.words, rx.idle_enabled), ((0x4028000800000001, 2), 0))
         self.assertEqual(decode(rx.words[0]).cell.rx_input, 0)
+        full = observe_image(32)
+        self.assertEqual(len(full.words), 64)
+        self.assertEqual(full.words[-2:], rx.words)
+        self.assertEqual([decode(w).guard.expected for w in full.words[:-2]], [2, 0] * 31)
+        for k in (0, -1, 33, False):
+            with self.assertRaises(RuntimeError):
+                observe_image(k)
+
+    def test_subsets(self):
+        codes = [subset_code(i) for i in range(330)]
+        self.assertEqual(codes, ["".join("1" if i in a else "0" for i in range(11))
+                                 for a in itertools.combinations(range(11), 4)])
+        for i in (-1, 330):
+            with self.assertRaises(RuntimeError):
+                subset_code(i)
+        masks = [int(c, 2) for c in codes[:256]]
+        for i, a in enumerate(masks):
+            for j, b in enumerate(masks):
+                self.assertEqual((a & b).bit_count() >= 4, i == j)
 
     def test_strobe(self):
         # Enabled low drivers on bits 1 and 2 share the same event line.

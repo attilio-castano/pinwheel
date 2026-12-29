@@ -143,3 +143,42 @@ model the tied low drivers do not fight each other. Real pull-ups,
 pad turnarounds, threshold crossings and the fan-out budget need
 separate analysis. Both correct framing and sufficient time for the
 observer to sample matter.
+
+## Counting without a common clock
+
+Leave the senders unchanged. To decide whether **at least k** slots are
+common, prepend the following pair of waits (k-1) times to the observer.
+
+1. Wait for event high.
+2. Wait for ready low.
+
+The low phase keeps one long match from being counted several times.
+The terminal state is especially useful. Event stays high and ready stays
+low, so **both** waits succeed as many times as needed. The final guarded
+read gets zero. There is no exceptional timeout path for a negative answer.
+This works for k from 1 to 32 in the 64-word memory using `2k` words.
+This is a capacity statement about this program, with a timing contract.
+Missed highs or missed intervening lows can change the answer.
+
+For byte equality, let each sender independently choose the four positions
+of its label among 11. There are 330 such choices. Four positions survive
+exactly when every sender chose the same label. Everyone can use the
+same encoder irrespective of the number of participants. The transaction
+carries 11 bits per sender. There are eight observer words and two words
+per sender. The TX queues receive **encoded operands** on every run.
+The ordinary host protocol still has to pay for ownership, the frames
+around each exchange and draining the receipts.
+
+```sh
+python3.12 -B scripts/check-collective.py --tag count-example \
+    --suite resident --suite agreement --suite threshold_cases
+```
+
+The agreement test has three senders and an observer with clock periods
+4, 5, 7, 4 and phases 0, 1, 2, 3. The 32-event cases also exercise a
+64-bit transfer. In a positive case the observer can finish well before
+the senders. The harness therefore waits for everyone, then samples one
+more edge to include the change to idle made by the last completing chip.
+The reported `decision` time is the kth matching wire slot or, if absent,
+the first idle indication. It excludes the observer's subsequent sampling,
+execution and host read.

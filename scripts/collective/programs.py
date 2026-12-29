@@ -37,10 +37,31 @@ def offer_image(ticks=4):
     return lower([Instruction("stream", cell, RELEASED), HALT], idle_enabled=1)
 
 
-def observe_image():
-    """Capture ready on the first event. The guard and data see the same sampler."""
+def observe_image(k=1):
+    """Capture ready on event k. Idle satisfies both waits, repeatedly."""
+    require(type(k) is int and 1 <= k <= 32, "A 64-word observer can count 1..32")
+    count = Instruction("drive_wait", pins=Pins(), guard=Guard(2, 2))
+    separate = Instruction("drive_wait", pins=Pins(), guard=Guard(1, 0))
     cell = Cell(receive=True, rx_input=0)
-    return lower([Instruction("stream", cell, Guard(2, 2)), HALT])
+    return lower([count, separate] * (k - 1) + [Instruction("stream", cell, Guard(2, 2)), HALT])
+
+
+def subset_code(rank, size=11, weight=4):
+    """Lexicographic unranking of fixed-size subsets, earliest positions first."""
+    from math import comb
+    require(type(size) is int and type(weight) is int and 0 <= weight <= size and size > 0,
+            "Invalid subset dimensions")
+    require(type(rank) is int and 0 <= rank < comb(size, weight), "No subset of this rank")
+    result = []
+    for n in range(size, 0, -1):
+        take = comb(n - 1, weight - 1) if weight else 0
+        if rank < take:
+            result.append("1")
+            weight -= 1
+        else:
+            result.append("0")
+            rank -= take
+    return "".join(result)
 
 
 def marker_image(width):

@@ -6850,3 +6850,13 @@ model. `build/collective/code-01/build.log` is the initial build.
 The first resident protocol attempt `event-01` counted a pre-START
 high level. The corrected observation interval in `event-02` gave one
 answer in each of four RTL transfers with no program reloads.
+
+Clean `52e99b63`, `build/collective/resident-03`, matched the four
+transfers on RTL and guard-03 with digest
+`c579917596449ad7a892c26e713d05904214b26bc158d3d0edf3aa153d8b7fc1`.
+Next, `k-01` missed the transition into idle when all senders finished
+after the observer. The assertion looked only at pre-edge observations
+up to the last post-edge completion. Sampling one more edge fixed the
+measurement. `k-02` exercised a 32-event observer and agreement of three
+five-of-eleven labels in RTL. `k-03` reduced the labels to four of eleven,
+saving two observer words on the six agreement cases.
