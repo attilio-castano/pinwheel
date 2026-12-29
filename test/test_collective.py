@@ -7,7 +7,8 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-from collective.programs import (alice, bob, complementary, composition, intersection_image,
+from collective.dynamic import predict
+from collective.programs import (alice, bob, complementary, composition, counter_image, intersection_image,
                                  marker_image, observe_image, offer_image, subset_code, threshold,
                                  timed_image)
 from collective.resident import event_bus
@@ -97,6 +98,23 @@ class Programs(unittest.TestCase):
 
 
 class Observer(unittest.TestCase):
+    def test_counter(self):
+        counter = counter_image()
+        cell = decode(counter.words[0]).cell
+        self.assertFalse(cell.transmit or cell.receive)
+        self.assertEqual((counter.idle_enabled, cell.low_enabled, cell.high_enabled), (0, 1, 1))
+        self.assertEqual(cell.low_cycles + cell.high_cycles + 2, 8)
+        for word in itertools.product((False, True), repeat=8):
+            for k in range(1, 10):
+                out, read, hits = predict(regular(word, 7, 2), k, 8)
+                self.assertEqual(out, sum(word) >= k)
+                self.assertEqual(read, hits[-1] + 5)
+                self.assertEqual(hits[:sum(word)], [i * 9 for i, b in enumerate(word) if b][:k])
+
+    def test_counter_controls(self):
+        self.assertEqual(predict(regular([True], 5, 2), 1, 8), (0, 5, [0]))
+        self.assertEqual(predict(regular([True, False], 7, 2), 2, 4), (1, 9, [0, 4]))
+
     def test_lost_fourth(self):
         hits = (True,) * 4
         missed = observe(regular(hits, 7, 5), 0, 3, 0, 4)

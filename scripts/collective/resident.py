@@ -7,12 +7,22 @@ from .timing import observe, regular
 from .wires import Network, finish, open_drain
 
 
-def event_bus(time, pads):
+def offer_pins(pads):
     """Ready on output 0. Event on outputs 1 AND 2, tied together with a pull-up."""
-    require(pads[-1].enabled == 0, "Observer drove the bus")
     released = open_drain(pads, 7)
-    raw = (released & 1) | (2 if released & 6 == 6 else 0)
-    return (raw,) * len(pads)
+    return (released & 1) | (2 if released & 6 == 6 else 0)
+
+
+def event_bus(time, pads):
+    require(pads[-1].enabled == 0, "Observer drove the bus")
+    return (offer_pins(pads[:-1]),) * len(pads)
+
+
+def check_loads(images, hosts, rows):
+    for image, host in zip(images, hosts, strict=True):
+        counts = host.transport.opcode_counts
+        require(counts[Opcode.WRITE] == len(image.words) and counts[Opcode.COMMIT] == 1 and
+                counts[Opcode.START] == counts[Opcode.RELEASE] == len(rows), "Program was reloaded")
 
 
 def visit(network, loaded, values, pause, k, expect_miss=False):
@@ -74,10 +84,7 @@ def run(runner, name, frames, periods, phases, *, low=4, high=4, k=1, expect_mis
         network = Network(chips, event_bus, periods=periods, phases=phases)
         with network.connect(hosts):
             rows = [visit(network, loaded, values, pause, k, expect_miss) for values, pause in frames]
-        for image, host in zip(images, hosts):
-            counts = host.transport.opcode_counts
-            require(counts[Opcode.WRITE] == len(image.words) and counts[Opcode.COMMIT] == 1 and
-                    counts[Opcode.START] == counts[Opcode.RELEASE] == len(rows), "Program was reloaded")
+        check_loads(images, hosts, rows)
         report.update(cases=rows, programs=[im.words for im in images], periods=periods, phases=phases,
                       k=k, low=low, high=high)
     return report

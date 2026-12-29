@@ -46,6 +46,12 @@ def observe_image(k=1):
     return lower([count, separate] * (k - 1) + [Instruction("stream", cell, Guard(2, 2)), HALT])
 
 
+def counter_image(low=5):
+    """Count events with START. Hold output 0 low until the kth guarded cell ends."""
+    cell = Cell(low_cycles=low, high_cycles=1, low_enabled=1, high_enabled=1)
+    return lower([Instruction("stream", cell, Guard(2, 2)), HALT])
+
+
 def subset_code(rank, size=11, weight=4):
     """Lexicographic unranking of fixed-size subsets, earliest positions first."""
     from math import comb

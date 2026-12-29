@@ -264,3 +264,44 @@ The last term accounts for the final transition into the receive stream.
 There is also a fast synchronous choice. Low and high durations of one
 give H = 4, G = 2. The test observes a new slot every six sender clocks.
 These calculations use digital samples and zero delay.
+
+## A variable threshold with two words on every chip
+
+Give a fourth chip one more wire. The two senders still offer raw bit
+vectors. A counter waits for event on each of k cells, holding the new
+line low until it returns to idle. Its host supplies k as the ordinary
+START length. The counter neither sends nor receives any data. A reader
+has ready on input 0 and the new line on input 1. It runs the earlier
+one-bit observer. The only connection from the counter to the reader
+is output 0 of the counter. No access to the internal busy signal is
+needed. The [connected experiment](../../scripts/collective/dynamic.py)
+also checks busy transitions after the fact.
+
+Each chip has one stream and a halt. This particular implementation
+uses synchronized clocks. The [counter program](../../scripts/collective/programs.py)
+has low duration five and high duration one. Its next eligible sample
+is eight clocks after a hit. Real events last seven clocks with at least
+two clocks in between, so exactly one count comes from each. A long
+refill pause adds no count. At the end, idle contributes as many extra
+events as necessary. If the kth hit is at t, the counter terminates at
+t + 4 and the reader sees its release at t + 5. Ready is still high
+for a real hit and permanently low in idle. The reader finishes at t + 9.
+
+The controls show why both times matter. Reducing the event width to
+five makes the reader too late and loses a real hit. Cutting the
+rearm interval to four lets one hit count twice. The read can then
+coincide with a different, empty slot and produce a false positive.
+In both examples the ordinary host protocol succeeds.
+
+```sh
+python3.12 -B scripts/check-collective.py --tag variable-example \
+    --suite dynamic --suite dynamic_controls
+```
+
+The same six transfers use counts 2, 3, 1, 64, 65 and 33 with zero
+rewrites after installation. The last one pauses for 1,024 reader clocks
+before refilling a 128-slot test. The additional hardware buys a single
+result bit with no unary result to drain. A negative answer can be slow.
+With m real hits and k > m, the counter can still need k − m iterations
+in idle. The 16-bit START field limits the threshold. The one-bit result
+does not hide the input pattern on the wires or in the completion times.

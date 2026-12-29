@@ -6868,3 +6868,10 @@ with digest
 The [positive agreement proof](collective-protocols.md#can-positive-agreement-use-fewer-slots)
 has its initial build record at `build/collective/agree-01/build.log`.
 It treats sampled slot values as inputs.
+
+Clean `2fb363f3`, `build/collective/sample-02`, ran `sampling`. Both
+digital models reproduced the silent fourth-slot miss, the corrected
+spacing and the fast synchronous case. Digest
+`82487b8ef03e866056ea3e23343cd2dec12fc6207ed3fc71c1a2f851030b9526`.
+`linked-01` then checked a variable threshold and both polarities of
+silent error in RTL.
