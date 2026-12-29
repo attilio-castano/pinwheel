@@ -15,15 +15,15 @@ NEXT_CONVERSION = {"A128": 1, "B32": 2, "A64": 3}
 PERIOD = 50_000  # 4 MHz / 80 samples per second
 
 
-def hx711_image(next_conversion="A128", *, wait_limit=WaitLimit.unbounded()):
-    """Drive PD_SCK low during the ready wait and between conversions."""
+def hx711_image(next_conversion="A128", *, data_low_ticks=4, wait_limit=WaitLimit.unbounded()):
+    """Set the low time of the 24 data pulses separately from the gain suffix."""
     if next_conversion not in NEXT_CONVERSION:
         raise ValueError("Choose A128, B32 or A64")
     wait = Instruction("drive_wait", pins=Pins(enabled=1), guard=Guard(mask=1, limit=wait_limit))
     # The ISA calls the first phase LOW. Invert its actual pin level so
     # the sensor shifts on the rising edge and the engine captures on falling.
     clock = dict(low_levels=1, high_levels=0, low_enabled=1, high_enabled=1)
-    sample = Instruction("stream", Cell(**clock, low_cycles=5, high_cycles=4, receive=True))
+    sample = Instruction("stream", Cell(**clock, low_cycles=5, high_cycles=data_low_ticks, receive=True))
     select = Instruction("pulse", Cell(**clock, low_cycles=6, high_cycles=4))
     # Returning to the first phase at the end of the last cell creates
     # another rising edge. Hold it high until DOUT has returned high, then
@@ -202,6 +202,23 @@ def read_sample(host, rtl, image, setting, value, delay, *, pause=False, follow=
                                 **second.check("A128"))
     rtl.device = None
     return row
+
+
+def try_program(vvp, executable, setting, data_low_ticks):
+    """Load two programs on one instance. A fresh peer sees each pair of reads."""
+    changed = hx711_image(setting, data_low_ticks=data_low_ticks)
+    with QuadRTL(vvp, executable, record_limit=0) as rtl:
+        host = ReadyHost(QuadTransport(rtl), depth=2)
+        host.initialize()
+        baseline = read_sample(host, rtl, hx711_image(), "A128", -123456, 600, follow=True)
+        trial = read_sample(host, rtl, changed, setting, -123456, 600, follow=True)
+    for row, ticks, mode in ((baseline, 4, "A128"), (trial, data_low_ticks, setting)):
+        # Measure the 24 gaps after data clocks. Extra gain pulses have their own timing.
+        require(row["low_cycles"][:24] == [ticks] * 24, "Unexpected data clock width")
+        require(row["following"]["words"] == list(hx711_image().words)
+                and row["following"]["sample"] == {"A128": 128, "B32": -32, "A64": 64}[mode],
+                "Unexpected reading after the gain selection")
+    return dict(baseline=baseline, trial=trial)
 
 
 def check_pair(pair):
