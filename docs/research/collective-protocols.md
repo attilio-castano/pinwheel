@@ -305,3 +305,58 @@ result bit with no unary result to drain. A negative answer can be slow.
 With m real hits and k > m, the counter can still need k − m iterations
 in idle. The 16-bit START field limits the threshold. The one-bit result
 does not hide the input pattern on the wires or in the completion times.
+
+## Order matters
+
+A change in wiring turns the variable threshold into a selector. Let A
+mark positions and B provide labels. Move B's output 1 off the event line
+and connect it to the reader in place of ready. In its idle configuration
+B holds this line low. B's output 2 stays on event to suppress any
+premature offer while B has no data. Each sender still waits for the
+other through ready. The counter still controls the reader. No instruction
+words change.
+
+Ask for the second marked label.
+
+| A | B | A AND B | Marked labels in order | Reader |
+| --- | --- | --- | --- | ---: |
+| 1010 | 0010 | 0010 | 01 | 1 |
+| 0011 | 0010 | 0010 | 10 | 0 |
+
+Both input weights and the entire intersection are the same. The change
+in the answer rules out any decoder of just that intersection, including
+one using the total number of matches. The extra label line and the
+selected observation time carry the missing information. This separation
+depends on the observation interface.
+
+Remove A altogether. B's third output marks every slot. A row number
+plus one in START selects that position in B's data. For any Boolean
+table, the owner of the column can transmit all entries of that column
+without knowing which row will be chosen. This is the familiar
+[INDEX problem](https://theory.stanford.edu/~tim/w15/l/l2.pdf), with
+one party preparing a column rather than a fixed shared table. Three
+resident two-word programs suffice under the timing contract. Row count
+is limited by START and longer columns require refills. Building and
+sending a column costs work proportional to its length in the general
+case. There is no claim of sublinear communication.
+
+The [selection proof](../../Pinwheel/Collective/Selection.lean) models
+the sampled event and data histories. For every marked slot require that
+the read lag fit strictly inside its active interval, and that the next
+eligible sample be no earlier than its end and no later than the start
+of the following slot. Quiet gaps can contain arbitrary data with event
+low. The tail has event high and data low. Then `selection` returns
+exactly the kth marked label, defaulting to zero past the end. The
+theorems `threshold`, `index` and `table` specialize this result.
+The latter uses a representative waveform for an arbitrary Boolean
+table and the measured lag and stride of five and eight clocks.
+
+```sh
+lake --no-cache build Pinwheel.Collective.Selection
+python3.12 -B scripts/check-collective.py --tag labels-example \
+    --suite selection --suite lookup
+```
+
+The [selector and lookup tests](../../scripts/collective/dynamic.py)
+include the two examples, no marked position, a request beyond the end,
+a 128-slot refill, and every entry of the earlier three-choice tournament.

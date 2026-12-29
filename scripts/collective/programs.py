@@ -26,15 +26,16 @@ def intersection_image(ticks=4):
     return lower([Instruction("stream", cell, RELEASED), HALT], idle_enabled=1)
 
 
-def offer_image(low=4, high=4):
+def offer_image(low=4, high=4, *, label=False):
     """Output 0 is ready. Tie output 1 (TX) and output 2 (ready copy) to event.
 
     At a boundary both lines are low. While high, event means every
-    transmitter offers this slot. On return to idle only ready stays low.
+    transmitter offers this slot. A label sender puts output 1 on a
+    separate line instead and holds that data line low at the end.
     """
     cell = Cell(low_cycles=low, high_cycles=high, low_enabled=7, high_enabled=2,
                 tx_output=1, transmit=True, tx_enable_mode=True)
-    return lower([Instruction("stream", cell, RELEASED), HALT], idle_enabled=1)
+    return lower([Instruction("stream", cell, RELEASED), HALT], idle_enabled=3 if label else 1)
 
 
 def observe_image(k=1):

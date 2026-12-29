@@ -20,7 +20,8 @@ from submission_precheck import GUARD, ROOT, view_hashes
 SUITES = {f.__name__: f for f in (exp.intersection, exp.bus_controls, exp.xor, exp.timed_controls,
                                    exp.tournament, exp.byte_cases, resident.resident,
                                    resident.agreement, resident.threshold_cases, resident.sampling,
-                                   dynamic.dynamic, dynamic.dynamic_controls)}
+                                   dynamic.dynamic, dynamic.dynamic_controls, dynamic.selection,
+                                   dynamic.lookup)}
 
 
 def tool(name):

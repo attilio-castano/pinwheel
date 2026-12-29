@@ -7,7 +7,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-from collective.dynamic import predict
+from collective.dynamic import labelled, predict, select
 from collective.programs import (alice, bob, complementary, composition, counter_image, intersection_image,
                                  marker_image, observe_image, offer_image, subset_code, threshold,
                                  timed_image)
@@ -114,6 +114,26 @@ class Observer(unittest.TestCase):
     def test_counter_controls(self):
         self.assertEqual(predict(regular([True], 5, 2), 1, 8), (0, 5, [0]))
         self.assertEqual(predict(regular([True, False], 7, 2), 2, 4), (1, 9, [0, 4]))
+
+    def test_label_wiring(self):
+        def raw(*enabled):
+            return labelled(0, [SimpleNamespace(levels=0, enabled=e) for e in enabled])
+        self.assertEqual(raw(1, 3, 0, 0), (2, 2, 2, 2))  # quiet terminal, zero label
+        self.assertEqual(raw(0, 7, 1, 0), (0, 0, 0, 0))  # missing label
+        self.assertEqual(raw(0, 2, 0, 0), (3, 3, 3, 2))  # marked zero
+        self.assertEqual(raw(2, 0, 1, 0), (1, 1, 1, 1))  # unmarked one
+        self.assertEqual(raw(0, 0, 0), (3, 3, 3))  # no mask, select data one
+
+    def test_selection(self):
+        self.assertEqual(select("1010", "0010", 2), 1)
+        self.assertEqual(select("0011", "0010", 2), 0)
+        for a, b in itertools.product(range(16), repeat=2):
+            mask, labels = f"{a:04b}", f"{b:04b}"
+            wire = regular(map(int, mask), 7, 2)
+            data = [(9 * i, int(bit)) for i, bit in enumerate(labels)] + [(35, 0)]
+            for k in range(1, 6):
+                bit = predict(wire, k, 8, data)[0]
+                self.assertEqual(bit, select(mask, labels, k))
 
     def test_lost_fourth(self):
         hits = (True,) * 4

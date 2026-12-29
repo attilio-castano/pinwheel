@@ -6875,3 +6875,10 @@ spacing and the fast synchronous case. Digest
 `82487b8ef03e866056ea3e23343cd2dec12fc6207ed3fc71c1a2f851030b9526`.
 `linked-01` then checked a variable threshold and both polarities of
 silent error in RTL.
+
+Clean `de9bdd16`, `build/collective/linked-02`, ran `dynamic` and
+`dynamic_controls`. Both models matched on 161,636 edges each with digest
+`53e4167c501ecab7d92f9cde223fc2d4870049cb3ae1ce058862ef9b6b1a3215`.
+The subsequent `select-01` tested the separate label wire, table lookup
+and the original dynamic cases on RTL. `pick-01` records the first build
+of the [selection theorem](collective-protocols.md#order-matters).
