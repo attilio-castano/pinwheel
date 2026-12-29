@@ -108,6 +108,16 @@ under `build/lean-timing/<tag>/report.json`. A null private size means the
 filesystem measurement was unavailable. The block count can include shared
 extents.
 
+### Recheck a compressed timing measurement
+
+Run `python3 -B -m unittest discover -s tools/pinwheel-evidence-pack`
+for the host-only packing and recovery tests. For a settled guard-03
+measurement follow the [timing pack instructions](../tools/pinwheel-evidence-pack/README.md#recover-a-reviewed-timing-measurement)
+with the [separately recorded seal](research/streaming-8x4-lean-timing-20261227.md#local-recovery-receipts).
+Verification checks bytes and dependencies. Replay checks the restored
+18-case measurement without CAD. The complete chip replay still requires
+the wider historical evidence.
+
 ### Check an incoming host profile or explore clock shifts
 
 Use [the absolute input check](research/streaming-8x4-lean-timing-20261227.md#test-a-host-timing-delivery-directly)

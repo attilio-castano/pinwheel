@@ -6773,3 +6773,11 @@ Mac, primary staging took 164 ms at the median of three trials, down from
 receipts `85503b05…` and `efd6fb06…` cover the original and final versions.
 Keep historical recovery open until the full dependency set is available
 for an isolated replay.
+
+## 2026-12-29 — Recovering the guard-03 measurement
+
+Two [isolated local restores](streaming-8x4-lean-timing-20261227.md#compressed-timing-recovery)
+reproduced matrix `b003ecab…` from pack `bf0a5b04…`. Withholding one
+timer log stopped replay. The 184.3 MiB pack remains local and private.
+Keep the original observations and the wider campaign protected. Test a
+second host before relying on external recovery.

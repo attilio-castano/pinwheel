@@ -4015,6 +4015,121 @@ Lean cache. The first two revisions use the original benchmark format.
 | `staging-peak-01` | Primary snapshots around plan replacement | `7d00f3081a4cdb7aecd54127f4a549e3cbabc139cb10d198e8c6b440fc541feb` |
 | `staging-crosscheck-01` and `-02` | Saved evidence before and after removing the second hash pass | `d1000171521885fa9be06534cb27ae945bf3a795a573ffaff8767ba4930858bf` |
 
+## Compressed timing recovery
+
+On December 29, 2026 UTC we tested whether a future reader could
+reassess the 18-case guard-03 measurement after losing the original
+workspace. Use the [opt-in timing packer](../../tools/pinwheel-evidence-pack/README.md#recover-a-reviewed-timing-measurement)
+for this scope. The experiment supports compressing completed evidence
+while keeping active inputs on the same clone-capable volume. A shared
+object store would add coordination and retirement rules. We have no
+measurement yet of how much **additional** space sharing across independent
+compressed packs would save.
+
+### Scope of the recovered evidence
+
+The [selection](../../tools/pinwheel-evidence-pack/guard-03.json) pins
+the review from `replay-pins-guard-03` and the measured `timing/inputs.json`.
+The resolver follows the route, extraction, worker plans, logs, SDFs,
+review files, three reference views and three frozen authority files.
+Ten more hashes were first recorded during collection preparation.
+They cover the placement database, guide, detours, two route reports,
+three container logs and the extraction and timing execution records.
+These pins identify the bytes available on December 29. They add no
+earlier provenance. All 95 paths including the selection have exact
+SHA-256 identities. Historical absolute paths inside those bytes survive.
+The restore procedure uses relative destinations only.
+
+### Storage and time
+
+| Sample | Files | Logical bytes | Summed block bytes | APFS private bytes |
+| --- | ---: | ---: | ---: | ---: |
+| Selected paths | 95 | 1,142,857,916 | — | — |
+| Distinct raw contents | 87 | 916,196,597 | — | — |
+| Local pack including seal | 88 | 193,276,671 | 195,829,760 | 194,871,296 |
+| Temporary restore including seal | 96 | 1,142,886,020 | 1,143,111,680 | 800,104,448 |
+
+Within this selection, exact deduplication removed 19.8% of logical bytes.
+Gzip level 6 reduced the remaining 916,196,597 bytes to 193,248,567.
+Including the 28,104-byte seal, the pack is 83.1% smaller than the
+selected files. Nine SPEF paths account for six contents and 94,310,287
+compressed bytes. All 24 logs were distinct. Their 62,620,811 bytes
+compressed to 6,222,429. Nine distinct SDFs went from 248,153,250 to
+46,983,258 bytes.
+
+The largest observed combined payload was 1,336,162,691 logical bytes
+with the pack and one restore present. Objects streamed directly to
+their destinations. This sample excludes the pre-existing inputs, source
+export, small reports and filesystem metadata. It is not a system-wide
+peak. The restored SPEFs shared extents within the restore. Summed block
+counts can count those extents twice and per-file private counts can omit
+them entirely. The run added a local pack and receipts. It reclaimed no
+space from the original evidence.
+
+| Host operation (seconds) | `df4f6a46` | `4d0c08ba` |
+| --- | ---: | ---: |
+| Metadata plan | 0.231 | — |
+| Collect, recheck and read back | 29.731 | — |
+| Verify pack | 1.201 | 1.118 |
+| Restore including verification | 3.118 | 2.721 |
+| Recheck restored measurement | 12.490 | 11.959 |
+
+Both drills used the same pack on the same Mac. Each timing is one wall
+clock observation with uncontrolled cache state. The second checker added
+stricter metadata checks and diagnostics. Differences in time do not
+establish a speedup.
+
+### Recovery test and limits
+
+Each drill used a fresh export of the tracked `scripts/` and
+`tools/pinwheel-evidence-pack/` directories. Separate Python processes
+ran with `-I -S -B`. An audit hook rejected opens and directory listings
+outside the export, Python and system paths and the inputs for each step.
+It also rejected subprocesses and network connections. Deliberate reads
+of the original measurement failed throughout, and reads of the pack
+failed during replay. This checks Python dependencies on one host. It
+does not establish OS isolation or independent recovery after machine loss.
+
+All 95 restored hashes matched and the 96 files including the seal had
+distinct inodes. Withholding the restored
+`stock-MIN-nom_fast_1p32V_m40C.log` made replay fail. Both complete runs
+repeated the existing route and timing checks, verified the nine SDF
+identities, rechecked the screen choices and recovered matrix
+`b003ecabf6d086ad6d2960fc560542b78191c1ee4ce13dfab21cc923b9b9eca5`.
+Each scenario covered 6,051 endpoints at nine corners. Stock hold and
+setup were +27.178 and +209.649 ps. Frozen hold and setup were +90.726
+and +936.399 ps. Both had zero failing hold or setup endpoints.
+
+This rechecks the saved measurement. It preserves the repair effects
+report without rederiving the changes against every parent. No new route,
+extraction, STA or Lean run occurred in these drills. The pinned runtime
+and Nix dependencies remain external. The [full per-pin replay](#reopen-a-complete-chip)
+still needs the GDS, complete entry and readiness evidence and the
+dependencies of all 40 reports. No qualification or tapeout decision changed.
+
+### Local recovery receipts
+
+Keep the private pack and small receipts under
+`build/lean-timing/archive-guard-01/` in this worktree. They are outside
+Git. Only the disposable exports and temporary restores were released.
+The table supplies the independent seal pin for this pack.
+
+| File | SHA-256 |
+| --- | --- |
+| `plan.json` | `60a2a6459252fd3e407dd72482bde72eecb1ddd44a8a836e21f4b3926ab249e2` |
+| `collect.json` | `8b14ae2435c37ab79f368b70475eea6aca076fd369f6824b7abf04ca33232698` |
+| `collection-stats.json` | `2c93c469346a8f4a13795ca7e5778864afd4adb9978f8012d3ff386c2ee79024` |
+| `archive/seal.json` | `bf0a5b0483564dd615627a20c272d480477933309d225d35c59da88e629828e3` |
+| `offline-01/report.json` | `4fdaff36d76f85345329d727d8769c73bb9fafd0b21660320126e96661119674` |
+| `offline-02/report.json` | `a1aa6c6455676f4b40951e6ec742dcc804cec66fdb114b449c2e4f70ace7a08b` |
+
+Keep all originals protected. No external volume was used. Before relying
+on an external copy, record its locator and pin separately and perform the
+same check on another host. Before considering retirement, trace active
+and retained references through parents, failures and counterexamples.
+Hold anything outside the tested recovery scope. Retirement still needs
+explicit authorization.
+
 ## Local receipts
 
 The following paths are relative to `build/lean-timing/` and are ignored
