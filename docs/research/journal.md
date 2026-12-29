@@ -6882,3 +6882,8 @@ Clean `de9bdd16`, `build/collective/linked-02`, ran `dynamic` and
 The subsequent `select-01` tested the separate label wire, table lookup
 and the original dynamic cases on RTL. `pick-01` records the first build
 of the [selection theorem](collective-protocols.md#order-matters).
+
+The individual counter and receiver timings built at `pipe-01` and
+entered Git at `d6d86c80`. The [connected proof](collective-protocols.md#what-the-connected-proof-checks)
+built at `linked-proof-01`. Lean reported only `propext`,
+`Classical.choice` and `Quot.sound` for its three results.

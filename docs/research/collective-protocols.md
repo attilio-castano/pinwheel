@@ -375,3 +375,31 @@ RX event and a one-bit engine push at t + 7. The reader is completed
 before edge t + 10. These are statements about individual transitions
 and intervals, conditional on the relevant guard and current state.
 They do not assume a hardware delay model outside the digital clock.
+
+### What the connected proof checks
+
+[Linked.lean](../../Pinwheel/Collective/Linked.lean) connects two histories
+of actual Ready steps. The `pipeline` theorem delivers the selected label.
+The `compares` corollary reads ready instead. In `lookup`, every position
+is marked and the input labels are a table column. A zero-based requested
+row i corresponds to the counter's remaining count i + 1.
+
+The counter is already waiting and holds output 0 low, including the
+two edges in the sampler. The reader is armed for one cell. Every reader
+input 1 is the pulled-up value of the counter's output 0. Both machines
+get ordinary runtime inputs without reset. The counter sees the events
+and the reader sees the labels on a common clock, with valid slots
+followed by idle. These are explicit hypotheses. Under them, the theorem
+proves a continuous hold up to the selected release, no earlier receive
+event in the interval, the exact reader RX event and engine push, and
+completion of both machines.
+
+```sh
+lake --no-cache build Pinwheel.Collective.Linked
+```
+
+The external TX waveforms, initial arming and conditions for host
+delivery still need justification when applying the result. In particular,
+an engine push does not establish physical delivery or a successful
+host transaction. The pin tests check end-to-end transactions on selected
+inputs independently.
