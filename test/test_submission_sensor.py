@@ -108,6 +108,33 @@ class ConversionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             hx711_image(wait_limit=0)
 
+    def test_editing_data_time_preserves_gain_and_only_changes_stream_duration(self):
+        for channel in ("A128", "B32", "A64"):
+            default = hx711_image(channel)
+            for ticks in (1, 4, 7, 256):
+                image = hx711_image(channel, data_low_ticks=ticks)
+                # PD_SCK is inverted. Its low interval occupies the second field.
+                expected = list(default.words)
+                expected[1] = (expected[1] & ~(255 << 11)) | ((ticks - 1) << 11)
+                self.assertEqual(list(image.words), expected)
+                self.assertEqual(decode(image.words[1]).cell.high_levels, 0)
+        for ticks in (True, 0, 257, 3.5):
+            with self.assertRaises(ValueError):
+                hx711_image(data_low_ticks=ticks)
+
+    def test_bad_experiment_cannot_fall_back_to_the_release_demo(self):
+        from contextlib import redirect_stderr
+        from io import StringIO
+        from unittest.mock import patch
+        demo = importlib.import_module("demo-entry")
+        for args in (["--low-ticks", "3"], ["--try-hx711", "A128", "--low-ticks", "0"],
+                     ["--try-hx711", "B32", "--low-ticks", "257"], ["--try-hx711", "B64"],
+                     ["--sensor", "--try-hx711", "A64"]):
+            with patch.object(sys, "argv", ["demo-entry.py", *args]), redirect_stderr(StringIO()):
+                with self.assertRaises(SystemExit) as error:
+                    demo.main()
+                self.assertEqual(error.exception.code, 2)
+
     def test_signed_msb_first(self):
         for raw, expected in ((0x800000, -8388608), (0x7fffff, 8388607), (0xffffff, -1),
                               (0xfe1dc0, -123456), (0, 0), (1, 1)):

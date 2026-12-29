@@ -1,10 +1,11 @@
-# Guard-03 release evidence, December 28, 2026
+# Guard-03 release evidence, December 28–29, 2026
 
 [Entry](../jane-street-8x4-entry.md) · [Rehearsal](../submission.md#guard-03) · [Timing study](streaming-8x4-lean-timing-20261227.md) · [Decision](status.md#fabrication-blockers)
 
 ## Decision
 
-Use **guard-03** for the local competition rehearsal. Protect the
+Use **guard-03** for the competition. The [December 29 rehearsal](journal.md#2026-12-29--guard-03-rehearsal)
+verified the package locally at `bb4f2cad`. Protect the
 [November layout and December rehearsal](streaming-8x4-submission-20261226.md)
 as a fallback with a known hold problem. Both use the same RTL.
 Changes to physical timing can invalidate the parent timing and power
@@ -26,29 +27,54 @@ The default `frozen` still verifies the prior inputs. The local
 `guard-restored-01`. Attempting to restore it as frozen failed at the
 GDS before creating an output directory. These are local restore tests.
 
+## Physical build
+
+**Where to find the design.** The release input `pinwheel-ttihp27a.zip`
+contains the three matching files in `release/`. Their common stem is
+`tt_um_pinwheel_streaming_ready_d2`. The `.gds` is the filled layout,
+`.lef` describes the macro boundary, pins and obstructions, and `.v` is
+the logical gate netlist. Compare all three with the hashes above.
+The four [RTL files](../../src/) are also in the ZIP. Use
+[these commands](../submission.md#guard-03) to verify the ZIP and restore
+the views. The release workflow starts at those files. Reconstructing the
+route from scratch also needs the historical placement and routing data.
+
+**How we built it.** [Regeneration](../../scripts/check-release-rtl.py)
+used [Lean 4.33.1](../../lean-toolchain) and CIRCT firtool 1.159.0.
+The [stock LibreLane 3.1.0 control](streaming-8x4-submission-20261226.md#stock-routing)
+ran on the same RTL locally and stopped at 23,400 seconds during routing
+pass 47. It produced no GDS. The last completed pass had 192 markers.
+That run measures local elapsed time only.
+
+Guard-03 started from the [earlier custom route](streaming-8x4-hold-cap-trial-20261107.md#reproduction-and-custody).
+We chose delay cells, buffer locations and tie repairs, then used
+[OpenROAD](../../scripts/timing_route.py) at
+`dcf36133a369abc8f3c5e5738cd4d82e4903c0e0` to [place and reroute](../../scripts/timing_route_worker.py)
+the changes. The [last timing pass](streaming-8x4-lean-timing-20261227.md#route-at-the-site-limited-guard)
+used 131 buffers and four delay cells. A final antenna diode cleared the
+remaining Metal3 violation. We [re-extracted and checked timing](../../scripts/timing_measure.py)
+and [exported the views](../../scripts/timing_views.py) against
+`ihp-sg13cmos5l`, IHP Open PDK revision `e73adb4045731ddec21634146d536380057f6a26`.
+
+**Local checks.** [Precheck](../../scripts/submission_precheck.py)
+used KLayout 0.30.8, Tiny Tapeout action `cb8b42247b1281559588339aa31dc0229e10a273`
+and support `18d837117bb87eb958fb0bd8702b498aed1652f7`.
+All ten checks passed with zero markers. [Conversion](../../scripts/submission_package.py)
+used KLayout 0.30.12. [Transistor LVS](../../scripts/submission_layout.py)
+matched 40 circuit pairs and all 23 antenna categories were clean.
+The complete schematic is private. [Gate simulation and equivalence](../jane-street-8x4-entry.md#verification)
+provide separate checks. See the [tool setup](../submission.md#prepare-the-local-environment)
+and [manual custom-GDS workflow](../../.github/workflows/ttihp27a.yml)
+for the distinction between local and hosted checks.
+
 ### What is still open for Jane Street?
 
-1. Confirm that the organizers accept this use of the custom-GDS action.
-   The [official FAQ](https://blog.janestreet.com/protocol-emulator-asic-competition/#faq)
-   describes the six-hour GitHub Actions limit. The [standard-flow control](streaming-8x4-submission-20261226.md#stock-routing)
-   used this RTL locally for 6½ hours and was still routing when stopped.
-   We have no hosted timeout. Disclose the local flow and subsequent
-   placement, buffering, antenna and tie repairs. A concise question is
-   “Does the same RTL running past six hours locally qualify for custom
-   GDS, including these post-route changes, or do you need a hosted
-   timeout or another build?” No answer is assumed.
-2. With approval, use a reviewed clean revision of this repository.
-   Rehearse that revision, publish the matching ZIP and run the manual
-   `guard-03` workflow on its tag. Check the hosted GDS, precheck, demo,
-   run identity and form links against the local evidence. A local pass
-   supplies none of those hosted receipts.
-3. Confirm entrant details, review the technical links, file the organizer
-   form with approval and retain the receipt. No tile purchase or separate
-   shuttle entry is part of this route. See [release day](../submission.md#release-day).
-
-Allocation, actual host and supply data, accepted extraction and reliability
-are separate **fabrication** questions. No waiver, allocation or approval
-is claimed.
+Follow the [release checklist](../submission.md#release-day) for the
+public tag, hosted `custom_gds` run, precheck and filing. Describe the
+local standard build and the separate physical repairs above in the form.
+The [entry status](../competition.md#entry-status) tracks this work.
+Allocation, actual host and supply data, accepted extraction and
+reliability remain separate [fabrication questions](status.md#fabrication-blockers).
 
 ## Placement and host timing
 
@@ -222,6 +248,37 @@ rerun the solvers or prove the accuracy of their models. For a deeper
 use the recorded `replay-pins-guard-03` command. The exact release views
 and the gate-to-CDL join are checked by the full submission runner.
 
+### Replaying with archived inputs
+
+On December 29, 19 of the 40 timing reports were still in the active
+checkout. The other 21 had moved to the research archive. To keep partial
+restores out of the original attempt directories, restore the following
+files under a fresh `RESTORE/build/lean-timing/` using the verified
+archive inventory. Keep the original relative paths. Use the archive's
+recovery tool with an explicit path per file and check its inventory and
+pack hashes against the separate index before using the bytes.
+
+* For each missing folder in `replay-pins-guard-03/report.json` under
+  `inputs`, recover `<folder>/report.json` with its listed SHA-256.
+* For `grid-guard-03`, include all 11 members in the report's `files`.
+* For `budget-guard-03`, include the nine `<corner>.tsv` files. Each
+  digest is in `cases[corner].paths`.
+
+This selection recovered 41 files (341,647,482 bytes). The other inputs,
+including the contract, enclosure, arrival table, power, reset and selector
+data, were already local. If the split changes, check the current inputs
+before choosing what to restore. The selection is sufficient to recheck
+this engineering review. It cannot reconstruct the entire routing study.
+
+```sh
+python3 -B scripts/submission_guard_review.py --deps "$D" --tag guard-release-01 \
+  --restored-timing "$RESTORE/build/lean-timing" --verify
+```
+
+The recovered review matched the [original digest](#local-receipts-and-custody)
+including the Lean launch checks, all four DC summaries, the six reset
+waveforms and the selector. The original directories stayed untouched.
+
 ### Fresh electrical and selector attempts
 
 Use new suffixes for each run. The example uses `N=10`. Use the retained
@@ -313,5 +370,6 @@ dependencies and CAD lease. The preliminary one-cell probe, first
 simulator build (missing linker dependency before retry), first reset
 run, unpacked scratch parent copies and fresh-source test directories
 are working material for later review. Do not retire evidence or
-scratch work without approval. No independent guard-03 backup or
-off-machine restore is established.
+scratch work without approval. The [partial recovery](#replaying-with-archived-inputs)
+tested the archived inputs on this machine. It establishes neither an
+independent second backup of the full evidence nor an off-machine replay.

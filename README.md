@@ -1,7 +1,32 @@
 # Pinwheel
 
 [**Jane Street ASIC competition**](docs/jane-street-8x4-entry.md) ·
+[Change a running program](docs/jane-street-8x4-entry.md#change-a-running-program) ·
 [Top-level RTL](src/tt.sv) · [Reproduce the checks](docs/submission.md)
+
+Pinwheel is a programmable chip for talking to digital devices. We use
+Lean to specify protocols, prove properties of the programs that implement
+them and generate hardware. In simulation, we connect the circuit to
+devices that react to the signals they see on the pins.
+
+The [8×4 entry](docs/jane-street-8x4-entry.md) runs UART, I²C, SPI and JTAG
+in succession on one pin engine. Try changing a sensor's next gain by
+uploading two more instructions in simulation. You'll see why checking
+only the first reading would miss a bug.
+
+```sh
+# Python 3.12+ and Icarus Verilog (iverilog and vvp)
+python3 -B scripts/demo-entry.py --try-hx711 A64 --low-ticks 7
+```
+
+**Guard-03 passed the full local rehearsal.** The [competition checklist](docs/competition.md#entry-status)
+tracks the public release, hosted precheck and filing.
+
+**What if a device rejects a request halfway through a transfer?** Beyond
+the competition design, an [experimental engine](docs/protocols/streaming-ready.md#checked-segments-and-combined-register-reads)
+can choose the next instruction from the reply. [Can it fit in the same 8×4 area?](docs/research/status.md#research-beyond-the-entry)
+
+## How the design started
 
 **Can a programmable chip make the same timing guarantees as a circuit built for one job?**
 
@@ -24,8 +49,9 @@ byte-for-byte unchanged.
 
 [![Signal and clock routes in the Pinwheel 8×4 streaming design](docs/explorer/routing.webp)](https://attilio-castano.github.io/pinwheel/#one-clock)
 
-*The 1.72 × 0.71 mm layout of Pinwheel’s later streaming design passed
-[ten local Tiny Tapeout prechecks](docs/research/streaming-8x4-jane-street-release-20261114.md#executed-checks).
+*The illustration shows the [November layout](docs/research/streaming-8x4-jane-street-release-20261114.md#executed-checks).
+The [guard-03 entry](docs/research/streaming-8x4-guard-release-20261228.md)
+uses the same RTL with repaired short paths and passed ten local Tiny Tapeout checks.
 [Fabrication, timing and power qualification](docs/research/status.md#fabrication-blockers) remain open.*
 
 ## From a program to a wire

@@ -1,24 +1,48 @@
 # Research status
 
-Updated 2026-12-28. This page owns the **active decision and next evidence
+Updated 2026-12-29. This page owns the **active decision and next evidence
 gates**. Read [results](results.md) for conclusions, [journal](journal.md) for
 receipts and linked studies for measurements and reproduction.
 
 ## Jane Street entry
 
-Use **[guard-03](streaming-8x4-guard-release-20261228.md)** for the next
-competition release. [Rehearse it](../submission.md#guard-03) in this
-repository with `--design guard-03`. The [December fallback](streaming-8x4-submission-20261226.md)
-remains intact and has a known stock hold failure. Never mix its GDS,
-LEF, netlist, schematic or power evidence with guard-03.
+Keep **[guard-03](streaming-8x4-guard-release-20261228.md)** as the 8×4
+competition candidate. The [December 29 rehearsal](journal.md#2026-12-29--guard-03-rehearsal)
+at `bb4f2cad` reproduced the previous guard-03 ZIP byte for byte.
+The [November layout](streaming-8x4-submission-20261226.md) remains the
+`frozen` fallback, with a known stock hold failure. Keep each layout’s
+GDS, LEF, netlist, schematic and power evidence together.
 
-The [competition](../competition.md) still needs a confirmed submission
-route, a public revision with passing hosted GDS and precheck, and an entry
-receipt. The [standard build](streaming-8x4-submission-20261226.md#stock-routing)
-was still routing when stopped locally after 6½ hours. The last complete
-pass had 192 markers. Ask whether that evidence and the physical repairs
-qualify for the custom-GDS option. No hosted timeout is established.
-The organizer deadline is January 18, 2027 at 11:59 pm Anywhere on Earth.
+The [entry status](../competition.md#entry-status) lists the remaining
+release, hosted verification and filing steps. Use the
+[custom-GDS workflow](../submission.md#release-day) with `design=guard-03`.
+The [fabrication decision](#fabrication-blockers) also depends on the
+shuttle integration.
+
+## Research beyond the entry
+
+**Can a chip that chooses its next action from a device reply fit in the
+same 8×4 area?** The [entry’s I²C program](../jane-street-8x4-entry.md#the-architecture)
+records acknowledgments for the host to inspect after the transfer. If
+the target rejects the address, the program still clocks the remaining
+bits. The [experimental segment compiler](../protocols/streaming-ready.md#checked-segments-and-combined-register-reads)
+already supports a combined register read that branches to STOP on a
+negative acknowledgment. Lean checks the branch and queue rules, and
+the emitted RTL has tests for all three early exits.
+
+A useful next comparison would put both engines under the same pin,
+area and clock constraints. Have a target reject the first address,
+then count the host interventions and clocks until the bus is free.
+Compare cell area, routing, setup and hold for the two implementations.
+Use the [Lean timing checks](../validation.md#local-timing-checks-on-the-84)
+to screen changes and check the predictions against extracted paths.
+The experimental engine still needs its own physical evidence.
+
+New designs can develop on branches from `main` while the competition
+package stays fixed. To replace guard-03, record what the new design
+adds, rerun the pin and physical checks on its own layout and give it
+a separate [release rehearsal](../submission.md#guard-03). A research
+merge alone leaves the candidate unchanged.
 
 ## Local hold repair
 
@@ -62,10 +86,12 @@ for this candidate. The Jane Street entry and organizer selection have their
 own receipts for the competition-funded route. Record each fabrication
 gate's closeout here with the supporting receipt and its GDS binding.
 
-## Current 8×4 decision
+## November 8×4 fallback
 
-The frozen November 7 hold/capacitance candidate remains the fallback
-reference for the following historical measurements. Its ODB is `dc654986…` and GDS is `d4cd48f0…`. The
+The following measurements describe the frozen November 7 layout
+(ODB `dc654986…`, GDS `d4cd48f0…`). Its provisional timing checks
+passed in November. The [later stock timing check](#local-hold-repair)
+exposed a hold failure and led to guard-03. The
 [fresh rehearsal bundle](streaming-8x4-hold-cap-rehearsal-20261107.md) packages
 the exact handoff assets, selected raw evidence and committed source.
 Verification passed after extracting the actual archive and blocking reads
@@ -866,6 +892,9 @@ separate from exploratory progress.
 
 ## Next discriminators
 
+These proposals belong to the earlier buffered and SRAM studies. For
+the 8×4 streaming design, see [research beyond the entry](#research-beyond-the-entry).
+
 1. **Test a specific C14 restart mechanism.** Follow the proposed 25-minute
    net7845 experiment in the [buffered backlog](tt-buffered-next-experiments.md).
    Prove unchanged physical conductor union and rules, qualify a new positive
@@ -929,9 +958,8 @@ identify their original reports but cannot reconstruct them.
 
 <a id="the-official-outline-2026-09-18"></a>
 
-<a id="the-official-outline-2026-09-18"></a>
-
-The repository's pinned competition assumption is a **6×4** allocation, a
+The [current competition entry](#jane-street-entry) uses **8×4**.
+The September studies used the earlier **6×4** outline, a
 **1,289.28 × 710.64 µm** rectangle with **43 Metal4 pins near the top-left
 edge**. The
 [pinned-file check](../competition.md#the-outline-and-the-pinned-files)
@@ -939,13 +967,14 @@ distinguishes historical core runs with stand-in port placement from the later
 chip flow using the official template. A prior two-port core timeout is not an
 impossibility proof or a universal utilization limit.
 
-Both-synchronous indexed storage needs a different latency contract. One-port
-UART changes, alternative gating and broad ISA expansion are deferred. The
-resident-payload workload now exposes existing SHIFT/KEEP with source
+Both-synchronous indexed storage needs a different latency contract. The
+earlier one-port study deferred UART changes, alternative gating and broad
+ISA expansion. The resident-payload workload exposes SHIFT/KEEP with source
 certification and package tests; universal initialized resident protocol
 composition and physical promotion remain open. Preserve the tested digital sampling conditions: SPI requires
 `d + tco ≤ halfCycles`; I²C requires `d ≤ phaseCycles` and `d < waitCycles`.
 These digital bounds do not establish analog sampling behavior. Original project
 material is licensed under [Apache-2.0](../../LICENSE), with retained third-party
-notices. Publication and submission remain separate decisions under the
-[submission plan](../submission-plan.md).
+notices. The [release checklist](../submission.md#release-day) covers
+publication and filing. The [earlier submission plan](../submission-plan.md)
+preserves the hybrid-SRAM sequence.

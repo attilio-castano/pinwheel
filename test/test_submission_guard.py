@@ -21,6 +21,44 @@ from streaming_8x4_hold_cap_ir_readback import instance_voltages
 
 
 class GuardTests(unittest.TestCase):
+    def test_separate_timing_restore_cannot_replace_local_or_change_pinned_data(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+            live, restored = root / "live", root / "restored"
+            live.mkdir()
+            restored.mkdir()
+            inputs = {}
+            for i in range(40):
+                folder = (live if i else restored) / f"case-{i}"
+                folder.mkdir()
+                data = str(i).encode()
+                (folder / "report.json").write_bytes(data)
+                inputs[folder.name] = hashlib.sha256(data).hexdigest()
+            record = dict(inputs=inputs, gds=review.GDS, qualified_timing=False, tapeout_ready=False)
+            with patch.object(review, "BASE", live), patch.object(power, "BASE", live), \
+                    patch.object(review.replay, "guard_record", return_value=record):
+                with self.assertRaisesRegex(ValueError, "Missing timing"):
+                    review.timing_reports()
+                _, found = review.timing_reports(restored)
+                self.assertEqual(found["case-0"], restored / "case-0")
+                self.assertEqual(found["case-1"], live / "case-1")
+                alias = root / "alias"
+                alias.symlink_to(restored, target_is_directory=True)
+                with self.assertRaisesRegex(ValueError, "real restored"):
+                    review.timing_reports(alias)
+                report = restored / "case-0/report.json"
+                report.write_bytes(b"other")
+                with self.assertRaisesRegex(ValueError, "SHA-256"):
+                    review.timing_reports(restored)
+                report.write_bytes(b"0")
+                (live / "case-0").mkdir()
+                with self.assertRaisesRegex(ValueError, "exactly the missing"):
+                    review.timing_reports(restored)
+                with self.assertRaisesRegex(ValueError, "Missing regular"):
+                    review.timing_reports()
+                (live / "case-0/report.json").write_bytes(b"0")
+                self.assertEqual(review.timing_reports()[1]["case-0"], live / "case-0")
+
     def test_replay_rejects_changed_observation_or_silence(self):
         line = "STREAM_QUAD 1 2 3 4 5 6 7 8\n"
         expected = [tuple(range(1, 9))]

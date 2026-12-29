@@ -13,7 +13,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 from streaming_8x4_jane_street_release import BUNDLE_ARCHIVE_SHA, RTL, convert_staged_gds, layouts_equal
 from streaming_8x4_tt_rehearsal import digest, file_record, read_json, require
 from submission_precheck import (
-    CURRENT, FROZEN, METADATA, PDK, ROOT, TOP, VIEWS, add_design, read_reports, staged_files, view_hashes,
+    CURRENT, FROZEN, GUARD, METADATA, PDK, ROOT, TOP, VIEWS, add_design, read_reports, staged_files, view_hashes,
 )
 import streaming_tt_signoff as signoff
 
@@ -176,6 +176,12 @@ def technical_links(identity, tag, design=FROZEN):
     gds = view_hashes(design)[TOP + ".gds"]
     repo, commit = identity["repo"], identity["commit"]
     blob, tree = (f"{repo}/{kind}/{commit}" for kind in ("blob", "tree"))
+    extra = ""
+    if design == GUARD:
+        extra = f"""- [Edit a sensor program on the same instance]({blob}/docs/jane-street-8x4-entry.md#change-a-running-program)
+- [Physical build, tool versions and checks]({blob}/docs/research/streaming-8x4-guard-release-20261228.md#physical-build)
+- [License]({blob}/LICENSE) and [notices]({blob}/NOTICE)
+"""
     return f"""# Pinwheel 8×4 entry links
 
 These links identify the source and results for this run. Review eligibility
@@ -190,7 +196,7 @@ and supply team information privately before filing.
 - [New protocol example]({blob}/scripts/streaming_ready_hx711.py)
 - [Generated RTL]({tree}/src) and [tests]({tree}/test)
 - [Reproduce the demo]({blob}/docs/submission.md#run-the-demo)
-- [Release input ZIP]({repo}/releases/download/{tag}/{ASSET})
+{extra}- [Release input ZIP]({repo}/releases/download/{tag}/{ASSET})
 - [GDS, precheck and gate replay]({identity['workflow_url']})
 
 The ZIP contains the reviewed `{design}` inputs with GDS SHA-256

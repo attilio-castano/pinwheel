@@ -1,8 +1,14 @@
 # Pinwheel Streaming
 
-**How do you tell whether a programmable pin engine can handle a protocol its designer forgot?**
+Pinwheel runs one pin program at a time. A host uploads instructions
+that set levels, wait for inputs and move bits at programmed intervals.
+One instance can receive UART, then read an I²C target, exchange SPI data
+and scan JTAG. The host chooses the transfer and supplies the data.
+The chip handles each timed edge, including waits for the other device.
 
-After freezing the first 8×4 layout, I tried to read a load-cell converter with it.
+**What happens when the next device needs a protocol I never planned for?**
+
+After freezing the first 8×4 layout, I tried to read an HX711 load-cell converter with it.
 One four-word program read the right 24-bit value and silently selected the wrong gain for the next reading.
 One extra rising edge was enough. Fixing it took a change to the uploaded program.
 The four [SystemVerilog files](../src/) and the gates stayed the same.
@@ -10,12 +16,53 @@ The four [SystemVerilog files](../src/) and the gates stayed the same.
 Pinwheel is my entry for [Jane Street’s protocol emulator ASIC competition](https://blog.janestreet.com/protocol-emulator-asic-competition/).
 The experiment below runs entirely in digital simulation.
 
+[Edit a program](#change-a-running-program) · [Architecture](#the-architecture) ·
+[Sensor waveform](#a-protocol-added-after-layout) · [Verification](#verification) ·
+[Physical build](research/streaming-8x4-guard-release-20261228.md#physical-build)
+
+## Change a running program
+
+From the repository root, use Python 3.12+ with `iverilog` and `vvp` on
+your path. No PDK or Lean installation is needed.
+
+```sh
+python3 -B scripts/demo-entry.py --try-hx711 A64 --low-ticks 7
+```
+
+Predict the second read before looking at the output. The simulated
+converter sees only clock edges. A read of the **current** sample also
+selects the **next** channel and gain. The host loads an identical
+follow-up program after each selection. The simulated inputs carry
+distinct test values so the second read reveals which one was selected.
+
+| First program | Words | Ticks low after each data bit | Rising edges | First sample | Next label |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Baseline A ×128 | 4 | 4 | 25 | −123456 | +128 |
+| Edited A ×64 | 6 | 7 | 27 | −123456 | +64 |
+
+Try `--try-hx711 B32 --low-ticks 4`. Expect 26 rises and −32.
+Keep `B32` and change only the duration. The clock spacing changes
+while the channel stays put. The demo compiles the RTL once and loads
+both pairs of programs through the host pins on one instance. It prints
+the hex instructions and saves every measured pulse width in
+`experiment.json` under the printed directory.
+
+To change the instructions themselves, edit
+[`hx711_image`](../scripts/streaming_ready_hx711.py). Start with the
+`stream` cell. Its first phase drives the pin high, so the second
+phase's `high_cycles` field sets the physical **low** duration.
+[`lower`](../scripts/streaming_ready_compile.py) assembles the image.
+[`read_sample`](../scripts/streaming_ready_hx711.py) calls
+`host.load(image)` and `loaded.submit(bit_count=24)` through
+[`ReadyHost`](../scripts/streaming_ready_transport.py). Repeating the
+command builds and loads the edited words. The peer still checks the
+pulse count independently. For a different device, replace its peer
+and expectations as well as the instruction sequence.
+
 ## Try the examples
 
-From this checkout, run the public checks with Python 3.12 or later.
-The first command uses only the standard library. The second adds
-Icarus Verilog (`iverilog` and `vvp` on your path) for the RTL demo.
-Neither command needs the PDK, a Lean installation or an account.
+The first command runs the public checks with the Python standard
+library alone. The second runs the fixed RTL regression with Icarus.
 
 ```sh
 python3 -B scripts/check-submission.py --portable
@@ -28,18 +75,29 @@ It prints its output directory, including the binary pin trace and a
 `report.json` with the exact instruction words. One cold reset starts the
 following sequence. The same simulator instance stays alive for all four uploads.
 
-| Upload | What the device does | Last core edge |
-| --- | --- | ---: |
-| UART | Receives `0x96` at four clocks per bit | 3,619 |
-| I²C | Reads 64 bytes from address `0x52` while the target stretches SCL | 13,972 |
-| SPI | Exchanges 64 bits in both directions | 16,921 |
-| JTAG | Scans 65 bits, crossing a word boundary | 22,323 |
+| Upload | Program words | What the device does | Last core edge |
+| --- | ---: | --- | ---: |
+| UART | 9 | Receives `0x96` with [16 clocks per bit](../scripts/streaming_uart_compile.py) | 3,619 |
+| I²C | 7 | Reads 64 bytes from address `0x52` while the target stretches SCL | 13,972 |
+| SPI | 4 | Exchanges 64 bits in both directions | 16,921 |
+| JTAG | 13 | Scans 65 bits, crossing a word boundary | 22,323 |
 
 Each program has to release its result before its successor can take over.
 The trace includes host traffic, waits and handoffs. The sensor experiment
 runs separately on the same compiled circuit.
 
 ## The architecture
+
+```text
+Host actions            Inside the 8×4                         Peer
+                        ┌───────────────────────────────┐
+upload program ────────►│ 64 × 64-bit instruction store │
+                        │                │              │
+start with bit count ──►│                ▼              │
+refill TX ─────────────►│ 2 × 32 TX ──► engine ─────────┼─► 3 pin drivers
+drain RX ◄──────────────┤ 2 × 32 RX ◄──        ◄────────┼── 2 sampled inputs
+                        └───────────────────────────────┘
+```
 
 Pinwheel has two sampled inputs, three outputs with individual enables, and
 64 instruction slots of 64 bits each. A four-bit host link loads a program,
@@ -48,6 +106,12 @@ queued in each direction. The program describes **when to act**. The host
 supplies the payload and bit count. Long transfers can outlive both queues
 if the host services them in time.
 
+The engine holds the result until the host acknowledges and releases
+it. This prevents a late read of the previous transfer from becoming
+the first word of a new one. Power loss or deselection requires another
+reset and upload. The [bring-up sequence](info.md#how-to-test)
+includes the first request and the expected response.
+
 A `pulse` holds two programmed output patterns for specified cycle counts.
 A `stream` repeats a cell for the requested bit count and can transmit,
 receive or do both. A sampled guard can postpone capture and the start of
@@ -55,6 +119,13 @@ the second phase until a peer is ready. A `drive_wait` holds a pin pattern
 while testing inputs without consuming a stream bit. `halt` and `fault`
 leave a result for the host to inspect. A bounded wait faults on the last
 unsuccessful poll, preserving the prefix already received.
+
+The [assembler](../scripts/streaming_ready_compile.py) accepts one
+`stream` instruction between a fixed prefix and suffix of pulses and
+waits, then a terminal instruction. The host chooses the repetition
+count at `START`. There is no general branch or second concurrent engine.
+That trade keeps timing local to the chip while the host makes decisions
+between transfers.
 
 For example, a [seven-word I²C program](../scripts/streaming_ready_compile.py)
 covers both a 64-byte read and a 64-byte write. The host supplies a
@@ -197,7 +268,7 @@ describe the separate links between models, register equations and gates.
 * Timing at the pins matters. For an SPI or JTAG active edge E, the
   engine uses the raw value from E−2. The conservative peer contract
   asks for stability from E−3 through E−2. See the
-  [measured sampling window](research/streaming-8x4-timing-envelope-20261203.md)
+  [guard-03 peer timing budget](research/streaming-8x4-guard-release-20261228.md#placement-and-host-timing)
   and [board clock guide](board-clock-guide.md).
 
 I used AI tools to develop code and proof attempts, review assumptions,
@@ -211,8 +282,9 @@ The Tiny Tapeout top is `tt_um_pinwheel_streaming_ready_d2`.
 The four RTL files are the same in both layouts. I also ran the
 [standard template](research/streaming-8x4-submission-20261226.md#stock-routing)
 locally from those files. It was still routing at the 6½-hour stop.
-The release candidate uses the Tiny Tapeout custom-GDS path, subject
-to organizer confirmation.
+I built guard-03 from a separate routed layout and checked the exact GDS
+locally. The [entry status](competition.md#entry-status) tracks the
+planned Tiny Tapeout custom-GDS run, hosted precheck and submission.
 
 Why change a layout that already passed local precheck? With the current
 tools and provisional wiring models, the November version missed the

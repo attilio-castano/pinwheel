@@ -9,7 +9,7 @@ from streaming_8x4_jane_street_behavior import (
     DEPTH, PDK_MODELS, RTL, TOP, bridge_source, compile_model, succession,
 )
 from streaming_8x4_tt_rehearsal import file_record, require
-from streaming_ready_hx711 import demonstrate
+from streaming_ready_hx711 import NEXT_CONVERSION, demonstrate, try_program
 from streaming_tt_signoff import write
 from submission_package import ROOT, prepare
 from submission_precheck import FROZEN, add_design, view_hashes
@@ -34,7 +34,8 @@ def check_gate_warnings(log):
             "2026-09-13 release for gate tests (see docs/submission.md).")
 
 
-def run(out, asset=None, models=None, sensor=False, *, netlist=None, design=FROZEN):
+def run(out, asset=None, models=None, sensor=False, *, netlist=None, design=FROZEN, experiment=None):
+    require(not (sensor and experiment), "Choose the fixed demo or the editable experiment")
     require(not (asset and netlist) and bool(asset or netlist) == bool(models),
             "Choose one gate source and supply the two IHP models together")
     require(models or design == FROZEN, "A physical implementation requires its gate model")
@@ -59,6 +60,13 @@ def run(out, asset=None, models=None, sensor=False, *, netlist=None, design=FROZ
         executable, compilation = compile_model(compiler, out, label, [*files, bridge])
         if label == "gates":
             check_gate_warnings(out / "gates-compile.log")
+        if experiment:
+            rows = try_program(vvp, executable, *experiment)
+            if label == "gates":
+                file_record(netlist.parent, netlist.name, netlist_sha)
+                require(rows == runs["rtl"], "Edited program differs between RTL and gates")
+            runs[label] = rows
+            continue
         result = succession(vvp, executable, out / (label + ".bin"))
         require(result["trace"]["sha256"] == TRACE and result["trace"]["edges"] == 22323
                 and result["exit_code"] == 0, f"{label} public observations changed")
@@ -75,12 +83,19 @@ def run(out, asset=None, models=None, sensor=False, *, netlist=None, design=FROZ
         write(out / "report.json", dict(runs=runs, complete=len(runs) == len(sources), board_exercised=False,
                                         design=design if netlist else None,
                                         netlist_sha256=netlist_sha if netlist else None))
+    if experiment:
+        # Keep free-form experiments separate from the fixed release regression.
+        write(out / "experiment.json", dict(runs=runs, board_exercised=False,
+                                            netlist_sha256=netlist_sha if netlist else None))
     return runs
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--sensor", action="store_true", help="also read the HX711 peer and test its gain selection")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--sensor", action="store_true", help="also read the HX711 peer and test its gain selection")
+    mode.add_argument("--try-hx711", choices=NEXT_CONVERSION, help="compare a custom read with A128 on the same chip")
+    parser.add_argument("--low-ticks", type=int, help="PD_SCK low time after each data bit with --try-hx711 (1–256, default 4)")
     gate = parser.add_mutually_exclusive_group()
     gate.add_argument("--asset", type=Path, help="also run the selected gate netlist from the release input ZIP")
     gate.add_argument("--netlist", type=Path, help="also run the checked netlist from the TT output artifact")
@@ -90,6 +105,9 @@ def main():
     args = parser.parse_args()
     if bool(args.asset or args.netlist) != bool(args.models):
         parser.error("Use --models and one of --asset or --netlist together for the optional gate replay")
+    if args.low_ticks is not None and (not args.try_hx711 or not 1 <= args.low_ticks <= 256):
+        parser.error("Use --low-ticks with --try-hx711 and a count from 1 to 256")
+    experiment = (args.try_hx711, args.low_ticks or 4) if args.try_hx711 else None
     if args.out is None:
         parent = ROOT / "build/entry-demo"
         parent.mkdir(exist_ok=True, parents=True)
@@ -101,7 +119,15 @@ def main():
         out.mkdir(parents=True)
     print("Demo files", out, flush=True)
     runs = run(out, args.asset, args.models.resolve(strict=True) if args.models else None,
-               args.sensor, netlist=args.netlist.absolute() if args.netlist else None, design=args.design)
+               args.sensor, netlist=args.netlist.absolute() if args.netlist else None, design=args.design,
+               experiment=experiment)
+    if experiment:
+        for name, row in runs["rtl"].items():
+            print(name, row["next_conversion"], " ".join(f"{w:016x}" for w in row["words"]))
+            print(f"  {row['pulses']} rises, {row['low_cycles'][0]} ticks low after each data bit,"
+                  f" sample {row['sample']}, next label {row['following']['sample']:+d}")
+        print("PASS  " + " and ".join(runs) + " matched the requested timing and next channel")
+        return
     result = runs["rtl"]["result"]
     print("One cold reset, four different instruction images, no warm reset")
     for row in result["cases"]:
