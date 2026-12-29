@@ -21,7 +21,7 @@ from submission_guard_power import local
 from submission_precheck import GUARD, GUARD_VIEWS, PDK, TOP
 import submission_selector as selector
 import timing_arrivals as arrivals
-from timing_closure import fresh
+from timing_closure import BASE, fresh
 import timing_contract as gate
 import timing_peer as peer
 import timing_replay as replay
@@ -48,7 +48,7 @@ def reopen(root):
     return result
 
 
-def launch(record):
+def launch(record, budget):
     """Retain both the passing projection and the failing all-slot control."""
     samples = gate.slots.benchmark()
     obs = gate.benchmark("guard")
@@ -79,7 +79,7 @@ def launch(record):
             and not arrivals.check(absolute, arrivals.projected("all", 0, 100), False, False)
             and arrivals.check(absolute, arrivals.projected("all", 250, 100), False, False),
             "Unexpected absolute arrivals")
-    loop = peer.extract(local("budget-" + GUARD))
+    loop = peer.extract(budget)
     require(loop == peer.benchmark("guard"), "Peer timing is for another chip")
     delay, stable = peer.window(peer.check(loop), cycles=5, reserve_ps=25)
     return dict(units_per_ps=ps, period_ps=20000, uncertainty_ps=250, launch_error_ps=100,
@@ -89,27 +89,45 @@ def launch(record):
                 projected=True, integrated=False), arrivals.render(limits)
 
 
-def timing():
+def timing_reports(restored=None):
+    """Read each pinned report from exactly one place. Never mask a local attempt."""
     record = replay.guard_record()
     require(record["qualified_timing"] is record["tapeout_ready"] is False and record["gds"] == GDS
             and len(record["inputs"]) == 40, "Wrong timing replay")
+    missing = {tag for tag in record["inputs"] if not (BASE / tag).exists() and not (BASE / tag).is_symlink()}
+    if restored is not None:
+        restored = restored.absolute()
+        require(restored.is_dir() and restored.resolve() == restored, "Use a real restored timing directory")
+        require(missing and {p.name for p in restored.iterdir()} == missing,
+                "Restore exactly the missing timing folders in a separate directory")
+    else:
+        require(not missing, f"Missing timing folders. Use --restored-timing for {sorted(missing)}")
+    folders = {}
     for tag, sha in record["inputs"].items():
-        file_record(local(tag), "report.json", sha)
-    stock = read_json(local("guard-review-03") / "report.json")
-    grid = read_json(local("grid-" + GUARD) / "report.json")
-    enclosure = read_json(local("enclosure-" + GUARD) / "report.json")
-    files(local("grid-" + GUARD), grid["files"])
-    files(local("enclosure-" + GUARD), enclosure["files"])
+        folder = restored / tag if tag in missing else local(tag)
+        require(folder.is_dir() and folder.resolve() == folder, "Invalid timing folder")
+        file_record(folder, "report.json", sha)
+        folders[tag] = folder
+    return record, folders
+
+
+def timing(restored=None):
+    record, folders = timing_reports(restored)
+    stock = read_json(folders["guard-review-03"] / "report.json")
+    grid = read_json(folders["grid-" + GUARD] / "report.json")
+    enclosure = read_json(folders["enclosure-" + GUARD] / "report.json")
+    files(folders["grid-" + GUARD], grid["files"])
+    files(folders["enclosure-" + GUARD], enclosure["files"])
     require(grid["results"]["passed"] is True and enclosure["passed"] is True and not enclosure["violations"]
             and grid["qualified"] is enclosure["qualified"] is False, "Grid or enclosure changed")
-    contract = local("contract-" + GUARD)
+    contract = folders["contract-" + GUARD]
     files(contract, read_json(contract / "report.json")["artifacts"])
     folder = local("arrivals-" + GUARD)
     absolute = read_json(folder / "report.json")
     require(absolute["gds"] == GDS and absolute["replay"] == replay.PINS and absolute["holds"] == 2298
             and absolute["inputs"] == 27, "Wrong host source")
     file_record(folder, "arrivals.tsv", arrivals.BENCHMARKS["guard"])
-    host, table = launch(record)
+    host, table = launch(record, folders["budget-" + GUARD])
     return dict(replay=replay.PINS, stock=stock["scenarios"]["stock"], limits=stock["worst_limit_counts"],
                 edits=stock["edited"], reset_loads=stock["reset_loads"], selector_lead=record["selector_lead_cycles"],
                 challenges=len(record["loaded_checks"]), grid=grid["results"]["totals"], enclosure=enclosure["rules"],
@@ -195,10 +213,10 @@ def transient(deps, folder, timing_data):
                 ramp_ns=data["ramp_ns"], first_edge_ns=data["first_edge_ns"], qualified=False)
 
 
-def evaluate(deps, tags):
+def evaluate(deps, tags, restored=None):
     require(tags.keys() == set(ROLE), "Missing guard evidence selection")
     geo, feed, pins, mux = [local(tags[name]) for name in ROLE]
-    timing_data, table = timing()
+    timing_data, table = timing(restored)
     print("Checked the 40-input timing replay, host launch intervals and peer aperture", flush=True)
     activity, parent, more = electrical(deps, geo, feed)
     print("Recomputed all four DC results and landing bounds", flush=True)
@@ -256,6 +274,7 @@ def main():
     parser.add_argument("--tag", required=True)
     parser.add_argument("--deps", type=Path, required=True)
     parser.add_argument("--verify", action="store_true")
+    parser.add_argument("--restored-timing", type=Path, help="separate directory with the missing timing folders")
     for item in ROLE:
         parser.add_argument("--" + item)
     args = parser.parse_args()
@@ -267,7 +286,7 @@ def main():
     else:
         require(all(tags.values()), "Specify geometry, feeds, reset and selector")
         out = fresh(args.tag)
-    manifest, result, limits = evaluate(args.deps.resolve(strict=True), tags)
+    manifest, result, limits = evaluate(args.deps.resolve(strict=True), tags, args.restored_timing)
     if not args.verify:
         write(out / SUMMARY, result)
         (out / LIMITS).write_text(limits)

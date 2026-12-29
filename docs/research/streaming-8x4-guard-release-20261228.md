@@ -222,6 +222,37 @@ rerun the solvers or prove the accuracy of their models. For a deeper
 use the recorded `replay-pins-guard-03` command. The exact release views
 and the gate-to-CDL join are checked by the full submission runner.
 
+### Replaying with archived inputs
+
+On December 29, 19 of the 40 timing reports were still in the active
+checkout. The other 21 had moved to the research archive. To keep partial
+restores out of the original attempt directories, restore the following
+files under a fresh `RESTORE/build/lean-timing/` using the verified
+archive inventory. Keep the original relative paths. Use the archive's
+recovery tool with an explicit path per file and check its inventory and
+pack hashes against the separate index before using the bytes.
+
+* For each missing folder in `replay-pins-guard-03/report.json` under
+  `inputs`, recover `<folder>/report.json` with its listed SHA-256.
+* For `grid-guard-03`, include all 11 members in the report's `files`.
+* For `budget-guard-03`, include the nine `<corner>.tsv` files. Each
+  digest is in `cases[corner].paths`.
+
+This selection recovered 41 files (341,647,482 bytes). The other inputs,
+including the contract, enclosure, arrival table, power, reset and selector
+data, were already local. If the split changes, check the current inputs
+before choosing what to restore. The selection is sufficient to recheck
+this engineering review. It cannot reconstruct the entire routing study.
+
+```sh
+python3 -B scripts/submission_guard_review.py --deps "$D" --tag guard-release-01 \
+  --restored-timing "$RESTORE/build/lean-timing" --verify
+```
+
+The recovered review matched the [original digest](#local-receipts-and-custody)
+including the Lean launch checks, all four DC summaries, the six reset
+waveforms and the selector. The original directories stayed untouched.
+
 ### Fresh electrical and selector attempts
 
 Use new suffixes for each run. The example uses `N=10`. Use the retained
@@ -313,5 +344,6 @@ dependencies and CAD lease. The preliminary one-cell probe, first
 simulator build (missing linker dependency before retry), first reset
 run, unpacked scratch parent copies and fresh-source test directories
 are working material for later review. Do not retire evidence or
-scratch work without approval. No independent guard-03 backup or
-off-machine restore is established.
+scratch work without approval. The [partial recovery](#replaying-with-archived-inputs)
+tested the archived inputs on this machine. It establishes neither an
+independent second backup of the full evidence nor an off-machine replay.

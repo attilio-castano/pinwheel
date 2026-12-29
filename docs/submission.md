@@ -114,6 +114,14 @@ selector run. It copies `guard-evidence.json`, `guard-sources.json` and
 `host-limits.tsv` into this attempt. Offline `--verify` reopens the
 evidence at the same clean commit. It does not rerun the CAD tools.
 
+**If some timing reports have been archived**, add
+`--restored-timing "$RESTORE/build/lean-timing"` to the command with
+`--guard-evidence`. Keep the recovered folders in a separate fresh
+directory. The runner checks all 40 pinned report hashes before the long
+jobs. It rejects missing, extra or overlapping folder names and never
+substitutes for a present but incomplete local folder. See the
+[minimum restored files](research/streaming-8x4-guard-release-20261228.md#replaying-with-archived-inputs).
+
 **Check the host.** The limit table has one line per input and process
 corner. Ask for the actual earliest and latest SDC-equivalent arrivals
 at the macro relative to its clock, in signed integer femtoseconds.

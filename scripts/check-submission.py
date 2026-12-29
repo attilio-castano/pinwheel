@@ -311,13 +311,15 @@ def verify_local(tag, report, commit, design=tt.FROZEN):
 
 class Rehearsal:
     def __init__(self, tag, deps, trial=None, layout_bundle=None, *, design=tt.FROZEN, views=None, cdl=None,
-                 guard_evidence=None):
+                 guard_evidence=None, restored_timing=None):
         require(design in tt.DESIGNS, "Unknown submission design")
         require(design == tt.FROZEN or (not trial and not layout_bundle),
                 "The archive and trial apply only to the frozen fallback")
         require(not (cdl and layout_bundle), "Select one reference schematic")
         require(guard_evidence is None or design == tt.GUARD, "Guard evidence requires guard-03")
+        require(restored_timing is None or guard_evidence is not None, "Restored timing requires guard evidence")
         self.guard_evidence = guard_evidence
+        self.restored_timing = restored_timing.absolute() if restored_timing is not None else None
         self.out = destination(tag)
         self.tag = tag
         self.deps = deps.resolve(strict=True)
@@ -358,6 +360,8 @@ class Rehearsal:
         if self.guard_evidence is not None:
             import submission_guard_review as guard
             guard.reopen_summary(guard.local(self.guard_evidence))
+            # Fail before the long Lean and CAD jobs if an archived input is missing.
+            guard.timing_reports(self.restored_timing)
         for path in (self.python, self.deps / "actionlint", self.deps / "heavy.lock"):
             require(path.is_file(), f"Missing local dependency {path}")
         file_record(self.deps, DEB, tt.release.UPSTREAM_DEB_SHA)
@@ -466,8 +470,9 @@ class Rehearsal:
         if self.guard_evidence is not None:
             import submission_guard_review as guard
             folder = guard.local(self.guard_evidence)
+            extra = ["--restored-timing", self.restored_timing] if self.restored_timing else []
             self.script("engineering", "submission_guard_review.py", "--verify", "--deps", self.deps,
-                        "--tag", self.guard_evidence, timeout=1200)
+                        "--tag", self.guard_evidence, *extra, timeout=1200)
             gates = self.report["gates"]
             gates["engineering"] = guard.attach(self.out, folder, self.design, gates["demo"])
         if self.trial is None:
@@ -529,7 +534,10 @@ def main():
     parser.add_argument("--views", type=Path, help="directory with the three pinned physical inputs")
     parser.add_argument("--reference-cdl", type=Path, help="exact private schematic for strict LVS and antenna")
     parser.add_argument("--guard-evidence", help="replay and attach a local guard-03 engineering tag")
+    parser.add_argument("--restored-timing", type=Path, help="separate directory with the missing timing folders")
     args = parser.parse_args()
+    if args.restored_timing is not None and args.guard_evidence is None:
+        parser.error("--restored-timing requires --guard-evidence")
     if args.guard_evidence is not None and (not args.resources or args.design != tt.GUARD):
         parser.error("--guard-evidence requires --resources and --design guard-03")
     if (args.views or args.reference_cdl) and not args.resources:
@@ -567,7 +575,7 @@ def main():
     os.environ.setdefault("LEAN_NUM_THREADS", "4")
     rehearsal = Rehearsal(args.tag, args.resources, args.trial, args.layout_bundle,
                           design=args.design, views=args.views, cdl=args.reference_cdl,
-                          guard_evidence=args.guard_evidence)
+                          guard_evidence=args.guard_evidence, restored_timing=args.restored_timing)
     rehearsal.run()
     print("Local competition rehearsal passed. No hosted result, eligibility decision or fabrication approval.")
     print(rehearsal.out / "review.md")
