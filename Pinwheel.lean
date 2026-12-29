@@ -215,6 +215,7 @@ import Pinwheel.Collective.ReceiveBound
 import Pinwheel.Collective.Drift
 import Pinwheel.Collective.CarryBoot
 import Pinwheel.Collective.Three
+import Pinwheel.Collective.Expansion
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.
