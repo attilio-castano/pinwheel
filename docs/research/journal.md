@@ -7070,3 +7070,30 @@ built at `phase-base-01` and `line-time-01`, with the standard three
 axioms for `Line.slower`, `faster`, `lane` and `limits`.
 The independent clock pilot `line-05` passed both boundaries and
 both one-unit misses on RTL. All 49 portable tests passed.
+
+Clean `eee0ce8f`, `line-06`, compared `drift`, `line`, `line_controls`
+and `line_max`. All 946,988 edges per model passed, including the
+maximum count and the two single-bit misses. Digest
+`4d3c0a38c85ea07e4bbccf1c1ee8089cde45a9bf4cbcfdb1ad1d0d2526c11d5d`.
+
+### Serial addition on two lines
+
+The [adder](collective-carry.md) uses independent seven-bit codes.
+`add-proof-01` and `add-proof-02` checked arithmetic in the raw model
+and the three-hit optimum for independently chosen tick masks.
+`add-01` passed six resident transfers, two wrong sampling offsets
+and a 1,024-bit addition in RTL. All 55 portable tests passed.
+
+Clean `9b9a72f0`, `add-02`, `adder`, `adder_controls` and `adder_long`
+compared 219,648 edges per model. Digest
+`5be4c8478f3a92f2ee404507a49aa397d94d481a4a7c44bc05f2f9ae55ec0cdb`.
+The two one-clock errors changed 198 to 453 and 130.
+
+`add-proof-03` through `add-proof-09` built the connection from
+accepted bit prefixes through four step histories to RX. The
+armed-state theorem `Carry.sum` uses the standard three axioms.
+`add-proof-10` through `add-proof-13` built the package replay and
+arbitrary-power-up witnesses `Carry.Cold.examples` (same axioms).
+An independent Lean trace check preserved the earlier `five-trace-02`
+comparison and SNI bytes and matched the first 2,562 edges per
+chip of the `add-02` resident transfer in both digital models.

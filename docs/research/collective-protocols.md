@@ -479,3 +479,12 @@ the first sampling instants lets two keep up, with separate hosts.
 [A single wire and four clocks per bit](collective-line.md) use a
 start pulse instead of a second wire. Two different low durations
 split the input between otherwise identical receivers.
+
+## State between bits
+
+[Adding over two lines](collective-carry.md) stores the incoming
+carry in the time at which a guard can accept its next high.
+The reader captures the sum by sampling a second wire once per
+position. Neither sender knows the other's digits. Lean follows the
+accepted input bits through the four engines to the RX queue. Two
+concrete runs start at reset and end at the public quad reply.
