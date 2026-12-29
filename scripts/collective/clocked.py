@@ -130,8 +130,8 @@ def compare(network, ports, left, right, mode, index):
                 response=f"{final[3].packet:052x}", delivered=delivered, ticks=min(network.edges) - start)
 
 
-def run(runner, mode, cases):
-    with runner("parallel-" + mode, 4, scripted=True) as (chips, _, report):
+def run(runner, mode, cases, *, label="parallel"):
+    with runner(label + "-" + mode, 4, scripted=True) as (chips, _, report):
         images = [compare_source(1, 2, mode)] * 2 + [compare_latch(), compare_reader()]
         ports = [Port(boot(chip, image)) for chip, image in zip(chips, images, strict=True)]
         boot_edges = [chip.cycle for chip in chips]
@@ -146,3 +146,8 @@ def concurrent(runner):
     cases = [("10000000", "01111111"), ("01111111", "10000000"), ("10100101", "10100101"),
              ("0", "1"), ("1" * 32 + "0", "1" * 33), ("10" * 32, "10" * 32)]
     return [run(runner, mode, cases) for mode in ("lt", "eq", "le")]
+
+
+def cold(runner):
+    return [run(runner, mode, [(f"{x:08b}", f"{y:08b}")], label="cold")
+            for mode, x, y in (("lt", 128, 127), ("eq", 165, 165), ("le", 127, 128))]

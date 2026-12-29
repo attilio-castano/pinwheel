@@ -239,3 +239,19 @@ These three witnesses establish that the host assumptions can be met.
 They do not quantify over all byte pairs at the package boundary.
 The proof uses the typed digital design. RTL and placed-netlist
 observations are separate tests.
+
+## Replaying the public edges
+
+```sh
+python3.12 -B scripts/check-collective.py --tag cold-example --suite cold
+```
+
+Add the [guard-03 input arguments](collective-protocols.md#replay) to
+check both simulators. [CollectiveTrace.lean](../../scripts/CollectiveTrace.lean)
+emits the sampled source model's public history for the three witnesses.
+The [comparison](../../scripts/collective/correspondence.py) requires all
+20 bytes of every record, including reset, upload, the raw inputs,
+pre-edge MISO, post-edge enables and final release. It reports the first
+differing device, edge and field. The extractor runs as a Lean program
+independently of the simulator. The kernel proofs cover the typed
+package. The byte comparison checks the two executions empirically.

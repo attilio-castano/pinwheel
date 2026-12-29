@@ -412,3 +412,32 @@ detector. This gets byte equality down to eight raw TX bits per sender,
 with a fourth chip and a third wire. Changing the level between data
 bits and the level in the closing sequence also gives unsigned strict
 and non-strict order. The two senders run identical programs.
+
+## Replay
+
+Run from the repository root with the [development tools](../development.md).
+For a small check use `--suite cold`. Repeat `--suite` to select further
+tests or omit it to run every suite. `cold` builds the Lean source model
+with the pinned toolchain. The other suites need Python and Icarus.
+Put `iverilog` and `vvp` on PATH or set `PINWHEEL_TOOLS` to the root
+containing `oss-cad-suite/bin/`. Use a fresh tag each time.
+
+```sh
+python3.12 -B -m unittest test.test_collective
+python3.12 -B scripts/check-collective.py --tag cold-rtl --suite cold
+python3.12 -B scripts/check-collective.py --tag cold-gates --suite cold \
+    --netlist "$GUARD_NETLIST" --models "$IHP_MODELS"
+```
+
+The second pin run needs the unmodified guard-03 release Verilog
+`tt_um_pinwheel_streaming_ready_d2.v` and the matching
+`sg13cmos5l_stdcell/verilog` directory containing the cell and UDP
+models. These inputs are local. The runner checks their hashes before
+use. See the [release study](streaming-8x4-guard-release-20261228.md)
+for the artifact set. Running with just RTL does not need either file.
+
+The reports under `build/collective/<tag>/` are local. `inputs.json`
+records the revision, source files and tool hashes. A successful run
+writes `passed.json` only after comparing all requested models. Each
+device has one continuous binary trace in its suite directory. Preserve
+the first failed attempt and rerun under a new tag.

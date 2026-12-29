@@ -8,6 +8,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 from collective.clocked import Port, data, receive, transaction
+from collective.correspondence import compare
 from collective.dynamic import labelled, predict, select
 from collective.equality import compare_bus, reference
 from collective.programs import (alice, bob, complementary, composition, counter_image, intersection_image,
@@ -191,6 +192,17 @@ class Comparator(unittest.TestCase):
 
 
 class Clocked(unittest.TestCase):
+    def test_trace_comparison_identifies_edge_and_field(self):
+        reference = bytes(60)
+        compare(reference, reference, "clean")
+        for field, column in (("preRaw", 19), ("postEnabled", 16), ("preMiso", 12)):
+            altered = bytearray(reference)
+            altered[20 + column] ^= 1
+            with self.assertRaisesRegex(RuntimeError, f"reader edge 2 {field} source=0 simulator=1"):
+                compare(reference, altered, "reader")
+        with self.assertRaisesRegex(RuntimeError, "reader length"):
+            compare(reference, reference[:-20], "reader")
+
     def test_framing(self):
         port = Port(6)
         start = port.issue(Opcode.START, expected_generation=1, bit_count=8)

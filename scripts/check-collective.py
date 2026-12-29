@@ -11,7 +11,7 @@ import subprocess
 import time
 
 from collective import experiments as exp
-from collective import clocked, dynamic, equality, resident
+from collective import clocked, correspondence, dynamic, equality, resident
 from collective.wires import instances
 from streaming_8x4_jane_street_behavior import DEPTH, PDK_MODELS, RTL, TOP, bridge_source, compile_model
 from streaming_8x4_tt_rehearsal import digest, file_record, require
@@ -22,7 +22,7 @@ SUITES = {f.__name__: f for f in (exp.intersection, exp.bus_controls, exp.xor, e
                                    resident.agreement, resident.threshold_cases, resident.sampling,
                                    dynamic.dynamic, dynamic.dynamic_controls, dynamic.selection,
                                    dynamic.lookup, equality.raw_equality, equality.ordering,
-                                   equality.equality_control, clocked.concurrent)}
+                                   equality.equality_control, clocked.concurrent, clocked.cold)}
 
 
 def tool(name):
@@ -66,7 +66,10 @@ def run(args, out):
                       gate_design=GUARD if args.netlist else None,
                       sources={str(p): sha for group in sources.values() for p, sha in group.items()},
                       suites=args.suite)
+    if "cold" in args.suite:
+        provenance["source_script_sha256"] = digest(correspondence.SCRIPT)
     save(out / "inputs.json", provenance)
+    reference = correspondence.emit(out) if "cold" in args.suite else None
     results = {}
     for name, files in sources.items():
         folder = out / name
@@ -83,12 +86,17 @@ def run(args, out):
         for suite in args.suite:
             print(f"{name}: {suite}", flush=True)
             result = SUITES[suite](runner)
+            if suite == "cold":
+                result = dict(cases=result, correspondence=correspondence.verify(reference, folder))
             save(folder / f"{suite}.json", result)
             results[name][suite] = result
             if name == "gates":
                 require(result == results["rtl"][suite], f"{suite} gate and RTL receipts differ")
     require(inputs(args.netlist, args.models) == sources and digest(bridge) == provenance["bridge_sha256"],
             "Input changed during replay")
+    if reference is not None:
+        require(digest(correspondence.SCRIPT) == provenance["source_script_sha256"] and
+                (out / "source.bin").read_bytes() == reference, "Reference changed during replay")
     summary = {name: hashlib.sha256(json.dumps(res, sort_keys=True).encode()).hexdigest()
                for name, res in results.items()}
     save(out / "passed.json", dict(provenance=provenance, result_sha256=summary,
