@@ -205,9 +205,8 @@ import Pinwheel.Hardware.StreamingPhysical.Input
 import Pinwheel.Hardware.StreamingPhysical.State
 import Pinwheel.Collective.Agreement
 import Pinwheel.Collective.Coding
-import Pinwheel.Collective.Comparison
 import Pinwheel.Collective.Linked
-import Pinwheel.Collective.Sender
+import Pinwheel.Collective.Network
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.

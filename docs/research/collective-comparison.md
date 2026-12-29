@@ -141,3 +141,35 @@ checks the encoded words. [Preloaded.lean](../../Pinwheel/Collective/Preloaded.l
 carries the operand through reservations and the clocks between them.
 This leaves the public command sequence that establishes the starting
 conditions outside the sender proof.
+
+## Four connected machines
+
+[`Comparison.network`](../../Pinwheel/Collective/Network.lean) derives
+that model and the answer from four histories of `StreamingReady.step`.
+Time zero is the first raw clock with GO pulled down by the reader.
+`Wired` supplies the connections in the table above. `Ready` requires
+both payloads accepted, all four waits armed when the first sample
+emerges from each synchronizer, an empty reader FIFO and no latch
+restart before clock 4n + 8. The host can release a completed latch.
+
+1. [Wires.lean](../../Pinwheel/Collective/Wires.lean) resolves the
+   two sender histories before any intervention by C. It also checks
+   that the senders drive only zero.
+2. Use the first (1,0) in this history to predict C's match. Induction
+   shows C is still waiting and has left X alone up to that point.
+   [Detectors.lean](../../Pinwheel/Collective/Detectors.lean) gives
+   the five-clock delay to idle and proves retention through release.
+3. Substitute the resulting history into the actual inputs of D.
+   On the first (0,1) at d the reader will use X at d + 3. The output
+   event occurs at d + 5. The receive FIFO contains the one-bit answer
+   in state d + 6, even if a pop was requested on the capture edge.
+   D has completed in state d + 8.
+
+This proves all four completions, including bounds c ≤ 4n + 14 and
+d ≤ 4n + 5 on the detection times. The formal result is conditional
+on those starting states, the digital connection and runtime rules.
+It does not assume the transmitted sequence or either match time.
+
+```sh
+lake --no-cache build Pinwheel.Collective.Network
+```

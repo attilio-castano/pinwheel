@@ -6905,3 +6905,9 @@ models only. The preloaded operand proof entered Git at `fe548bcb`.
 The sender proof built at `programs-01`, `pulse-01` and `sender-01`.
 `#print axioms Pinwheel.Collective.Comparison.sends` reported only the
 three standard axioms.
+
+The [four-machine result](collective-comparison.md#four-connected-machines)
+built at `detectors-01`, `wires-01` and `network-01`.
+`#print axioms Pinwheel.Collective.Comparison.network` reported only
+`propext`, `Classical.choice` and `Quot.sound`. Its starting states
+are hypotheses.
