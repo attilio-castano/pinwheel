@@ -403,3 +403,12 @@ delivery still need justification when applying the result. In particular,
 an engine push does not establish physical delivery or a successful
 host transaction. The pin tests check end-to-end transactions on selected
 inputs independently.
+
+## Comparing raw operands
+
+[Comparing raw words with feedback](collective-comparison.md) uses
+the idle drive of one detector after it halts to influence a second
+detector. This gets byte equality down to eight raw TX bits per sender,
+with a fourth chip and a third wire. Changing the level between data
+bits and the level in the closing sequence also gives unsigned strict
+and non-strict order. The two senders run identical programs.

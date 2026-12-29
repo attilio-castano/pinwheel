@@ -11,7 +11,7 @@ import subprocess
 import time
 
 from collective import experiments as exp
-from collective import dynamic, resident
+from collective import dynamic, equality, resident
 from collective.wires import instances
 from streaming_8x4_jane_street_behavior import DEPTH, PDK_MODELS, RTL, TOP, bridge_source, compile_model
 from streaming_8x4_tt_rehearsal import digest, file_record, require
@@ -21,7 +21,8 @@ SUITES = {f.__name__: f for f in (exp.intersection, exp.bus_controls, exp.xor, e
                                    exp.tournament, exp.byte_cases, resident.resident,
                                    resident.agreement, resident.threshold_cases, resident.sampling,
                                    dynamic.dynamic, dynamic.dynamic_controls, dynamic.selection,
-                                   dynamic.lookup)}
+                                   dynamic.lookup, equality.raw_equality, equality.ordering,
+                                   equality.equality_control)}
 
 
 def tool(name):

@@ -8,9 +8,10 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 from collective.dynamic import labelled, predict, select
+from collective.equality import compare_bus, reference
 from collective.programs import (alice, bob, complementary, composition, counter_image, intersection_image,
-                                 marker_image, observe_image, offer_image, subset_code, threshold,
-                                 timed_image)
+                                 compare_latch, compare_reader, compare_source, marker_image,
+                                 observe_image, offer_image, subset_code, threshold, timed_image)
 from collective.resident import event_bus
 from collective.timing import observe, regular, safe
 from collective.wires import Network, open_drain
@@ -159,6 +160,32 @@ class Observer(unittest.TestCase):
                     for phase in range(period):
                         hit = observe(wire, 0, period, phase, k)
                         self.assertEqual(hit.answer, sum(word) >= k)
+
+
+class Comparator(unittest.TestCase):
+    def test_resident_words(self):
+        images = [compare_source(1, 2, mode) for mode in ("eq", "le", "lt")]
+        self.assertEqual([len(im.words) for im in images], [5] * 3)
+        self.assertEqual(compare_latch().words, (0x401c000000000001, 2))
+        self.assertEqual(compare_latch().idle_enabled, 1)
+        self.assertEqual(len(compare_reader().words), 3)
+        self.assertEqual([i for i in range(5) if images[0].words[i] != images[1].words[i]], [1])
+        self.assertEqual([i for i in range(5) if images[1].words[i] != images[2].words[i]], [2])
+
+    def test_clamp(self):
+        def levels(*enabled):
+            return compare_bus(0, [SimpleNamespace(enabled=e, levels=0) for e in enabled])
+        self.assertEqual(levels(0, 0, 0, 1), (0, 0, 3, 3))
+        self.assertEqual(levels(0, 0, 1, 1), (0, 0, 2, 2))
+        self.assertEqual(levels(0, 7, 0, 0), (1, 1, 0, 0))
+        self.assertEqual(levels(0, 1, 0, 0), (1, 1, 1, 1))
+        self.assertEqual(reference("01", "11", 1, 1)[-1], 1)  # intentional failure
+
+    def test_order_all_bytes(self):
+        words = [format(x, "08b") for x in range(256)]
+        for a, b in itertools.product(words, repeat=2):
+            for mode, expected in (("eq", a == b), ("lt", a < b), ("le", a <= b)):
+                self.assertEqual(reference(a, b, 1, 2, mode)[-1], expected, (a, b, mode))
 
 
 class WireCut(unittest.TestCase):

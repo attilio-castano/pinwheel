@@ -1,0 +1,110 @@
+# Comparing raw words with feedback
+
+Part of the [collective protocol study](collective-protocols.md).
+The result is one bit from a reader. Neither sender knows the other's
+data. They transmit unexpanded equal-length inputs most significant bit
+first. All four chips run the same unchanged Pinwheel design. There are
+three different [programs](../../scripts/collective/programs.py) and
+three pulled-up wires.
+
+## How a mismatch persists
+
+| Device | Input 0 | Input 1 | Output 0 | Output 1 | Output 2 | Words |
+| --- | --- | --- | --- | --- | --- | ---: |
+| A | GO | unused | X | X | Y | 5 |
+| B | GO | unused | Y | X | Y | 5 |
+| C, latch | X | Y | X | unused | unused | 2 |
+| D, reader | X | Y | GO | unused | unused | 3 |
+
+All drivers only sink or release. The two senders A and B load identical
+words. Their connection of output 0 gives them different roles. Both
+hold X and Y low while waiting for GO. Each receives its complete TX
+operand before launch. C runs a guarded stream of length one that releases
+X while waiting for (X,Y) = (1,0). **On completion C holds X low in
+idle**. D pulls GO low as it starts waiting for (0,1). A, B and C are
+already armed by then.
+
+If C sees its pair at raw time t, X stays low starting at t + 5.
+If D sees its pair at u, it reads X at u + 3. That is the result.
+D has a drive-wait followed by a one-clock low receive cell. The raw
+sample accepted by the cell arrives three clocks after the sample that
+satisfied the wait. The reader halts at u + 7.
+
+A and B finish every frame with two fixed pulses. The first offers (0,1)
+to D, then sets the unforced value of X to the answer for equal words.
+The second offers (1,0) to C if it has not already latched. Both detectors
+can finish even for identical data. The flag clears when C starts the
+next transaction and releases its output. Keep X and Y low at that point.
+
+## Choosing the comparison
+
+Each bit pair is visible for three clocks. The fourth clock is the
+boundary between cells. For equality both senders hold their data low
+at that boundary. For ordering both release. On the first difference
+there are two possibilities.
+
+* If A has zero and B has one, D sees its pair immediately. Its sample
+  three clocks later falls **on the boundary**. It returns that level.
+  C cannot change the answer in time.
+* If A has one and B has zero, C sees its pair first. Y stays low for
+  at least two clocks, so D cannot read until C has forced X low.
+  The answer is zero regardless of later bits.
+
+For equal words the first pulse at the end decides the result. Set its
+high-phase output to produce the desired tie value. Thus the boundary
+sets the result for A < B, the first pulse sets the result for A = B
+and the latch sets the result for A > B.
+
+| Comparison | Boundary | Tie | A > B |
+| --- | --- | --- | --- |
+| A = B | low | high | low |
+| A < B | high | low | low |
+| A ≤ B | high | high | low |
+
+A predicate change modifies the sender images. The receivers keep the
+same programs. Fresh operands for a fixed predicate need no reload.
+The [pin tests](../../scripts/collective/equality.py) also include a
+slower equality mode in which both senders actively blank both wires
+during low phases. Its control with one low and one high clock fails on
+01 versus 11. The reader accepts the following pair's one and incorrectly
+reports equality. Every owner still releases.
+
+## Costs and scope
+
+For the four-clock version the first data sample follows GO by five
+clocks. The end pulse starts at 5 + 4n for n bits. The reader finishes
+by 12 + 4n and the last sender by 19 + 4n. The 15 eight-bit RTL tests
+in `eq-02` gave a 44-clock latest reader completion and 51-clock last
+sender completion from GO. The full transaction with serialized hosts
+took 4,425 clocks after installation. It used four STARTs, two TX
+exchanges, eight empty exchanges and four releases. Issuing the last
+START overlaps evaluation. These clock counts are specific to the
+connected test and transport settings.
+
+The eleven-slot [positive threshold bound](collective-protocols.md#can-positive-agreement-use-fewer-slots)
+still applies when the only observation is a threshold of the
+intersection. Here C can change the line that D reads. The cost is a
+fourth chip, a third wire and tighter synchronization. Under fixed
+programs, fixed widths, fixed schedules and private inputs conveyed only
+by binary TX payloads, each sender needs at least eight bits for any of
+the three byte comparisons. Otherwise two inputs would produce identical
+traffic against every fixed opponent. The corresponding two rows (and
+likewise two columns) of each comparison table are distinct.
+
+These tests assume aligned digital clocks, an empty receive slot, the
+specified arming order and preloaded inputs of 1 to 64 bits. They make
+no electrical or skew guarantee. A raw equality answer can itself be
+cheaper for a host that already has both words. A protocol here
+matters when the input producers are separate and a small fixed engine
+is meant to act directly on their interaction.
+
+```sh
+python3.12 -B -m unittest test.test_collective
+python3.12 -B scripts/check-collective.py --tag compare-example \
+    --suite raw_equality --suite ordering --suite equality_control
+```
+
+The portable tests compare the mathematical waveform with all ordered
+byte pairs for all three predicates. The pin suites use selected
+transactions and compare every wire transition and completion time
+to the predicted trace.

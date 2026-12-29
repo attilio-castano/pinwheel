@@ -125,3 +125,29 @@ def composition(index, length=5, weight=7):
                 break
             index -= count
     return (*result, weight)
+
+
+def compare_source(low=2, high=5, mode="strobed"):
+    """The two senders run the SAME words. Only the connection of TX differs."""
+    require(mode in ("strobed", "eq", "lt", "le"), "Unknown comparison")
+    arm = Instruction("drive_wait", pins=Pins(enabled=7), guard=Guard(1, 0))
+    gap = {"strobed": 7, "eq": 1, "lt": 0, "le": 0}[mode]
+    cell = Cell(low_cycles=low, high_cycles=high, low_enabled=gap, high_enabled=1,
+                tx_output=0, transmit=True, tx_enable_mode=True)
+    # Emit (X,Y) = (0,1) then release X if equality should pass. Finally
+    # offer (1,0), so the other detector finishes even on equality.
+    ask = Cell(low_cycles=1, high_cycles=6, low_enabled=2, high_enabled=2 if mode == "lt" else 0)
+    close = Cell(low_cycles=1, high_cycles=3, low_enabled=4, high_enabled=4)
+    return lower([arm, Instruction("stream", cell), Instruction("pulse", ask),
+                  Instruction("pulse", close), HALT], idle_enabled=7)
+
+
+def compare_latch():
+    """A (1,0) slot leads to a persistent low on X after HALT."""
+    return lower([Instruction("stream", Cell(), Guard(3, 1)), HALT], idle_enabled=1)
+
+
+def compare_reader():
+    """Start the senders, wait for (0,1), then read X three clocks later."""
+    start = Instruction("drive_wait", pins=Pins(enabled=1), guard=Guard(3, 2))
+    return lower([start, Instruction("stream", Cell(receive=True)), HALT])
