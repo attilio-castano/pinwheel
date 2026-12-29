@@ -190,19 +190,27 @@ def inspect_graph(graph):
         'file_symlinks': links, 'declared_overlay_symlinks': len(graph.links), 'external_runtime_packed': False}
 
 
+def checked_stream(source, expected, size, label, output=None):
+    """Bound and hash original bytes, including when one side is a gzip stream."""
+    sha = hashlib.sha256()
+    total = 0
+    while chunk := source.read(1024 * 1024):
+        total += len(chunk)
+        require(total <= size, 'Source grew while collecting: ' + label)
+        sha.update(chunk)
+        if output is not None:
+            output.write(chunk)
+    require(sha.hexdigest() == expected and total == size, 'Source content hash mismatch: ' + label)
+
+
 def transfer(path, expected, target=None):
     before = source_identity(path)
     output = target.open('xb') if target is not None else None
-    sha = hashlib.sha256(); total = 0
     try:
         with Path(path).open('rb') as source:
-            while chunk := source.read(1024 * 1024):
-                sha.update(chunk); total += len(chunk)
-                require(total <= before['size'], 'Source grew while collecting: ' + path)
-                if output: output.write(chunk)
+            checked_stream(source, expected, before['size'], str(path), output)
     finally:
         if output: output.close()
-    require(sha.hexdigest() == expected and total == before['size'], 'Source content hash mismatch: ' + path)
     require(source_identity(path) == before, 'Source link/identity changed while collecting: ' + path)
     return before
 
