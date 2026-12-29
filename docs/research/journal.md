@@ -6998,3 +6998,16 @@ three standard axioms suffice for `Five.transmit` and
 reproduced the earlier comparison digest and matched the 11,204 SNI
 edges from the two scripts on RTL. The SNI reference digest is
 `373086f91ad472262a2d341fa21f54ff72e81df607e2fab2cf75a3e6c26bbd77`.
+
+Clean `be0ba377`, `five-trace-02`, compared 87,605 edges per model
+across `cold`, `sni` and `sni_controls`. Matching RTL and guard-03
+digest `bfffebcade31db9c98d9d00ee365b812879e5f0124dc6784339e190a162d1d24`.
+The 28,785 comparison and 11,204 nominal SNI records also matched
+the independent Lean traces. The other 47,616 were controls.
+
+The [input masks](ethernet-five.md#which-input-samples-matter)
+built at `needed-01`, `five-package-02`, `needed-02` and
+`needed-witness-01`. The three standard axioms suffice for
+`Playback.unchanged` and `Five.flexible`. The latter includes the
+fixed mask calculation. RTL pilot `needed-03` added the independent
+clock control. All 39 portable tests passed.

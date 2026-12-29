@@ -119,3 +119,37 @@ including reset and 3,641 subsequent edges. Every request and every
 response on the public cut is compared, including the MISO nibble
 before each edge and the drive levels and enables afterwards.
 `sni_controls` uses simulation and a separate waveform predictor.
+
+## Which input samples matter?
+
+The clock the engine observes can differ from the clock the PHY uses
+to read TXD. In the one-high script the engine needs only the following
+raw TX_CLK levels after upload.
+
+| Tick | 2 | 3 | 4 | 5 | 7 | 9 | 10 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Level | 0 | 0 | 0 | 1 | 0 | 0 | 1 |
+
+ARM is low from −403 through −1 and high at 0. Subject to these
+conditions and the fixed host script, *all other raw levels* may
+change together. This is a sufficient set. No claim of minimality is
+needed. The second nominal script uses a different width and has its
+own closed proof.
+
+[Dependencies.lean](../../Pinwheel/Collective/Dependencies.lean)
+computes a mask from guard reads and RX captures. The induction
+compares actual session transitions, with the next two masks
+constraining the two sampling registers. The initial pair drops
+out for a common starting state. The final two samples can differ.
+The result applies to arbitrary ordinary runtime sessions.
+[FiveInputs.lean](../../Pinwheel/Collective/FiveInputs.lean) applies
+this to 3,641 subsequent ticks. The kernel checks the entire mask
+against the script. `Five.flexible` proves the public drive trace
+and final release for any replacement bits in the remaining positions.
+
+The `sparse` control complements each free bit up through tick 10,
+then ties both raw inputs low. Its PHY model uses the original clock
+independently. All 576 observations and the FCS still pass. Later
+clock error at the PHY itself matters because the engine makes no
+further corrections. This is a digital observation theorem, with
+no model of metastability.

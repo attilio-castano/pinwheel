@@ -42,6 +42,7 @@ class Case:
     corrupt: bool = False
     delay: int = 0
     slip: int = 0
+    sparse: bool = False
 
     def raw(self, tick):
         """Indices relative to the arm edge. Width zero alternates one and two.
@@ -51,6 +52,17 @@ class Case:
         t = tick - (self.slip if tick >= FIRST + PER_WORD else 0)
         width = self.width or 1 + ((t // BIT) & 1)
         return (2 if tick >= 0 else 0) | int(t % BIT < width)
+
+    def input(self, tick):
+        """A separate wire fault experiment. Keep the physical peer's
+        own sampling clock independent of what reaches the engine."""
+        original = self.raw(tick)
+        if not self.sparse:
+            return original
+        if tick > 10:
+            return 0
+        keep = (2 if -403 <= tick <= 0 else 0) | int(tick in (2, 3, 4, 5, 7, 9, 10))
+        return original ^ (3 ^ keep)
 
     def refill(self, index):
         """First pin of EXCHANGE64. The following burst must leave room for the response."""
@@ -97,7 +109,7 @@ def monitor(raw, levels):
 
 
 def check_wire(case, bits, wire):
-    raw = [s["edge_inputs"] for s in wire]
+    raw = [case.raw(t) for t in range(len(wire))]
     levels = [s["levels"] for s in wire]
     times, samples, stable = monitor(raw, levels)
     accepted = phy_accepts(samples)
@@ -142,7 +154,7 @@ def run(runner, case):
 
         def drive(pins):
             t = now()
-            raw = case.raw(t)
+            raw = case.input(t)
             obs = chip.tick(**pins, drive=PadDrive(levels=raw, enabled=3))
             require(obs["edge_inputs"] == raw == (obs["wires"] & 3), "Bad external inputs")
             if t >= 0:
@@ -196,6 +208,7 @@ def sni(runner):
 
 
 def sni_controls(runner):
-    tests = [Case("mixed", 0), Case("flipped", 2, corrupt=True), Case("clock-slip", slip=2)]
+    tests = [Case("mixed", 0), Case("flipped", 2, corrupt=True), Case("clock-slip", slip=2),
+             Case("sparse", sparse=True)]
     tests += [Case(f"offset{d:+d}", delay=d) for d in (-46, -45, 112, 113, 114, 115)]
     return [run(runner, c) for c in tests]

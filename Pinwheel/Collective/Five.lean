@@ -69,31 +69,35 @@ def released (s : Session.State 1) :=
   s.core.phase == .free && s.core.generation == 1 && s.core.transfer == 1 &&
   s.host.phase == 0 && !s.host.active && !s.host.ready && s.host.code == 0
 
-def check (width : Nat) :=
-  let result := Playback.replay image (script width)
+def passes (result : Playback.Result) :=
   Playback.installed image && result.runtime && released result.final &&
     (result.drives.drop 493 == wire)
+
+def check (width : Nat) := passes (Playback.replay image (script width))
 
 def trace (startup : Package.State 1) (width : Nat) :=
   (PublicPins.driveTrace (Playback.boot image startup) (script width)).drop 493
 
-def finish (startup : Package.State 1) (width : Nat) :=
-  (script width).foldl PublicPins.step (Playback.boot image startup)
+def Works (startup : Package.State 1) (pins : List Session.Pins) : Prop :=
+  (PublicPins.driveTrace (Playback.boot image startup) pins).drop 493 = wire ∧
+  ∃ s, Playback.Represents image (pins.foldl PublicPins.step (Playback.boot image startup)) s ∧
+    s.core.phase = .free ∧ s.core.generation = 1 ∧ s.core.transfer = 1 ∧
+    s.host.code = 0 ∧ s.host.ready = false
 
-def Complete (startup : Package.State 1) (width : Nat) : Prop :=
-  trace startup width = wire ∧
-  ∃ s, Playback.Represents image (finish startup width) s ∧ s.core.phase = .free ∧
-    s.core.generation = 1 ∧ s.core.transfer = 1 ∧ s.host.code = 0 ∧ s.host.ready = false
+def Complete (startup : Package.State 1) (width : Nat) : Prop := Works startup (script width)
 
-theorem complete (startup : Package.State 1) {width : Nat} (v : check width) :
-    Complete startup width := by
-  simp only [check, Bool.and_eq_true, beq_iff_eq] at v
-  obtain ⟨⟨⟨cold, valid⟩, done⟩, pins⟩ := v
-  obtain ⟨drives, ends⟩ := Playback.faithful image startup (script width) cold valid
+theorem checked_run (startup : Package.State 1) (pins : List Session.Pins)
+    (v : passes (Playback.replay image pins)) : Works startup pins := by
+  simp only [passes, Bool.and_eq_true, beq_iff_eq] at v
+  obtain ⟨⟨⟨cold, valid⟩, done⟩, outputs⟩ := v
+  obtain ⟨drives, ends⟩ := Playback.faithful image startup pins cold valid
   refine ⟨?_, _, ends, ?_⟩
-  · exact (congrArg (List.drop 493) drives).trans pins
+  · exact (congrArg (List.drop 493) drives).trans outputs
   simp only [released, Bool.and_eq_true, beq_iff_eq, Bool.not_eq_true'] at done
   grind
+
+theorem complete (startup : Package.State 1) {width : Nat} (v : check width) :
+    Complete startup width := checked_run startup _ v
 
 private theorem bitAt (xs : List Bool) (i : Nat) (inside : i < xs.length)
     (j : Fin 4) (tail : List Pins) :
@@ -119,7 +123,7 @@ theorem aperture (startup : Package.State 1) {width : Nat} (v : check width)
     (i : Fin 576) (j : Fin 4) :
     (trace startup width)[23 + 5*i.val + j.val]? =
       some (txPins (frameBits[i.val]?.getD false)) := by
-  rw [(complete startup v).1]
+  rw [show trace startup width = wire from (complete startup v).1]
   unfold wire
   rw [List.append_assoc, List.append_assoc, List.getElem?_append_right (by simp; omega)]
   rw [List.length_replicate, show 23 + 5*i.val + j.val - 22 = 1 + 5*i.val + j.val by omega]

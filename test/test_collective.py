@@ -312,6 +312,13 @@ class Order(unittest.TestCase):
 
 
 class SerialTransmit(unittest.TestCase):
+    def test_input_dependence(self):
+        altered = sni.Case("sparse", sparse=True)
+        used = [t for t in range(-493, 11) if (altered.raw(t) ^ altered.input(t)) & 1 == 0]
+        self.assertEqual(used, [2, 3, 4, 5, 7, 9, 10])
+        self.assertEqual([altered.input(t) & 1 for t in used], [0, 0, 0, 1, 0, 0, 1])
+        self.assertEqual({altered.input(t) for t in range(11, sni.STOP + 1)}, {0})
+
     def test_installed_words(self):
         self.assertEqual(sni.image().words, (11258999081009156, 5629499546796036,
                          1125899919425540, 5629499546796036, 817893392, 18065917961, 2))
