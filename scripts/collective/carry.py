@@ -153,3 +153,14 @@ def adder_controls(runner):
 
 def adder_long(runner):
     return run(runner, "long", [(int("f1c33000"*32, 16), int("1910ffbb"*32, 16), 1024)])
+
+
+def adder_limit(runner):
+    """Fill all but one TX bit. End with a carry across 4,681 positions."""
+    width = MAX_BITS//7 - 1
+    blocks, tail = 585, width - 585*8
+    a = int("6c"*blocks, 16) + ((2**tail-1) << (8*blocks))
+    b = int("5a"*blocks, 16) + (1 << (8*blocks))
+    report = run(runner, "limit", [(a, b, width)])
+    require(report["cases"][0]["value"] == 2**width + int("c6"*blocks, 16), "Carry chain")
+    return report
