@@ -213,8 +213,8 @@ import Pinwheel.Collective.Lookup
 import Pinwheel.Collective.SerialFrame
 import Pinwheel.Collective.ReceiveBound
 import Pinwheel.Collective.Drift
-import Pinwheel.Collective.Carry
-import Pinwheel.Collective.Greedy
+import Pinwheel.Collective.CarryPins
+import Pinwheel.Collective.Three
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.

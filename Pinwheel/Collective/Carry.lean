@@ -48,7 +48,7 @@ def phase (c : Bool) : Nat := if c then 6 else 1
 def Represents (q : Nat) (c : Bool) := q = phase c ∨ (q = 0 ∧ c = false)
 deriving Decidable
 
-private theorem append (xs ys : List Bool) (q : Nat) :
+theorem scan_append (xs ys : List Bool) (q : Nat) :
     scan q (xs ++ ys) =
     let x := scan q xs
     let y := scan x.phase ys
@@ -90,7 +90,7 @@ theorem addition (xs : List Pair) (q : Nat) (c : Bool) (h : Represents q c) :
   · rename_i ab xs ih
     obtain ⟨len, state, count, sum⟩ := column ab q c h
     obtain ⟨tail, d, hd, eq⟩ := ih (scan q (frame ab)).phase (carry ab c) (.inl state)
-    simp only [List.flatMap_cons, append, List.length_cons, List.map_cons, read, number]
+    simp only [List.flatMap_cons, scan_append, List.length_cons, List.map_cons, read, number]
     rw [List.getElem?_append_left (by omega)]
     refine ⟨by omega, d, hd, ?_⟩
     rw [← len, List.drop_left, Nat.pow_succ, Nat.mul_comm _ 2, Nat.mul_assoc]
@@ -108,7 +108,7 @@ theorem full (xs : List Pair) :
   obtain ⟨_, c, hc, _⟩ := addition xs 0 false start
   obtain ⟨_, state, _, _⟩ := column (false,false) _ c hc
   obtain ⟨_, d, hd, eq⟩ := addition (xs ++ [(false,false)]) 0 false start
-  simp only [List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.append_nil, append, state] at hd
+  simp only [List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.append_nil, scan_append, state] at hd
   have : d = false := by cases c <;> cases d <;> simp [Represents, phase, carry] at hd ⊢
   simpa [this, padding] using eq
 
