@@ -135,3 +135,18 @@ words, the simple baseline is to compare them there.
 The one-clock data aperture is a real constraint. This analysis makes
 no electrical or independent-clock guarantee. The cold-start proof
 for the four-clock binary reader uses a different set of words.
+
+## Exact clamp window
+
+[`Order.window`](../../Pinwheel/Collective/Window.lean) proves both
+directions for the selected shortest pulse and two-bit code. In the
+raw waveform model the clamp delay is correct for all nonempty
+operands up to 64 bits exactly when it is 6 or 7. The sufficient
+direction in `Order.result` holds at every equal list length and
+includes both detection deadlines. `feedback` accounts for the latch
+seeing its own output. `total` establishes both triggers without
+assuming a correct answer.
+
+```sh
+lake --no-cache build Pinwheel.Collective.Window
+```

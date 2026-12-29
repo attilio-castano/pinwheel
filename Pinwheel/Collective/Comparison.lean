@@ -115,7 +115,7 @@ theorem comparison (lt eq : Bool) (xs ys : List Bool) (size : xs.length = ys.len
   refine first_difference ?_ run
   exact prepend false (prepend false (prepend false (prepend false (prepend lt (body lt eq xs ys size)))))
 
-private theorem earliest {f : Nat → Pair} {p : Pair} {i : Nat} (hit : f i = p) :
+theorem earliest {f : Nat → Pair} {p : Pair} {i : Nat} (hit : f i = p) :
     ∃ t, First f p t := by
   induction i using Nat.strongRecOn
   rename_i i ih
