@@ -25,13 +25,15 @@ theorem words :
     encode reader = 0x4028000800000001#64 ∧
     encode .halt = 2#64 := by decide +kernel
 
-structure History (a : Nat) (op : Instruction) where
+structure Execution (a : Nat) (p : Program) where
   input : Nat → Input
   state : Nat → State a
   runtime : ∀ t, (input t).Runtime
-  transition : ∀ t, state (t + 1) = step (image op) (input t) (state t)
+  transition : ∀ t, state (t + 1) = step p (input t) (state t)
 
-variable {a : Nat} {op : Instruction} {t n : Nat}
+abbrev History (a : Nat) (op : Instruction) := Execution a (image op)
+
+variable {a : Nat} {op : Instruction} {p : Program} {t n : Nat}
 
 def At (s : State a) (phase : Phase) (n : Nat) (count : BitVec 8 := 0) : Prop :=
   s.current = counter ∧ s.pc = 0 ∧ s.phase = phase ∧ s.remaining.toNat = n ∧
@@ -46,13 +48,13 @@ def Armed (s : State a) : Prop :=
 
 def asserted (h : History a op) (t : Nat) := poll.matches (h.input t).rawInputs
 
-theorem sampling (h : History a op) (t : Nat) :
+theorem sampling (h : Execution a p) (t : Nat) :
     (h.state (t + 2)).samplerSecond = (h.input t).rawInputs := by
   rw [h.transition (t + 1), (step_samples _ _ _ (h.runtime _)).2]
   rw [h.transition, (step_samples _ _ _ (h.runtime _)).1]
 
-theorem ticking (h : History a op) (busy : (h.state t).phase.busy = true) :
-    h.state (t + 1) = clock (image op) (h.input t) (h.state t) := by
+theorem ticking (h : Execution a p) (busy : (h.state t).phase.busy = true) :
+    h.state (t + 1) = clock p (h.input t) (h.state t) := by
   rw [h.transition, step_busy_eq_clock _ _ _ (h.runtime _) busy]
 
 variable (c : History a counter)
