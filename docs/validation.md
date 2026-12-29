@@ -84,6 +84,30 @@ alternate resistance extraction. The mixed 6% stress is separate
 from the combined result. The quick command runs no new physical
 measurements or kernel proofs.
 
+### Check timing input staging
+
+Run `python3 -B -m unittest discover -s test -p 'test_timing_staging.py'`
+for the portable copy, isolation and corruption tests. The full timing
+suite includes them. New runs use [verified staging](../scripts/timing_staging.py)
+automatically. Keep the source and attempt on the same clone-capable volume
+where practical. Allow room for complete independent copies on other hosts
+and for later writes to clones. Use a fresh tag after any failure.
+
+For the [guard-03 storage comparison](research/streaming-8x4-lean-timing-20261227.md#timing-input-staging),
+set `prior_build` to the retained `build/` directory. This reads the original
+guard-03 measurement, extraction, route, review, replay receipt and December
+26 readiness inputs. Omit `--loads` if the two load sweeps are unavailable.
+
+```sh
+python3 -B scripts/benchmark-timing-staging.py --build "$prior_build" --tag staging-example-01 --loads
+```
+
+The benchmark requires at least 2 GiB free. It stages one temporary input
+tree at a time, runs no CAD and writes its report to the current checkout
+under `build/lean-timing/<tag>/report.json`. A null private size means the
+filesystem measurement was unavailable. The block count can include shared
+extents.
+
 ### Check an incoming host profile or explore clock shifts
 
 Use [the absolute input check](research/streaming-8x4-lean-timing-20261227.md#test-a-host-timing-delivery-directly)

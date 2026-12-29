@@ -3910,6 +3910,111 @@ the corresponding derates. That widens the first interval by
 a reported worst case. The ordinary adapter continues to reject
 both nontrivial reversals.
 
+## Timing input staging
+
+The [host benchmark](../../scripts/benchmark-timing-staging.py) prepares
+guard-03 inputs without launching a worker. See the [run instructions](../validation.md#check-timing-input-staging).
+The primary case stages the 36-case extraction comparison, then selects
+the 18-case derivative and its netlist. The arc export selects nine stock
+tasks and changes the probe. The third case copies the top-level inputs
+through the interface helper with the original plan as a control.
+
+The [shared copier](../../scripts/timing_staging.py) creates a new file
+exclusively, checks for a separate inode and verifies the exact SHA-256
+from the plan or receipt. It rejects a changed source. SPEFs use Darwin
+`clonefile` or Linux `FICLONE` when available. An unsupported operation or
+cross-volume copy uses independent bytes. Darwin clones get data-file
+permissions from the fresh sandbox. A failed staging directory may
+contain partial inputs and must never be reused. Keep generated probes,
+constraints and netlist overrides local to the new attempt.
+
+The primary worker plan now retains the verified receipt digests. It
+previously read all staged files again and adopted their then-current
+hashes. The native worker still checks every input under the read-only
+mount before running, and host replay still checks the saved plan and
+files. The load probe binds each renamed `alt-*.spef` to its resistance
+extraction receipt. Date and version normalization is only for comparing
+extractions.
+
+### Measurements on December 29, 2026 UTC
+
+These are medians of three sequential runs per path on one APFS volume
+with Python 3.13.5 and Darwin 25.6. Preparation includes staging checks.
+The last column times a separate host recheck of the plan and local files.
+Cache state and other host activity were uncontrolled. No CAD execution
+time is included.
+
+| Path | Before (ms) | Shared copier (ms) | Final (ms) | Recheck before → final (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| Primary | 353.2 | 299.9 | 163.9 | 142.5 → 142.5 |
+| Arc export | 206.4 | 158.0 | 158.4 | 140.7 → 138.1 |
+| Interface helper | 186.2 | 156.6 | 160.0 | 140.0 → 137.9 |
+
+Each path staged the same six distinct SPEFs, 330,540,913 logical bytes
+per directory. The first two paths each went from 330,555,392 private
+SPEF bytes to zero. The interface helper already cloned them. The three
+archived controls account for 159,045,547 bytes. No remaining derivative
+task selects them, but the pinned plan and worker still verify them.
+Removing those bindings would require a separate plan change.
+
+Darwin `ATTR_CMNEXT_PRIVATESIZE` measures bytes a file would free on
+removal while its sources and snapshots remain. In a separate primary
+control with all six clones disabled, the completed directory had
+344,752,128 private bytes. With clones it had 14,196,736. Both had
+344,709,091 logical bytes and 344,752,128 bytes by summed `st_blocks`.
+Sampling immediately before each plan replacement and at completion
+gave a peak of 344,750,137 logical and 14,241,792 private bytes with
+clones. These file sums exclude directory metadata and system-wide
+effects. They cannot predict campaign-wide SSD savings. Each temporary
+tree was released after verification. Only small local reports remain.
+
+The 18 original STA logs and both 72-case return-load sweeps had 162
+different exact hashes. Independent in-memory gzip streams reduced
+563,790,210 bytes to 67,318,478 at level 1 or 55,872,830 at level 6.
+Reading, verifying, compressing, decompressing and matching the original
+digests took 2.03 and 4.31 seconds respectively. No compressed files
+were kept. This sample supports testing lossless compression for completed
+logs before adding a shared store. It says little about other log types.
+
+### Evidence and limits
+
+All four revisions reproduced primary plan `ee242ecc…` and arc plan
+`ef5a2235…`. The latter is the pre-change staging result. Independent
+readback matched the original guard-03 route, 18-case matrix `b003ecab…`,
+checks `f2b24c1c…` and nine SDFs. The December submission's 72-, 36-
+and 18-case plans also matched their receipts. All 15 staged SPEF modes
+matched the original sandbox modes in the final run. Reopening the archived
+timing, current extraction and shift evidence reproduced the failing
+request and CRC fall slacks of −33.390 and −1.745 ps.
+
+The portable timing suite passed, including the Lean proofs and negative
+controls. After the last permission change, the 236 Python timing tests,
+141 portable submission tests and portable guard per-pin replay passed.
+The forced ordinary-copy control ran on the Mac. Linux ioctl failure
+was simulated. Native Linux cloning and a new container run remain untested.
+
+The full per-pin replay still needs the original entry, readiness tree
+and exact dependencies of all 40 reports. At inspection 21 report paths
+were absent locally, including the arc export and resistance study.
+The regenerated plans do not replace those observations. No historical
+artifacts were migrated, no external archive was opened, and no new
+physical measurement or qualification follows from staging.
+
+Local `build/lean-timing/<tag>/report.json` receipts follow. Preserve
+these measurements and the original inputs separately from the rebuildable
+Lean cache. The first two revisions use the original benchmark format.
+
+| Tag | Scope | SHA-256 |
+| --- | --- | --- |
+| `staging-baseline-01` | Before, `9d90e39f` | `85503b05bd3e7fb9b23938f374d3e0153c5dabcb11a2e3269d30c2a4c33008fe` |
+| `staging-clone-01` | Shared copier, `08e765d5` | `b20a898a69aed70f3ecb16335b162d423611f004263f0ed0cf90f60ff9fc1319` |
+| `staging-verify-01` | Reuse verified digests, `f5534462` with `--loads` | `57aacb100d773622d7e954988320ed8d901117b20d0b4cfda217c8b131d943f3` |
+| `staging-final-01` | Final permissions, `a535660d` with `--loads` | `efd6fb0642bf581b0f79e93169e1a34a4c76e1bfb50adec2840f57045a6b0066` |
+| `staging-modes-01` | December submission plans and SPEF modes | `fe0cd6371ea33a8f4cbe840dd7b1d478f30eabc27a2b24ac060436872fb7db3d` |
+| `staging-copy-01` | Primary with the Darwin clone helper returning false | `49b347c625a4f146a8c2898f772fc901a692e3cc583526c008c5976a32595bcb` |
+| `staging-peak-01` | Primary snapshots around plan replacement | `7d00f3081a4cdb7aecd54127f4a549e3cbabc139cb10d198e8c6b440fc541feb` |
+| `staging-crosscheck-01` and `-02` | Saved evidence before and after removing the second hash pass | `d1000171521885fa9be06534cb27ae945bf3a795a573ffaff8767ba4930858bf` |
+
 ## Local receipts
 
 The following paths are relative to `build/lean-timing/` and are ignored
