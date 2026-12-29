@@ -14,6 +14,8 @@ TRACES = {
     "cold": [(f"cold-{mode}/chip-{i}.bin", boot + ACTIVE)
              for mode in ("lt", "eq", "le") for i, boot in enumerate(COLD)],
     "sni": [(f"sni-width-{width}/chip-0.bin", 1961 + 3641) for width in (1, 2)],
+    "adder_cold": [(f"add-cold-{x}/chip-{i}.bin", 981 + 1581)
+                   for x in (108, 255) for i in range(4)],
 }
 FIELDS = ("cycle0 cycle1 cycle2 cycle3 initialize csn sck mosi peerLevels peerEnabled links pullups "
           "preMiso postReady postBusy postLevels postEnabled postWires postKnown preRaw").split()
@@ -29,7 +31,7 @@ def emit(out, suite):
     name = stem(suite)
     with (out / f"{name}-build.log").open("xb") as log:
         subprocess.run(["lake", "--no-cache", "build", "Pinwheel.Collective.Check",
-                        "Pinwheel.Collective.Five"], cwd=ROOT,
+                        "Pinwheel.Collective.Five", "Pinwheel.Collective.CarryBoot"], cwd=ROOT,
                        env=env, timeout=240, stdout=log, stderr=subprocess.STDOUT, check=True)
     path = out / f"{name}.bin"
     with path.open("xb") as data, (out / f"{name}-emit.log").open("xb") as log:

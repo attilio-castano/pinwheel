@@ -30,7 +30,7 @@ SUITES = {f.__name__: f for f in (exp.intersection, exp.bus_controls, exp.xor, e
                                    lanes.striped, lanes.stripe_controls, solo.single_limit,
                                    line.line, line.line_controls, line.line_max, line.drift,
                                    carry.adder, carry.adder_controls, carry.adder_long,
-                                   carry.adder_limit)}
+                                   carry.adder_limit, carry.adder_cold)}
 
 
 def tool(name):

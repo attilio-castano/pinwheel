@@ -151,6 +151,11 @@ def adder_controls(runner):
     return [run(runner, f"shift{s}", [(108, 90, 8)], s) for s in (-1, 1)]
 
 
+def adder_cold(runner):
+    """Separate cold starts to compare with the typed package witnesses."""
+    return [run(runner, f"cold-{x}", [(x, y, 8)]) for x, y in ((108, 90), (255, 1))]
+
+
 def adder_long(runner):
     return run(runner, "long", [(int("f1c33000"*32, 16), int("1910ffbb"*32, 16), 1024)])
 

@@ -1,7 +1,8 @@
 import Pinwheel.Collective.Check
 import Pinwheel.Collective.Five
+import Pinwheel.Collective.CarryBoot
 
-/-! Source-level reference for cold comparison and SNI witnesses.
+/-! Source-level reference for cold comparison, SNI and addition.
 Emit the same 20-byte public record layout as streaming_wire_cases.EdgeTrace.
 Order is mode, device, ascending edge. Nothing here reads the simulator. -/
 open Pinwheel.Program.StreamingReady
@@ -28,12 +29,13 @@ private def loadTrace (inputs : List Session.Pins) : ByteArray := Id.run do
     bytes := row bytes pin data loader.host.ready (Loader.core loader)
   return bytes
 
-private def emitCase (lt eq : Bool) (x y : BitVec 8) : IO Unit := do
-  let mut bytes := four fun p => loadTrace (upload (device lt eq p))
-  let mut states := initial lt eq
-  for sample in before x y ++ afterGO x y do
-    let pins := supplied states sample
-    let next := advance lt eq states sample
+private def emitFour (devices : Port → Device) (seed : States) (stimuli : List Sample)
+    (wire : States → Sample → Sample) (step : States → Sample → States) : IO Unit := do
+  let mut bytes := four fun p => loadTrace (upload (devices p))
+  let mut states := seed
+  for sample in stimuli do
+    let pins := wire states sample
+    let next := step states sample
     bytes := four fun p =>
       let pin := pins.get p
       let pre := states.get p
@@ -46,6 +48,15 @@ private def emitCase (lt eq : Bool) (x y : BitVec 8) : IO Unit := do
     out.write (bytes.get p)
 
 open Pinwheel.Collective
+
+private def emitCase (lt eq : Bool) (x y : BitVec 8) : IO Unit :=
+  emitFour (device lt eq) (initial lt eq) (before x y ++ afterGO x y) supplied (advance lt eq)
+
+private def emitAdder (x y : BitVec 8) : IO Unit :=
+  let b := Carry.Cold.board
+  let seq := Carry.Cold.script x y
+  emitFour b.device (Quad.initial b) (seq.first ++ seq.close) (Quad.coupled b)
+    (fun s host => Quad.next b s (Quad.coupled b s host))
 
 private def emitFive (width : Nat) : IO Unit := do
   let inputs := Playback.upload Five.image
@@ -67,4 +78,7 @@ def main (args : List String) : IO Unit := do
   | ["sni"] =>
     emitFive 1
     emitFive 2
-  | _ => throw (IO.userError "Expected cold or sni")
+  | ["adder_cold"] =>
+    emitAdder 108 90
+    emitAdder 255 1
+  | _ => throw (IO.userError "Expected cold, adder_cold or sni")

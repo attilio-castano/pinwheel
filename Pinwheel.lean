@@ -213,7 +213,7 @@ import Pinwheel.Collective.Lookup
 import Pinwheel.Collective.SerialFrame
 import Pinwheel.Collective.ReceiveBound
 import Pinwheel.Collective.Drift
-import Pinwheel.Collective.CarryLink
+import Pinwheel.Collective.CarryBoot
 import Pinwheel.Collective.Three
 
 /-!

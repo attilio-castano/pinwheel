@@ -102,17 +102,21 @@ private theorem padLow (i : Session.Pins) (on : i.initialize = false)
       (0#2 ++ (x ++ (y ++ z))).extractLsb' 0 4 = z := by decide +kernel
   exact low _ _ _
 
-theorem Represents.answer (same : Represents lt eq pkgs s) (ok : valid s h) (p : Port) :
-    let i := (supplied s h).get p
-    readData (pkgs.get p) i = (s.get p).host.miso ((s.get p).hostInput false i) := by
-  let io := (supplied s h).get p
-  have runtime := legitimate ok p
-  have enabled : io.initialize = false := runtime.1
+theorem readData_eq {p : Program} (image : SourceRefinement.Image p)
+    (st : Session.State 1) (pin : Session.Pins) (runtime : Session.RuntimeInput st pin)
+    (structural : st.core.Structural) :
+    readData (SessionCorrespondence.values image st) pin = st.host.miso (st.hostInput false pin) := by
   have wiring : Wiring.Certificate 1 (Wiring.canonical 1) := by constructor <;> intros <;> rfl
   unfold readData TinyWiring.Description.observe
   dsimp only
-  rw [PublicPins.engine_embed, padLow io enabled, wiring.observe_eq, (same p).1]
-  exact SessionCorrespondence.outputs_correct _ _ io (by decide) runtime (same p).2 .miso
+  rw [PublicPins.engine_embed, padLow pin runtime.1, wiring.observe_eq]
+  exact SessionCorrespondence.outputs_correct _ _ pin (by decide) runtime structural .miso
+
+theorem Represents.answer (same : Represents lt eq pkgs s) (ok : valid s h) (p : Port) :
+    let i := (supplied s h).get p
+    readData (pkgs.get p) i = (s.get p).host.miso ((s.get p).hostInput false i) := by
+  rw [(same p).1]
+  exact readData_eq _ _ _ (legitimate ok p) (same p).2
 
 /-- Shift the reader's low four UO pins on high host samples. Keeping the
 last 52 nibbles discards anything present while writing the request. -/
