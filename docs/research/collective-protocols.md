@@ -360,3 +360,18 @@ python3.12 -B scripts/check-collective.py --tag labels-example \
 The [selector and lookup tests](../../scripts/collective/dynamic.py)
 include the two examples, no marked position, a request beyond the end,
 a 128-slot refill, and every entry of the earlier three-choice tournament.
+
+### Where five and eight come from
+
+[Pipeline.lean](../../Pinwheel/Collective/Pipeline.lean) checks the
+counter and reader instructions against the existing Ready encoder and
+reasons directly about Ready `step` histories. Its state at t is the
+state before edge t. The input to each predicate comes from two clocks
+earlier. Subject to ordinary runtime inputs and a counter already waiting,
+a nonfinal match re-enters waiting after eight clocks. The output remains
+low throughout. A final match at raw time t releases the counter at the
+pre-edge state t + 5. For the armed reader, that raw input leads to an
+RX event and a one-bit engine push at t + 7. The reader is completed
+before edge t + 10. These are statements about individual transitions
+and intervals, conditional on the relevant guard and current state.
+They do not assume a hardware delay model outside the digital clock.
