@@ -69,10 +69,11 @@ def run(args, out):
                       gate_design=GUARD if args.netlist else None,
                       sources={str(p): sha for group in sources.values() for p, sha in group.items()},
                       suites=args.suite)
-    if "cold" in args.suite:
+    proofs = [suite for suite in args.suite if suite in correspondence.TRACES]
+    if proofs:
         provenance["source_script_sha256"] = digest(correspondence.SCRIPT)
     save(out / "inputs.json", provenance)
-    reference = correspondence.emit(out) if "cold" in args.suite else None
+    references = {suite: correspondence.emit(out, suite) for suite in proofs}
     results = {}
     for name, files in sources.items():
         folder = out / name
@@ -89,17 +90,19 @@ def run(args, out):
         for suite in args.suite:
             print(f"{name}: {suite}", flush=True)
             result = SUITES[suite](runner)
-            if suite == "cold":
-                result = dict(cases=result, correspondence=correspondence.verify(reference, folder))
+            if suite in references:
+                verified = correspondence.verify(references[suite], folder, suite)
+                result = dict(cases=result, correspondence=verified)
             save(folder / f"{suite}.json", result)
             results[name][suite] = result
             if name == "gates":
                 require(result == results["rtl"][suite], f"{suite} gate and RTL receipts differ")
     require(inputs(args.netlist, args.models) == sources and digest(bridge) == provenance["bridge_sha256"],
             "Input changed during replay")
-    if reference is not None:
+    for suite, reference in references.items():
         require(digest(correspondence.SCRIPT) == provenance["source_script_sha256"] and
-                (out / "source.bin").read_bytes() == reference, "Reference changed during replay")
+                (out / f"{correspondence.stem(suite)}.bin").read_bytes() == reference,
+                f"{suite} reference changed during replay")
     summary = {name: hashlib.sha256(json.dumps(res, sort_keys=True).encode()).hexdigest()
                for name, res in results.items()}
     save(out / "passed.json", dict(provenance=provenance, result_sha256=summary,

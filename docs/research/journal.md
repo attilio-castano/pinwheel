@@ -6985,3 +6985,16 @@ on the expected early rejection. `sni-03` exercised the fixed cold
 port scripts through release, including the early rejection as a
 separate busy-owner control. The subsequent edits made the leading
 boundary explicit and changed control names. All 38 tests passed.
+
+Clean `e0511995`, `sni-04`, checked 11 cold starts and 58,820
+public edge records per model. The RTL and guard-03 digest is
+`0294b729bcf7de6dc2dfd3a76dd7fa01ae9fca04d5b16a630dac94a5f3ace59e`.
+
+The [kernel checks](ethernet-five.md#checked-from-a-cold-upload)
+built at `five-support-01`, `five-run-01`, `five-package-01` and
+`five-witness-01`. Both widths took 41 seconds together. The
+three standard axioms suffice for `Five.transmit` and
+`Playback.faithful`. In `five-trace-01` the extended trace comparison
+reproduced the earlier comparison digest and matched the 11,204 SNI
+edges from the two scripts on RTL. The SNI reference digest is
+`373086f91ad472262a2d341fa21f54ff72e81df607e2fab2cf75a3e6c26bbd77`.

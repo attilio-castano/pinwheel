@@ -92,3 +92,30 @@ existing [frame encoder](../../scripts/streaming_ready_ethernet.py)
 and [serial residue check](../../scripts/streaming_8x4_ethernet.py).
 Use the [collective replay instructions](collective-protocols.md#replay)
 to include the guard-03 functional netlist.
+
+## Checked from a cold upload
+
+The [source schedule](../../Pinwheel/Collective/Five.lean) constructs
+the commands and the 10 MHz clock track in Lean. The proof uses the
+same fixture bytes as the existing six-clock example. A
+[playback lemma](../../Pinwheel/Collective/Playback.lean) transfers the
+source run to the public drive trace of the typed depth-two package
+and links its final registers to the source state. The
+[transmit theorem](../../PinwheelWitness/Five.lean) checks the whole
+script in the kernel for each of the two constant sampled widths,
+starting with arbitrary power-up registers. It proves the complete
+drive trace from ARM, including the four observations for each bit
+and the return to idle and a released owner. These are two concrete
+576-bit schedules. The proof does not quantify over host delays,
+clock drift or every possible payload.
+
+```sh
+LEAN_NUM_THREADS=1 lake --no-cache build PinwheelWitness.Five
+```
+
+The `sni` experiment also emits an [independent trace](../../scripts/CollectiveTrace.lean)
+from those source sessions. A single script has 1,961 upload edges
+including reset and 3,641 subsequent edges. Every request and every
+response on the public cut is compared, including the MISO nibble
+before each edge and the drive levels and enables afterwards.
+`sni_controls` uses simulation and a separate waveform predictor.
