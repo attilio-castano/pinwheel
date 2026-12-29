@@ -461,3 +461,10 @@ uses the same reader, net connections and six-clock period.
 third owner change the function at every position, even during one
 transaction. The two original inputs stay unexpanded. Four bits per
 table suffice and are necessary under fixed-length encoding.
+
+## Applying the same timing ideas to a standard interface
+
+The [five-clock Ethernet program](ethernet-five.md) revisits the
+50 MHz core question with a single device. It moves the wait to
+the start, aligns once to a 10 MHz serial PHY clock and budgets the
+quad host refills separately.

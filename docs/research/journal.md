@@ -6973,3 +6973,15 @@ missed B's earlier return to idle after the final Y boundary.
 `lut-04` passed all eight transactions after that correction. An
 empty-table test prompted an additional input check. All 36 portable
 tests passed.
+
+Clean `2f52499e`, `lut-05`, ran `changing_table` and `table_control`
+with 252,366 edge records per model. The matching report digest is
+`2b939fc33b168230fad829283c67a9f0f731b15994b61b8182f28eceecb0dbfb`.
+
+The first [five-clock SNI](ethernet-five.md) RTL pilots used the
+ordinary scheduled host. `sni-01` sent two good frames at one and two
+sampled clock highs. `sni-02` exposed delayed reservations and ended
+on the expected early rejection. `sni-03` exercised the fixed cold
+port scripts through release, including the early rejection as a
+separate busy-owner control. The subsequent edits made the leading
+boundary explicit and changed control names. All 38 tests passed.

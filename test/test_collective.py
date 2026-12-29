@@ -11,7 +11,7 @@ from collective.clocked import Port, data, receive, transaction
 from collective.correspondence import compare
 from collective.dynamic import labelled, predict, select
 from collective.equality import compare_bus, reference
-from collective import logic, table
+from collective import logic, sni, table
 from collective.order import CLOSE, CODES, FAST, prediction, programs, pulse_mask
 from collective.programs import (alice, binary, bob, complementary, composition, counter_image, intersection_image,
                                  compare_latch, compare_reader, compare_source, marker_image,
@@ -309,6 +309,32 @@ class Order(unittest.TestCase):
         words = [format(i, "08b") for i in range(256)]
         for a, b in itertools.product(words, repeat=2):
             self.assertEqual(prediction(a, b)[-1], CODES[1 + (a > b) - (a < b)], (a, b))
+
+
+class SerialTransmit(unittest.TestCase):
+    def test_installed_words(self):
+        self.assertEqual(sni.image().words, (11258999081009156, 5629499546796036,
+                         1125899919425540, 5629499546796036, 817893392, 18065917961, 2))
+        self.assertIsNone(decode(sni.image().words[5]).guard)
+        self.assertEqual([sni.Case("base").refill(i) for i in range(1, 9)],
+                         [138, 458, 778, 1098, 1418, 1738, 2058, 2378])
+
+    def test_public_sampler(self):
+        bits = sni.serial_bits(sni.fixture_frame())
+        clocks = range(sni.STOP + 12)
+        for width in (1, 2, 0):
+            case = sni.Case("test", width)
+            raw = [case.raw(t) for t in clocks]
+            for slips in range(4):
+                levels = [sni.expected_pins(bits, t, slips) for t in clocks]
+                times, seen, stable = sni.monitor(raw, levels)
+                self.assertEqual(times, list(range(25, 2901 + 5*int(slips == 3), 5)))
+                self.assertEqual(sni.phy_accepts(seen), slips < 3)
+                self.assertEqual(min(stable), max(1, 3-slips))
+                if slips < 3:
+                    self.assertEqual(tuple(seen), bits)
+        moved = sni.Case("shift", slip=2)
+        self.assertEqual([moved.raw(i) for i in range(344, 349)], [2, 2, 2, 3, 2])
 
 
 class Clocked(unittest.TestCase):
