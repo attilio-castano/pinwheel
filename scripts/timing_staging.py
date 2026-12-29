@@ -30,6 +30,9 @@ def _clone_macos(source, target):
 def _materialize(source, target):
     spef = source.suffix == target.suffix == ".spef"
     if spef and sys.platform == "darwin" and _clone_macos(source, target):
+        # clonefile inherits the source mode, unlike an ordinary data copy.
+        # The runner just created this input directory with the same umask.
+        target.chmod(target.parent.stat().st_mode & 0o644, follow_symlinks=False)
         return
     with source.open("rb") as src, target.open("xb") as dst:
         if spef and sys.platform == "linux" and hasattr(fcntl, "FICLONE"):

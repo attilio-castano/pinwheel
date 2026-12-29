@@ -78,6 +78,17 @@ class CopyInput(unittest.TestCase):
     def copy(self):
         staging.copy_input(self.source, self.target, self.sha)
 
+    def test_staged_data_does_not_inherit_a_read_only_executable_mode(self):
+        inputs = self.root / "inputs"
+        inputs.mkdir()
+        self.target = inputs / self.target.name
+        self.source.chmod(0o500)
+        self.copy()
+        self.assertEqual(self.source.stat().st_mode & 0o777, 0o500)
+        self.assertEqual(self.target.stat().st_mode & 0o711, 0o600)
+        self.target.write_bytes(b"changed")
+        self.assertEqual(digest(self.source), self.sha)
+
     def test_missing_input_or_wrong_exact_digest(self):
         with self.assertRaisesRegex(ValueError, "SHA-256"):
             staging.copy_input(self.source, self.target, "invalid")
