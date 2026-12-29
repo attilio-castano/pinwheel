@@ -449,3 +449,10 @@ and returns the entire order relation. Its two-bit response distinguishes
 less, equal and greater in one run with three clocks per bit. Searching
 over the pulse and detector timings also identifies two adjacent silent
 failures.
+
+## An operation at every position
+
+[All sixteen Boolean functions](collective-logic.md) use the time
+difference between a pair of events to address a two-input function.
+No extra TX bits are needed for encoding the operands. Every function
+uses the same reader, net connections and six-clock period.

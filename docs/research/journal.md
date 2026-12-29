@@ -6947,3 +6947,10 @@ The [exact delay window](collective-order.md#exact-clamp-window)
 built at `earliest-01` and `window-01`, the reader lower bound at
 `deadline-01`. The three standard axioms suffice for `Order.result`,
 `Order.window` and `Order.Deadline.bound`.
+
+The in-memory RTL pilots `bit-01` through `bit-03` moved from seven
+clocks to six with an extra terminal event, then shared the start and
+result net. They are exploratory receipts. The durable
+[Boolean stream family](collective-logic.md) uses a different phase
+offset. `bit-04` checked all sixteen functions, two 64-bit XOR examples
+and a silent last-cell failure in RTL.

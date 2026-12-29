@@ -11,6 +11,7 @@ from collective.clocked import Port, data, receive, transaction
 from collective.correspondence import compare
 from collective.dynamic import labelled, predict, select
 from collective.equality import compare_bus, reference
+from collective import logic
 from collective.order import CLOSE, CODES, FAST, prediction, programs, pulse_mask
 from collective.programs import (alice, binary, bob, complementary, composition, counter_image, intersection_image,
                                  compare_latch, compare_reader, compare_source, marker_image,
@@ -191,6 +192,44 @@ class Comparator(unittest.TestCase):
         for a, b in itertools.product(words, repeat=2):
             for mode, expected in (("eq", a == b), ("lt", a < b), ("le", a <= b)):
                 self.assertEqual(reference(a, b, 1, 2, mode)[-1], expected, (a, b, mode))
+
+
+class Logic(unittest.TestCase):
+    def test_coverage(self):
+        choices = logic.synthesize()
+        self.assertEqual(set(choices), set(range(16)))
+        reader = set()
+        for code, shape in choices.items():
+            self.assertLessEqual(shape.low + shape.high + 2, 5)
+            a, b, c, d = logic.programs(shape)
+            self.assertEqual([len(p.words) for p in (a, b, c, d)], [4, 4, 3, 3])
+            reader.add(d.words)
+            for x, y in itertools.product((0, 1), repeat=2):
+                self.assertEqual(shape.value(x, y), (code >> (2*x+y)) & 1)
+        self.assertEqual(len(reader), 1)
+
+    def test_all_adjacent_symbols(self):
+        for code, shape in logic.synthesize().items():
+            for symbols in itertools.product(range(4), repeat=3):
+                a = binary(s >> 1 for s in symbols)
+                b = binary(s & 1 for s in symbols)
+                levels, events, samples, done = logic.prediction(shape, a, b)
+                self.assertEqual(binary(levels[t][0] for t in samples), logic.apply(code, a, b))
+                self.assertEqual(events[-1], 27)
+                self.assertLessEqual(max(done), 32)
+                # Independently poll the raw high runs at the first eligible clock.
+                for track, times, cursor, stride in ((1, events, 6, shape.low + shape.high + 2),
+                                                     (2, samples, 13, 4)):
+                    for target in times:
+                        hit = next(i for i in range(cursor, len(levels)) if levels[i][track])
+                        self.assertEqual(hit, target)
+                        cursor = hit + stride
+
+    def test_missing_terminal(self):
+        self.assertEqual(logic.apply(6, "01001101", "00110101"), "01111000")
+        self.assertEqual(logic.apply(6, "0", "0"), "0")
+        wave, _, sample, _ = logic.prediction(logic.synthesize()[6], "0", "0", terminal=False)
+        self.assertEqual(wave[sample[0]][0], 1)
 
 
 class Order(unittest.TestCase):
