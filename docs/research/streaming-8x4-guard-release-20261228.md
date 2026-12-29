@@ -1,10 +1,11 @@
-# Guard-03 release evidence, December 28, 2026
+# Guard-03 release evidence, December 28–29, 2026
 
 [Entry](../jane-street-8x4-entry.md) · [Rehearsal](../submission.md#guard-03) · [Timing study](streaming-8x4-lean-timing-20261227.md) · [Decision](status.md#fabrication-blockers)
 
 ## Decision
 
-Use **guard-03** for the local competition rehearsal. Protect the
+Use **guard-03** for the competition. The [December 29 rehearsal](journal.md#2026-12-29--guard-03-rehearsal)
+verified the package locally at `bb4f2cad`. Protect the
 [November layout and December rehearsal](streaming-8x4-submission-20261226.md)
 as a fallback with a known hold problem. Both use the same RTL.
 Changes to physical timing can invalidate the parent timing and power
@@ -68,28 +69,12 @@ for the distinction between local and hosted checks.
 
 ### What is still open for Jane Street?
 
-1. Confirm that the organizers accept this use of the custom-GDS action.
-   The [official FAQ](https://blog.janestreet.com/protocol-emulator-asic-competition/#faq)
-   describes the six-hour GitHub Actions limit. The [standard-flow control](streaming-8x4-submission-20261226.md#stock-routing)
-   used this RTL locally for 6½ hours and was still routing when stopped.
-   We have no hosted timeout. Disclose the local flow and subsequent
-   placement, buffering, antenna and tie repairs. A concise question is
-   “Does the same RTL running past six hours locally qualify for custom
-   GDS, including these post-route changes, or do you need a hosted
-   timeout or another build?” No answer is assumed.
-2. With approval, use a reviewed clean revision of this repository.
-   Rehearse that revision, publish the matching ZIP and run the manual
-   `guard-03` workflow on its tag. Check the hosted GDS, precheck, demo,
-   run identity and form links against the local evidence. A local pass
-   supplies none of those hosted receipts.
-3. Confirm entrant details, review the technical links, file the organizer
-   form with approval and retain the receipt. Entry requires no tile purchase
-   or separate shuttle submission. If selected, submit to Tiny Tapeout by
-   its March 2027 shuttle deadline. See [release day](../submission.md#release-day).
-
-Allocation, actual host and supply data, accepted extraction and reliability
-are separate **fabrication** questions. No waiver, allocation or approval
-is claimed.
+Follow the [release checklist](../submission.md#release-day) for the
+public tag, hosted `custom_gds` run, precheck and filing. Describe the
+local standard build and the separate physical repairs above in the form.
+The [entry status](../competition.md#entry-status) tracks this work.
+Allocation, actual host and supply data, accepted extraction and
+reliability remain separate [fabrication questions](status.md#fabrication-blockers).
 
 ## Placement and host timing
 

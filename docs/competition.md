@@ -1,30 +1,39 @@
 # Competition brief
 
-Announcement rechecked **2026-12-29**. The November 9 organizer update
-confirms 8×4 for the March 2027 CMOS5L shuttle. The current Verilog template
-targets CMOS5L from `main`. The September inventory below records the earlier
-6×4 phase. [Official announcement and FAQ](https://blog.janestreet.com/protocol-emulator-asic-competition/) ·
-[Pinwheel write-up](jane-street-8x4-entry.md) · [Local rehearsal and release](submission.md)
+[Entry write-up](jane-street-8x4-entry.md) · [Run the demo](submission.md#run-the-demo) ·
+[Release checklist](submission.md#release-day) · [Official announcement and FAQ](https://blog.janestreet.com/protocol-emulator-asic-competition/)
 
-Jane Street asks for a public repository with RTL, tests, a passing Tiny
-Tapeout GDS and precheck, architecture and instruction documentation,
-toolchain and example programs, and a verification write-up. The FAQ
-allows the Tiny Tapeout custom-GDS action for designs that exceed hosted
-hardening time and recommends gate-level simulation. The public
-submission deadline is January 18, 2027 at 11:59 pm Anywhere on Earth.
-The December 23 organizer email says the latest entry per team received
-by the deadline will be judged. The entry form confirms that no separate
-shuttle submission or tile purchase is needed to enter. Teams selected
-for fabrication must submit separately to Tiny Tapeout by the March 2027
-shuttle deadline. The competition form accepts links to
-technical pages and files in the public repository.
+## Entry status
+
+As of December 29, 2026, **guard-03** is the 8×4 CMOS5L candidate for
+Pinwheel Streaming. The full local rehearsal passed at `bb4f2cad`.
+The entry has yet to be submitted.
+
+| Item | Status | Evidence or next step |
+| --- | --- | --- |
+| Design and examples | Available | [RTL](../src/), [tests](../test/), [instruction set](protocols/streaming-ready.md#instruction-representation), [editable program](jane-street-8x4-entry.md#change-a-running-program) and [verification and AI use](jane-street-8x4-entry.md#verification) |
+| Layout and local checks | Passed | [Guard-03 build](research/streaming-8x4-guard-release-20261228.md#physical-build) and [rehearsal record](research/journal.md#2026-12-29--guard-03-rehearsal) with all ten prechecks and zero layout markers |
+| Public release | Pending | Rehearse the exact revision to be judged, then publish its tag and matching input ZIP. |
+| Hosted verification | Pending | Run the [manual workflow](../.github/workflows/ttihp27a.yml) on that tag with `design=guard-03`. Compare the downloaded files with the local result and keep the passing run URL. |
+| Organizer form | Pending | Confirm team details and terms privately. Provide the public repository, reviewed revision, technical links and hosted result. Retain the receipt. |
+
+**Entries are due January 18, 2027 at 11:59 pm Anywhere on Earth.** The
+December 23 organizer email says the latest entry per team received by
+then will be judged. The entry form specifies that the exact GDS
+must pass hosted precheck by the deadline to qualify for tapeout.
 [Submission and judging](https://blog.janestreet.com/protocol-emulator-asic-competition/#submission-and-judging)
 
-The [guard-03 candidate](research/streaming-8x4-guard-release-20261228.md)
-has its own verified local package. The standard design was still routing
-after six hours locally. Confirm that this qualifies for custom GDS with
-the subsequent physical repairs before relying on that route. The exact
-release tag, successful hosted run and organizer receipt remain open.
+We plan to use **Tiny Tapeout’s `custom_gds` action** under
+the [six-hour provision](https://blog.janestreet.com/protocol-emulator-asic-competition/#faq).
+The [standard build](research/streaming-8x4-submission-20261226.md#stock-routing)
+of the same RTL was still routing after 6½ hours on our machine. Guard-03
+came from a separate route with documented physical repairs. The time
+measurement is local. We have no hosted timeout or organizer ruling.
+
+Entering requires no tile purchase or separate shuttle order. If selected,
+submit to Tiny Tapeout by its March 2027 shuttle deadline. The
+[fabrication checks](research/status.md#fabrication-blockers) also need
+the actual slot, parent timing and power conditions.
 
 ## Official challenge and rules
 

@@ -3,14 +3,11 @@
 [Read the entry](jane-street-8x4-entry.md) · [Rules](competition.md) ·
 [Physical evidence and open decisions](research/status.md)
 
-The development branch and eventual release belong in this repository.
-Keep source, tests and the manual workflow on the normal branch. Keep the
-large physical files out of Git. The ZIP used as a release asset can be
-rebuilt from a reviewed input and is checked against the tagged source.
-
-The [guard-03 rehearsal](#guard-03) is the current local route. The
-[release-day checklist](#release-day) covers the unresolved eligibility,
-hosted run and filing steps.
+The [competition candidate](competition.md#entry-status) is **guard-03**.
+The [December 29 rehearsal](research/journal.md#2026-12-29--guard-03-rehearsal)
+passed locally. To try the RTL below, use Python 3.12+ and Icarus Verilog.
+The [full rehearsal](#guard-03) also needs the physical files and private
+engineering inputs. See [release day](#release-day) for the hosted checks.
 
 ## Run the demo
 
@@ -77,9 +74,11 @@ are identical. See the [guard-03 measurements and receipts](research/streaming-8
 for the decision and the remaining external inputs.
 
 **Rehearse from the ZIP.** With the [prepared tools](#prepare-the-local-environment)
-in `D`, use the local or released input ZIP as `ASSET`. Use new paths for
-`V` and `T`. The first command verifies every member before restoring
-the GDS, LEF and logical Verilog. Keep Git clean throughout.
+in `D`, use the local or released input ZIP as `ASSET`. Choose a fresh
+directory `V` and attempt name `T`. Here `--tag` names a local run under
+`build/submission/`. It creates no Git tag. The first command verifies
+every member before restoring the GDS, LEF and logical Verilog.
+Keep Git clean throughout.
 
 ```sh
 V="$PWD/build/guard-views-01"
@@ -524,10 +523,12 @@ evidence even if the development branch moves.
 | Guard-03 layout | [Release files, scripts, tools, changes and local results](research/streaming-8x4-guard-release-20261228.md#physical-build) |
 | GDS and precheck | Use the successful hosted run for that public commit. A local preview has no run identity. |
 
-1. **Review the submission route.** [Jane Street’s FAQ](https://blog.janestreet.com/protocol-emulator-asic-competition/)
-   calls for the Tiny Tapeout flow and describes the custom-GDS action for
-   local runs that exceed the six-hour hosted limit. Confirm that the
-   reviewed flow and repaired layout qualify. Recheck the latest
+1. **Check the flow and versions.** Use Tiny Tapeout’s `custom_gds` action
+   for guard-03. [Jane Street’s FAQ](https://blog.janestreet.com/protocol-emulator-asic-competition/#faq)
+   describes this option for designs large enough to reach the six-hour
+   hosted limit. Document the [local timing of the standard build and the
+   separate custom route](research/streaming-8x4-guard-release-20261228.md#physical-build).
+   Recheck the latest
    [ttihp27a action](https://github.com/TinyTapeout/tt-gds-action/tree/ttihp27a)
    and support pins. Both manual workflows run the following read-only
    network check before building. It resolves the public action tag
@@ -537,11 +538,14 @@ evidence even if the development branch moves.
    ```sh
    python3 -B scripts/submission_package.py check-action
    ```
-2. **Choose the public commit.** Merge through normal review. The
-   [manual workflow](../.github/workflows/ttihp27a.yml) must be on the
-   default branch for [manual dispatch](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow).
-   A release branch can be cut from the reviewed commit in this repository.
-   Rehearse the exact commit to be tagged. Recheck the displayed asset hash.
+2. **Choose the public commit.** Keep the [manual workflow](../.github/workflows/ttihp27a.yml)
+   on the default branch for [manual dispatch](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow).
+   Select a reviewed commit and [rehearse it](#guard-03) before tagging it.
+   The [offline verifier](../scripts/check-submission.py) compares the full
+   commit SHA. If you choose a new merge, squash or documentation commit,
+   use a fresh attempt even when the ZIP is unchanged. Record the commit
+   and ZIP hash together. Later research can advance on `main` without
+   moving the release tag.
 3. **Publish with approval.** Use a simple tag such as `ttihp27a-v1`.
    Attach only `pinwheel-ttihp27a.zip` as the release input. Dispatch
    `ttihp27a.yml` on that tag **with the `guard-03` input** for this candidate.

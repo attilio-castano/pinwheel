@@ -282,8 +282,9 @@ The Tiny Tapeout top is `tt_um_pinwheel_streaming_ready_d2`.
 The four RTL files are the same in both layouts. I also ran the
 [standard template](research/streaming-8x4-submission-20261226.md#stock-routing)
 locally from those files. It was still routing at the 6½-hour stop.
-The release candidate uses the Tiny Tapeout custom-GDS path, subject
-to organizer confirmation.
+I built guard-03 from a separate routed layout and checked the exact GDS
+locally. The [entry status](competition.md#entry-status) tracks the
+planned Tiny Tapeout custom-GDS run, hosted precheck and submission.
 
 Why change a layout that already passed local precheck? With the current
 tools and provisional wiring models, the November version missed the
