@@ -6926,3 +6926,16 @@ the build records are `packages-01`, `board-01`, `schedule-01`,
 63 seconds together. The final `#print axioms` on `three_results`,
 `operated` and `operating` returned the three standard axioms.
 The library coverage and witness reachability checks passed.
+
+Clean `0e3e613d`, `build/collective/trace-02`, repeated the `trace-01`
+RTL test with guard-03. The [three cold traces](collective-comparison.md#replaying-the-public-edges)
+match the independent source model for 28,785 edge records per model
+including boot and release. The 575,700-byte stream has digest
+`54006d34f8031988f58039afba017b3d9d06ff5d45585664b36b2455a0cabc4a`.
+The report digest is
+`38d40472308f5a47dcef590a51e6a0db450d2751c6e7f5d8383d760aa37992e6`.
+
+The first [three-way comparison](collective-order.md), `three-01`,
+checked 14 transactions plus four timing controls on RTL. Both
+the five-clock and eight-clock clamp delays returned successful
+but incorrect outcomes on their respective controls.

@@ -441,3 +441,11 @@ records the revision, source files and tool hashes. A successful run
 writes `passed.json` only after comparing all requested models. Each
 device has one continuous binary trace in its suite directory. Preserve
 the first failed attempt and rerun under a new tag.
+
+## Three outcomes from one program
+
+The [three-way comparator](collective-order.md) samples the line twice
+and returns the entire order relation. Its two-bit response distinguishes
+less, equal and greater in one run with three clocks per bit. Searching
+over the pulse and detector timings also identifies two adjacent silent
+failures.

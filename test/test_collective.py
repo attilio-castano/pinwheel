@@ -11,10 +11,12 @@ from collective.clocked import Port, data, receive, transaction
 from collective.correspondence import compare
 from collective.dynamic import labelled, predict, select
 from collective.equality import compare_bus, reference
-from collective.programs import (alice, bob, complementary, composition, counter_image, intersection_image,
+from collective.order import CLOSE, CODES, FAST, prediction, programs, pulse_mask
+from collective.programs import (alice, binary, bob, complementary, composition, counter_image, intersection_image,
                                  compare_latch, compare_reader, compare_source, marker_image,
                                  observe_image, offer_image, subset_code, threshold, timed_image)
 from collective.resident import event_bus
+from collective.synthesis import Body, Pulse, START, gap, search
 from collective.timing import observe, regular, safe
 from collective.wires import Network, open_drain
 from streaming_ready_compile import decode
@@ -189,6 +191,54 @@ class Comparator(unittest.TestCase):
         for a, b in itertools.product(words, repeat=2):
             for mode, expected in (("eq", a == b), ("lt", a < b), ("le", a <= b)):
                 self.assertEqual(reference(a, b, 1, 2, mode)[-1], expected, (a, b, mode))
+
+
+class Order(unittest.TestCase):
+    def test_words_and_masks(self):
+        a, b, c, d = programs()
+        self.assertEqual(a.words, b.words)
+        self.assertEqual(a.words, (0x4000001c00004, 0x80460000001, 0x40801800, 2))
+        self.assertEqual(c.words, (0x401c000000000801, 2))
+        self.assertEqual(d.words, (0x2c000000400004, 0x800000009, 2))
+        self.assertEqual([gap(pulse_mask(j)) for j in range(4)], list(range(4)))
+        self.assertEqual([FAST.frame(k) for k in range(4)], [(k, 0, 3) for k in range(4)])
+
+    def test_reachable(self):
+        states = FAST.states()
+        self.assertEqual(len(states), 15)
+        for (state, order), word in states.items():
+            for s in range(4):
+                o = order or (s & 1) - (s >> 1)
+                self.assertIn((FAST.run(state, FAST.frame(s)), o), states)
+            left = binary(x & 1 for x in word)
+            right = binary(x >> 1 for x in word)
+            result = prediction(left, right)[-1]
+            self.assertEqual(result, CODES[order+1])
+            self.assertEqual(binary(FAST.end(state, CLOSE.levels())[1]), result)
+        self.assertIsNone(FAST.end(START, (0,)*6))
+
+    def test_synthesis(self):
+        solutions = search()
+        expected = {(Body(0, 6, f, 2, 1), Pulse(2, 1, 1, h))
+                    for f in (2, 3) for h in range(4, 11)}
+        self.assertEqual({(b, p) for _, _, _, b, p in solutions}, expected)
+        self.assertEqual(len(solutions), 14)
+        for deadline, length, table, body, pulse in solutions:
+            self.assertEqual(deadline, 12)
+            self.assertEqual(length, pulse.height + 3)
+            tie = (1, int(body.flag == 3 and pulse.height >= 7))
+            self.assertEqual(table, ((0, 1), tie, (0, 0)))
+
+    def test_both_timing_failures(self):
+        self.assertEqual([prediction("01", "10", flag=k)[-1] for k in (1, 2, 3)],
+                         ["00", "01", "01"])
+        self.assertEqual([prediction("1", "0", flag=k)[-1] for k in (2, 3, 4)],
+                         ["00", "00", "10"])
+
+    def test_all_bytes(self):
+        words = [format(i, "08b") for i in range(256)]
+        for a, b in itertools.product(words, repeat=2):
+            self.assertEqual(prediction(a, b)[-1], CODES[1 + (a > b) - (a < b)], (a, b))
 
 
 class Clocked(unittest.TestCase):
