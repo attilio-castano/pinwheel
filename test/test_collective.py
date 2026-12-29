@@ -11,7 +11,7 @@ from collective.clocked import Port, data, receive, transaction
 from collective.correspondence import compare
 from collective.dynamic import labelled, predict, select
 from collective.equality import compare_bus, reference
-from collective import carry, carry_search, lanes, line, logic, sni, solo, table
+from collective import carry, carry_search, cycle, lanes, line, logic, parity, sni, solo, table
 from collective.order import CLOSE, CODES, FAST, prediction, programs, pulse_mask
 from collective.programs import (alice, binary, bob, complementary, composition, counter_image, intersection_image,
                                  compare_latch, compare_reader, compare_source, marker_image,
@@ -449,6 +449,80 @@ class LaneSplit(unittest.TestCase):
             rx.add(3620, Opcode.RELEASE, tag=65537)
         with self.assertRaises(RuntimeError):
             next(rx.play(0, []))
+
+
+class Cycle(unittest.TestCase):
+    def test_layers(self):
+        self.assertFalse(cycle.oriented((1, 0, 2)))
+        targets = {op for op in itertools.product(range(3), repeat=3) if cycle.oriented(op)}
+        self.assertEqual(len(targets), 24)
+        for gap in (False, True):
+            layers = cycle.layers(gap)
+            for _ in range(17+gap):
+                self.assertTrue(set(next(layers)) < targets)
+            self.assertEqual(set(next(layers)), targets)
+            for op, word in cycle.library(gap).items():
+                self.assertTrue(not gap or word.startswith("0"))
+                for i in range(3):
+                    q = 4*i
+                    for v in word:
+                        for tick in [v]*3 + ["1"]:
+                            q = 8 if not q and tick == "1" else max(0, q-1)
+                    self.assertEqual(q, 4*op[i])
+
+    def test_tour(self):
+        order = cycle.tour()
+        orbit = list(cycle.transitions(order))
+        self.assertEqual(len(orbit), 72)
+        self.assertEqual({(a, f) for a, f, b in orbit},
+                         set(itertools.product(range(3), cycle.library())))
+        self.assertEqual(orbit[-1][-1], 0)
+
+    def test_gaps(self):
+        ops = cycle.tour()
+        correct = [q for _, _, q in cycle.transitions(ops)]
+        for lead, tail in itertools.product((False, True), repeat=2):
+            period = 4*(17 + lead)
+            budget = (len(ops)*period+8)//9 + 1
+            table = cycle.library(lead)
+            word = tuple(x == "1" for op in ops for x in table[op]) + (False,)*tail
+            for shift in (-1, 0, 1, 2, 3):
+                w, hits, taps, _ = cycle.predict(word, len(ops), budget, shift, period)
+                self.assertEqual(len(hits), budget)
+                result = [w[x][0] + 2*w[y][0] for x, y in zip(*taps, strict=True)]
+                errors = [i for i, (a, b) in enumerate(zip(correct, result, strict=True)) if a != b]
+                if shift in (-1, 3):
+                    self.assertTrue(errors)
+                else:
+                    self.assertEqual(errors, ([] if lead else [41]) + ([] if tail else [71]) if shift else [])
+
+
+class Parity(unittest.TestCase):
+    def test_encoders(self):
+        self.assertEqual(parity.encode("01"), "001111")
+        a, b, c, d = parity.programs()
+        self.assertEqual(a.words, b.words)
+        self.assertEqual(a.words[1], 0x80400400801)
+        self.assertEqual(c.words[1], 0x4004000010000011)
+        self.assertEqual(d.words, (0x10400040, 0x800000049, 2))
+
+    def test_events_and_completion(self):
+        for n in range(1, 6):
+            words = [f"{i:0{n}b}" for i in range(2**n)]
+            for a, b in itertools.product(words, repeat=2):
+                w, hits, taps, end = parity.predict(a, b)
+                result, count = parity.reference(a, b)
+                self.assertEqual(binary(w[t][0] for t in taps), result)
+                self.assertEqual(len(hits), 2*n+1)
+                self.assertEqual(sum(h >= 5+12*n for h in hits), 1+count//2)
+                self.assertEqual(end[2], 10+12*n+3*count+count%2)
+
+    def test_tail_and_skew(self):
+        cases = [(0, 0, "00000001"), (0, 1, "00000000"), (1, 1, "00000000"),
+                 (-1, 1, "11111111"), (2, 1, "11111111")]
+        for shift, extra, value in cases:
+            w, _, s, _ = parity.predict("0"*8, "1"*8, shift, extra)
+            self.assertEqual(binary(w[t][0] for t in s), value)
 
 
 class Carry(unittest.TestCase):

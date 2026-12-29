@@ -6,22 +6,10 @@ carries the sum pulses emitted by C. D samples one bit every 35 clocks.
 """
 
 from streaming_ready_compile import Cell, Guard, Instruction, Pins, lower
-from streaming_transport import MAX_BITS, Opcode, bits_left
+from streaming_transport import MAX_BITS
 from streaming_wire_cases import require
-from .clocked import Port, boot
-from .line import read
-from .programs import HALT, binary, bits
-from .slots import Schedule, together
-from .wires import Network, open_drain
-
-LAUNCH = 585
-
-
-def resolve(time, pads):
-    a, b, c, d = pads
-    g = open_drain((c, d), 1)
-    x = open_drain((a, b), 1)
-    return g, g, x | (g << 1), g
+from .programs import HALT, bits
+from .two_line import play, repeat, schedule
 
 
 def programs(shift=0):
@@ -74,23 +62,7 @@ def predict(a, b, n, shift=0):
 
 def scripts(ports, tag, left, right, n):
     """Separate host scripts fixed before connecting, independent of the carry."""
-    plans = [Schedule(p) for p in ports]
-    done = LAUNCH + 35*n + 12
-    for i, plan in enumerate(plans):
-        plan.add(493 if i == 3 else 0, Opcode.START, expected_generation=1,
-                 bit_count=(n*7, n*7, n*4, n)[i])
-    for plan, word in zip(plans[:2], (left, right), strict=True):
-        for offset in range(0, len(word), 64):
-            t = 245 if not offset else 405+5*offset
-            plan.add(t, Opcode.EXCHANGE64, tag=tag, tx_offset=offset,
-                     data=bits_left(bits(word[offset:offset+64])))
-    for i in range(0, n, 32):
-        t = max(plans[3].end, LAUNCH + 35*min(i+32, n) - 60)
-        plans[3].add(t, Opcode.EXCHANGE0, tag=tag, rx_ack=i)
-    plans[3].add(plans[3].end, Opcode.EXCHANGE0, tag=tag, rx_ack=n)
-    for plan in plans:
-        plan.add(max(plan.end, done), Opcode.RELEASE, tag=tag)
-    return plans
+    return schedule(ports, tag, left, right, n, 4*n, 5, 35*n+12)
 
 
 def visit(net, ports, tag, a, b, width, shift):
@@ -99,45 +71,14 @@ def visit(net, ports, tag, a, b, width, shift):
             "Unsigned operands and one extra carry column must fit")
     left, right = encode(a, b, n)
     plans = scripts(ports, tag, left, right, n)
-    wires, hits, samples, ends = predict(a, b, n, shift)
-    start = min(net.edges)
-    stop = len(net.completions)
-
-    def check(t, replies):
-        if t >= LAUNCH:
-            g, x = wires[min(t-LAUNCH, len(wires)-1)]
-            pair = [r["edge_inputs"] for r in replies]
-            require(pair == [g, g, x | (g << 1), g], f"Tick {t-LAUNCH}, inputs {pair} vs G={g} X={x}")
-        else:
-            require(replies[3]["edge_inputs"] == 1, "Premature launch")
-
-    logs = together(net, plans, observe=check)
-    done = {i: t-start-LAUNCH for t, i in net.completions[stop:]}
-    require(done == dict(enumerate(ends)), f"Unexpected halts {done} vs {ends}")
-    for log in logs:
-        require(all(r.tag == tag and not r.fault for r in log), "Wrong transfer")
-        require(log[0].busy and not log[-1].busy and not log[-1].retained, "Failed release")
-    for log in logs[:2]:
-        for i, r in enumerate(log[1:-1]):
-            require(r.tx_accepted == min(7*n, 64*(i+1)), "TX credit")
-    answer = binary(read(logs[-1], n))
-    require(answer == binary(wires[t][0] for t in samples), "Wrong sample times")
-    value = int(answer[::-1], 2)
+    row = play(net, plans, tag, 7*n, predict(a, b, n, shift))
+    value = int(row["rx"][::-1], 2)
     require((value == a+b) == (shift == 0), f"Unpredicted {a} + {b} = {value}")
-    return dict(a=a, b=b, width=width, rx=answer, value=value, tag=tag,
-                hits=hits, samples=samples, done=done, ticks=min(net.edges)-start,
-                packets=[[f"{r.packet:052x}" for r in log] for log in logs])
+    return dict(row, a=a, b=b, width=width, value=value)
 
 
 def run(runner, label, cases, shift=0):
-    with runner("add-" + label, 4, scripted=True) as (chips, _, report):
-        images = programs(shift)
-        ports = [Port(boot(c, im)) for c, im in zip(chips, images, strict=True)]
-        network = Network(chips, resolve)
-        rows = [visit(network, ports, 65537+i, *case, shift) for i, case in enumerate(cases)]
-        report.update(cases=rows, shift=shift, programs=[im.words for im in images],
-                      commands=[p.sequence for p in ports])
-    return report
+    return repeat(runner, "add-" + label, programs(shift), cases, visit, shift=shift)
 
 
 def adder(runner):
