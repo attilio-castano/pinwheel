@@ -6959,3 +6959,17 @@ The [six-clock lower bound](collective-logic.md#why-six-clocks) and
 the stream construction built in `temporal-01`. Checking `one_sample`
 needed no axioms. The three standard axioms suffice for `xor_period`
 and `stream`. These statements use raw samples and a rearming contract.
+
+Clean `733684c4` ran the Boolean functions in `bit-05`. The 472,868
+edges per model match between RTL and guard-03, report digest
+`24530b58f715e53218fac9553a1c5024df58250972284756d49d6525ffbc7c5b`.
+
+The [changing table](collective-table.md) emerged from a search over
+two suffixes with an additional slow clock. The initial order of the
+middle two entries failed Lean's `unique` check. The corrected order
+built in `lookup-01`. The RTL pilots `lut-01` and `lut-02` included
+a silent error with B early. The first durable predictor in `lut-03`
+missed B's earlier return to idle after the final Y boundary.
+`lut-04` passed all eight transactions after that correction. An
+empty-table test prompted an additional input check. All 36 portable
+tests passed.

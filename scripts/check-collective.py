@@ -11,7 +11,7 @@ import subprocess
 import time
 
 from collective import experiments as exp
-from collective import clocked, correspondence, dynamic, equality, logic, order, resident
+from collective import clocked, correspondence, dynamic, equality, logic, order, resident, table
 from collective.wires import instances
 from streaming_8x4_jane_street_behavior import DEPTH, PDK_MODELS, RTL, TOP, bridge_source, compile_model
 from streaming_8x4_tt_rehearsal import digest, file_record, require
@@ -24,7 +24,7 @@ SUITES = {f.__name__: f for f in (exp.intersection, exp.bus_controls, exp.xor, e
                                    dynamic.lookup, equality.raw_equality, equality.ordering,
                                    equality.equality_control, clocked.concurrent, clocked.cold,
                                    order.trichotomy, order.clamp_controls,
-                                   logic.logic, logic.streaming_xor)}
+                                   logic.logic, logic.streaming_xor, table.changing_table, table.table_control)}
 
 
 def tool(name):

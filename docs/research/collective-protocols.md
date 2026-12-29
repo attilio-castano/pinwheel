@@ -456,3 +456,8 @@ failures.
 difference between a pair of events to address a two-input function.
 No extra TX bits are needed for encoding the operands. Every function
 uses the same reader, net connections and six-clock period.
+
+[Making the table an ordinary TX operand](collective-table.md) lets a
+third owner change the function at every position, even during one
+transaction. The two original inputs stay unexpanded. Four bits per
+table suffice and are necessary under fixed-length encoding.

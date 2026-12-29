@@ -15,10 +15,10 @@ from .wires import Network, finish, open_drain
 
 
 def resolve(time, pads):
-    """X = A0 & B1, Y = B0 & A1, G = C0 & D0. G changes roles after launch."""
+    """X = A0 & A2 & B1, Y = B0 & A1, G = C0 & D0. A2 is used by the table protocol."""
     a, b, c, d = pads
     g = open_drain((c, d), 1)
-    x = open_drain((a,), 1) & (open_drain((b,), 2) >> 1)
+    x = int((open_drain((a,), 5) | open_drain((b,), 2)) == 7)
     y = open_drain((b,), 1) & (open_drain((a,), 2) >> 1)
     return g, g, x | (g << 1), g | (y << 1)
 

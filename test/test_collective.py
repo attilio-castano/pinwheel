@@ -11,7 +11,7 @@ from collective.clocked import Port, data, receive, transaction
 from collective.correspondence import compare
 from collective.dynamic import labelled, predict, select
 from collective.equality import compare_bus, reference
-from collective import logic
+from collective import logic, table
 from collective.order import CLOSE, CODES, FAST, prediction, programs, pulse_mask
 from collective.programs import (alice, binary, bob, complementary, composition, counter_image, intersection_image,
                                  compare_latch, compare_reader, compare_source, marker_image,
@@ -230,6 +230,37 @@ class Logic(unittest.TestCase):
         self.assertEqual(logic.apply(6, "0", "0"), "0")
         wave, _, sample, _ = logic.prediction(logic.synthesize()[6], "0", "0", terminal=False)
         self.assertEqual(wave[sample[0]][0], 1)
+
+
+class ChangingTable(unittest.TestCase):
+    def test_payload(self):
+        self.assertEqual([len(i.words) for i in table.programs()], [4, 4, 3, 3])
+        self.assertEqual(table.payload([1, 2, 4, 8]), "0001010000101000")
+        for invalid in ([], [-1], [True], [16]):
+            with self.assertRaises(RuntimeError):
+                table.payload(invalid)
+
+    def test_every_adjacent_address_and_table(self):
+        for p, q, phase in itertools.product(range(64), range(64), range(4)):
+            a = binary(x & 32 for x in (p, q))
+            b = binary(x & 16 for x in (p, q))
+            ops = (p & 15, q & 15)
+            wave, events, samples, ends = table.prediction(a, b, ops, phase)
+            self.assertEqual(binary(wave[t][0] for t in samples),
+                             binary((x >> (x >> 4)) & 1 for x in (p, q)))
+            self.assertLessEqual(max(ends), 88)
+            for track, active, stride, expected in ((1, 0, 5, events), (2, 1, 12, samples)):
+                cursor = 10
+                for target in expected:
+                    hit = next(i for i in range(cursor, len(wave)) if wave[i][track] == active)
+                    self.assertEqual(hit, target)
+                    cursor = hit + stride
+
+    def test_reading_the_boundary(self):
+        wave, events, samples, _ = table.prediction("0", "0", [0], phase=1, shift=-1)
+        self.assertEqual(samples, [events[2] + 5])
+        self.assertEqual(wave[samples[0]][0], 1)
+        self.assertEqual(table.output("0", "0", [0]), "0")
 
 
 class Order(unittest.TestCase):
