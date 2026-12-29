@@ -1,0 +1,87 @@
+"""Portable checks. scripts/check-collective.py drives the actual pin models."""
+import itertools
+from pathlib import Path
+from types import SimpleNamespace
+import sys
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+
+from collective.programs import (alice, bob, complementary, composition, intersection_image,
+                                 marker_image, threshold, timed_image)
+from collective.wires import Network, open_drain
+from streaming_ready_compile import decode
+
+
+class Programs(unittest.TestCase):
+    def test_wire_contract(self):
+        image = intersection_image()
+        self.assertEqual((image.words, image.idle_enabled), ((0x4014080e80401819, 2), 1))
+        self.assertEqual(decode(image.words[0]).guard.limit.budget, None)
+        a = timed_image(complementary("0"))
+        b = timed_image(complementary("1"))
+        self.assertEqual(len(a.words), 7)
+        self.assertEqual([decode(i).cell.low_cycles for i in a.words[1:5:2]], [4, 12])
+        self.assertEqual(a.words[1:3], b.words[3:5])
+        self.assertEqual(threshold(2, 2), 46)
+        self.assertEqual(marker_image(46).source.instructions[0].cell.low_cycles, 40)
+
+    def test_encoding_limits(self):
+        self.assertEqual(len(timed_image([31] * 30).words), 63)
+        for values in ([], [32], [-1], [True], [0] * 31):
+            with self.assertRaises((ValueError, RuntimeError)):
+                timed_image(values)
+        with self.assertRaises(ValueError):
+            marker_image(6)
+
+    def test_all_two_by_three_relations(self):
+        for table in itertools.product((False, True), repeat=6):
+            for x, y in itertools.product(range(2), range(3)):
+                a, b = alice(x, 2), bob(table[y::3])
+                predicted = sum(map(max, a, b)) == 2
+                self.assertEqual(predicted, table[3 * x + y])
+
+    def test_compositions(self):
+        expected = [v for v in itertools.product(range(8), repeat=5) if sum(v) == 7]
+        self.assertEqual(len(expected), 330)
+        self.assertEqual(list(map(composition, range(330))), expected)
+        for i in (-1, 330):
+            with self.assertRaises(RuntimeError):
+                composition(i)
+
+    def test_all_byte_pairs(self):
+        enc = list(map(composition, range(256)))
+        for i, a in enumerate(enc):
+            for j, b in enumerate(enc):
+                cycles = 70 + 8 * sum(map(max, a, b))
+                self.assertEqual(cycles, 126 + 4 * sum(abs(x - y) for x, y in zip(a, b)))
+                self.assertEqual(cycles + 6 >= threshold(5, 8), i != j)
+
+
+class WireCut(unittest.TestCase):
+    class Toggle:
+        def __init__(self, enabled):
+            self.snapshot = SimpleNamespace(enabled=enabled, levels=0, busy=True)
+
+        def tick(self, *, drive, **pins):
+            self.snapshot.enabled ^= 1
+            return {"edge_inputs": drive.levels}
+
+    def test_sampling_does_not_depend_on_python_order(self):
+        nodes = [self.Toggle(1), self.Toggle(0)]
+        net = Network(nodes, periods=(2, 3), phases=(0, 0))
+        for _ in range(6):
+            net.step()
+        self.assertEqual(net.changes, [(0, (2, 2)), (6, (3, 3)), (8, (2, 2))])
+
+    def test_strong_high_is_not_a_release(self):
+        with self.assertRaises(RuntimeError):
+            open_drain([SimpleNamespace(levels=1, enabled=1)], 1)
+
+    def test_bounded_run_detects_unfinished_node(self):
+        with self.assertRaises(TimeoutError):
+            Network([self.Toggle(1)]).settle(3)
+
+
+if __name__ == "__main__":
+    unittest.main()
