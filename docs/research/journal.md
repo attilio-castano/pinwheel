@@ -7031,3 +7031,16 @@ digest `0451671ed672bf90418eb8ae2abe555cd437de06b00b46f2136c637ffdecb7e3`.
 The [combined theorem](ethernet-five.md#from-the-input-track-to-a-data-window)
 built in `sni-frame-01` and `sni-frame-witness-01`. The three standard
 axioms suffice for `Five.serial` and `Serial.realizable`.
+
+[Receive experiments](collective-receive.md) began at `stripe-01`
+and `stripe-02`, where the resolver incorrectly required active
+TX drive before START. A weak-low model for the disabled interval
+gave a correct 576-bit frame in `stripe-03`. The adjacent failures
+and exact drive transition passed in `stripe-04`. The one-receiver
+pilot `rate-02` exhibited the expected 129th-bit slip. In `rate-03`
+all seven RTL cases passed. The 43 portable tests passed too.
+
+The first minimum-gap calculations at `rate-01` and `rate-04`
+used a solver with additional native axioms and are excluded. The
+replacement case proof at `rate-05` uses just the standard three
+axioms for `Rate.History.gap` and `Rate.History.attempts`.

@@ -11,7 +11,7 @@ from collective.clocked import Port, data, receive, transaction
 from collective.correspondence import compare
 from collective.dynamic import labelled, predict, select
 from collective.equality import compare_bus, reference
-from collective import logic, sni, table
+from collective import lanes, logic, sni, solo, table
 from collective.order import CLOSE, CODES, FAST, prediction, programs, pulse_mask
 from collective.programs import (alice, binary, bob, complementary, composition, counter_image, intersection_image,
                                  compare_latch, compare_reader, compare_source, marker_image,
@@ -361,6 +361,39 @@ class SerialTransmit(unittest.TestCase):
                     self.assertEqual(tuple(seen), bits)
         moved = sni.Case("shift", slip=2)
         self.assertEqual([moved.raw(i) for i in range(344, 349)], [2, 2, 2, 3, 2])
+
+
+class LaneSplit(unittest.TestCase):
+    def test_rx_only_framing(self):
+        rx = command(0, Opcode.EXCHANGE0, tag=65537)
+        full = transaction(rx)
+        self.assertEqual(len(solo.short(rx)), 246)
+        self.assertEqual([t for t in full if not t["csn"]],
+                         [t for t in solo.short(rx) if not t["csn"]])
+        self.assertEqual(solo.short(rx)[-1], full[0])
+        with self.assertRaises(RuntimeError):
+            solo.short(command(0, Opcode.START, expected_generation=1, bit_count=1))
+
+    def test_lane_programs(self):
+        for i, word in enumerate((34359752705, 34359742505)):
+            self.assertEqual(lanes.receiver(i).words, (11258999068426244, word, 2))
+            cell = decode(word).cell
+            self.assertEqual((cell.low_cycles, cell.high_cycles), (1+5*i, 8-5*i))
+            self.assertTrue(cell.receive and not cell.transmit)
+        self.assertEqual(decode(solo.rx_image().words[1]).cell.high_cycles, 3)
+
+    def test_parallel_host_scripts(self):
+        bits = sni.serial_bits(sni.fixture_frame())
+        tx = lanes.tx_script(Port(8), bits)
+        rx = lanes.rx_script(Port(4))
+        self.assertEqual((tx.end, rx.end), (3148, 3621))
+        self.assertEqual([start for start, _, _ in rx.frames[1:-2]], list(range(320, 2881, 320)))
+        self.assertEqual(len(tx.pins), 2*245+9*248)
+        self.assertEqual(len(rx.pins), 2*245+10*248)
+        with self.assertRaises(RuntimeError):
+            rx.add(3620, Opcode.RELEASE, tag=65537)
+        with self.assertRaises(RuntimeError):
+            rx.decode(0, [])
 
 
 class Clocked(unittest.TestCase):

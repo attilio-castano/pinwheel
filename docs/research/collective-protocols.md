@@ -468,3 +468,10 @@ The [five-clock Ethernet program](ethernet-five.md) revisits the
 50 MHz core question with a single device. It moves the wait to
 the start, aligns once to a 10 MHz serial PHY clock and budgets the
 quad host refills separately.
+
+## When the host is the bottleneck
+
+[Splitting a stream by time](collective-receive.md) carries the same
+576 bits back into two chips through TXD and TX_EN. One listener
+cannot sustain the export rate. A difference of five clocks between
+the first sampling instants lets two keep up, with separate hosts.
