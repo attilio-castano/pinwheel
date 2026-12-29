@@ -31,6 +31,13 @@ repository’s pinned `build/tools/` installation. An explicit
 python3 -B scripts/demo-entry.py --sensor
 ```
 
+For a smaller [editable example](jane-street-8x4-entry.md#change-a-running-program)
+run `python3 -B scripts/demo-entry.py --try-hx711 A64 --low-ticks 7`.
+This loads a baseline and a changed image, measures the clock widths
+and checks which input the peer selected. Use `A128`, `B32` or `A64`
+and 1–256 ticks. These are digital simulation parameters. This mode
+writes `experiment.json` separately from the fixed release regression.
+
 The demo compiles the checked-in RTL, exercises four programs in
 succession and runs a separate HX711 peer. It includes a conversion
 that finishes while the host is idle. The peer records clock edges

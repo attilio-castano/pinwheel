@@ -36,12 +36,27 @@ and preceding raw samples; there is no unconditional fixed entry-to-ready delay.
 
 ## Instruction representation
 
-Words remain 64 bits. Existing cell fields occupy bits 0–49. Bits 50–51 are the
+The 8×4 entry uses this sampled-ready ISA. See the
+[base field table](streaming-continuation.md#stored-program) for bits
+0–49 of a pulse or stream cell. This target adds opcode 4 and uses the
+upper bits that the earlier target reserved. The
+[assembler](../../scripts/streaming_ready_compile.py) requires exactly one
+stream, any prefix and suffix of pulses or drive waits, and a final halt
+or fault. The entire image must fit in 64 words.
+
+Words remain 64 bits. Bits 50–51 are the
 guard mask; bits 52–53 are the expected value; bits 54–61 are the encoded budget;
 bit 62 enables a streaming HIGH guard; bit 63 is reserved zero. Opcode 4 encodes
 `driveWait`, whose only nonzero fields may be opcode, LOW pin values/enables,
 and guard. The compiler checks canonical unused fields. Old instruction words
 retain their old encoding on the original target.
+
+For example, in the [editable HX711 read](../jane-street-8x4-entry.md#change-a-running-program)
+the stream drives output 0 high in the first phase and low in the second.
+To hold the pin low for seven ticks, the compiler encodes 6 in bits
+11–18. The word changes from `0000000810481821` to `0000000810483021`.
+Both use opcode 1, enable receive at bit 35 and sample input 0. The
+host sends 24 separately as the stream count.
 
 The represented phases are FREE, FETCH, BOUNDARY, LOW, HIGH, COMPLETED, FAULT,
 and WAIT. WAIT counts as busy for owner and host-service rules. No additional
