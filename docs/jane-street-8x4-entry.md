@@ -18,7 +18,7 @@ The experiment below runs entirely in digital simulation.
 
 [Edit a program](#change-a-running-program) · [Architecture](#the-architecture) ·
 [Sensor waveform](#a-protocol-added-after-layout) · [Verification](#verification) ·
-[Physical build](research/streaming-8x4-guard-release-20261228.md)
+[Physical build](research/streaming-8x4-guard-release-20261228.md#physical-build)
 
 ## Change a running program
 

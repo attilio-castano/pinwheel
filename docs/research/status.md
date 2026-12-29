@@ -1,6 +1,6 @@
 # Research status
 
-Updated 2026-12-28. This page owns the **active decision and next evidence
+Updated 2026-12-29. This page owns the **active decision and next evidence
 gates**. Read [results](results.md) for conclusions, [journal](journal.md) for
 receipts and linked studies for measurements and reproduction.
 
@@ -11,6 +11,13 @@ competition release. [Rehearse it](../submission.md#guard-03) in this
 repository with `--design guard-03`. The [December fallback](streaming-8x4-submission-20261226.md)
 remains intact and has a known stock hold failure. Never mix its GDS,
 LEF, netlist, schematic or power evidence with guard-03.
+
+The clean rehearsal at `73f89ce9` passed locally. For a different release
+commit [rehearse that commit](../submission.md#guard-03) with the same
+ZIP and [separately recovered inputs](streaming-8x4-guard-release-20261228.md#replaying-with-archived-inputs).
+Use the resulting `review.md` and offline verification to identify the
+exact revision. Judges can [edit and replay a sensor program](../jane-street-8x4-entry.md#change-a-running-program)
+from the RTL without the private research data.
 
 The [competition](../competition.md) still needs a confirmed submission
 route, a public revision with passing hosted GDS and precheck, and an entry

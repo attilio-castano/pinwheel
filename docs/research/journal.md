@@ -41,6 +41,7 @@ or interrupted work.
 | 2026-12-26 | [Submission rehearsal](#2026-12-26--submission-rehearsal) | RTL, physical evidence, release asset and timing assumptions |
 | 2026-12-27 | [Lean timing and hold repair](#2026-12-27--lean-timing-and-hold-repair) | Measured register and input repairs, derates and pad timing |
 | 2026-12-28 | [Guard-03 for Jane Street](#2026-12-28--guard-03-for-jane-street) | GDS identity, local release, host, power and reset |
+| 2026-12-29 | [Timing input staging](#2026-12-29--timing-input-staging) | Storage, recovery and [release replay](#2026-12-29--release-replay) |
 
 ## Future receipt shape
 
@@ -6781,3 +6782,21 @@ reproduced matrix `b003ecab…` from pack `bf0a5b04…`. Withholding one
 timer log stopped replay. The 184.3 MiB pack remains local and private.
 Keep the original observations and the wider campaign protected. Test a
 second host before relying on external recovery.
+
+## 2026-12-29 — Release replay
+
+The clean `guard-entry-20261228-01` rehearsal at `73f89ce9` passed
+locally with release ZIP `74d17db4…`. On December 29,
+[41 files restored separately](streaming-8x4-guard-release-20261228.md#replaying-with-archived-inputs)
+supplied the missing 21 of 40 pinned timing reports and their required
+tables. The engineering readback in `f1933b8f` matched `53373cb7…`.
+This rechecks the candidate without a new route. Keep the full historical
+reconstruction and off-machine recovery open.
+
+The [editable HX711 example](../jane-street-8x4-entry.md#change-a-running-program)
+in `ba0acb30` ran on both RTL and the packaged guard-03 gates. Moving
+from A128 to A64 preserved the first sample, changed the pulse count
+from 25 to 27 and returned the expected second label. The measured
+inter-pulse low time changed from four to seven clocks. The independent
+peer is simulated. Use a fresh [clean-commit rehearsal](../submission.md#guard-03)
+before tagging any different source revision.

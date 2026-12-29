@@ -1,6 +1,6 @@
 # Competition brief
 
-Announcement rechecked **2026-12-28**. The November 9 organizer update
+Announcement rechecked **2026-12-29**. The November 9 organizer update
 confirms 8×4 for the March 2027 CMOS5L shuttle. The current Verilog template
 targets CMOS5L from `main`. The September inventory below records the earlier
 6×4 phase. [Official announcement and FAQ](https://blog.janestreet.com/protocol-emulator-asic-competition/) ·
@@ -14,15 +14,17 @@ hardening time and recommends gate-level simulation. The public
 submission deadline is January 18, 2027 at 11:59 pm Anywhere on Earth.
 The December 23 organizer email says the latest entry per team received
 by the deadline will be judged. The entry form confirms that no separate
-shuttle submission or tile purchase is needed. It accepts links to
+shuttle submission or tile purchase is needed to enter. Teams selected
+for fabrication must submit separately to Tiny Tapeout by the March 2027
+shuttle deadline. The competition form accepts links to
 technical pages and files in the public repository.
 [Submission and judging](https://blog.janestreet.com/protocol-emulator-asic-competition/#submission-and-judging)
 
 The [guard-03 candidate](research/streaming-8x4-guard-release-20261228.md)
 has its own verified local package. The standard design was still routing
 after six hours locally. Confirm that this qualifies for custom GDS with
-the subsequent physical repairs before relying on that route. A public
-revision, successful hosted run and organizer receipt remain open.
+the subsequent physical repairs before relying on that route. The exact
+release tag, successful hosted run and organizer receipt remain open.
 
 ## Official challenge and rules
 

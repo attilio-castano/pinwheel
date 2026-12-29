@@ -187,18 +187,23 @@ class PackageTests(unittest.TestCase):
                     pkg.check_action_tag()
 
     def test_form_links_point_to_reviewed_files_and_run(self):
-        links = pkg.technical_links(self.id, "ttihp27a-v1")
-        self.assertIn(self.id["workflow_url"], links)
-        self.assertIn("/releases/download/ttihp27a-v1/" + pkg.ASSET, links)
-        sources = re.findall(r"/(?:tree|blob)/([a-f0-9]{40})/([^)]+)", links)
-        self.assertEqual(len(sources), 9)
-        for commit, target in sources:
-            self.assertEqual(commit, self.id["commit"])
-            path, _, anchor = target.partition("#")
-            source = tt.ROOT / path
-            self.assertTrue(source.exists(), target)
-            if anchor:
-                self.assertIn("## " + anchor.replace("-", " "), source.read_text().lower())
+        for design, count in ((tt.FROZEN, 9), (tt.GUARD, 13)):
+            with self.subTest(design=design):
+                links = pkg.technical_links(self.id, "ttihp27a-v1", design)
+                self.assertIn(self.id["workflow_url"], links)
+                self.assertIn("/releases/download/ttihp27a-v1/" + pkg.ASSET, links)
+                self.assertIn(tt.view_hashes(design)[tt.TOP + ".gds"], links)
+                self.assertEqual("#physical-build" in links, design == tt.GUARD)
+                self.assertEqual("#change-a-running-program" in links, design == tt.GUARD)
+                sources = re.findall(r"/(?:tree|blob)/([a-f0-9]{40})/([^)]+)", links)
+                self.assertEqual(len(sources), count)
+                for commit, target in sources:
+                    self.assertEqual(commit, self.id["commit"])
+                    path, _, anchor = target.partition("#")
+                    source = tt.ROOT / path
+                    self.assertTrue(source.exists(), target)
+                    if anchor:
+                        self.assertIn("## " + anchor.replace("-", " "), source.read_text().lower())
         for identity, tag in ((pkg.PREVIEW, "v1"), (self.id, "v1/other"), (self.id, "v1\n")):
             with self.assertRaises(ValueError):
                 pkg.technical_links(identity, tag)

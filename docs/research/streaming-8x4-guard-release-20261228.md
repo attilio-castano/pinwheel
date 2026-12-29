@@ -26,6 +26,46 @@ The default `frozen` still verifies the prior inputs. The local
 `guard-restored-01`. Attempting to restore it as frozen failed at the
 GDS before creating an output directory. These are local restore tests.
 
+## Physical build
+
+**Where to find the design.** The release input `pinwheel-ttihp27a.zip`
+contains the three matching files in `release/`. Their common stem is
+`tt_um_pinwheel_streaming_ready_d2`. The `.gds` is the filled layout,
+`.lef` describes the macro boundary, pins and obstructions, and `.v` is
+the logical gate netlist. Compare all three with the hashes above.
+The four [RTL files](../../src/) are also in the ZIP. Use
+[these commands](../submission.md#guard-03) to verify the ZIP and restore
+the views. The release workflow starts at those files. Reconstructing the
+route from scratch also needs the historical placement and routing data.
+
+**How we built it.** [Regeneration](../../scripts/check-release-rtl.py)
+used [Lean 4.33.1](../../lean-toolchain) and CIRCT firtool 1.159.0.
+The [stock LibreLane 3.1.0 control](streaming-8x4-submission-20261226.md#stock-routing)
+ran on the same RTL locally and stopped at 23,400 seconds during routing
+pass 47. It produced no GDS. The last completed pass had 192 markers.
+That run measures local elapsed time only.
+
+Guard-03 started from the [earlier custom route](streaming-8x4-hold-cap-trial-20261107.md#reproduction-and-custody).
+We chose delay cells, buffer locations and tie repairs, then used
+[OpenROAD](../../scripts/timing_route.py) at
+`dcf36133a369abc8f3c5e5738cd4d82e4903c0e0` to [place and reroute](../../scripts/timing_route_worker.py)
+the changes. The [last timing pass](streaming-8x4-lean-timing-20261227.md#route-at-the-site-limited-guard)
+used 131 buffers and four delay cells. A final antenna diode cleared the
+remaining Metal3 violation. We [re-extracted and checked timing](../../scripts/timing_measure.py)
+and [exported the views](../../scripts/timing_views.py) against
+`ihp-sg13cmos5l`, IHP Open PDK revision `e73adb4045731ddec21634146d536380057f6a26`.
+
+**Local checks.** [Precheck](../../scripts/submission_precheck.py)
+used KLayout 0.30.8, Tiny Tapeout action `cb8b42247b1281559588339aa31dc0229e10a273`
+and support `18d837117bb87eb958fb0bd8702b498aed1652f7`.
+All ten checks passed with zero markers. [Conversion](../../scripts/submission_package.py)
+used KLayout 0.30.12. [Transistor LVS](../../scripts/submission_layout.py)
+matched 40 circuit pairs and all 23 antenna categories were clean.
+The complete schematic is private. [Gate simulation and equivalence](../jane-street-8x4-entry.md#verification)
+provide separate checks. See the [tool setup](../submission.md#prepare-the-local-environment)
+and [manual custom-GDS workflow](../../.github/workflows/ttihp27a.yml)
+for the distinction between local and hosted checks.
+
 ### What is still open for Jane Street?
 
 1. Confirm that the organizers accept this use of the custom-GDS action.
@@ -43,8 +83,9 @@ GDS before creating an output directory. These are local restore tests.
    run identity and form links against the local evidence. A local pass
    supplies none of those hosted receipts.
 3. Confirm entrant details, review the technical links, file the organizer
-   form with approval and retain the receipt. No tile purchase or separate
-   shuttle entry is part of this route. See [release day](../submission.md#release-day).
+   form with approval and retain the receipt. Entry requires no tile purchase
+   or separate shuttle submission. If selected, submit to Tiny Tapeout by
+   its March 2027 shuttle deadline. See [release day](../submission.md#release-day).
 
 Allocation, actual host and supply data, accepted extraction and reliability
 are separate **fabrication** questions. No waiver, allocation or approval

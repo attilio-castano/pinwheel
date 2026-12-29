@@ -521,6 +521,7 @@ evidence even if the development branch moves.
 | Loading and servicing a transfer | [Host interface](protocols/streaming-continuation.md#quad-host-wire-format) and [pinout](info.md) |
 | New protocol example | [HX711 program and peer](../scripts/streaming_ready_hx711.py) and [measured clocks](images/hx711-gain.svg) |
 | RTL, tests and reproduction | [SystemVerilog](../src/), [tests](../test/) and [demo](../scripts/demo-entry.py) |
+| Guard-03 layout | [Release files, scripts, tools, changes and local results](research/streaming-8x4-guard-release-20261228.md#physical-build) |
 | GDS and precheck | Use the successful hosted run for that public commit. A local preview has no run identity. |
 
 1. **Review the submission route.** [Jane Street’s FAQ](https://blog.janestreet.com/protocol-emulator-asic-competition/)
@@ -582,8 +583,10 @@ evidence even if the development branch moves.
 
 5. **File separately with approval.** Use the organizer’s form. Have the
    personal team details, public tag, write-up, run and artifact links
-   ready. Retain the receipt. No separate purchase or shuttle order is part
-   of this procedure. See the [deadline and brief](competition.md).
+   ready. Review the required terms before consenting. Retain the receipt.
+   Entering requires no purchase or separate shuttle order. If selected,
+   submit separately to Tiny Tapeout by its March 2027 shuttle deadline.
+   See the [deadline and brief](competition.md).
 
 The competition decision and the [fabrication decision](research/status.md)
 are independent. A green action cannot supply the missing extraction,
