@@ -11,7 +11,7 @@ from collective.clocked import Port, data, receive, transaction
 from collective.correspondence import compare
 from collective.dynamic import labelled, predict, select
 from collective.equality import compare_bus, reference
-from collective import lanes, logic, sni, solo, table
+from collective import lanes, line, logic, sni, solo, table
 from collective.order import CLOSE, CODES, FAST, prediction, programs, pulse_mask
 from collective.programs import (alice, binary, bob, complementary, composition, counter_image, intersection_image,
                                  compare_latch, compare_reader, compare_source, marker_image,
@@ -364,6 +364,39 @@ class SerialTransmit(unittest.TestCase):
 
 
 class LaneSplit(unittest.TestCase):
+    def test_wire_images(self):
+        tx, even, odd = line.images()
+        self.assertEqual(tx.words, (306192376, 17452500993, 2))
+        self.assertEqual(even.words, (5629499534213124, 1125899906842628, 34359748609, 2))
+        self.assertEqual(odd.words, (5629499534213124, 1125899906842628, 34359740449, 2))
+        self.assertEqual(line.MAX_BITS, 65535)
+
+    def test_wire_alignment(self):
+        for n in (2, 31, 32, 33, 63, 64, 65, 128, 130, 1025):
+            bits = line.fixture(n)
+            self.assertEqual([t for t in range(354) if line.drive(bits, t, 0)], [348, 349, 350, 351])
+            for lane in (0, 1):
+                for shift in (-1, 0, 1):
+                    # A receiver observes the level before its sampled edge.
+                    chosen = [line.drive(bits, 355 + 4*i + shift, 0) for i in range(lane, n, 2)]
+                    self.assertEqual(tuple(chosen), bits[lane::2])
+            for delay in range(3):
+                at_center = tuple(line.drive(bits, 355 + 4*i, delay) for i in range(n))
+                self.assertEqual(at_center, bits if delay < 2 else bits[:64] + (False,)*max(0, n-64))
+
+    def test_wire_credit(self):
+        for n in (2, 64, 65, 70, 127, 128, 129, 1025):
+            tx = line.tx_schedule(Port(4), line.fixture(n))
+            self.assertEqual([t for t, _, _ in tx.frames[1:-1]], list(range(245, 245+4*n, 256)))
+            for lane in (0, 1):
+                count = (n+1-lane)//2
+                rx = line.rx_schedule(Port(5), count)
+                for j, (request, _, _) in enumerate(rx.frames[1:-2]):
+                    full = 358+4*lane+8*(min(count, 32*(j+1))-1)
+                    self.assertLess(full, request+90)
+                    if count > 32*(j+1):
+                        self.assertLess(request+91, full+256)
+
     def test_rx_only_framing(self):
         rx = command(0, Opcode.EXCHANGE0, tag=65537)
         full = transaction(rx)
@@ -388,12 +421,12 @@ class LaneSplit(unittest.TestCase):
         rx = lanes.rx_script(Port(4))
         self.assertEqual((tx.end, rx.end), (3148, 3621))
         self.assertEqual([start for start, _, _ in rx.frames[1:-2]], list(range(320, 2881, 320)))
-        self.assertEqual(len(tx.pins), 2*245+9*248)
-        self.assertEqual(len(rx.pins), 2*245+10*248)
+        self.assertEqual(sum(n for _, _, n in tx.frames), 2*245+9*248)
+        self.assertEqual(sum(n for _, _, n in rx.frames), 2*245+10*248)
         with self.assertRaises(RuntimeError):
             rx.add(3620, Opcode.RELEASE, tag=65537)
         with self.assertRaises(RuntimeError):
-            rx.decode(0, [])
+            next(rx.play(0, []))
 
 
 class Clocked(unittest.TestCase):

@@ -475,3 +475,7 @@ quad host refills separately.
 576 bits back into two chips through TXD and TX_EN. One listener
 cannot sustain the export rate. A difference of five clocks between
 the first sampling instants lets two keep up, with separate hosts.
+
+[A single wire and four clocks per bit](collective-line.md) use a
+start pulse instead of a second wire. Two different low durations
+split the input between otherwise identical receivers.

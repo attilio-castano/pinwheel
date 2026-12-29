@@ -10,7 +10,7 @@ from streaming_wire_cases import require
 from . import sni
 from .clocked import Port, boot
 from .programs import HALT, binary
-from .slots import Schedule
+from .slots import Schedule, together
 from .wires import Network
 
 START = -sni.PRELUDE
@@ -82,8 +82,13 @@ def frame(runner, enable=0, data=0):
         plans = [tx_script(ports[0], bits), rx_script(ports[1]), rx_script(ports[2])]
         link = Network(chips, resolve)
         end = max(p.end for p in plans)
-        edges = [link.step(parallel=[p.drive(t) for p in plans]) for t in range(START, end)]
-        replies = [p.decode(START, log) for p, log in zip(plans, zip(*edges), strict=True)]
+        wave = []
+
+        def observe(t, samples):
+            if t >= 0:
+                wave.append(samples[0])
+
+        replies = together(link, plans, first=START, observe=observe)
         packets = list(map(inspect, replies))
         for i, r in enumerate(replies[0][1:-1]):
             require(r.tx_accepted == 64*(i+1), "Wrong TX credit")
@@ -92,7 +97,7 @@ def frame(runner, enable=0, data=0):
         good = -2 <= enable-data <= 1
         expected = bits if good else (False,) * len(bits)
         require(decoded == expected and sni.phy_accepts(decoded) == good, "Wrong reassembled frame")
-        phy = sni.check_wire(case, bits, [r[0] for r in edges[-START:]])
+        phy = sni.check_wire(case, bits, wave)
         completed = [(t+START, i) for t, i in link.completions]
         require(completed == [(2902, 0), (2906+enable, 1), (2906+enable, 2)], "Completion drift")
         report.update(words=[p.words for p in programs], active=end-START, packets=packets, completed=completed,

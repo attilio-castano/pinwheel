@@ -7052,3 +7052,12 @@ The [capacity proofs](collective-receive.md#a-lower-bound-with-the-actual-queues
 built in `rate-07` and `rate-08`. Standard axioms suffice for
 `Receiver.capacity`, `one_twenty_nine`, `period_at_least_eight` and
 `two_at_three`.
+
+[One wire](collective-line.md) sent 1,025 bits in `line-01`. The
+pilot `line-02` checked 2, 63, 64 and 65 bits plus three delays.
+One unit test initially imposed a next-word deadline on the final
+partial chunk. The corrected 46 tests passed. The streaming driver
+in `line-03` passed 955,919 RTL edge records including all prior
+receive cases and the 65,535-bit count. That longest case used
+263,167 post-upload ticks. The TX and reassembled ASCII bit strings
+share digest `3fc39fd263a5ac0cb76b7bb495052545a459d72a9eb2c8d22989e858b1a7e61e`.
