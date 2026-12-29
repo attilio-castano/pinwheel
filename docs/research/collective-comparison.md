@@ -201,3 +201,41 @@ without reinstallation. Waiting an extra 30 clocks before polling the
 uploads use 1,471, 1,471, 736 and 981 pin samples respectively. They
 are excluded from these operating costs. The per-chip host work is
 still substantial even though some of the clocks overlap.
+
+## From arbitrary power-up registers to a host response
+
+[Board.lean](../../Pinwheel/Collective/Board.lean) steps four frontend
+and core sessions on the same edge. It resolves the three nets before
+stepping any session. The [script](../../Pinwheel/Collective/Schedule.lean)
+uses the timetable above. The [checker](../../Pinwheel/Collective/Check.lean)
+checks cold uploads, runtime commands, the actual queue and guard
+contents at launch, the received packet and the final host and engine
+states. A deselected idle host supplies the continuation for the
+infinite histories used in the general theorem.
+
+* `Board.operated` applies the four-machine theorem with those checked
+  premises. This connects to the arbitrary-input reasoning at GO.
+* [Hardware.lean](../../Pinwheel/Collective/Hardware.lean) separately
+  steps four instances of the typed package using the canonical pad
+  descriptions. `operating` relates the two models at every cut after
+  GO. `delivered` proves the packet on the reader's UO[3:0]. The
+  response field at bit 112 holds the comparison result. `parsed`
+  checks the header, sequence, tag, count, flags, data and CRC.
+* [ComparisonRuns.lean](../../PinwheelWitness/ComparisonRuns.lean)
+  supplies three concrete certificates by kernel reduction.
+  [`three_results`](../../PinwheelWitness/Comparison.lean) derives
+  the complete replies and release from arbitrary initial package
+  registers. It covers 128 < 127 (false), 165 = 165 (true) and
+  127 ≤ 128 (true). In the first case the second pair would give
+  the wrong answer if the latch were removed.
+
+```sh
+lake --no-cache build Pinwheel.Collective.Hardware
+lake --no-cache build PinwheelWitness.Comparison
+```
+
+The first kernel proof for general bit lists begins at an armed cut.
+These three witnesses establish that the host assumptions can be met.
+They do not quantify over all byte pairs at the package boundary.
+The proof uses the typed digital design. RTL and placed-netlist
+observations are separate tests.

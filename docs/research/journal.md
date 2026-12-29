@@ -6911,3 +6911,18 @@ built at `detectors-01`, `wires-01` and `network-01`.
 `#print axioms Pinwheel.Collective.Comparison.network` reported only
 `propext`, `Classical.choice` and `Quot.sound`. Its starting states
 are hypotheses.
+
+The first parallel schedule, `clocked-01`, ran in RTL. After a
+reporting change for scripted ports, clean `d37bd777` ran the same
+18 transactions in `clocked-02`. The `concurrent` results for RTL
+and guard-03 match, 103,185 edges each, digest
+`dc8cf8a48b7c4a639360ded99ea4cf54a99eb798afd81956b07fba5b5efdd90a`.
+The overlapping host test uses four quad ports.
+
+For the [public response proof](collective-comparison.md#from-arbitrary-power-up-registers-to-a-host-response),
+the build records are `packages-01`, `board-01`, `schedule-01`,
+`armcheck-01`, `clocked-witness-01`, `public-package-01` and
+`witness-package-01`. The cold replays in the witness library took
+63 seconds together. The final `#print axioms` on `three_results`,
+`operated` and `operating` returned the three standard axioms.
+The library coverage and witness reachability checks passed.

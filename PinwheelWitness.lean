@@ -1,3 +1,4 @@
+import PinwheelWitness.Comparison
 import PinwheelWitness.I2CRead
 
 /-! Witnesses that conditional protocol theorems are not vacuous: concrete
