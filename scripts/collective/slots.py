@@ -53,3 +53,25 @@ def together(network, plans, *, first=0, observe=None):
     for p, log in zip(plans, logs, strict=True):
         require(len(log) == len(p.frames), "Incomplete host script")
     return logs
+
+
+def independent(network, plans, observe):
+    """Scripts and replies advance only on their own local clock.
+    Keep every clock running until the last response has been read.
+    """
+    count = len(plans)
+    require(count == len(network.chips), "Need one plan per clock")
+    logs = [[] for _ in plans]
+    scripts = [p.play(0, log) for p, log in zip(plans, logs, strict=True)]
+    drive = [next(s) for s in scripts]
+    ticks = [0]*count
+    ends = [p.end for p in plans]
+    while any(k < n for k, n in zip(ticks, ends, strict=True)):
+        for i, sample in enumerate(network.step(per_clock=drive)):
+            if sample is not None:
+                observe(i, ticks[i], sample)
+                drive[i] = scripts[i].send(sample)
+                ticks[i] += 1
+    for p, log in zip(plans, logs, strict=True):
+        require(len(log) == len(p.frames), "Incomplete independent script")
+    return logs, ticks

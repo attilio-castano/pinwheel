@@ -88,3 +88,60 @@ the largest 16-bit count, 65,535. The [standard replay options](collective-proto
 also accept the guarded functional gate model. These are digital
 traces. They do not establish real fanout, pad timing or a line rate
 on a board.
+
+## How far can the clocks move apart?
+
+[Drift.lean](../../Pinwheel/Collective/Drift.lean) uses the existing
+[first-sample arithmetic](../../Pinwheel/Timing/Sampling.lean).
+Let P be the TX period and R the period of one listener in common
+positive integer units. Its initial phase is arbitrary within one
+period. Assume R ≤ 2P. At a simultaneous edge a receiver reads the
+old value. Its first low after the marker is strictly after 352P,
+with a residual age A in 1..R. Every such age can actually happen.
+The high interval is long enough to arm the second wait before the
+first low, and the low lasts until that sample.
+
+Measured from the falling marker, the condition for the assigned
+bit i is
+
+```
+(2+4i)P < A + (3+4i)R ≤ (5+4i)P.
+```
+
+Allow an additional error of at most G units either way at each data
+sample. For **all** positions in an N-bit burst and all phases, the
+necessary and sufficient conditions on the sampling windows are
+
+| Period of listener | Exact condition |
+| --- | --- |
+| R = P + d | 4N d + G ≤ P |
+| R = P − d | (4N − 1) d + G ≤ P |
+
+The proof uses the last bit and an extreme initial phase for necessity.
+A listener responsible only for earlier positions can have more
+room. `Line.lane` then applies the window to arbitrary payloads
+and either assignment. It assumes a correctly timed TX waveform
+and the indicated listening intervals. There is no hardware
+measurement in this theorem. G applies after the marker has been
+sampled. Setup, hold, marker distortion, slips, stalls and metastability
+need their own treatment.
+
+In `--suite drift` the chips run on **three independent clock tracks**,
+including the hosts. Each receiver starts at its more difficult
+phase. Both error directions occur on every run. The even listener
+owns the last bit, which is a one.
+
+| P | Even R | Odd R | Difference in the 1,025 exported bits |
+| ---: | ---: | ---: | --- |
+| 4,100 | 4,101 | 4,099 | None |
+| 4,099 | 4,100 | 4,098 | Last bit only |
+| 4,099 | 4,098 | 4,100 | None |
+| 4,098 | 4,097 | 4,099 | Last bit only |
+
+In the first passing case the last sample coincides exactly with a
+transition. The digital endpoint convention matters. To get margin
+for a physical interface use a positive reserve. The full 65,535-bit
+count at G = 0 gives only about 3.8 ppm tolerance to period mismatch
+over every phase. A common clock or shorter bursts are useful.
+A stable offset of the common wire shifts the alignment marker and
+the data together.

@@ -27,7 +27,7 @@ SUITES = {f.__name__: f for f in (exp.intersection, exp.bus_controls, exp.xor, e
                                    logic.logic, logic.streaming_xor, table.changing_table, table.table_control,
                                    sni.sni, sni.sni_controls, sni.sni_phase,
                                    lanes.striped, lanes.stripe_controls, solo.single_limit,
-                                   line.line, line.line_controls, line.line_max)}
+                                   line.line, line.line_controls, line.line_max, line.drift)}
 
 
 def tool(name):

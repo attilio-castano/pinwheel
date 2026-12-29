@@ -364,6 +364,28 @@ class SerialTransmit(unittest.TestCase):
 
 
 class LaneSplit(unittest.TestCase):
+    def test_aligned_marker_bounds(self):
+        for p in range(2, 14):
+            for r in range(1, 2*p+1):
+                clocks = [line.Clock(r, phase) for phase in range(r)]
+                self.assertEqual({c.age(p) for c in clocks}, set(range(1, r+1)))
+                for c in clocks:
+                    self.assertLessEqual(c.after(348*p)+2, c.after(352*p))
+                    self.assertLessEqual(c.edge(c.after(352*p)), 354*p)
+                for n in range(1, 8):
+                    for jitter in range(3):
+                        predicted = abs(r-p)*(4*n-int(r < p)) + jitter <= p
+                        actual = all((354+4*i)*p+jitter < c.sample(p, i) <= (357+4*i)*p-jitter
+                                     for c in clocks for i in range(n))
+                        self.assertEqual(predicted, actual)
+
+    def test_terminal_clock_slip(self):
+        for p, d, margin in ((4100, 1, 0), (4099, 1, -1), (4099, -1, 0), (4098, -1, -1)):
+            c = line.at_limit(p, d)
+            self.assertEqual(c.age(p), p+d if d == 1 else 1)
+            t = c.sample(p, 1024)
+            self.assertEqual(min(t-(354+4096)*p-1, (357+4096)*p-t), margin)
+
     def test_wire_images(self):
         tx, even, odd = line.images()
         self.assertEqual(tx.words, (306192376, 17452500993, 2))
@@ -502,6 +524,17 @@ class WireCut(unittest.TestCase):
         self.assertEqual([r["edge_inputs"] for r in net.step(parallel=[{}, {}])], [2, 2])
         with self.assertRaises(RuntimeError):
             net.step(parallel=[{}, {}])
+
+    def test_hosts_on_separate_clocks(self):
+        net = Network([self.Toggle(1), self.Toggle(0)], periods=(2, 3))
+        active = []
+        for _ in range(5):
+            obs = net.step(per_clock=[{}, {}])
+            active.append([r is not None for r in obs])
+        self.assertEqual(active, [[True, True], [True, False], [False, True],
+                                  [True, False], [True, True]])
+        with self.assertRaises(RuntimeError):
+            net.step(target=0, per_clock=[{}, {}])
 
 
 if __name__ == "__main__":

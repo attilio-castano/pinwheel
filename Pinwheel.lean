@@ -212,6 +212,7 @@ import Pinwheel.Collective.Temporal
 import Pinwheel.Collective.Lookup
 import Pinwheel.Collective.SerialFrame
 import Pinwheel.Collective.ReceiveBound
+import Pinwheel.Collective.Drift
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.

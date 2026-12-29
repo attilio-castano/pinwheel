@@ -48,10 +48,13 @@ class Network:
         self.completions = []
         self.time = None
 
-    def step(self, target=None, pins=None, *, parallel=None):
+    def step(self, target=None, pins=None, *, parallel=None, per_clock=None):
         if parallel is not None:
             require(target is None and pins is None and len(parallel) == len(self.chips)
                     and len(set(self.edges)) == 1, "Parallel inputs require a common edge")
+        if per_clock is not None:
+            require(target is None and pins is None and parallel is None and
+                    len(per_clock) == len(self.chips), "Choose one host mode")
         t = self.time = min(self.edges)
         before = tuple(c.snapshot for c in self.chips)
         inputs = tuple(self.resolve(t, before))
@@ -59,13 +62,15 @@ class Network:
                 "Every chip needs exactly two resolved input bits")
         if not self.changes or self.changes[-1][1] != inputs:
             self.changes.append((t, inputs))
-        result = None if parallel is None else []
+        result = [None]*len(self.chips) if parallel is not None or per_clock is not None else None
         for i, chip in enumerate(self.chips):
             if t != self.edges[i]:
                 continue
             host = pins if i == target else IDLE
             if parallel is not None:
                 host = parallel[i]
+            if per_clock is not None:
+                host = per_clock[i]
             reply = chip.tick(**host, drive=PadDrive(levels=inputs[i], enabled=3))
             require(reply["edge_inputs"] == inputs[i], "Sampled pin mismatch")
             if before[i].busy and not chip.snapshot.busy:
@@ -73,8 +78,8 @@ class Network:
             self.edges[i] += self.periods[i]
             if i == target:
                 result = reply
-            elif parallel is not None:
-                result.append(reply)
+            elif parallel is not None or per_clock is not None:
+                result[i] = reply
         return result
 
     def settle(self, limit):

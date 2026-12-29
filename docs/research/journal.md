@@ -7061,3 +7061,12 @@ in `line-03` passed 955,919 RTL edge records including all prior
 receive cases and the 65,535-bit count. That longest case used
 263,167 post-upload ticks. The TX and reassembled ASCII bit strings
 share digest `3fc39fd263a5ac0cb76b7bb495052545a459d72a9eb2c8d22989e858b1a7e61e`.
+
+Clean `6a662162`, `line-04`, `line`, `line_controls`, `striped` and
+`stripe_controls`, 157,149 edges per model. Digest
+`63e1161ba7116ffb7752c6998bba784acf9019b48b98259da1b10301eea4949d`.
+The [phase bounds](collective-line.md#how-far-can-the-clocks-move-apart)
+built at `phase-base-01` and `line-time-01`, with the standard three
+axioms for `Line.slower`, `faster`, `lane` and `limits`.
+The independent clock pilot `line-05` passed both boundaries and
+both one-unit misses on RTL. All 49 portable tests passed.
