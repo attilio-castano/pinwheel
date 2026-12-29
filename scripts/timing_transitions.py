@@ -7,12 +7,12 @@ import argparse
 from collections import Counter
 from pathlib import Path
 import re
-import shutil
 
-from streaming_8x4_tt_rehearsal import digest, file_record, read_json, require
+from streaming_8x4_tt_rehearsal import digest, read_json, require
 from streaming_tt_signoff import write
 import timing_closure as tc
 import timing_measure as tm
+from timing_staging import stage_inputs
 
 SCHEMA = "pinwheel.transitions.v2"
 
@@ -97,19 +97,11 @@ def validate(folder, sha, source, cases):
     require(plan == expected and len(plan["tasks"]) == len(cases), "Different transition analysis")
 
 
-def run(out, work, review, deps, corner=None):
-    import timing_graph as tg
-
-    matrix, hashes = tg.inputs(work, review)
+def stage(out, work, hashes, corner=None):
+    """Prepare the transition export without starting the timing worker."""
     plan = read_json(work / "inputs/plan.json")
     root = out / "inputs"
-    root.mkdir()
-    (out / "results").mkdir()
-    for name, sha in plan["inputs"].items():
-        if Path(name).parent == Path("/work"):
-            base = Path(name).name
-            shutil.copyfile(work / "inputs" / base, root / base)
-            file_record(root, base, sha)
+    stage_inputs(out, work, plan)
     require((root / "alternate.tcl").read_text() == tm.probe(), "Unexpected probe")
     plan["tasks"] = [t for t in plan["tasks"] if t["name"] in hashes and
                      (not corner or t["name"] == "stock-" + corner)]
@@ -117,7 +109,14 @@ def run(out, work, review, deps, corner=None):
     (root / "alternate.tcl").write_text(probe())
     plan["inputs"]["/work/alternate.tcl"] = digest(root / "alternate.tcl")
     write(root / "plan.json", plan)
-    plan_sha = digest(root / "plan.json")
+    return plan, digest(root / "plan.json")
+
+
+def run(out, work, review, deps, corner=None):
+    import timing_graph as tg
+
+    matrix, hashes = tg.inputs(work, review)
+    plan, plan_sha = stage(out, work, hashes, corner)
     tm.execute(out, deps, plan_sha)
     validate(out, plan_sha, work, {task["name"] for task in plan["tasks"]})
     cases = {}

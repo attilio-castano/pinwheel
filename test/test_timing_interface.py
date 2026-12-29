@@ -6,22 +6,23 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import timing_interface as ti
+from timing_staging import copy_input
 
 
 class Interface(unittest.TestCase):
     def test_staged_parasitics_are_independent_and_never_overwritten(self):
         with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder)
+            root = Path(folder).resolve()
             for ext in (".spef", ".sdc"):
                 src, dst = (root / (name + ext) for name in ("original", "staged"))
                 src.write_bytes(b"input" * 10000)
-                ti.copy_input(src, dst)
+                copy_input(src, dst, ti.digest(src))
                 self.assertFalse(dst.samefile(src))
                 self.assertEqual(dst.read_bytes(), src.read_bytes())
                 dst.write_bytes(b"new")
                 self.assertEqual(src.read_bytes(), b"input" * 10000)
                 with self.assertRaisesRegex(ValueError, "existing input"):
-                    ti.copy_input(src, dst)
+                    copy_input(src, dst, ti.digest(src))
                 self.assertEqual(dst.read_bytes(), b"new")
 
     def test_min_only(self):

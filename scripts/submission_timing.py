@@ -11,6 +11,7 @@ import streaming_8x4_hold_cap_timing_coverage as coverage
 from streaming_8x4_signoff_execute import owned_native
 from streaming_8x4_tt_rehearsal import digest, file_record, read_json, require
 from streaming_tt_signoff import write
+from timing_staging import copy_input
 from submission_precheck import PDK, ROOT, TOP, VIEWS, release
 
 AUTHORITY = {
@@ -109,8 +110,7 @@ def stage(out, trial, deps, request, receipt):
         else:
             raise ValueError("Unexpected input " + name)
         dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(source, dest)
-        require(digest(dest) == sha, "Wrong timing input " + name)
+        copy_input(source, dest, sha)
     core = (root / "inputs/core.sdc").read_text()
     require(core.count("set_clock_uncertainty 0.2 ") == 1, "Unexpected baseline uncertainty")
     (root / "inputs/uncertainty.sdc").write_text(core.replace("set_clock_uncertainty 0.2 ",

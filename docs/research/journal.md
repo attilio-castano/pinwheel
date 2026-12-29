@@ -6763,3 +6763,21 @@ six transistor reset examples passed their screens. The
 is checked by `755b148d` with semantic digest `53373cb7…`.
 ZIP restoration matched all three views. No hosted result, eligibility
 decision, filing, assignment or fabrication clearance is recorded.
+
+## 2026-12-29 — Timing input staging
+
+The [guard-03 comparison](streaming-8x4-lean-timing-20261227.md#timing-input-staging)
+reproduced the original 18-case plan and observations. On the measurement
+Mac, primary staging took 164 ms at the median of three trials, down from
+353 ms. Rechecking the staged plan and files took another 143 ms. Local
+receipts `85503b05…` and `efd6fb06…` cover the original and final versions.
+Keep historical recovery open until the full dependency set is available
+for an isolated replay.
+
+## 2026-12-29 — Recovering the guard-03 measurement
+
+Two [isolated local restores](streaming-8x4-lean-timing-20261227.md#compressed-timing-recovery)
+reproduced matrix `b003ecab…` from pack `bf0a5b04…`. Withholding one
+timer log stopped replay. The 184.3 MiB pack remains local and private.
+Keep the original observations and the wider campaign protected. Test a
+second host before relying on external recovery.

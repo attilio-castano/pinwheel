@@ -7,7 +7,6 @@ remain independent. Neither models an actual hold failure in silicon.
 import argparse
 from pathlib import Path
 import re
-import shutil
 
 import streaming_8x4_jane_street_behavior as behavior
 from streaming_8x4_tt_rehearsal import digest, file_record, read_json, require
@@ -17,6 +16,7 @@ import submission_extract as extraction
 from submission_precheck import CURRENT, PDK, ROOT, TOP
 import submission_reply_hold as reply
 import submission_timing as timing
+from timing_staging import copy_input
 
 TRACE = "a4cacb076ff79221228d60c5ccda0a867a902944a64121c33a3a1c036ecd151c"
 # Launch Q, launch D, capture D, then the three controls in data-path order.
@@ -130,7 +130,7 @@ def stage(out, previous):
         if p.parent != Path("/work"):
             continue
         file_record(previous / "inputs", p.name, sha)
-        shutil.copyfile(previous / "inputs" / p.name, root / p.name)
+        copy_input(previous / "inputs" / p.name, root / p.name, sha)
     file_record(root, "implemented.v", behavior.NETLIST)
     require((root / "alternate.tcl").read_text() == extraction.current_probe(), "Review changed timing probe")
     file_record(root, "worker.py", digest(Path(__file__).with_name("submission_sta_native.py")))

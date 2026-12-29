@@ -1,0 +1,20 @@
+{
+  "additional_sha256": {
+    "extraction/container.log": "76763e388d7d0729c8070c993930f9cdf5c595d00cff8ca3b49df4a8e9d44eda",
+    "extraction/execution.json": "71380fa5855ecc44044932a93fc858ff3efd30ad6f6254eb84380d9f33674dd9",
+    "route/after.rpt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "route/before.rpt": "ea2036faf3efcf62ee298b924df7a57d03d88acb9262dc02cbe6cd51f4f4c33e",
+    "route/container.log": "48d7cdcd1303c6d5e88c0984e79b5df68434044a50978762bc34f2bcf9b0073e",
+    "route/detours.json": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+    "route/eco.guide": "53319be63446779b503c75eb396cfc141552aebee3f6e21988a0ca171612e0a7",
+    "route/placed.odb": "73a987f04477378fd2c1a18d6f91165dd79195fa0f33f2b6a865d553ab09e6f9",
+    "timing/container.log": "1014d35fafc0b3b173962750308b7d1735bcc7ac0229bad6ea6619b7344d587b",
+    "timing/execution.json": "d1744b2897d03d235be3cc5eb162b6b816c7a3fb3ff00dff4ae3511e0ae4a005"
+  },
+  "entry": "entry-20261226-01",
+  "inputs_sha256": "88fd93ae1e6eb228e5444c7c7a7daa3c62e6bba7dd8ebfb7b50b47f105d73f47",
+  "readiness": "20261226",
+  "review": "guard-review-03",
+  "review_sha256": "72d4c577e787e75e0dc3fc13ccf9fc0515d7f31450f9a9f5a64664680d52af4a",
+  "schema": "pinwheel.timing-selection.v1"
+}

@@ -35,6 +35,17 @@ independent clock error to ±0.857 ps per leaf at whole-fs precision.
 Keep the data repairs for integration. The physical clock changes
 are untested. Accepted extraction and loaded power analysis remain open.
 
+[Verified timing staging](streaming-8x4-lean-timing-20261227.md#timing-input-staging)
+kept the guard-03 plans unchanged. On APFS, six SPEFs in a fresh primary
+directory used zero private data bytes while the originals remained.
+The 162 sampled logs all differed, but lossless gzip reduced their combined
+size by 90% in memory. Historical replay still needs the original evidence.
+
+The [guard-03 recovery drill](streaming-8x4-lean-timing-20261227.md#compressed-timing-recovery)
+recovered 95 files from a 184.3 MiB local pack. Rechecking the saved
+18-case measurement reproduced both scenarios and all nine SDF identities.
+The full 40-report replay and recovery after loss of the machine remain open.
+
 The topic index records conclusions through 2026-10-27 and what could
 justify reopening them. Each linked study owns measurements, assumptions,
 commands and proof boundaries. The [journal](journal.md) keeps dated receipts.

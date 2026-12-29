@@ -9,6 +9,7 @@ import shutil
 from streaming_8x4_draft_rc_timing import RULE_SHA
 from streaming_8x4_tt_rehearsal import digest, file_record, read_json, require
 from streaming_tt_signoff import write
+from timing_staging import copy_input
 from submission_precheck import CURRENT, PDK, ROOT, TOP, VIEWS, check_pdk, release
 from submission_stock import STOCK
 import submission_timing as timing
@@ -171,6 +172,7 @@ def current_probe():
 
 def stage_timing(out, extraction, deps, request, models, trial):
     """Select the new LibreLane, Ciel and OpenRCX outputs together for a cross-check."""
+    require(models.keys() == RULE_SHA.keys(), "Unexpected extraction models")
     root = out / "inputs"
     root.mkdir(parents=True)
     (out / "results").mkdir()
@@ -204,12 +206,17 @@ def stage_timing(out, extraction, deps, request, models, trial):
                 tasks.append(dict(name=prefix + scenario + "-" + timing.identity(row), probe="alternate.tcl",
                                   env=dict(env, _CURRENT_SPEF_BY_CORNER=spef)))
     require(IO.keys() <= sources.keys() and len(tasks) == 36, "Incomplete current tool matrix")
+    # Keep the declared digests that copy_input checked. Rehashing the whole
+    # directory here could bless a later mutation as a new worker input.
+    inputs = {}
     for name, (source, sha) in sources.items():
-        shutil.copyfile(source, root / name)
-        file_record(root, name, sha)
+        copy_input(source, root / name, sha)
+        inputs["/work/" + name] = sha
     (root / "alternate.tcl").write_text(current_probe())
     shutil.copyfile(Path(timing.__file__).with_name("submission_sta_native.py"), root / "worker.py")
-    inputs = {"/work/" + p.name: digest(p) for p in root.iterdir()}
+    for name in ("alternate.tcl", "worker.py"):
+        inputs["/work/" + name] = digest(root / name)
+    require({"/work/" + p.name for p in root.iterdir()} == inputs.keys(), "Unexpected timing inputs")
     inputs[SCRIPTS + "/openroad/common/io.tcl"] = "b3bbf8b3804af8b88df81d8f943f4c9375e361476ca650776edc4f4172542e5f"
     inputs[SCRIPTS + "/openroad/common/set_global_connections.tcl"] = (
         "80c6f145ee34a241e089c916656d5586da2c330cdcca5ae7004b1786a1e3b599")

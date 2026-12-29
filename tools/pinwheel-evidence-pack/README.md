@@ -1,5 +1,76 @@
 # Receipt-bound local evidence packing
 
+## Recover a reviewed timing measurement
+
+Use [timing.py](timing.py) for one settled 8×4 derivative with the
+[guard-03](guard-03.json) receipt layout. It shares the native packer's
+streaming byte checks. The timing selection and compressed pack have
+their own schemas. The native `pack.py` and its index-only mode are
+described [below](#native-job-receipts).
+
+Run from the repository root with Python 3.12 or newer. Set `prior_build`
+to the existing source `build/` and `new_pack` to an unused directory name
+outside the experiments. Use canonical paths with existing parents on
+trusted private storage. Confirm the intended volume is mounted. Avoid
+active jobs and concurrent edits. The tool rejects symlinked paths and
+existing targets, and never creates a missing volume parent.
+
+```sh
+tool=tools/pinwheel-evidence-pack/timing.py
+selection=tools/pinwheel-evidence-pack/guard-03.json
+selection_sha=343f98e6e099ced32013eea6f1de33b706e15b99dccaf8abfebf533a3c2fd491
+python3 -B "$tool" plan --build "$prior_build" \
+  --selection "$selection" --selection-sha256 "$selection_sha"
+python3 -B "$tool" collect --build "$prior_build" \
+  --selection "$selection" --selection-sha256 "$selection_sha" --out "$new_pack"
+```
+
+`plan` reads pinned metadata and estimates sizes from file stats.
+`collect` rechecks the saved measurement, hashes each origin including
+duplicates, writes one gzip stream per distinct raw SHA-256, and verifies
+the stored and inflated bytes. It writes `seal.json` last. Record its
+emitted **seal_sha256 separately** with the checker revision and retrieval
+location. Use a trusted record for this pin. A hash read from the same
+pack alone cannot establish its origin. Protect the pack as private
+evidence. Original logs and receipts can contain historical absolute paths.
+
+To recover, set `pack_path` to the complete pack, `seal_sha` to the
+independent pin and `workspace` to a fresh directory name outside the pack.
+Use the matching tracked `scripts/` and `tools/pinwheel-evidence-pack/`.
+No original checkout, running worker, Docker image or network is needed.
+
+```sh
+tool=tools/pinwheel-evidence-pack/timing.py
+python3 -B "$tool" verify --pack "$pack_path" --seal-sha256 "$seal_sha"
+python3 -B "$tool" restore --pack "$pack_path" --seal-sha256 "$seal_sha" --out "$workspace"
+python3 -B "$tool" replay --workspace "$workspace" --seal-sha256 "$seal_sha"
+```
+
+- `verify` checks the seal, every object and the dependency map reconstructed
+  from the archived receipts. A missing object error gives its digest and
+  an experiment path that needs it. Reconnect the volume or supply another
+  complete copy with the same pin.
+- `restore` repeats verification before creating a private workspace. It
+  recovers exact file bytes at the declared relative paths under `build/`,
+  including the selection at `build/timing-selection.json`. Aliases get
+  independent files. File modes, timestamps and inode identities are new.
+- `replay` needs only the workspace and checker. It verifies every restored
+  file, reopens the route, extraction and timing evidence and checks the
+  endpoint matrix, SDF hashes and saved screen choices. It executes no
+  archived code. The original runtimes, GDS, parent measurements and full
+  per-pin study remain separate requirements for broader claims.
+
+The limit is 512 files and 2 GiB logical data, with 4 MiB per seal or
+dependency document. Budget unique raw bytes for collection and full
+logical bytes for restore, each with a further 2 GiB free. Use a new name
+after interruption.
+Treat an attempt as incomplete until the external pin verifies. There is no
+in-place repair, shared store, automatic retirement or power-loss guarantee.
+Keep the original evidence protected. See the [recovery measurements](../../docs/research/streaming-8x4-lean-timing-20261227.md#compressed-timing-recovery)
+for the scope of the test and the dependencies still needed.
+
+## Native job receipts
+
 `pack.py` is host-only. It invokes no CAD, Docker, network, archive executable,
 restore operation or image export. It reads an explicitly SHA-pinned selection
 of settled native receipts and independent review anchors. It does not scan or
