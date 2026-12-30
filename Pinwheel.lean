@@ -217,7 +217,7 @@ import Pinwheel.Collective.CarryBoot
 import Pinwheel.Collective.Three
 import Pinwheel.Collective.TernaryCodes
 import Pinwheel.Collective.FeedbackMinimum
-import Pinwheel.Collective.RateAtlas
+import Pinwheel.Collective.RateInterior
 import Pinwheel.Collective.RingClock
 import Pinwheel.Collective.RankBound
 import Pinwheel.Collective.Bank
