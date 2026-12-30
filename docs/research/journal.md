@@ -8323,3 +8323,14 @@ Sorted reference trace digest
 Preserve the earlier two-delay control separately. Local
 generated outputs and [replay dependencies](collective-protocols.md#replay)
 only. No physical qualification.
+
+### Executable question compiler, December 30
+
+`build/collective/stat-test-01/run.log`, 17 tests across
+queries, statistics and skew. `query-enum-01/run.log` from
+`PYTHONPATH=scripts python3.12 -B -m collective.query_search`
+compared every Boolean question through four rows with
+independent sensitivity and every possible support family.
+[Counts, scope and converse](collective-queries.md#executable-compiler-and-converse).
+The test run used the new statistic listener mode too,
+before replay. These are host checks.

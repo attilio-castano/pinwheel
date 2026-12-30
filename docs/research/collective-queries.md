@@ -375,3 +375,61 @@ and one more for both, since 2D+1 lies strictly above the
 previous power of two. This last argument is on paper.
 It is an instance of the [AND rank method](https://arxiv.org/pdf/2010.08994#page=13)
 on the reduced cell alphabet.
+
+## Executable compiler and converse
+
+[queries.py](../../scripts/collective/queries.py) accepts a truth
+table indexed by a bit mask of failed rows. An entry can be any
+ordinary comparable output. `analyze` visits sets in increasing
+integer order, so every proper subset comes first. At Q check
+the remaining rows outside the union of smaller supports.
+If any such i matters it must witness a difference at the very
+top edge Q versus Q without i. An earlier witness would have
+already activated it. Conversely that difference forces Q
+to be a support. All remaining rows become its labels.
+`combine` reduces the union of the supports for jointly
+requested outputs.
+
+For small instances materialize `Layout.wires`, encode with
+`read`, pool by coordinatewise minimum, then `decode` to a
+reduced sheet. The data convention matches the two-option
+experiment, with arbitrary m. For large thresholds use
+`threshold` directly. The two canonical prices for the hardest
+question at k = 8, N = 512, m = 2 have **491 decimal digits**
+each. The timed price is about 1.906 × 10^490 coordinates
+compared with 8,192 decoded. These counts are derived
+symbolically. No attempt is made to instantiate that bus.
+
+Conversely, take **any** family H of nonempty sets each
+retaining a private label. Output the parity of the number
+of members contained in the failure mask. At Q ∈ H deleting
+a private label removes Q and no other contained member.
+No proper subset witnesses sensitivity there. Conversely
+a flip anywhere requires that at least one contained member
+using that row was lost. Thus the activation sets are exactly
+the predicted unions. `realize` implements this construction.
+They form a union-closed family containing the empty set.
+Each such family has a unique H by removing all sets generated
+by smaller ones, using induction on cardinality.
+
+[query_search.py](../../scripts/collective/query_search.py)
+compares every Boolean question through N = 4 against every
+candidate family. The distinct systems are 2, 7, 61, 2,480.
+Complementation gives exactly the [Moore families, Table 1](https://www.sciencedirect.com/science/article/pii/S0012365X05000920).
+The counts are known. The point here is the relation to the
+private state and the executable question. The run tested
+the weighted inequality for m = 1 and 2 and both extrema
+at (k,m) = (2,1), (3,2), (8,2). Maximal questions need not
+be unique. At two rows with k = 2 and m = 1 even three
+distinct systems have binary price 12. The three-level
+maximum of 8 has one such system.
+
+[Unit tests](../../test/test_collective_queries.py) separately
+check all pairs of 81 private tables for every Boolean
+question at N = k = 2, m = 1, comparing the classes by all
+continuations, each meet and each decoding. Run from the root.
+
+```sh
+python3.12 -B -m unittest test.test_collective_queries
+PYTHONPATH=scripts python3.12 -B -m collective.query_search
+```
