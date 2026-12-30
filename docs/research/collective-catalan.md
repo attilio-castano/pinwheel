@@ -323,3 +323,118 @@ statement about accepted records. The concrete host transactions
 and the correspondence with gate traces are tested separately.
 It does not require every word constructed by the abstract
 algebra to fit in one hardware transfer.
+
+## Can a shorter code do it?
+
+Hold the initial interval b,…,b+k−1 and the output reference
+b+n fixed. Charge a slot if the encoder can change its bit for
+some rule. Permit arbitrary deterministic codes with extra
+fixed columns, any duration and any set of legal waiting phases.
+In particular do not assume that the code is monotone,
+homogeneous across participants or preserves meet. Even one
+sender must be able to realize every uniform shift
+i ↦ max(0,i−d) if it offers the full library. Look for a
+lower bound by tracking all distinct outputs of each such shift
+through the dates. Try sorting k labels, one adjacent comparison
+per adjustable bit. Check that the reduction remains valid
+when several positions can change together.
+
+Separately consider a one-shot code that does preserve meet.
+Allow any decoder, including a device with no phase restrictions.
+Compare the number and identity of the variable positions.
+For the restricted timetable library, count the positions that
+still vary after the embedding, omitting all fixed approvals
+and fixed denials. Investigate what can be traded for reducing
+the physical phase count. Use the same proof and finite-search
+limits as above. No change to the guard or timing contract.
+
+### Converse test
+
+Sort labels 0,…,k−1 into descending order using the available
+cuts, with cuts read left to right within a date. On exchanging
+labels x < y at cut r, let j count labels strictly larger than x
+to the left of r, and put i=j+x+1. Try A(i)>j at that slot.
+Hold all other bits high. Test whether successful sorting alone
+suffices for every private map, and whether all the threshold
+slots occur exactly once. If so, k uniform shifts should suffice
+as a layout test even when the available positions vary by date.
+Enumerate cut subsets for small k and independently compare all
+shift actions, all short sorting layouts and the previous compiler.
+Retain the two million live-state limit per partition.
+
+### The layout test is exact
+
+An optional cut r can lower r to r−1 or do nothing. Let
+Q be any fixed sequence of these cuts with 1 ≤ r < k.
+Three statements are equivalent.
+
+1. For each d=0,…,k−1 some selection sends each i ≥ d to i−d.
+   This allows arbitrary encoders and leaves the other starts free.
+2. Apply a compare-exchange at each cut to the list of labels
+   0,…,k−1, putting the larger of the adjacent labels on the
+   left. The final labels are k−1,…,0.
+3. All the monotone maps A with A(i) ≤ i can be programmed
+   on Q, with denial bits combining by OR for minimum.
+
+[Waves](../../Pinwheel/Collective/CatalanWaves.lean) and
+[Shifts](../../Pinwheel/Collective/CatalanShifts.lean) give
+the theorem, with statement 2 expressed using prefix counts.
+[Cost](../../Pinwheel/Collective/CatalanCost.lean) proves
+there are exactly k(k−1)/2 exchanges in a successful test.
+Thus even an encoder serving **one sender** with no requirement
+for simultaneous operation needs this many programmable cuts.
+
+The background is classical. See the
+[0-Hecke quotient description of the Catalan monoid](https://arxiv.org/pdf/1303.3767#page=3)
+and [Pilaud and Santos on sorting networks with contacts](https://arxiv.org/pdf/1103.2731#page=5).
+The distinction here is operational. The comparator makes a
+placement decision **at compilation**. In the transmitted program
+a gate can only lower one input to its neighbor. There is no
+physical comparator between pairs of participants. We also
+require a common encoding that distributes over wire resolution.
+
+#### Why shifts force sorting
+
+Write H(d,r) for the number of labels ≥ d strictly before
+position r. At a comparison across r only this column changes.
+[The update](../../Pinwheel/Collective/CatalanSort.lean) is
+
+```text
+H'(d,r) = min(H(d,r−1)+1, H(d,r+1)).
+```
+
+Consider any program for shift d, keeping just the starts
+d,…,k−1. Their trajectories are ordered and can never merge
+because their final positions are distinct. At every prefix
+there are at most H(d,r) of them strictly to the left of r.
+Initially there is equality. At cut r at most one extra
+trajectory can fit beyond the first r−1 places and none can
+come from beyond r itself. This gives the same upper bound
+as the update. At the end the trajectories occupy the first
+k−d slots, forcing H(d,r)=min(k−d,r). Do this separately for
+every d. The labels are in descending order.
+
+#### How sorting programs a function
+
+On an actual exchange x < y at r set j=H(x+1,r) **before**
+the exchange and i=j+x+1. Deny the slot iff A(i) ≤ j.
+Open all non-exchanges. For a fixed input u and desired output
+v=A(u), take d=u−v. The current logical position s satisfies
+
+```text
+H(d,s) = v
+```
+
+initially, and [at each subsequent cut](../../Pinwheel/Collective/CatalanCuts.lean).
+Only r=s matters. If x < d ≤ y, we have j ≥ v and i ≤ u.
+The veto is forced by monotonicity, moving s left by one.
+If x ≥ d, then j < v and i ≥ u on an exchange. The veto is
+forbidden. If both labels are below d, either decision
+preserves the invariant. When sorting is complete v < k−d
+forces s=v. To count exchanges, sum the number of larger
+labels before each label. This starts at zero, grows by
+exactly one per exchange and ends at k(k−1)/2.
+
+This argument concerns the list of cuts. Passing between
+that list and simultaneous dates requires the within-date
+order and the moving reference given below.

@@ -247,6 +247,7 @@ import Pinwheel.Collective.BookingNet
 import Pinwheel.Collective.SynthesisBooking
 import Pinwheel.Collective.SynthesisPrune
 import Pinwheel.Collective.CatalanReport
+import Pinwheel.Collective.CatalanCost
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.

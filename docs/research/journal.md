@@ -7666,3 +7666,13 @@ also establishes the position permutation at arbitrary widths.
 connects every compiled leg prefix to each participant's
 own capture ledger and the final value to guard completion.
 The network and service hypotheses of `BookingNet` still apply.
+
+### Sorting and programming, December 30
+
+`build/collective/sort-pilot-01` compared the label exchanges
+with the original rank placement for every nonempty wait
+subset and base at widths 2 through 8. All 3,549 tables
+agreed. `catalan-proof-12` through `-17` built the proofs from
+`CatalanSort` through `CatalanCost`, including the computable
+veto decision in `-14`. [The shift test](collective-catalan.md#the-layout-test-is-exact)
+covers arbitrary lists of cuts.
