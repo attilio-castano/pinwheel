@@ -585,3 +585,84 @@ same-source split, and the two uniqueness directions plus
 existence for every adjacent comparison. These statements
 allow arbitrary local subsets of the zero and one steps on
 the line. They use no external classification theorem.
+
+## How few timetables diagnose a layout?
+
+Fix the public h and H. Ask for a list of legal profiles that
+certifies an arbitrary mask by **independent** reachability
+tests. A successful certificate must imply reachability of the
+whole family. Compare lists by their number of profiles. This
+is a question about what can be learned by running private
+timetables as black-box tests. A compiler with the mask itself
+can still check paths directly.
+
+For d from zero to the maximum H(i)−i use
+
+```text
+F_d(i) = min(i+d, H(i)).
+```
+
+These profiles are legal by monotonicity. Each tests all the
+runs at its displacement. Thus for a limit of B, B+1 tests
+suffice, even when the set of private profiles is exponential.
+For H(i)=min(i+B,h−1) investigate whether each such test is
+mandatory. Try masks that realize every other allowed profile,
+using adjacent generators and a single missing rank. Also
+test symmetry and irregular H. Keep the same search bounds,
+compile only against the unchanged digital alphabet for any
+pin-level follow-up, and account separately for the public
+preparation cost and the resulting communication.
+
+### Test a single obstruction
+
+For any maximal run a through b at displacement d, try a
+mask excluding precisely those profiles agreeing with the
+entire run. Take a common logical wheel of width h, input
+0,…,h−1, output 1,…,h, and h dates. For d>0 use one initial
+advance, then close the boundary just below b+d after d−1
+further dates, and reserve the last date for moves at or
+above a+d. Try to restore every other profile by compressing
+a missing output at the penultimate boundary. For d=0 use an
+initial loss of rank one, allowing the merging pair to vary.
+
+Check all masks from this construction against direct actions,
+first on the logical wheel and then expanded on the actual
+even positions of width 2h−1 with two dates per logical date.
+Test all admissible run endpoints through seven labels and
+all caps within the existing per-partition budget. Test the
+general relation between covering runs and sufficient lists
+against smaller complete mask enumerations. These checks
+concern test design and the functional checkpoint rule.
+
+### Checked periodic compiler
+
+* [Wheel](../../Pinwheel/Collective/PlanarWheel.lean)
+  defines the physical masks, lifted trajectories and profile family.
+  [Frame](../../Pinwheel/Collective/PlanarFrame.lean) cuts at any
+  identity word and proves clipping preserves each disjoint routing,
+  including across the seam.
+* [Tests](../../Pinwheel/Collective/PlanarTests.lean) reduces
+  the hypothesis to the capped shifts. [Release](../../Pinwheel/Collective/PlanarRelease.lean)
+  respects the public mask at every residue, including unused sites.
+  [Compiler](../../Pinwheel/Collective/PlanarCompiler.lean)
+  proves each selected trajectory follows the emitted decisions.
+  `feasible_iff` and `ready_iff` give both equivalences.
+* [Price](../../Pinwheel/Collective/PlanarPrice.lean) gives the
+  two uniqueness directions, the readout and the converse for
+  every variable physical site. [Examples](../../Pinwheel/Collective/PlanarExamples.lean)
+  restricts new programs to decisions observed in demonstrations.
+  `Library.lower` injects the threshold set into the actual varying
+  physical slots of *any* successful one-sender library. Counting
+  the set row by row gives the sum N above.
+* [Group](../../Pinwheel/Collective/PlanarGroup.lean) proves the
+  bitwise joint word equals the compiler applied to the pointwise
+  minimum. [Transfer](../../Pinwheel/Collective/PlanarTransfer.lean)
+  connects to the existing booking interpreter and chain rules at
+  width 2m−1 when waits are limited to even positions. Composition
+  permits new dates, placements and masks at successive blocks
+  with matching boundaries. No side information about which input
+  arrived is needed to choose the next block.
+
+The Lean proof uses mathematical choice to select least paths.
+The certificate verifier, Python search, timings of host commands
+and pin traces remain separate checks.

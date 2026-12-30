@@ -8,7 +8,7 @@ open Synthesis
 abbrev Track := Nat → Int
 abbrev Paths := Int → Int → Track
 
-structure Grid where
+structure Layout where
   k : Int
   h : Int
   n : Nat
@@ -18,9 +18,13 @@ structure Grid where
   src : Front.Placement k h P
   dst : Front.Placement k h Q
   cap : Catalan.Offer h h H
+
+structure Grid extends Layout where
   edge : Nat → Int → Int → Prop
 
-structure Cell (D : Grid) (i j : Int) : Prop where
+instance : Coe Grid Layout := ⟨Grid.toLayout⟩
+
+structure Cell (D : Layout) (i j : Int) : Prop where
   lo : 0 ≤ i
   hi : i < D.h
   le : i ≤ j
@@ -47,7 +51,8 @@ structure Least (D : Grid) (G : Paths) extends Ordered D G where
   least : ∀ {i j}, Cell D i j → ∀ {p}, Path D i j p → Clears D G i j p →
     ∀ t, t ≤ D.n → G i j t ≤ p t
 
-variable {D : Grid} {p q r : Track} {G : Paths} {i j a b u v x y : Int} {t z : Nat}
+section
+variable {D : Layout} {i j a b : Int}
 
 theorem Cell.top (c : Cell D i j) : j < D.h := by
   exact Int.lt_of_le_of_lt c.reach (D.cap.delay i c.lo c.hi).2.2
@@ -59,8 +64,12 @@ theorem Cell.corner (c : Cell D i j) (l : i ≤ a) (r : a ≤ j) : Cell D a j :=
   have := c.top; have := c.lo
   exact ⟨by omega,by omega,r,Int.le_trans c.reach (D.cap.fifo _ _ c.lo l (by omega))⟩
 
-theorem Grid.positive (D : Grid) : 0 < D.k := by
+theorem Layout.positive (D : Layout) : 0 < D.k := by
   have := D.src.labels; have := D.src.size; omega
+
+end
+
+variable {D : Grid} {p q r : Track} {G : Paths} {i j a b u v x y : Int} {t z : Nat}
 
 theorem Walk.select (l : Walk D p) (h : Walk D q)
     (e : ∀ t, t < D.n → (r t = p t ∧ r (t+1) = p (t+1)) ∨

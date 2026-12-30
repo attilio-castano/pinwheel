@@ -7790,3 +7790,10 @@ No physical flow. Keep the local logs with collective evidence.
 PlanarMeet, PlanarGate, PlanarMinimum, PlanarDiagonal and
 PlanarExistence. These [strip lemmas](collective-planar.md#checked-strip-lemmas)
 are independent of the Python implementation.
+
+`planar-proof-08` separated the physical layout from its
+allowed graph. `-09` through `-17` built PlanarWheel, PlanarFrame,
+PlanarTests, PlanarRelease, PlanarCompiler, PlanarPrice,
+PlanarExamples, PlanarGroup and PlanarTransfer. `-18`
+rechecked the chain after editing. The [checked statement](collective-planar.md#checked-periodic-compiler)
+includes the variable-slot bound and returns a booking transfer.

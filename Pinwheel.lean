@@ -248,8 +248,8 @@ import Pinwheel.Collective.SynthesisBooking
 import Pinwheel.Collective.SynthesisPrune
 import Pinwheel.Collective.CatalanReport
 import Pinwheel.Collective.CatalanMasked
-import Pinwheel.Collective.PlanarExistence
 import Pinwheel.Collective.FrontPair
+import Pinwheel.Collective.PlanarTransfer
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.

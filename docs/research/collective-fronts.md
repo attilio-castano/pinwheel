@@ -441,7 +441,8 @@ including when there is only one sender with arbitrary encoding.
 The lower bound uses a planar graph and positroid cells. The
 matching compiler releases only at waits from which full speed
 would reach a real destination. Its correctness and threshold
-bijection are in Lean. The lower bound is a written proof.
+bijection are in Lean. The later [direct proof](collective-planar.md#checked-periodic-compiler)
+also checks the lower bound by injection into physical slots.
 
 ### Three queries to the compiler
 
