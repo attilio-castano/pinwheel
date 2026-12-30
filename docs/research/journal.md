@@ -7943,3 +7943,15 @@ The seven tests in `test_collective_relations` also passed.
 Sorted hash uses the same name, space, hex, newline
 concatenation as alignment. The last attempt took 107.33 s.
 [Replay panel](collective-relations.md#replay-panel).
+
+### Counting path unions, December 30
+
+`build/collective/crossing-proof-01` through `-10` built
+CrossingSpan, Layers, Rank, Dialog, Trim, Send, Enum,
+Count, Scale and Local under the Crossing prefix.
+[The general costs and the 24-crossing instance](collective-relations.md#the-exact-price-of-an-ordinary-conversation)
+are kernel checked. The four declarations `Book.optimal`,
+`Book.both`, `cost` and `common` printed just the three
+standard axioms. These proofs compare ordinary serial
+conversations. No circuit correspondence is assumed
+in the lower bound.

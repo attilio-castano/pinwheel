@@ -263,3 +263,124 @@ sessions. Include these controls in the comparison.
   maximum delays. Require identical programs, nets,
   elapsed time and command counts across the pair.
   One altered permission must reach every destination.
+
+## The exact price of an ordinary conversation
+
+For arbitrary positive layer widths and at least one
+crossing, let C be the number of distinct unions of
+complete paths, including the empty union. Each owner
+may choose **any** subset of all potential edges.
+For two owners the exact worst-case costs are
+
+| Who must learn if there is a path? | Binary bits |
+|---|---:|
+| Requester | ⌈log₂ C⌉ |
+| Both, including by local decoding | ⌈log₂ C⌉+1 |
+
+[Book.optimal](../../Pinwheel/Collective/CrossingSend.lean)
+and [Book.both](../../Pinwheel/Collective/CrossingLocal.lean)
+prove these formulas for C>1. With no possible path the
+answer is free. Every internal vertex of the conversation
+tree chooses the sender by the transcript. The value of
+the next bit may depend on everything known by the
+sender. Timing, simultaneous resolution, speaker identity
+outside that tree, silence, and clocks are unavailable
+as extra channels.
+
+### Upper bound
+
+The support of a layer consists of the positions incident
+to one of its edges. A nonempty stack of tables is a path
+union exactly when at every internal layer the **arriving**
+support of one table equals the **departing** support of
+the next. Every edge then extends to a complete path by
+walking back and forward. The empty union has empty
+supports throughout. This is `Core` in
+[Layers](../../Pinwheel/Collective/CrossingLayers.lean).
+
+[Trim](../../Pinwheel/Collective/CrossingTrim.lean)
+deletes the edges of one owner's tables that can never
+take part. It proves the resulting core is the largest
+one under that owner's permissions and works against any
+other owner. The sender transmits the index of this core
+least significant bit first. The requester solves locally
+and, if necessary, sends one answer bit. The finite
+enumeration behind this code is a mathematical upper
+bound. For large shapes with no bit saving one can simply
+transmit the unpruned tables.
+
+### Lower bound
+
+The useful functions on one owner's inputs are
+containment tests. Fix a nonempty core and test if
+**all** its edges are present. This test belongs to the
+XOR span of the yes-answer columns obtained by varying
+the other owner's input. To see it, write the last step
+as an OR of successful arrivals. An individual term is
+one permitted edge AND reachability of its tail.
+
+[Span](../../Pinwheel/Collective/CrossingSpan.lean) uses
+`a AND b = a XOR b XOR (a OR b)`. From all sub-ORs of a
+chosen nonempty set we can generate its conjunction.
+Thus one can insist on *every* chosen last edge. This
+requires reaching all their distinct tails. The incoming
+edges at each required position in the preceding layer
+are now another independently maskable OR. Repeat this
+step. The core condition is precisely what supplies
+the nonempty groups and demands all selected edges in
+the preceding layer. No products of arbitrary columns
+are assumed to be in the span.
+
+Testing no path instead also gives the constant one
+column by denying every edge. It therefore spans the
+empty containment test too. [Rank](../../Pinwheel/Collective/CrossingRank.lean)
+checks independence by removing one extremal core at a
+time. Equivalently, evaluate the tests on the cores
+ordered by inclusion. The result is triangular with
+ones on its diagonal. Hence no needs at least C columns
+in a basis, yes at least C−1. Related ideas appear in
+the signed domination result above and the real-rank
+identity for AND functions in
+[Claim 4.1](https://arxiv.org/pdf/2010.08994#page=13).
+The Lean argument works directly over Bool.
+
+For the requester, at most one function per leaf spans
+the no columns. For two decoders, each reachable leaf
+is a rectangle. The first party's answer on its rows
+must agree with the second party's answer on every one
+of its columns. Thus that leaf has a constant value and
+can contribute to only one basis. [Dialog](../../Pinwheel/Collective/CrossingDialog.lean)
+and [Local](../../Pinwheel/Collective/CrossingLocal.lean)
+give the bound 2C−1 on the total number of leaves.
+Rounding the logarithm gives exactly one more bit.
+
+### Why 5,760 bits here?
+
+[Enumeration](../../Pinwheel/Collective/CrossingEnum.lean)
+and [Count](../../Pinwheel/Collective/CrossingCount.lean)
+work with finite lists in Lean's standard library.
+For a p by q table, take the bad tables missing a given
+row. Refilling that row in all 2^q ways is injective on
+pairs of bad tables and row masks. Do likewise for
+columns. Therefore the proportion with no missing row
+or column is at least 1−p/2^q−q/2^p. Multiplying the
+corresponding integer bounds over layers counts only
+cores with full support at every position. In our
+experiment that family alone contains more than half
+of **all** 2^5760 permission sets.
+
+[Scale](../../Pinwheel/Collective/CrossingScale.lean)
+checks the arithmetic and cost. The resulting one-bit
+decision needs 5,760 bits in the worst case at one
+requester and 5,761 bits if both must know. In contrast,
+with widths 2,2,2 the two independent middle positions
+each contribute 1+3·3 choices, hence C=100. The costs
+are seven and eight bits respectively though each input
+has eight bits.
+
+These are comparisons with the whole task. Two particular
+schedules differing in just one known place would be
+trivial given that promise. Rapid computation of the
+private indices, lower bounds with error, asynchronous
+costs, and bounds against another network with parallel
+links are all separate questions.

@@ -252,6 +252,7 @@ import Pinwheel.Collective.FrontPair
 import Pinwheel.Collective.PlanarTransfer
 import Pinwheel.Collective.AlignmentSuppliers
 import Pinwheel.Collective.StrobeGame
+import Pinwheel.Collective.CrossingLocal
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.
