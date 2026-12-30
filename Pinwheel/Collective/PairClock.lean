@@ -87,20 +87,45 @@ def read (h : Pair a p d) (t : Nat) : Nat → List Bool
   | 0 => []
   | n+1 => level (h.left.state t).pins :: read h (t+4) n
 
-theorem stream {w : List Bool} (ok : Live h hi t s (4*w.length)) (wire : Symbols h t w) :
-    Live h hi (t+4*w.length) (execute (vary hi).stride s w) 0 ∧
+theorem streamReserved {w : List Bool} (ok : Live h hi t s (k+4*w.length)) (wire : Symbols h t w) :
+    Live h hi (t+4*w.length) (execute (vary hi).stride s w) k ∧
     read h t w.length = samples (vary hi).stride s w := by
   induction w generalizing t s
   · exact ⟨ok, rfl⟩
   rename_i b bs ih
   obtain ⟨i0, i1, i2, i3, tail⟩ := wire
-  rw [List.length_cons, Nat.mul_succ] at ok
+  rw [List.length_cons, Nat.mul_succ, ← Nat.add_assoc] at ok
   have next := clocked (clocked (clocked (clocked ok i0) i1) i2) i3
   obtain ⟨last, rest⟩ := ih next tail
   rw [List.length_cons, Nat.mul_succ, show t + (4*bs.length+4) = t+4+4*bs.length by omega]
   refine ⟨last, ?_⟩
   rw [read, ok.u, resolve, samples, rest]
   rfl
+
+theorem stream {w : List Bool} (ok : Live h hi t s (4*w.length)) (wire : Symbols h t w) :
+    Live h hi (t+4*w.length) (execute (vary hi).stride s w) 0 ∧
+    read h t w.length = samples (vary hi).stride s w := by
+  exact streamReserved (by simpa using ok) wire
+
+theorem symbols_append (x y : List Bool) :
+    Symbols h t (x ++ y) ↔ Symbols h t x ∧ Symbols h (t+4*x.length) y := by
+  induction x generalizing t
+  · simp [Symbols]
+  rename_i b bs ih
+  simp only [List.cons_append, Symbols, ih, List.length_cons, Nat.mul_succ,
+    show t + (4*bs.length+4) = t+4+4*bs.length by omega, and_assoc]
+
+theorem read_append (i j : Nat) :
+    read h t (i+j) = read h t i ++ read h (t+4*i) j := by
+  induction i generalizing t
+  · simp [read]
+  rename_i i ih
+  rw [Nat.succ_add, read, ih, read, List.cons_append, Nat.mul_succ,
+    show t + (4*i+4) = t+4+4*i by omega]
+
+@[simp] theorem read_length (n : Nat) :
+    (read h t n).length = n := by
+  induction n generalizing t <;> simp_all [read]
 
 def gate : Guard := {mask := 1, expected := 1}
 
