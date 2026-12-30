@@ -363,3 +363,20 @@ direct phase-by-phase simulations, closed-form predictions and a
 proof if possible. Check the exact times of the last high, fetch
 and idle using the original Ready engine. Include the close,
 common header and guard credits in any length claim.
+
+### Reading with uncertain clocks
+
+The exact phase decoder at `5a044027` is for noiseless times.
+A particular computation may leave gaps between its answers.
+Does the calendar already correct an error of one whole guard
+clock on each read? Treat the reference time as a third
+measurement, potentially wrong independently. The state evolution
+and clocks are unchanged. Check both the difference between
+the two timestamps and the two differences from the reference.
+Find a sharp indistinguishable pair, a decoder with cost independent
+of bitmap length, and a proof or counterexample for arbitrary
+length. Compare with the fully programmable panel. Consider
+whether changing the code buys extra margin. Use the same
+[limits](#experiment) and test observed errors by postprocessing
+the retained outputs. Keep launch skew and changes to the path
+delays separate.

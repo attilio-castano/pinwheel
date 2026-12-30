@@ -49,9 +49,9 @@ def decode(k, dc, de):
 
 
 def latest(k):
-    """R ≤ ceil(k/2), and N+R ≤ k+last. Both waits fit this deadline."""
+    """Exact maximum, attained by the first k bits of 101010…"""
     credits(k)
-    return max(6*k+6, 22+12*((k+1)//2))
+    return 6*k+21+k%2
 
 
 def witnesses(k):

@@ -44,6 +44,13 @@ class Calendar(unittest.TestCase):
                 self.assertEqual(b.decode(k, *(t-4*len(wire) for t in done)), answer)
             self.assertCountEqual(map(b.statistics, b.witnesses(k)), seen)
 
+    def test_exact_deadline(self):
+        for k in list(range(1, 26)) + [b.MAX_SLOTS-1, b.MAX_SLOTS]:
+            self.assertEqual(b.delays(*b.statistics(("10"*k)[:k]))[1], b.latest(k))
+            if k <= 25:
+                self.assertEqual(max(max(b.delays(*b.statistics(x))) for x in b.witnesses(k)),
+                                 b.latest(k))
+
     def test_capacity(self):
         k = b.MAX_SLOTS
         self.assertEqual(k, 7281)
