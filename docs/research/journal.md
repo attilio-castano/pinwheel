@@ -8382,3 +8382,17 @@ optimal, monotone, Separates.canonical, universal, displays and
 Separates.restrict. Enumeration, chain packing and decoder
 results are logical existence theorems. Local logs reproducible
 from source. No protocol timing claim.
+
+### Quota allocation at the pins, December 30
+
+Under `build/collective/`, `alloc-pilot-01` to `-03` tested
+pulses, a 30,030-edge prototype and sizes. `alloc-source-01`
+covers four controls and five edge cases. `-02` covers the
+two [paired experiments](collective-allocation.md#decision-to-replay).
+13 source cases, 3,133,086 edges, sorted reference digest
+`706978416eb5ad3c73450410161bd7f3e9241ab60e0af032463ca62bb1f92aca`.
+`alloc-test-01` passed 13 tests for allocation and statistics.
+`alloc-comparison-01/trial.log` compared the input timelines
+per tick (including framing), programs, networks and replies
+for each pair. Preserve the over-budget sample fault. Digital
+source only.

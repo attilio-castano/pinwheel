@@ -66,3 +66,40 @@ chip edges including failed attempts and up to 100,000
 small pulse-level cases. Decide separately which to replay
 under RTL and guard-03 gates. Fresh attempts under
 `build/collective/`. Keep failure evidence. No physical changes.
+
+## Decision to replay
+
+All 13 [source cases](../../scripts/collective/allocation_pins.py)
+agree with the [independent sweep](../../scripts/collective/allocation.py)
+on award and supply, including the expected rejection in the
+delay control. [Tests](../../test/test_collective_allocation.py)
+also check unique stability at N ≤ 2 for two requesters, and
+compare every serialized host input on the long chain.
+The 3,133,086 chip edges plus 30,030 for the prototype fit
+the planned source budget. Replay `alloc_controls`,
+`alloc_small`, `alloc_chain`, `alloc_panel` using
+[the network runner](collective-protocols.md#replay).
+Budget 3.2 million chip edges per implementation for RTL
+and functional cells. Check common fields against source
+and compare complete suite bytes.
+
+The 32-stage chain carries 32 offers. Stage 0 accepts
+only resource 0, others i accept i−1 and i. Each has one
+place except that stage 0 has zero or one. Provision the
+same total credit reserve of 32. Changing only the first
+claim guard's START, at chip index 34, shifts every award.
+All installed words, wiring, delays, data and release
+schedules stay fixed. Ten serialized input samples differ
+within that one request. Of 411 runtime replies 33 differ.
+This is a displacement along the priority order with no
+rollback.
+
+On 512 offers from 32 owners, each of eight requesters has
+16 places. Alter one bit in owner zero's first EXCHANGE64.
+This changes awards to 0, 2 and 7 and six of 576 runtime
+replies. In each case requester 1 gets 10 places and every
+other requester fills. The latest award vector has left its
+host port by 7,729 cold clocks. The final forwarding guard
+stops at 13,087 or 13,075, revealing **160 or 161** commonly
+permitted windows. That guard saw neither the original
+permissions nor a single real-time message about any quota.
