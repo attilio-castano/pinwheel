@@ -80,3 +80,56 @@ Keep the million-edge budget. The period before the first offer
 must be independent of all choices on the shared line. Count
 startup, capture, tail and export costs separately. Do not infer
 electrical feasibility from digital fan-in.
+
+## Can the advantage survive a cold start?
+
+[The counting proof](../../Pinwheel/Collective/Compatibility.lean)
+worked for r ≥ 2 and k ≥ 1. With at most w contributors per observation,
+any correct deterministic plan of depth d obeys
+
+\[
+  (w+1)^d > (r+1)^k.
+\]
+
+The choice of participants and tests can depend on earlier observations.
+To count, refine every low by the position of the **first** sink. With
+the same refined transcript any one party can be exchanged between two
+runs. Its own terminal decision follows the donor's, another party's
+follows the recipient's, even for private terminal functions. Two
+different accepting profile vectors as above cannot share a code. Move
+the unique supplier out of a differing column while leaving somebody
+else's need there. This rejects. At least one further code has to reject.
+`Blackboard.Plan.strict` encapsulates this argument.
+`Compatibility.optimal` gives both directions for w = r.
+
+Try to beat the w = 1 bound for **total worst-case synchronous clocks**
+at r = 31 and k = 4096. The comparison gives the ordinary conversation
+free local computation, one reliable public bit per clock, and no
+load, turnaround or readout overhead. It allows interaction and word
+compression. It assumes zero error on every input, a public speaker
+schedule determined by the transcript and no timing, identity or silence
+side channel. Both sides may encode their private data locally before
+time zero. Pinwheel gets one independent local quad port per endpoint
+and a shared ideal digital wire which can combine simultaneous drivers.
+Charge all initialization, TX refills, drain and release. Report chip
+edges and local host traffic separately. A crossover would concern
+elapsed time across a **single** communication cut under these terms.
+It would give no area, energy or hardware frequency comparison.
+
+A change to try from `b46284aa` replaces the duration-limited veto.
+Remember an uncovered need **privately** by entering idle early.
+At end of data, release both the shared wire and the private need
+so all remaining detectors see a match. Sample the idle transition
+a few clocks earlier to separate the two cases. Reuse the need
+transmitter to send a one-clock veto at one of two times, and
+unconditionally pull low at the later time to conceal it. A fourth
+endpoint per party should need to read only one bit. Check whether
+the **entire** common waveform then depends only on the supply union
+and the decision. Charge any synchronization or marker wiring.
+
+First check small cases, repeat uses, refills, timing controls, and
+then one 31 × 4096 trace in the simultaneous source. Try up to 3.4
+million additional RTL chip edges, a smaller functional gate sample,
+and bounded formal checks of the deadlines. Keep the same allocation
+and stop conditions. The earlier three-endpoint proposal and its skew
+checks remain separate tests.
