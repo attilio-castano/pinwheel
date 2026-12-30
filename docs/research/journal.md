@@ -8051,3 +8051,10 @@ Circuit and Law. `Rotation.lower`, `law`, `sparse` and
 `examples` printed only the standard three axioms.
 [Exact threshold](collective-rotation.md#exact-result)
 at the level of arbitrary closure trajectories.
+
+### Composition, December 30
+
+`build/collective/concept-proof-05` and `-06` built
+ConceptLoop and Fuse. `repeatAll`, `fuse` and `foldAt`
+use only standard axioms.
+[Repetition and fusion](collective-closures.md#when-to-repeat-and-when-to-fuse).

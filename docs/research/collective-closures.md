@@ -192,3 +192,41 @@ not by itself find a shortest trace.
 A second test asks whether a new bit of storage can
 unlock a computation that even unlimited rounds cannot
 otherwise do. See the [one-hop ring](collective-rotation.md).
+
+## When to repeat and when to fuse
+
+A useful compiler test is to run a program twice. Does every
+input give the same answer after the second pass as after the
+first? [Loop](../../Pinwheel/Collective/ConceptLoop.lean)
+and [Fuse](../../Pinwheel/Collective/ConceptFuse.lean) prove
+the following.
+
+* The fixed points of a whole pass are exactly the common
+  fixed points of all the steps. Intermediates can only grow.
+* If the pass always ends at such a point, a single closure can
+  replace it. Conversely this condition is necessary. For two
+  steps f then g the test is particularly simple.
+  **The reverse order must give a subset of the forward
+  result on every input.** Indeed, g∘f is idempotent exactly
+  when f∘g ≤ g∘f. Commuting suffices but it is enough for the
+  two orders to be comparable in the right direction.
+* There is a size bound. Stop at the outward image of any one
+  step, with k groups. At most 2^k intermediate values need
+  to be decoded. For each possible value take the final answer
+  it would decode to, then apply the whole pass again to make
+  this a closed set even on unreachable values. Give that set
+  its own column. This realizes the fused map when the test
+  succeeds. Unreachable values could instead be omitted.
+  This is a bound on abstract columns. It can be expensive.
+* Even if the test fails, repeating whole passes until
+  saturation finds the least common fixed point above the
+  seed. Allow a number of passes equal to the number of
+  initially absent positions. Each pass can use a different
+  order, repeat rules or use a different extensive monotone
+  transformation with exactly the same fixed points. Each
+  nonfinal pass adds at least one position. No pass can
+  exceed any common fixed point above the seed.
+
+The permission tables here may change between steps. A
+physical execution must still furnish the data, meet the
+clock contract and provision the corresponding credits.
