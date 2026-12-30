@@ -59,3 +59,37 @@ same goal with exporting the bitmap and scanning it locally, with
 two independent count programs, and with a serial conversation.
 Look for shorter encodings, earlier failure and ambiguity at the
 trailing zero. Keep the allocation above.
+
+## The cost of retaining alternatives
+
+The unrestricted five phases break the apparent relation between
+the two totals on the framed commands. A pair of equal-length
+identity words in `weight-pilot-02` suggested that even one state
+could be charged independently of all the others. But few short
+words can add a match to every possible subset of input states on
+both channels. Is this scarcity intrinsic?
+
+Use the same guard pair as at `702ea3e5`. First try short words
+using the exact graph and verify every selected word on raw ticks.
+Seek a construction which can charge a whole vector in a fixed
+number of symbols, including when another party decides whether
+to apply the transition. Preserve length, mask, input phases,
+counter ranges and timing assumptions. Compare a finite compiler
+with programming one state or one weight at a time.
+
+For a lower bound, follow all possible states at once. Two states
+cannot become distinct again once they coincide. A program ending
+in a permutation must therefore travel through sets of distinct
+states. Compute the exact region of long-run average match counts
+using cycles and integer potentials on these sets. Compare one
+known path with maintaining all five alternatives. Check which
+boundaries are attainable and whether they leave room to compute.
+A limitation only on a particular family of opcodes is weaker than
+a restriction on every raw program.
+
+Keep the [shared local limits](collective-protocols.md#initial-allocation).
+Use single-process graph checks, up to two million live weighted
+states, split larger joins by intermediate states and stop on
+unexpected behavior or memory pressure. Use small exact certificates
+in Lean where possible. No additional simulation allocation for
+the mathematical search.
