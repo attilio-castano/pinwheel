@@ -7,7 +7,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 from collective.counting import (BEGIN, BOOT, Paths, common, deadline, decode, fixed,
-                                 fixed_search, follow, image, predict, ticks)
+                                 fixed_search, follow, image, predict, release, ticks)
 from collective.count_pins import census
 
 
@@ -60,7 +60,7 @@ class IntersectionSize(unittest.TestCase):
             fixed(289)
 
     def test_edge_counter(self):
-        for n in (1, 32, 65, 1024, 65535):
+        for n in (1, 25, 26, 32, 65, 129, 257, 1024, 1345, 65535):
             a = ("0"*n, "1"*n)
             b = ("1"*n,)*2
             c = ("01"*(n//2)+"0"*(n%2), "1"*n)
@@ -70,10 +70,17 @@ class IntersectionSize(unittest.TestCase):
                 tx = follow(n, x.raw[0])
                 self.assertEqual(len(tx), (n+63)//64)
                 self.assertEqual(tx[0], (245, 64))
-                for (p, _), (t, _) in zip(tx, tx[1:]):
+                boundary = [BEGIN]
+                for col in zip(*rows, strict=True):
+                    boundary.append(boundary[-1]+5+int("0" not in col))
+                for j, ((p, _), (t, _)) in enumerate(zip(tx, tx[1:]), 1):
                     self.assertGreaterEqual(t-p, 248)
-                    self.assertEqual(x.raw[0][t-2:t], bytes([2, 3]))
+                    self.assertEqual(t, max(493, 1+boundary[64*j-42]))
+                    self.assertLess(boundary[64*j-32], t+90)
+                    self.assertLessEqual(t+92, boundary[64*j])
+                    self.assertLessEqual(t+248, release(n))
                 self.assertLessEqual(x.stopped[0], deadline(n, 1))
+                self.assertLessEqual(tx[-1][0]+248, release(n))
 
     def test_census(self):
         self.assertEqual(common(census()), 731)

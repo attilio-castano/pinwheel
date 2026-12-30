@@ -46,6 +46,11 @@ def deadline(k, low):
     return BEGIN+(low+5)*k+1
 
 
+def release(k):
+    """Respect both BUSY and the minimum time for the host packets."""
+    return max(245+248*((k+63)//64), deadline(k, 1))
+
+
 @dataclass(frozen=True)
 class Paths:
     """An empty delay matrix means every device sees one identical line."""
@@ -137,16 +142,20 @@ def fixed(k):
 
 
 def follow(k, raw):
-    """A six-bit rising-edge counter. No TX or result bits enter this policy."""
+    """Refill 42 positions ahead, once the previous request is complete.
+
+    At the observed rise 22 of the previous frame's positions are over.
+    The second FIFO pop is at most 60 clocks away, well before admission.
+    """
     posts = [(245, 64)]
-    phase = 32
+    phase = 42
     for t in range(BEGIN+1, len(raw)):
         if 64*len(posts) >= k:
             break
         if raw[t-1] == 2 and raw[t] == 3:
             phase = (phase+1) % 64
             if phase == 0:
-                posts.append((t+1, 64))
+                posts.append((max(493, t+1), 64))
     require(64*len(posts) >= k, "Missing refill edges")
     return posts
 

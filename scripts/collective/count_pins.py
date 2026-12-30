@@ -7,7 +7,7 @@ from streaming_wire_cases import require
 from . import bank
 from .bank import Tap
 from .counting import (BEGIN, BOOT, Paths, common, deadline, decode, fixed, follow, gap, image,
-                       predict, ticks, width)
+                       predict, release, ticks, width)
 from .final_pins import match
 from .programs import bits
 
@@ -88,6 +88,9 @@ def run(runner, name, cases, paths=Paths(), *, linked=False, wrong=None):
         tag = 65537+j
         wave = predict(rows, paths) if wrong is None else ticks(rows, paths)
         stop = script(plans, rows, base, tag, paths, linked, wave.raw)
+        if linked:
+            require(stop-base == release(width(rows))+245,
+                    "Late final reply")
         jobs.append((rows, base, tag, paths, linked, wave, stop, wrong))
         base = stop
     pts, logs, report = bank.execute(runner, name, programs, wiring(paths, r), plans,
@@ -104,7 +107,8 @@ def counts(runner):
              ("1111", "1011"), ("10"*32, "11"*32)]
     wide = [("1"*288, "1"*288), ("0"*288, "1"*288), ("10"*144, "101"*96)]
     return [run(runner, "duration", short+wide),
-            run(runner, "duration-paced", wide, linked=True),
+            run(runner, "duration-paced", wide+[
+                ("1"*65, "1"*65), ("1"*129, "1"*129), ("1"*257, "0"*257)], linked=True),
             run(runner, "duration-skew", [short[4], short[5]], Paths(phases=(0, 2))),
             run(runner, "duration-guard", short, Paths(3, delays=((0, 1), (1, 0))))]
 

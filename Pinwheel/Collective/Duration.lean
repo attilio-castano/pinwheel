@@ -29,7 +29,9 @@ def unique (xs : Fin k → Fin r) : Rows r k := fun i j => i != xs j
 
 def boot := 1+3*245
 def close (k : Nat) := 338+6*k
-def cold (k : Nat) := boot+close k+245
+def chunks (k : Nat) := (k+63)/64
+def release (k : Nat) := max (245+248*chunks k) (close k)
+def cold (k : Nat) := boot+release k+245
 
 theorem empty (x : Rows r k) : count (columns x) = 0 ↔ Disjoint x := by
   simp [count, List.countP_eq_zero, columns, all, column, Disjoint]
@@ -75,7 +77,7 @@ theorem serial {u : Plan 128 (Word k)} (some : 0 < k)
 theorem faster {u : Plan 128 (Word k)} (wide : 1319 ≤ k)
     (ok : u.Correct Disjoint) (room : Plan.fits 1 u d) : cold k < d := by
   have := serial (by omega) ok room
-  unfold cold boot close
+  unfold cold boot release chunks close
   omega
 
 theorem census : cold 2048 = 13607 ∧ 128*cold 2048 = 1741696 ∧
