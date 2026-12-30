@@ -7818,3 +7818,29 @@ about the Boolean worker grid and its two output borders.
 AlignmentLine, AlignmentRows and AlignmentSkew. `-07`
 rechecked after removing a weaker duplicate bound.
 [Signal interface](collective-alignment.md#checked-signal-interface).
+
+### Retiming the alignment pin, December 30
+
+`build/collective/alignment-pilot-01` stopped several search
+partitions at their breadth cap. `-02`, `-03` and `-05`
+tried bounded uniform links, including reads in the next
+frame. Some searches reached the conflict limit. `-04`
+gave an isolated four-tick cell. No single-engine impossibility
+is inferred from these local probes. Logs retain observations,
+not a replayable solver certificate.
+
+`alignment-source-01` tested two guards and a transmitter per
+row. `-02` and `-03` located TX enables. `-04` found a wrong
+prediction for a control. A late vertical tap moves repeated
+contacts to tick one. `-05` checked that the two misses in
+the relay give 11, not 10. `-06` produced the twelve
+[comparison traces](collective-alignment.md#first-source-results-and-pin-comparison)
+at 902,616 edges (ordered by label, SHA256
+`02d6df5a567e9ba9ddd5435b2cc53beba389ac3d16875c64554aa8cd91586283`
+of label, space, reference SHA256 and newline per session).
+Added the report-only check before committing at `68eab567`.
+
+`alignment-proof-08` through `-12` built AlignmentCell,
+AlignmentRelay, AlignmentTail, AlignmentStage and AlignmentArray.
+See the [row and matrix conclusions](collective-alignment.md#from-two-ready-engines-to-a-rectangular-processor)
+for the runtime assumptions.

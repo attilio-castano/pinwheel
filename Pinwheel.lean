@@ -250,7 +250,7 @@ import Pinwheel.Collective.CatalanReport
 import Pinwheel.Collective.CatalanMasked
 import Pinwheel.Collective.FrontPair
 import Pinwheel.Collective.PlanarTransfer
-import Pinwheel.Collective.AlignmentSkew
+import Pinwheel.Collective.AlignmentArray
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.

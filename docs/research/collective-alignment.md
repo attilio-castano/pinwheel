@@ -320,3 +320,55 @@ delayed wires, with an additional report-only check using
 both BUSY times. In particular a false one on a 1 by 1
 matrix is itself a perfectly legal reply. No claim about
 detecting all faults, physical timing or a board run.
+
+## From two Ready engines to a rectangular processor
+
+The single-guard searches were inconclusive. They gave a useful
+four-clock truth table when the output did not have to feed
+an identical copy, and the skew bound above. Adding a relay
+gives a constructive solution with the existing instruction
+set. No new controller or opcode is required.
+
+* [Cell](../../Pinwheel/Collective/AlignmentCell.lean)
+  checks both the isolated phase machine and the operation
+  on a Ready execution with at least two credits. The second
+  contact can be at ℓ=4 or 5. The data test can be high or
+  low. The input from above must be high at both contacts
+  and between them for d=0, and low throughout for d=1.
+  For a=1 the phase is zero. For a=0 it is ℓ. The output
+  at tick four is the complement of u. The state at tick
+  eight has the required next phase. A credit is consumed
+  exactly when d=0.
+* [Relay](../../Pinwheel/Collective/AlignmentRelay.lean)
+  proves the second guard either hits at the strobe or
+  waits all eight ticks. This restores the exact six high
+  ticks or eight low ticks on the next row. Both raw inputs
+  are specified with their actual two-bit packing.
+* [Tail](../../Pinwheel/Collective/AlignmentTail.lean) and
+  [Stage](../../Pinwheel/Collective/AlignmentStage.lean)
+  account for every remaining credit. After j columns out
+  of n the worker has n−j+1 plus the input rises, the relay
+  n−j+1 plus the output rises. Once the offers end, only
+  the scheduled contacts need to be high on the input from
+  above. A guard finishing earlier stays released from
+  its fetch through completion and release until another
+  start. This suffices to induct across both data and tail.
+* [Array](../../Pinwheel/Collective/AlignmentArray.lean)
+  proves `Circuit.optimum`, `Circuit.stops` and
+  `Circuit.answer`. Any finite array meeting the contracts
+  computes the maximum on **every prefix**. Row i, starting
+  at zero, needs only i+2 drain contacts including the
+  trailing mismatch. In positive polarity idle supplies the
+  surplus for free. Both BUSY edges above follow, substituting
+  ℓ for five. The bottom relay completes at
+  T₀+8(m+n+L) for m rows and optimum L≤m.
+
+The hypotheses are accepted starts six clocks before the
+first eligible test on each guard, the installed guarded and
+halt words, released idle, no restart, the aggregate offer and
+strobe windows and synchronous wired inputs. The theorem
+applies to the actual Ready step recurrence under these
+conditions. It counts the observed BUSY falling edge at the
+clock before the state first seen completed in the replay.
+It does not turn raw guard inputs into proof of the TX
+script, physical voltage levels or a guarantee against skew.
