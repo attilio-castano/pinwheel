@@ -230,3 +230,28 @@ and small checked witnesses. Preserve counterexamples even if they
 can be replaced by shorter ones. A second question is how the answer
 changes when a command intentionally loses a distinction. No extra
 simulator allocation here.
+
+## Can the two-choice theorem fit a real transfer?
+
+At `13bb5162` the [kernel result](../../PinwheelWitness/Choice.lean)
+decides existence up to a common two-channel baseline, with unbounded
+command lengths. The proof can spend many symbols treating states
+separately. Try a different compiler for the same specification. Use
+one conditional five-cycle, so a common price vector p just afterwards
+contributes a difference p(next)−p(current). These differences sum to
+zero. Can a single vector pay **every** zero-sum bill? Can we re-use
+the same steering step in both the reversible and merging cases?
+
+For a reversible target, get a representative from each cycle type
+with zero total differences. Adjust the desired totals separately,
+then equalize the actual prices on the lower word. For a merging
+target, choose a merge that the final state map already makes and
+compare common prices before and after it. Hold the guard timings,
+three wires, starting panel and observation rule fixed. Count the
+worst case for a binary price on each branch, measure typical examples
+and ask whether different choices can share the same length and
+prices. Compare with a direct use of the proof generators. Require
+independent raw checks of the words and rejection of an impossible
+request. A length below 65,535 is necessary, but any real session must
+also fit the header, credits and readout. Stay within the local graph
+and memory limits. No extra pins or simulator work for this step.
