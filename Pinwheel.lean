@@ -223,6 +223,7 @@ import Pinwheel.Collective.ChoiceRead
 import Pinwheel.Collective.DrainAlias
 import Pinwheel.Collective.CalendarRange
 import Pinwheel.Collective.CoverageNoise
+import Pinwheel.Collective.CoverageSearch
 import Pinwheel.Collective.RingClock
 import Pinwheel.Collective.RetryBoundary
 import Pinwheel.Collective.RetryOwners

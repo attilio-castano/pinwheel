@@ -4,6 +4,7 @@ import PinwheelWitness.Five
 import PinwheelWitness.FeedbackMinimum
 import PinwheelWitness.Choice
 import PinwheelWitness.DrainChecks
+import PinwheelWitness.CoverageRate
 import PinwheelWitness.Retry
 import PinwheelWitness.Product
 import PinwheelWitness.I2CRead
