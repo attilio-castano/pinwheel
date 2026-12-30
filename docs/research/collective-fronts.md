@@ -219,3 +219,87 @@ periodic suffix to each pair. Thus existence of a program for
 identity is exactly the test for the entire family. The argument
 applies to any fixed alignment and length, without a restriction
 on the way that initial program was found.
+
+### Change coordinates between layers
+
+Let P and Q be strictly increasing integer sequences,
+P(i+h)=P(i)+k and Q(i+h)=Q(i)+k. Try a block starting
+at P(i) and ending at Q(F(i)). First check whether the
+identity P(i)→Q(i) transports without collisions, then
+check Q(min(h−1,i+B)) ≤ P(i)+n. The second condition
+is a pure speed limit. For the first, extend the bound from
+[ordered lifts](collective-synthesis.md#exact-interval)
+to the active labels alone. Try requiring Q(j) ≤ P(j)+n
+for every j, with
+
+```text
+W(Q(j)+1)−W(P(i)) ≤ j−i  implies  n ≤ Q(j)−P(i)−(j−i)
+```
+
+for every i ≤ j across all turns. Seek a finite test, constructive
+compiler and optimal fixed and changing coordinates. Compare
+with direct action search and with two-date spacing. Keep
+physical endpoint and preamble costs separate.
+
+### The two extreme profiles decide the family
+
+This test is [necessary](../../Pinwheel/Collective/FrontLayout.lean)
+and [sufficient](../../Pinwheel/Collective/FrontCarry.lean)
+(`universal_iff`). Use any periodic pattern of possible waits,
+including none. The proof needs no bound on the length, no
+coprimality and no particular spacing. It works on the integer
+cover, where a full turn counts as a different output.
+
+For necessity, take a word realizing identity and consider
+its action on **every** phase. There must be at least j−i
+strict increases between P(i) and P(j), since it separates
+these labels. Apply the [slow bound](collective-synthesis.md#exact-interval)
+to this full action. Its premise only gets easier with more
+increases, and its conclusion gets stronger. The other extreme,
+the latest possible arrival, gives the speed limit.
+
+For sufficiency, at date t take the largest x for which there
+exists i ≤ j with
+
+```text
+x ≤ P(i)+(j−i)+t,     W(x)−W(P(i)) ≤ j−i.
+```
+
+Call this X(t,j). Taking i=j gives at least P(j). Taking any
+i gives at most P(j)+t. The two inequalities imply that X
+moves by zero or one, must advance at a forced position,
+and separates j from the next label. The slow test gives
+X(n,j) ≤ Q(j). Take the maximum with Q(j)−n+t so every
+reference gets to its destination in time. This produces
+the required separated lines. The speed test places every
+other target in the cone above those lines. Each provider
+can now compute its own calendar from its own profile.
+
+[Transfer and Plan](../../Pinwheel/Collective/FrontChain.lean)
+give the composition rule. Adjacent placements must agree,
+but widths of logical gaps, maximum delays and durations may
+vary by leg. Lengths add. For a journey starting at P(i)+zk,
+the aggregate reaches Q(j)+zk where j is attainable and
+earliest among all paths, including paths that wait or
+switch providers. The agreement holds for every prefix as
+read from any provider's receive ledger, under the same
+[network hypotheses](../../Pinwheel/Collective/BookingNet.lean)
+as before. This proof covers the mathematical calendar.
+The Python compiler and full chip replay remain separate checks.
+
+### Replay on the frozen guard
+
+```sh
+PYTHONPATH=scripts python3.12 -B -m collective.front_search
+python3.12 -B -m unittest test.test_collective_fronts
+python3.12 -B scripts/check-collective.py --tag "$NEW_TAG" \
+    --suite masked --suite deadlines \
+    --netlist "$GUARD_NETLIST" --models "$IHP_MODELS"
+```
+
+Use [the same tool setup](collective-booking.md#repeating-the-pin-comparisons).
+The four omission and eight timetable runs gave identical
+RTL and functional gate summaries. All source trace hashes
+matched. See the [receipt](journal.md#timetable-and-repair-replay-december-30).
+This covers the concrete consecutive layouts and repairs.
+It does not qualify timing on a board.

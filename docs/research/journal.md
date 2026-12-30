@@ -7724,3 +7724,21 @@ arrivals, every leg result and all matching offers.
 [One reference suffices](collective-fronts.md#why-one-reference-suffices)
 even for nonuniformly spaced labels. The equivalence for
 the arrival family uses the consecutive coordinate convention.
+
+### Timetable and repair replay, December 30
+
+`build/collective/front-01` at clean `1b47f750` matched all
+twelve `front-source-01` cases on RTL and the frozen netlist.
+Rechecked every field except the replay partitions and source
+flag. The RTL and gate files compared equal byte for byte.
+The two suites used 55,160 and 450,539 chip edges per model in
+922.652 s combined. Both result hashes are
+`62a4eda22a43ea6dbd1615e74824d2a42df6ec63e0304fa0bf50d92fb3239301`.
+Keep both receipts and traces local with the other
+[collective evidence](collective-protocols.md).
+[Replay commands](collective-fronts.md#replay-on-the-frozen-guard).
+
+`front-proof-05` exposed the bounded maximum in SynthesisMotion.
+`-06` through `-08` built FrontLayout, FrontCarry and FrontChain.
+[The equivalence](collective-fronts.md#the-two-extreme-profiles-decide-the-family)
+allows arbitrary changes of logical coordinates.

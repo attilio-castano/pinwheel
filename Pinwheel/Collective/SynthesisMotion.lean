@@ -5,7 +5,7 @@ namespace Pinwheel.Collective.Synthesis
 
 variable {f c w : Map} {k r m i j z : Int} {n t : Nat}
 
-private theorem maximum {P : Int → Prop} (start : P j) (top : ∀ z, P z → z ≤ j+t) :
+theorem boundedMaximum {P : Int → Prop} (start : P j) (top : ∀ z, P z → z ≤ j+t) :
     ∃ x, P x ∧ ∀ z, P z → z ≤ x := by
   induction t
   · exact ⟨j,start,fun z h => by simpa using top z h⟩
@@ -20,7 +20,7 @@ private theorem maximum {P : Int → Prop} (start : P j) (top : ∀ z, P z → z
 
 private theorem Model.hasPeak (a : Model k r m f c w) (t : Nat) (j : Int) :
     ∃ x, Bound c w t j x ∧ ∀ z, Bound c w t j z → z ≤ x := by
-  exact maximum (Bound.start _ _ _ _) (fun _ h => h.top a.cuts)
+  exact boundedMaximum (Bound.start _ _ _ _) (fun _ h => h.top a.cuts)
 
 noncomputable def Model.peak (a : Model k r m f c w) (t : Nat) (j : Int) :=
   Classical.choose (a.hasPeak t j)
