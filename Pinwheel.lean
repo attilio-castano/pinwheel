@@ -222,6 +222,7 @@ import Pinwheel.Collective.RankBound
 import Pinwheel.Collective.Bank
 import Pinwheel.Collective.CoverProtocol
 import Pinwheel.Collective.FinalBudget
+import Pinwheel.Collective.Trit
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.

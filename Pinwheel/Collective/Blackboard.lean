@@ -47,28 +47,37 @@ theorem same {p : Poll r w α} (eq : p.mark x = p.mark y) : p.first x = p.first 
   cases hx : p.first x <;> cases hy : p.first y <;> simp [hx, hy] at eq ⊢
   exact Fin.ext eq
 
-theorem mix {p : Poll r w α} (eq : p.mark x = p.mark y) (i : Fin r) :
-    p.low (replace x y i) = p.low x := by
+theorem mixedFirst {p : Poll r w α} (eq : p.mark x = p.mark y) (i : Fin r) :
+    p.first (replace x y i) = p.first x := by
   have firstEq := same eq
   cases h : p.first x
   · have noneX := List.find?_eq_none.mp (show p.first x = none from h)
     have noneY := List.find?_eq_none.mp (firstEq.symm.trans h)
-    rw [low, low, h]
-    apply Bool.eq_false_iff.mpr
-    intro e
-    obtain ⟨j, on⟩ := (joined p _).mp e
-    unfold active replace at on
-    split at on
-    · exact noneY j (List.mem_finRange _) on
-    exact noneX j (List.mem_finRange _) on
+    apply List.find?_eq_none.mpr
+    intro j mem
+    unfold active replace
+    split
+    · exact noneY j mem
+    exact noneX j mem
   rename_i j
-  rw [low, low, h]
-  apply (joined p _).mpr
-  refine ⟨j, ?_⟩
+  obtain ⟨a, u, hu, eu, before⟩ := List.find?_eq_some_iff_getElem.mp h
+  obtain ⟨b, v, hv, ev, earlier⟩ := List.find?_eq_some_iff_getElem.mp (firstEq.symm.trans h)
+  have sameIndex : u = v := by simpa using congrArg Fin.val (eu.trans ev.symm)
+  subst v
+  apply List.find?_eq_some_iff_getElem.mpr
+  constructor
+  · unfold active replace
+    split <;> assumption
+  refine ⟨_, hu, eu, ?_⟩
+  intro t lt
   unfold active replace
   split
-  · exact List.find?_some (p := p.active y) (firstEq.symm.trans h)
-  exact List.find?_some (p := p.active x) h
+  · exact earlier t lt
+  exact before t lt
+
+theorem mix {p : Poll r w α} (eq : p.mark x = p.mark y) (i : Fin r) :
+    p.low (replace x y i) = p.low x :=
+  congrArg Option.isSome (mixedFirst eq i)
 
 end Poll
 
@@ -110,6 +119,20 @@ theorem listed (u : Plan r α) (x : Input r α) : u.code x ∈ u.paths := by
   apply List.mem_flatMap.mpr
   refine ⟨k, List.mem_finRange _, ?_⟩
   simp [Poll.low, Poll.mark, e, right]
+
+theorem rectangle {u : Plan r α} (eq : u.code x = u.code y) (i : Fin r) :
+    u.code (replace x y i) = u.code x := by
+  induction u
+  · rfl
+  rename_i slots p l h left right
+  simp only [code, List.cons.injEq] at eq
+  have same : p.low x = p.low y := congrArg Option.isSome (Poll.same eq.1)
+  have tag : p.mark (replace x y i) = p.mark x := by unfold Poll.mark; rw [Poll.mixedFirst eq.1]
+  rw [code, code, Poll.mix eq.1, tag]
+  rw [← same] at eq
+  cases e : p.low x <;> simp [e] at eq ⊢
+  · exact left eq.2
+  exact right eq.2
 
 theorem splice {u : Plan r α} (eq : u.code x = u.code y) (i j : Fin r) :
     u.read (replace x y i) j = if j = i then u.read y j else u.read x j := by
