@@ -42,6 +42,101 @@ revise the test. No new layout runs, publication or changes to the entry.
 Source, evidence and remaining questions belong here under the
 [project workflow](README.md#artifacts-and-closeout).
 
+## First decision, December 30
+
+**Build the demonstration around finding a common time.** The
+participants know only their own calendars. They can learn how
+many slots they share, whether those form long stretches, who can
+offer the best alternative, and whether anyone still has an unmet
+need. Each question has a different use for time. These are separate
+runnable programs. Switching networks costs wiring and startup.
+
+1. Start with [counting](collective-intersection.md). Every person
+   runs the same two words. A common slot acknowledges itself one
+   clock later. For 128 calendars of 2,048 bits this gives **731**
+   from each local BUSY fall. No collecting processor receives
+   calendars. Timing the fall and following rises to service the
+   stream are real host obligations.
+2. Move one bit so a run of 16 splits into two of eight. Keep the
+   count unchanged. The [window chain](collective-runs.md) detects
+   the loss with the same pass over the calendars. A different
+   arrangement tolerates changing path delays by subtracting
+   neighboring completion times.
+3. [Rank](collective-ranking.md) by overlap, using the *first*
+   reply to suspend later replies. Equal scores answer together.
+   Changing the query can turn the union of tied payloads into a
+   single winner's payload. No host sorts the scores.
+4. [Vote](collective-vote.md) on whether any private need lacks
+   support anywhere. Everyone gets the Boolean result through RX.
+   In the 31-party example one changed private bit flips all 31
+   replies and leaves the other 4,216 runtime replies unchanged.
+   Allow each remote observation a tick of error.
+
+The fourth makes the cleanest communication comparison. With fixed
+parallel service, 4,096 items take 18,484 clocks from reset through
+release including one tick of launch spread. Any correct deterministic
+**serial** binary broadcast protocol needs at least 20,481 bits in
+the worst case, including interactive protocols with free local
+computation. A [prefix code](collective-compatibility.md#a-serial-construction-within-56-bits)
+comes within 56. No side channel is allowed for silence, speaker
+identity or elapsed time in that serial model. Our result trades
+93 independent host ports, clock alignment, devices, local links and
+simultaneous resolution on a shared wire for elapsed time. It gives
+no such lower bound against another parallel network.
+
+### What to program
+
+The electrical operation remains a meet at every instant. The
+mathematics changes with what one **does with its history**.
+
+| Operation | Information in time | Limit or construction |
+| --- | --- | --- |
+| Wait for the last release | Maximum | [Equality in five rounds](#how-long-must-equality-take) |
+| Look back at an earlier slot | One tick of accumulated lateness | [Rules on a single wire](collective-rules.md) compose by causal order |
+| Let an acknowledgment take an extra tick | Sum of local products | [Triangles](collective-triangles.md) use seven positions for parity and eight for exact counts |
+| Change who owns a test | Which products can share a position | [An independent edge veto](collective-ownership.md) can undo the entire saving |
+| Keep the next eligible sample time | A phase | [One guard](collective-cycle.md) preserves cyclic order, even with spare states |
+| Cross two outputs back into tests | A programmable state | [Every map on five states](collective-feedback.md) in 24 symbols, [larger compilers](collective-scale.md) with explicit budgets |
+| Count matches along each path | Two additional integers | [The cost of preserving alternatives](collective-weights.md#a-price-for-keeping-four-alternatives) changes at four states |
+
+The fastest protocols found exploit a simple operation directly.
+For example, sum of products costs one raw TX bit per operand per
+position. Universality by feedback spends 24 symbols for one of the
+five-state library's transformations before state readout. The next
+test is whether *running the program* can also accumulate useful
+quantities for a terminal read, without exporting every state.
+Try to identify a small change to the single-guard rule sufficient
+to lift its order restriction. Keep this as a mathematical comparison
+with the unchanged chip.
+
+The [journal](journal.md#2026-12-30--simultaneous-interactions)
+records proof builds, source replays and controls separately.
+The large panel numbers above refer to digital source replays.
+These do not qualify a shared electrical bus or a board.
+The [entry](status.md#jane-street-entry) is unchanged.
+
+### What distinguishes the programming models?
+
+[RP2040 PIO, chapter 3](https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf#page=313)
+offers small instruction streams with waits, jumps, shift registers
+and simultaneous side-set. [TI's PRU](https://www.ti.com/lit/an/sprace9a/sprace9a.pdf#page=4)
+is a processor with directly accessible pins and, for example, 5 ns
+pin granularity at 200 MHz. Both can reason about time.
+[Sandeep Mistry's Pico example](https://github.com/sandeepmistry/pico-rmii-ethernet)
+already uses a 50 MHz RP2040, PIO, DMA and both cores for 10 Mbit/s
+RMII. Our [50 MHz example](ethernet-five.md) checks the 10 Mbit/s
+**serial transmit** cadence to an external PHY. The two interfaces,
+resource budgets and evidence are different.
+
+The interesting Pinwheel question is which computation follows
+from repeating a sampled wait, updating drives, reserving bits
+and choosing the idle levels. No local branch on the answer or
+network-aware instruction was added. For these particular programs
+we can trace a short list of words to a timing invariant, a collective
+answer and cases where it fails. This is a method of programming
+existing devices. No exclusion of equivalent PIO or PRU programs,
+competitive speed record or historical priority follows.
+
 ## How long must equality take?
 
 In the [elapsed-time model](../../Pinwheel/Collective/Coding.lean), a

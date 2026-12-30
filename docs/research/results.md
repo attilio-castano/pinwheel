@@ -46,6 +46,30 @@ recovered 95 files from a 184.3 MiB local pack. Rechecking the saved
 18-case measurement reproduced both scenarios and all nine SDF identities.
 The full 40-report replay and recovery after loss of the machine remain open.
 
+## Shared wires as programs
+
+In the [collective protocols study](collective-protocols.md#first-decision-december-30),
+one open-drain wire and the same two words on each device give a
+[sum of products](collective-intersection.md) in elapsed time. A
+[chain of waits](collective-runs.md) recovers a histogram from one
+pass. In a separate [supply and need vote](collective-vote.md), the
+complete parallel host schedule beats a worst-case lower bound for
+any deterministic **serial** binary conversation in a specified range.
+That comparison charges startup and assumes one concurrent host port
+per device. The stronger hardware cost and the electrical viability
+of the bus matter.
+
+[One guard](collective-cycle.md) can only preserve cyclic order.
+[Two with feedback](collective-feedback.md) can execute any five-state
+update in 24 symbols at a common length, and no shorter common length
+works for those five states. [Larger programs](collective-scale.md)
+compose, with finite credit and readout costs. The [match budget](collective-weights.md)
+has a stricter bound when the program must retain four alternatives.
+These are conditional digital results. Reopen the timing conclusions
+for other skew, load, host service or observation models.
+
+## Earlier campaigns
+
 The topic index records conclusions through 2026-10-27 and what could
 justify reopening them. Each linked study owns measurements, assumptions,
 commands and proof boundaries. The [journal](journal.md) keeps dated receipts.

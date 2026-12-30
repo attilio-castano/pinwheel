@@ -1,6 +1,6 @@
 # Research status
 
-Updated 2026-12-29. This page owns the **active decision and next evidence
+Updated 2026-12-30. This page owns the **active decision and next evidence
 gates**. Read [results](results.md) for conclusions, [journal](journal.md) for
 receipts and linked studies for measurements and reproduction.
 
@@ -21,12 +21,15 @@ shuttle integration.
 
 ## Research beyond the entry
 
-The [collective protocols study](collective-protocols.md) asks what
-several copies of the existing engine can compute on shared wires.
-Feedback now has a [general construction](collective-scale.md).
-Test the cost of changing the operands, who can read the result,
-and whether the interaction can [rank replies](collective-ranking.md)
-without a host collecting and sorting scores.
+For [collective protocols](collective-protocols.md#first-decision-december-30),
+demonstrate the [count](collective-intersection.md), the
+[window histogram](collective-runs.md), [ranked replies](collective-ranking.md)
+and the [group decision](collective-vote.md) on unchanged engines.
+Compare simultaneous source traces with RTL and selected functional
+gate replays. Keep delay failures visible. Next test whether a
+[feedback program](collective-weights.md) can accumulate two useful
+answers during the same traversal and deliver them at the pins. Compare
+with the simpler direct constructions and keep all host and timing costs.
 
 **Can a chip that chooses its next action from a device reply fit in the
 same 8×4 area?** The [entry’s I²C program](../jane-street-8x4-entry.md#the-architecture)

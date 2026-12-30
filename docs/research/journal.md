@@ -42,6 +42,7 @@ or interrupted work.
 | 2026-12-27 | [Lean timing and hold repair](#2026-12-27--lean-timing-and-hold-repair) | Measured register and input repairs, derates and pad timing |
 | 2026-12-28 | [Guard-03 for Jane Street](#2026-12-28--guard-03-for-jane-street) | GDS identity, local release, host, power and reset |
 | 2026-12-29 | [Timing input staging](#2026-12-29--timing-input-staging) | Storage, recovery, [release replay](#2026-12-29--release-replay) and [guard-03 rehearsal](#2026-12-29--guard-03-rehearsal) |
+| 2026-12-30 | [General feedback](#2026-12-30--general-feedback-programs) | [Simultaneous interactions](#2026-12-30--simultaneous-interactions) and [match budgets](#2026-12-30--feedback-costs) |
 
 ## Future receipt shape
 
@@ -7153,3 +7154,90 @@ under `build/collective/` culminated in
 `lake --no-cache build Pinwheel.Collective.RingClock` (41 jobs).
 The central theorems report only allowed axioms. This checks
 the logical contracts. The long five-state gate run is separate.
+
+## 2026-12-30 — Simultaneous interactions
+
+Local branch `codex/collective-protocols` from `37b4ef8f`.
+These are [source probes](collective-protocols.md#simultaneous-pin-experiments)
+in `build/collective/<tag>/`, with the simultaneous Lean driver,
+independent checks and retained controls. The local JSONs are the
+receipts. They predate the consolidated test list and need not share
+one source revision or a clean tree. Digest is over trace names and
+SHA-256s as defined in the study. Some sessions repeat between tags.
+Per-attempt CPU and memory are unrecorded. No gate comparisons in
+this table.
+
+| Tag | Sessions | Chip edges | Trace set SHA-256 |
+| --- | ---: | ---: | --- |
+| `barrier-source-01` | 4 | 34,735 | `1a36f1cd09aa2adad3f1224ebad3a3f8b5526c0f5fe7099de8920452b0d1cfef` |
+| `clocks-source-01` | 2 | 20,648 | `66aa53e99c4638815ec629f8d3bf1b668e939008bcfe55c6df4b003f68a7d1a5` |
+| `count-source-01` | 8 | 67,722 | `5b9e191a8524a8508b25fddd7d1e774a167cac9a4a91366325aed08cb2fde238` |
+| `count-source-02` | 9 | 1,809,418 | `48d5c84456588c64bd3a0ac03363ff5f6b1b6d278ad0fb6851d179bc32cbe7cb` |
+| `count-source-03` | 9 | 1,818,354 | `3227785c60f9d259bb8f78d9fc04fe9ddf5b9f2f4ecad1ddbc0fbae06a47412c` |
+| `final-source-01` | 1 | 103,056 | `622227c8ccda8cc4ce4fc40eb3891a67eb1311c92342ce51ea11d217fdba7cdd` |
+| `final-source-02` | 2 | 123,616 | `f4887fa27bf3af53447299a98bec6d04d72bcdda086400849bbff7a2bf22107f` |
+| `final-source-03` | 1 | 2,349,304 | `485ee1ac31ea42f6dcdac15bde6348b1969fad35d96ccb07ab0da6dead64fd2a` |
+| `matrix-source-01` | 3 | 34,770 | `71a346e1ed099a4818814f6a967ef05b32b37647c2b0716d55a4a4fda45e03fb` |
+| `ownership-source-01` | 4 | 158,768 | `286c06d717773a135483872d333b33c0dd12333f5652b357c7209ec1a7a6200b` |
+| `rank-source-01` | 2 | 1,291,882 | `3a01a3f24ff8d0e3d26d81000958c54f29338eb6a13554d1bc21a1b2f5a0b545` |
+| `relative-source-02` | 8 | 332,364 | `1b5bc0b3eeddc63e7fdb80c7a6986fa411efa6140e35671d28312ed257db74a5` |
+| `ring-source-01` | 5 | 6,211,000 | `7b486619c29a2f462dfe9e3a7e5a37ebfb9fa3af7deabaa8a62120ce3970d5c3` |
+| `rule-source-01` | 7 | 532,903 | `4265fc2022953efac4de9b90217e44a0a8f1022a21dc890dad718c402175dcf6` |
+| `runs-source-01` | 7 | 419,469 | `9da9e9753d45cb49d2a742576bbc41549ffe6229fa729cb0160d52eed0c693b4` |
+| `shared-source-01` | 3 | 189,186 | `0eeaa42843f07834d40672dbdfb9c5e6b008ab08e33eaf64fa1cdf3a613e0d00` |
+| `skew-source-01` | 8 | 452,176 | `cd6334930b4daf9d4cb3c382809a48985b1de2d32d01952e0a8a1f1b40840a93` |
+| `skew-source-02` | 1 | 2,350,296 | `e042637ea427c4cf28ef6d92f9d6ab6e6343b3fa5ff233a4680f10ed1caa1389` |
+| `triangles-source-01` | 5 | 580,551 | `e16b7bd9b23bf5387f05799c1781cf116bcc4754b6681fd641ba61b0fef5e416` |
+| `veto-source-01` | 11 | 759,540 | `06bc9a6b04ea51c247649562ed7a776879fe1dc93e010951ca2071b7fadd9e60` |
+| `veto-source-02` | 1 | 378,076 | `91526135daa2ac9280481dedebb75b57cc091fd92937460c13b0130e01eb2fd8` |
+| `vote-source-01` | 7 | 247,728 | `14c8a6c98bf8c8b1c6a8a853f78e8340661398dbd5faaae62338b807d2405a8e` |
+| `vote-source-02` | 2 | 3,438,024 | `6c8b1089285b79bc92c35c235457969d693e9b05344378ccdd4b0c2136df5f52` |
+
+[Ranking](collective-ranking.md) reached a 131-device query at
+`741f932f`. [Rules](collective-rules.md) use the programs at
+`29fb7d43`, the pooled bound at `312c3287` and composition at
+`e8e2c97a`. [Compatibility](collective-compatibility.md) progressed
+from a direct veto through `7a69f350`, the serial comparison at
+`928175d6`, [centered windows](collective-window.md) at `1104178c`
+and [duplex voting](collective-vote.md) at `1a93d0d2` with proofs
+through `cc6162f4`. See those studies for the failed timing controls,
+recovery traffic, and what each observation leaks.
+
+[Cardinality](collective-intersection.md) started at `fc40199a`.
+The first probes sent the refill 32 bits ahead, leaving some
+last frames late relative to the improved schedule. Keep those and
+the 42-bit version at `93160677`.
+[Barrier](collective-intersection.md#a-barrier-that-also-computes)
+is at `f3ecefa4`. [Triangles](collective-triangles.md) use
+`5f54c307`, `e85d0450`, `579d292d` and `da9142f9`.
+[Splitting ownership](collective-ownership.md) uses `a349e739`,
+`8630cea9`, `f4a750ad` and `5240e9d4`. The two-clock driver
+`2c122095` reproduced the earlier approval traces and enabled
+[the 66-state tour](collective-scale.md#compiler-and-two-clock-results)
+at `ee7515a4`. [Run counts](collective-runs.md) use `c67d02f3`,
+`8385f6fd`, `60a147ef` and `47defd93`. The initial
+`relative-source-01` failed before writing any JSON. The incorrect
+end-of-stream assumption and the corrected test are in that study.
+
+`networks-pilot-01/trial.log` at `9f53d8e0` records a combined call
+to the 25 short suites in `scripts/collective/networks.py`. All
+73 sessions passed, 2,057,683 chip edges in 110.99 seconds.
+The 65 overlapping inputs and traces agreed with earlier probes.
+The other eight are short ranking examples and controls. The combined trace digest
+is `330ca1e9343adcdeb0fb2e118530ade2bc3738ff8513b7250c1f68283a3b5b09`.
+
+## 2026-12-30 — Feedback costs
+
+[The rate study](collective-weights.md#a-price-for-keeping-four-alternatives)
+uses `17834b0c`, `065818e9` and `ae5d1c79`.
+The local explorations `capacity-pilot-01` through `-07` looked for
+the three independent prices and a way to obtain all integer residues.
+The first three-state choice in `-05` had unequal costs on C.
+The selected words in the [proof](../../Pinwheel/Collective/RateLoops.lean)
+have equal costs per repetition. `weight-proof-01` through `-06`
+under `build/collective/` contain the six one-thread Lake build logs.
+The 661-row witness check built in 4.8 s, the exact interior
+construction in 1.5 s. The theorem `Rate.saturated` uses only
+the three standard allowed axioms. The in-memory discovery scripts
+are unnecessary for these proofs. The [first decision](collective-protocols.md#first-decision-december-30)
+retains the simpler protocols as controls for further feedback work.

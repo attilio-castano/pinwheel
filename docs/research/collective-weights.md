@@ -93,3 +93,107 @@ states, split larger joins by intermediate states and stop on
 unexpected behavior or memory pressure. Use small exact certificates
 in Lean where possible. No additional simulation allocation for
 the mathematical search.
+
+## A price for keeping four alternatives
+
+Use the [five-state pair](collective-feedback.md#the-two-drives-and-the-extra-two-clocks)
+without its command frames. One symbol is four guard ticks (eight source
+clocks). C tests X and V for low at stride six. E tests X low and U high
+at stride eleven. Count their matches at the raw sample, including those
+still in the pipeline. A finite stream has a limited number of each.
+This is a cost in stream reservations. There is no energy measurement.
+
+Let a program of n symbols permute a chosen set of k initial states.
+Run it from each of them. Write C and E for the *mean* numbers of hits
+over these k paths. The [count table](../../Pinwheel/Collective/Weight.lean)
+reduces each hit to the actual tests on all four ticks. The inequalities
+are exact at each n, even when a program rearranges its inputs.
+
+| Alternatives | Necessary inequalities | Vertices for (C/n, E/n) in the limit |
+| --- | --- | --- |
+| 1 to 3 | C ≤ 2E, 3E ≤ n, n + 7E ≤ 6C | (2/5, 1/5), (2/3, 1/3), (5/9, 1/3) |
+| 4 or 5 | C ≤ 2E, 3E ≤ n, n + 11E ≤ 8C | (2/5, 1/5), (2/3, 1/3), (7/12, 1/3) |
+
+At E's top rate, keeping four possibilities costs C an extra match
+every 36 symbols in the limit. One actual execution still takes
+just one path. The lower bound is on its average over alternative
+starts, hence also on the worst case. Merging alternatives can
+remove the restriction. The inequalities are not per-step rules.
+
+### Why there is a change at four
+
+The [first proof](../../Pinwheel/Collective/Rates.lean) prices each of
+36 states by an integer. For each symbol the violation of a proposed
+inequality is at most the increase in price. For example the third
+price pays 1+7δE−6δC on a single step. Add the bounds. All prices
+cancel on returning to the original set, even if permuted.
+
+To prove the stronger inequality, follow the whole *unordered set*
+of possible states. If two ever coincide, no suffix can separate
+them. Remove those edges. Now the third price can pay
+k+11ΣδE−8ΣδC on each surviving step. This fails in the graph
+of individual states. A counterexample is the nine-symbol loop below.
+
+[RateAtlas](../../Pinwheel/Collective/RateAtlas.lean) generates the
+sets and relaxes the integer inequalities. The
+[kernel check](../../PinwheelWitness/Rates.lean) needs no trust in
+the search. It verifies each initial set, both symbols on each of
+476 four-state rows and 185 five-state rows, and the prices and
+successor images whenever distinct. Even a program leaving the
+initial set with k distinct images has total excess at most 31.
+Repeat a permutation 32 times. Its excess scales by 32 and is an
+integer, so the original excess cannot be positive.
+
+### Programs that pay these prices
+
+[RateLoops](../../Pinwheel/Collective/RateLoops.lean) checks the following
+entry, repeat and return words on the four-tick machine. Pay the entry
+and return only once per row, however many repetitions. Each row
+restores each starting state individually. The numbers shown are
+*additional* per repetition, the same on every listed input.
+
+| Input indices | Enter | Repeat | Return | (n,C,E) |
+| --- | --- | --- | --- | --- |
+| 0–4 | empty | `11111` | empty | (5,2,1) |
+| 0–4 | `000000` | `000` | `11000000011111111` | (3,2,1) |
+| 0–2 | `0110001000110` | `110110110` | `11111` | (9,5,3) |
+| 0–4 | `0001000` | six copies of `1000` | `111100010001111` | (24,14,8) |
+
+Choose repetition counts in proportion to the desired fractions of
+time divided by the respective lengths. Their rounding error and
+the single entry/return costs (41 or 45 symbols in total) vanish
+as the time increases. For a different subset of size at most
+three, first permute into 0–2 and undo the permutation at the end.
+The [24-symbol library](collective-feedback.md#five-states-and-two-codebooks)
+suffices. This proves sharpness in the unbounded recurrence.
+Final readout, startup, finite credits and the 16-bit TX limit
+remain separate.
+
+### Programming length and both charges exactly
+
+For integer n, C and E let the three slacks be n−3E,
+8C−11E−n and 2E−C. Each of the three bodies for all five states
+increases a different slack by exactly two, leaving the others
+unchanged. The first two slacks have the same parity. We need four
+ways to enter these loops if we want every parity choice.
+
+[Rate.saturated](../../Pinwheel/Collective/RateInterior.lean)
+gives a word for **every** triple with slacks at least **12, 22, 2**
+respectively. It leaves every input in place and spends the requested
+number of matches on *each* path. The four prefixes also equalize
+the unequal charges of entering and leaving. Their costs including
+all entries and returns are (84,46,24), (88,48,25), (99,55,29)
+and (98,55,29). Select by the parity of n−3E and C. Subtract the
+selected costs in slack coordinates and halve. Those are the
+three loop counts. Parity supplies the extra unit where a base
+has slack 13, 23 or 3.
+
+For example (150,84,45) has slacks (15,27,6). Start from
+(88,48,25) with slacks (13,21,2) and take 1, 3 and 2 repetitions.
+The result lasts exactly 600 raw ticks. This fills the interior
+with bounded margins. It leaves open precisely which points near
+the boundary are feasible at a given finite length.
+
+```sh
+LEAN_NUM_THREADS=1 lake --no-cache build Pinwheel.Collective.RateInterior PinwheelWitness.Rates
+```
