@@ -337,3 +337,5 @@ The tests check the two full examples, all subsets for widths
 for (parties, items) = (2,3), (3,2), (4,1) and (5,1).
 The prefix argument is on paper. The binary lower bounds and
 exact two-party encoders are checked in Lean.
+
+[The timing window](collective-window.md) tests whether the same cold-clock advantage can survive a bounded displacement on D.
