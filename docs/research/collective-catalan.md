@@ -281,3 +281,45 @@ greatest j among all covering intervals, so it is unique.
 Each test is variable since the identity passes it and the
 constant zero rule fails it. This explains why there are
 k(k−1)/2 variable positions despite all the overlapping holds.
+
+## From one timetable to every receive stream
+
+A [group of senders](../../Pinwheel/Collective/CatalanGroup.lean)
+can encode each column independently. With zero senders the
+logical result is identity. With one or more, at every input
+some sender realizes the minimum. [Stream](../../Pinwheel/Collective/CatalanStream.lean)
+relates the joint Boolean vector, including the checkpoint order,
+to the word used in the proof. An `Effect` names an input origin,
+an output origin, an interval of labels and a map. Two effects
+with matching origins compose by appending their columns. Both
+the labels and the signed turn of the trajectory are preserved
+at the boundary in the appropriate coordinates.
+
+[Arrival](../../Pinwheel/Collective/CatalanArrival.lean) proves the
+embedding for any public delay bound B and odd width at least h+B.
+[Journey](../../Pinwheel/Collective/CatalanJourney.lean) permits a
+different provider on every leg, with any extra nonnegative wait
+that stays in range. Each legal path finishes no earlier than
+the reported label and a path attaining it exists. The top label
+denotes failure and propagates once reached. For each finite
+leg result a provider with a matching local offer exists. Ties
+require a separate convention if just one provider should act.
+
+The output origin for d legs of total length n is the input
+origin plus n−dB. A public layout of one full turn per leg
+always exists. Shorter aligned layouts are also allowed.
+[Report](../../Pinwheel/Collective/CatalanReport.lean) splits
+any compiled route at **any** leg boundary. Every participant
+recovers its own optimal prefix answer and the final recovered
+value accounts for the guard's BUSY fall within skew D. For
+each date, increment at odd stages. At even stage 2i increment
+iff the bit in checkpoint i of the following date came back
+high in RX. Reading any other guard state is unnecessary.
+
+This last result assumes the [network contract](../../Pinwheel/Collective/BookingNet.lean).
+It starts from prepared executions with the stated input service,
+capacities, alignment, wiring, launch and drain. It gives a
+statement about accepted records. The concrete host transactions
+and the correspondence with gate traces are tested separately.
+It does not require every word constructed by the abstract
+algebra to fit in one hardware transfer.

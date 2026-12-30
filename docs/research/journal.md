@@ -7658,3 +7658,11 @@ frame, trajectory, placement, bit, alignment and series proofs.
 quantify over all programs with the given input and output
 origins. [The threshold proof](collective-catalan.md#one-bit-for-each-threshold)
 also establishes the position permutation at arbitrary widths.
+
+### Receive streams for routes, December 30
+
+`build/collective/catalan-proof-07` through `-11` built
+`CatalanGroup` through `CatalanReport`. [The result](collective-catalan.md#from-one-timetable-to-every-receive-stream)
+connects every compiled leg prefix to each participant's
+own capture ledger and the final value to guard completion.
+The network and service hypotheses of `BookingNet` still apply.
