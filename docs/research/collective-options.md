@@ -116,3 +116,16 @@ arguments independent of execution, including the
 serial and timing bounds. Choose any subsequent RTL
 and frozen gate panel after the source probes. No
 physical changes, publication or changes to the entry.
+
+### Clearing phase correction
+
+Before the new pin run, apply the
+[closure experiment](collective-closures.md) boundary rule.
+The first clamp tick is already low, followed by two low
+ticks. Expect the group release at E+7+4i and both outward
+releases at E+9+4i. Test whether 0, 1 or several solutions
+change the measured clearing time. In particular if success
+first occurs at j (or j=N if absent), z should inhibit the
+groups on exactly N−j outward strobes including the blank.
+That predicts a completion timestamp affine in the **index**
+of the first solution, observable without reading the RX data.

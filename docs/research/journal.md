@@ -8123,3 +8123,13 @@ PoolingPlan, Separate, Budget, Probe, Limits, Levels, Path,
 Forced, Canonical and Law. `Pooling.reduced`, `decoded`,
 `canonical` and `exampleBounds` use only standard axioms.
 [Decision](collective-dimension.md#exact-widths).
+
+### What a passive word must reveal, December 30
+
+`build/collective/pooling-proof-13` through `-20` built
+PoolingLabels, Full, Rigid, Recover, Sheet, Signals, Reach
+and Pairing. Axiom reports for `Tight.rigid`, `iffRecover`,
+`Recover.pair`, `disclosure` and `coupled.exception` showed
+only standard axioms. [Result](collective-rigidity.md).
+[Adjusted the proposed clamp phase](collective-options.md#clearing-phase-correction)
+using the measured prior boundary before running that experiment.

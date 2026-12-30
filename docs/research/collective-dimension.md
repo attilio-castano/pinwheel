@@ -235,3 +235,6 @@ the given subtable?” commutes with taking intersections
 in the reduced order. [Forced](../../Pinwheel/Collective/PoolingForced.lean)
 and [Canonical](../../Pinwheel/Collective/PoolingCanonical.lean)
 prove the claims.
+
+At binary optimum even the redundant observations
+are forced for k ≥ 3. See [the rigidity result](collective-rigidity.md).
