@@ -228,3 +228,32 @@ information about the path through those states.
 ```sh
 python3.12 -B -m unittest test.test_collective_bank test.test_collective_ring
 ```
+
+### Checking the full tour on the functional gates
+
+The 6,082,380-edge tour has a matching RTL result in
+[`large-01`](journal.md#large-networks-on-rtl-december-30).
+At `0a021c23` there is time to exercise all 396 state and
+command pairs on the frozen guard-03 gates too. Keep the
+7.5-million chip-edge allowance per model. Avoid charging the
+same RTL tour a second time. Use a fresh attempt, recompute the
+simultaneous source and the expected signals, and match the gate
+results to the earlier RTL receipts.
+
+Extend the runner with an explicit option for an earlier local
+RTL attempt and its **entire** results digest. Recompute that
+digest from the suite files and require the bridge, tools and
+RTL identities to match. Require a clean original run, check
+again at completion, and record the reference separately from
+any models run now. Test rejected references in isolation.
+Try the two short `ring` cases from `all-01` first. Require the
+following hashes for the selected complete results.
+
+| Prior run | Subset | Chip edges | Selected SHA-256 |
+| --- | --- | ---: | --- |
+| `all-01` | `ring` | 128,620 | `4943890558cdffa02ca5a51d35f74fc9bf841160207a981cc815eba4b34ba6e7` |
+| `large-01` | `ring_large` | 6,082,380 | `5a7c39fef7cfe65093189c16fb9528ac30388beb20a8ece1ec4dd63722a102c3` |
+
+Keep up to four simulators in a single job. On a mismatch
+or resource pressure stop that attempt and retain all files.
+This comparison has zero gate delays and no pad model.
