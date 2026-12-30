@@ -165,3 +165,66 @@ cost for a shift or exchange, or absorb it in the next operation?
 Measure the resulting range before claiming a transfer can realize
 every transformation. Start with small exhaustive comparisons and
 specific counterexamples, within the same allocation.
+
+## Compiler and two-clock results
+
+[Ring.compile](../../scripts/collective/ring.py) returns a list of
+commands by assigning destinations in reverse order. The compiler
+executes the result from **every** input before returning it.
+`send` enforces the wire limit separately. The two owners can call
+`send` with their own shift directions. Non-shift commands in this
+test are public. The [tests](../../test/test_collective_ring.py)
+exercise all 256 four-state functions, larger examples, and each
+of the six commands from all 1,120 represented states across
+all 32 legal parameter choices.
+
+[Bank](../../Pinwheel/Collective/Bank.lean) now permits different
+edge schedules. `Connected.unique` still holds since unclocked
+devices hold state. The [replay](../../scripts/collective/bank.py)
+uses divisors p with active ticks p−1, 2p−1 and so on. At tick t
+the driver has already taken floor(t/p) edges. Reconstruct each
+input from those pre-edge drives and independently compare to the
+input given that port. In `clocks-source-01` the two approval
+examples had identical stimulus and trace digests before and after
+this extension. The file hashes of the runner and proof changed.
+
+[The pin script](../../scripts/collective/ring_pins.py) uses the
+same conservative guard budgets as the five-state machine, one more
+than the ceiling of four times the TX length divided by the stride.
+To bound the drain, count matches during each frame from every
+represented phase. For k = m+1, C uses 6k−1 to 6k+1 matches and E
+uses 5 to 7. The header uses k and 2. These bounds are checked
+computationally for all 32 m. Subtract the respective minima from
+the budgets before scheduling RELEASE. After the stream X stays
+low. E can block C at most two ticks in succession. A C hit within
+eight clocks releases U four clocks later. This bounds the next
+E hit by its stride plus twelve. Both schedules are independent
+of the two owners' choices.
+
+The simultaneous Lean source replay `ring-source-01` at
+`ee7515a4` reproduces both `ring-pilot-01` trace digests. The
+four-state pilot compiles (2,0,3,0) to 17 commands and uses 481
+symbols. The other uses seven commands at E high = 256. For the
+full tour take an Euler circuit on the five permutations. Insert
+one merge from every state, recovering the old state by a shift
+or exchange if necessary. New launches first steer to the paused
+state. This covers all **396** state/command pairs in 468 frames.
+
+| Launch | Frames | TX bits per owner | Matches before drain C, E | BUSY fall C, E in slow clocks | Fast clocks incl. release |
+| --- | ---: | ---: | --- | --- | ---: |
+| 0 | 163 | 65,267 | 32,350, 981 | 328,245, 268,672 | 704,878 |
+| 1 | 163 | 65,267 | 32,368, 981 | 328,133, 268,524 | 704,878 |
+| 2 | 142 | 56,867 | 28,215, 856 | 285,848, 234,111 | 614,270 |
+
+The clocks start after separate installations. Each launch has a
+fresh upload of 736 clocks per fast port and 981 per slow port.
+The three traces contain 6,082,380 chip edges including installation.
+Both host RX streams, every crossed guard input and all four
+completion times agree with independent predictions. This is
+command coverage, not an exhaustive test of all functions on 66
+states. [Match counts](collective-weights.md) may carry additional
+information about the path through those states.
+
+```sh
+python3.12 -B -m unittest test.test_collective_bank test.test_collective_ring
+```
