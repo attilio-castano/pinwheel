@@ -7433,3 +7433,36 @@ using `veto-source-02` for `veto-large` and `count-source-03`
 for `duration-all`. The earlier variants of those tests differ
 as expected. The `rtl/` directory retains the partition results.
 These large comparisons do not include functional gates.
+
+### Timestamps at the public pins, December 30
+
+At clean `ae80ad2b`, [the five explicit suites](collective-union.md#repeating-the-pin-comparisons)
+in `timestamps-source-01` matched all 54 earlier trace hashes.
+`timestamps-01` then matched the same combined network SHA-256
+`05732afbdf8f49cf2f9b168c62ad5b6dc55830d5e16645d3d07e5c381f25e4ae`
+on RTL and frozen guard-03 functional gates. Each model covered
+394,016 chip edges over 186 instances. The full receipts had
+identical results SHA-256
+`a4682fc4d0e7aceb98475f476235c21561e42ea294aaffbdd53ec448f9c00f43`.
+The calendar sessions used 59,266 edges with the shortened close
+from `burst-source-03`. All 36 aliases used 188,136, and the
+coverage sessions used 146,614. See the local `passed.json`,
+`inputs.json`, and `{rtl,gates}/` records. These are ideal
+digital replays.
+
+### Coverage bounds, December 30
+
+At `8ac9e5bf`, `union-proof-05` through `-09` built the path
+model, checker, search and `PinwheelWitness.CoverageRate`.
+`Density.limits` uses only the standard three axioms. The three
+checked tables have 1,569, 1,252 and 3,762 rows respectively.
+The last build took 139 seconds on one thread. Kernel pilots
+`union-kernel-01` through `-07` document an interrupted check,
+then the reduced versions. The first reduction was stopped
+during rising memory use. Its time utility could not read
+kernel clock rate. Later trials checked smaller ranges,
+masked 288-bit rows at lookup and verified a full table in
+parts. Only the successful build covers all three bounds.
+`union-fold-01/trial.log` records the four candidates from the
+[separate closing search](../../scripts/collective/coverage_fold.py).
+These attempts are under `build/collective/`.

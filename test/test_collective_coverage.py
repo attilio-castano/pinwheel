@@ -6,13 +6,21 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-from collective import coverage as c, drain, feedback
+from collective import coverage as c, coverage_fold, drain, feedback
 from collective.coverage_pins import roster
 from collective.ring import Ring
 from collective.runs import common
 
 
 class Coverage(unittest.TestCase):
+    def test_closing_words(self):
+        rows = coverage_fold.audit()
+        self.assertEqual([r["length"] for r in rows], [18, None, 18, None])
+        self.assertEqual(rows[2]["options"], [("011101100111101000", -1)])
+        for row in rows:
+            self.assertEqual((row["supplied"], row["absent"], row["price"]),
+                             ("000", "100", (2, 1)))
+
     def direct(self, rows):
         word = common(tuple(map(c.encode, rows)))
         endpoint, _, prices = Ring(1).counted(word[1:], feedback.FIRST)

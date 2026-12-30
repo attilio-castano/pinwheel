@@ -315,3 +315,96 @@ comparison. Expect 247,402 previous and 146,614 new chip edges
 in each model. This stays within the existing readout and
 coverage allocations. Compare complete receipts between RTL
 and functional gates, stopping on any discrepancy.
+
+## Removing the independent-slot assumption
+
+Can an overlapping mask or a second occurrence of a request beat
+the rate bounds? Keep per-slot pulses, no earlier readout and
+all subsets of the public requests possible. Allow any fixed
+bit or any query that asks if a nonempty mask intersects the
+union. Compare all-covered against missing a single item. Only
+singleton masks on that item can differ. In particular each
+item must occur at least once as a singleton. Study the resulting
+weaker necessary conditions first. At a question, all earlier
+one-miss paths take the covered branch. Only a clean path can
+fork. A bound proved here for singleton tests used once will
+survive arbitrary extra nonsingleton questions by treating them
+as fixed zeros.
+
+For repeated singleton masks, count the number of separate
+occurrences and the number of distinct questions. Check whether
+a nearby use of a repeated question can restore an otherwise
+lost distinction. Test both price and phase constraints. Keep
+the search and proof limits above. Treat a search for this new
+case separately from the earlier three claims.
+
+For serial comparison, complement each provider's input row.
+All-covered is exactly the [disjointness
+test](../../Pinwheel/Collective/Duration.lean) on those rows.
+Apply its existing arbitrary-protocol lower bound in two settings.
+First let all owners learn the result. Then consider only a
+passive reader with no private input, which can hear the public
+transcript. Compare against direct OR with a local counter too.
+Charge private preparation, public launch and cold time separately.
+
+## Three suppliers, eight shifts
+
+The [pin program](../../scripts/collective/coverage_pins.py)
+uses 252 symbols per supplier. C and E use 163 and 86 initial
+credits. Each supplier has one stream and halt, each guard
+one wait, one stream and halt. The first example pays (155,81).
+The end of the data is guard tick 1,177 after installation.
+The 39 commands across five ports finish after 5,044 fast ticks,
+including the longest installation of 1,962 ticks.
+
+| Change | Coverage | BUSY falls | Decoded complete, runs, last |
+| --- | --- | --- | --- |
+| Start | 11000111 | 1230, 1241 | 5, 2, yes |
+| Remove the last essential skill | 11000110 | 1230, 1246 | 4, 2, no |
+| Split the first run | 10100111 | 1224, 1240 | 5, 3, yes |
+| Reverse order and duplicate the first supplier | 11000111 | 1230, 1241 | 5, 2, yes |
+| One less credit on C | 11000111 | 1224, 1240 | 5, 3, yes **wrong** |
+| One more credit on E | 11000111 | 1230, 1252 | 4, 4, yes **wrong** |
+
+The last two cases pass the ordinary transport checks. The
+first wrong pair is even identical to a different correct pair.
+[The receipts](journal.md#timestamps-at-the-public-pins-december-30)
+cover the simultaneous Lean source, unchanged RTL and functional
+gates on the existing netlist. They include all-complete,
+all-incomplete, empty-group and gap examples and all 27 timestamp
+perturbations of each observed triple. These are digital traces,
+with independent cold uploads before connecting the chips.
+
+## Why this word
+
+Run `cd scripts && python3.12 -B -m collective.coverage_fold`.
+[The search](../../scripts/collective/coverage_fold.py) enumerates
+all ordered bitwise choices of up to three symbols with two
+start labels, a sticky failure on each, and a single price for
+all four states and both choices. Only `000` and `100` work.
+There are four orientations. For each, search for a common
+word sending both successes to the next true start, and both
+failures to the next false start.
+
+Remove the cost on the fourth path from every path separately
+for C and E. This loses no distinction required by the objective.
+If a guard pays a, b, c, d for success after 0, success after 1,
+failure after 0 and failure after 1 respectively, the coefficients
+on N, r and the final bit are b−c, a−b+d−c and c−d, on top of
+c per group. Keep a nonzero determinant on N and r for a fixed
+final bit. Merge only states with identical remaining prospects
+or discard those with an irreversible wrong collision. The largest
+layer had 5,224 triples of positions and price differences.
+
+| Success phases, failure phases | First possible close through length 18 |
+| --- | --- |
+| 13,20 and 26,5 | `011100010011101000`, determinant −1 |
+| 13,28 and 26,5 | none |
+| 20,13 and 5,26 | `011101100111101000`, determinant −1 |
+| 28,13 and 5,26 | none |
+
+The final six symbols of the chosen close prepare the next
+group. Omit them on the last group and read the new phase
+directly. This finite search proves no claim of shortest total
+TX including first and last groups, other pulse shapes, variable
+cost tests or different readout schemes.
