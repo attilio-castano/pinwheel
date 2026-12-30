@@ -40,19 +40,19 @@ theorem Test.quiet (test : Test h t b) (off : ¬b) : Silent h t (t+12) := by
   exact test.gap i (by omega) hi
 
 theorem Test.step (test : Test h t b) (w : Armed h t (n+1+Pooling.bit b)) :
-    Armed h (t+12) (n+1) ∧ Shows h (t+6) b := by
+    Armed h (t+10) (n+1) ∧ Shows h (t+6) b := by
   by_cases on : b
   · rw [Pooling.bit,if_pos on] at w
     obtain ⟨q,one,wait,hit⟩ := fires w (test.core on)
     obtain ⟨next,lit⟩ := wait.hit hit
     refine ⟨next.silent (by omega) ?_,?_⟩
-    · exact fun i lo hi => test.gap i (by omega) hi
+    · exact fun i lo hi => test.gap i (by omega) (by omega)
     intro i lo hi
     rw [Alternate.driven,if_pos on]
     exact lit i (by omega) (by omega)
   rw [Pooling.bit,if_neg on,Nat.add_zero] at w
   have quiet := test.quiet on
-  refine ⟨w.silent (by omega) quiet,?_⟩
+  refine ⟨w.silent (by omega) (fun _ lo hi => quiet _ lo (by omega)),?_⟩
   intro i lo hi
   rw [Alternate.driven,if_neg on]
   exact w.rest (by omega) (by omega) quiet

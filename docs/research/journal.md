@@ -8267,3 +8267,13 @@ transmit interval needed at the next aperture. The
 two pre-test ticks suffice to clear simultaneous
 populations when a guard can still be inhibited at
 the leading tick. Wiring and network proofs in progress.
+
+### A common deadline under varying lags, December 30
+
+`build/collective/skew-proof-03` and `-04` expose
+the two-clock preparation interval and remove the
+quiet gap after the final clear. `-05` through
+`-12` built Together, Layer, Train, Law, Delay,
+Harness, Boot and Index. Only the standard axioms
+for Skew.finish, Harness.wire, Machine.go and
+Assembly.stamp. [Scope](collective-skew.md#the-feedback-proof).

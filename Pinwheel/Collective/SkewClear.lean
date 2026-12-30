@@ -57,13 +57,13 @@ theorem Drain.free (now : Drain h t k j) : Free h (t+10*j) := by
 
 theorem Drain.next (now : Drain h t k j)
     (last : Alignment.Final h t) (core : contact h (t+10*j+1))
-    (gap : Silent h (t+10*j+7) (t+10*j+10)) : Drain h t k (j+1) := by
+    (gap : j < k → Silent h (t+10*j+7) (t+10*j+10)) : Drain h t k (j+1) := by
   rcases Nat.lt_trichotomy j k with lt|eq|gt
   · have w := now.live (by omega)
     rw [show k-j+1 = k-(j+1)+2 by omega] at w
     refine ⟨fun _ => ?_,fun _ => by omega⟩
     rw [Nat.mul_succ,←Nat.add_assoc]
-    exact w.step core gap
+    exact w.step core (gap lt)
   · subst j
     have w := now.live (Nat.le_refl _)
     rw [Nat.sub_self] at w

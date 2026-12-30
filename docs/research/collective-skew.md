@@ -182,3 +182,51 @@ gates. Budget 3.8 million chip edges in each, expect
 single-path version of the control, check packet
 identity in replay and compare both reports to the
 source results. These are finite digital tests.
+
+## The feedback proof
+
+[Skew.Machine.go](../../Pinwheel/Collective/SkewLaw.lean)
+realizes the **same** [pair of equations](../../Pinwheel/Collective/AlternateTrain.lean)
+and credit budget as the aligned array for an arbitrary
+pair of layers. There is no constant-delay assumption.
+[Harness](../../Pinwheel/Collective/SkewHarness.lean)
+separates the programmed opportunities of a guard from
+its feedback connections. An opportunity for b must
+open at offset 1 when b is true. It must stay blocked
+on 0, 1, 2 when b is false. In either case the later
+gap is quiet. Each guard output has an independently
+[delayed tap](../../Pinwheel/Collective/SkewDelay.lean)
+to each receiver, with the sampled time any function
+between i−1 and i.
+
+A positive test at t or t+1 drives the guard at least
+on t+5 through t+8. A negative one releases for the
+same interval. Thus *every* delayed observation during
+the next test at t+6 through t+8 gets the correct bit.
+Each guard is ready at least two ticks before its
+following test. This property survives arbitrary
+composition of these layers at the same phase and
+stride. It gives the first blank pulse too.
+
+[Clearing](../../Pinwheel/Collective/SkewTogether.lean)
+has a different proof. A guard already waiting at
+raw u−2 has released outputs at u. Staying quiet
+through the rest of the gap also gives release at
+u+1. A guard that has already finished gives both
+releases. So the **second** tick of simultaneous
+clearing at u is good even if opposite pulses inhibit
+the first tick. The gap proof is needed only while
+there is another credit to spend. No quiet gap is
+assumed after the last clamp boundary.
+
+[Assembly.fall and stamp](../../Pinwheel/Collective/SkewIndex.lean)
+apply the result to the common assignment. In the
+clearing interval the first BUSY fall exists, occurs
+within the predicted pair of ticks and decodes to
+exactly the earliest solution index. These proofs
+are on Ready guard executions with accepted launches,
+final HALT and quiet conditions, and the programmed
+opportunity and wiring contracts. Next derive those
+opportunities for the four actual clock duties and
+clamps, including boundary positions. Keep the same
+uncertainty on the offer and RX paths.
