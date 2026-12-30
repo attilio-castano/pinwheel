@@ -224,7 +224,7 @@ import Pinwheel.Collective.DrainAlias
 import Pinwheel.Collective.CalendarRange
 import Pinwheel.Collective.RingClock
 import Pinwheel.Collective.RetryBoundary
-import Pinwheel.Collective.RetrySweep
+import Pinwheel.Collective.RetryOwners
 import Pinwheel.Collective.RankBound
 import Pinwheel.Collective.Bank
 import Pinwheel.Collective.CoverProtocol

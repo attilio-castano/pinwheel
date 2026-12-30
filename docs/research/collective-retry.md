@@ -49,3 +49,52 @@ the finite duration range, proof builds and an optional short
 TX waveform replay from the existing [500,000 edge allocation](collective-weights.md#experiment).
 Stop or split searches at the size cap, resource pressure or an
 unexpected disagreement. No simulator time for a modified chip.
+
+## Context and stronger target
+
+The abstract one-spare idea has precedent.
+[McAlister, Stephen and Vernitski, page 2](https://doi.org/10.1017/S0013091500000511)
+give a two-generator embedding for the full transformation
+semigroup, using a cycle and a map combining an exchange with
+a collapse. They treat partial bijections separately in their
+main theorem. We require the controls to come from one particular
+change to a countdown on a clocked pin. Each choice also has to
+work with fixed clocks, finite credits and two ordered TX words.
+The raw transformations in the experiment are a rotation and a
+modified saturating predecessor. Source checked 2026-12-30 UTC.
+
+The three choices at `58a3f8b0` have an additional property.
+In order of their passing samples the three words are nested.
+Try programming any two maps independently with just one
+unanimity decision, identical widths and a fixed number of
+matches. Use the same checks and limits. Also test whether a
+program with nonuniform match counts can still return the final
+phase and total spend through its stop time.
+
+### Compact five-state choices
+
+Measure single-word and pair costs separately for k=5 in the
+one-bit-per-frame model. Use the same five starting phases, spare,
+clock, bit polarity, identical charge on every input and exact
+common duration. For a pair, require every bit of the first word
+to be at most the corresponding bit of the second, in logical
+pass polarity. Include pairs of permutations, pairs involving
+mergers and all pairs with a fixed identity alternative.
+
+A short time can be tested by using operations on neighboring
+states directly in a rotating coordinate system. Omit the join
+across the cut between 4 and 0 until its cost is understood. If
+a proposed construction cannot cover all targets, retain the
+missing set or an example and test more general words. For
+lower bounds, pruning a permutation search to distinct images
+is safe. Pruning physical swaps that cross the cut needs a
+proof or independent check.
+
+Keep the existing graph cap. For whole-pair coverage partition
+by the input equalities of each map. Once two inputs coincide
+they cannot separate again. Each fixed pair of partitions
+leaves at most 120² distinct injective assignments of their
+respective blocks. Use bounded local partitions and compact
+receipts, with fresh tags for partial trials. Check original
+raw actions on the selected programs. No new simulations for
+the modified rule.
