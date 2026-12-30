@@ -7921,3 +7921,25 @@ matched `remoteness-source-02`. The later proof builds
 `strobe-proof-05` through `-07` checked StrobePulses,
 StrobeWires and StrobeGame from duplex clocks through
 [game values](collective-remoteness.md#from-public-pins-to-game-values).
+
+### Layered routing with private graphs, December 30
+
+At `42bcf455` opened [relations](collective-relations.md).
+Under `build/collective/`, `relations-pilot-01` established
+the clamp edges and `-02` predicted timing faults.
+`relations-cost-01` checked the two-party rank directly
+through ten edges and GF(2) coefficients on shapes up
+to 18 edges. `relations-design-01` and `-02` compared
+lane counts, shapes and host schedules.
+`relations-rings-01` passed 1,312 rotating layouts.
+The seven tests in `test_collective_relations` also passed.
+
+| Attempt | Sessions | Edges | Sorted reference group hash |
+|---|---:|---:|---|
+| relations-source-01 | 8 | 132,660 | `29deafaf9507fcc4075240e67c96958c9ab7a2b01d9df295a6b56c6bf5029503` |
+| relations-source-02 | 7 | 465,976 | `b0b7ebeecffb77ea75cc18fd57f1d2529cbc06d0edbe8f25b594578e92935977` |
+| relations-source-03 | 2 | 2,245,432 | `e5a14056000b33651a7ded036a8f6a12b4f5a75606eaddd8ec824a989737a28e` |
+
+Sorted hash uses the same name, space, hex, newline
+concatenation as alignment. The last attempt took 107.33 s.
+[Replay panel](collective-relations.md#replay-panel).

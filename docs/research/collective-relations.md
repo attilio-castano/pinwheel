@@ -1,0 +1,265 @@
+# Can the meeting of two pulses program every relation?
+
+Opened from `42bcf455` after the
+[game calculation](collective-remoteness.md).
+There the question is whether all neighbors abstain.
+Change only the expected level on the first input of
+the same cell. Now it asks whether **any** neighbor acts.
+Try composing these tests into a useful programmable
+machine using only the present words.
+
+## A distributed path decision
+
+There are d successive crossings. Each participant has
+a separate private table of allowed pairs for each crossing.
+An edge can be used only if everyone permits that edge.
+Is there a complete route from any starting vertex to
+any final vertex? Crossing i must end where crossing i+1
+starts. Merely checking that each pair of tables has
+some usable edge at each crossing can return a false yes.
+Intersecting local reachability sets can make the same
+mistake, since the witnesses may differ. We want the
+**same path** at every participant.
+
+Charge each controller for its padded input, all hardware
+including timing sources and a fixed simultaneous port
+per device. Keep host actions independent of receive data
+after launch. Return a common answer through ordinary RX.
+Seek both a single-port-per-direction design and a wider
+one with a measurable trade between material and elapsed
+time. No privacy guarantee. Intermediate state and time
+of failure may be visible.
+
+## Building an edge
+
+* One state bus per vertex. A low means active. A copy of
+  the seven-clock guard tests for low on the tail bus and
+  high on the clock of its label. Its sink pulse on the
+  destination bus represents traversal one step later.
+  All paths arriving there merge. A pulse has three copies
+  which can target separate buses. Try a return bus that
+  reports if any path survives. Predict the entire set at
+  every step and the number of firings on every edge.
+  Distinguish these from the multiplicity of paths.
+* On each label clock tie the leading duplex transmitter's
+  strobe to every provider's data pin for that label.
+  The conjunction should suppress just the unauthorized
+  edges. Use the [same](collective-remoteness.md#from-public-pins-to-game-values)
+  synchronous clock model and launch offsets. Use N
+  data strobes at period eight. Allow up to four clocks
+  of state delay, one clock on a separate RX reader,
+  and up to six clocks of secondary permission delay.
+  Check physical net sharing including the returns.
+* With no live paths this system cannot drain itself.
+  Try **one** additional slot with the leader driving zero
+  and other providers driving one. RX records the last
+  update here. Start one unguarded constant sink per
+  three state buses at first+8N−2. The last RX sample
+  should precede it by one tick. Test if every guard can
+  then finish on idle release of its label clock. With
+  N+1 credits and H data firings expect BUSY to fall at
+  first+8N+6+7(N−H). Check failing delays and cases with
+  all paths extinguished. The unguarded command schedule
+  must not depend on a provider's choice.
+
+The state rule is the usual NFA transition in Boolean
+algebra. For context see the in-memory automata model in
+[eAP §2](https://www.cs.ucr.edu/~elaheh/papers/MICRO19_eAP.pdf#page=3).
+The experiment here is in folding that interaction in
+time on fixed wires, including actual programming and
+readout costs.
+
+## A relation from two rings
+
+Rotate A of length p and B of length q, with p and q
+coprime. Initially load a subset of A and leave B empty.
+A stationary bridge at the two heads sees the pairs
+(j mod p, j mod q). At step j it is enabled by a new
+joint bit and adds a copy of that A entry into that B
+entry as both rotate. At the last step suppress only the
+source rotation. Hypothesis after pq steps, with no
+decisions between steps,
+
+```text
+(x, ∅)  →  (∅, x R)  →  (x R S, ∅)  →  …
+```
+
+Here R and S can be **any** successive rectangular
+Boolean matrices. The second bridge goes the other way
+and carries data on alternate crossings. Program each
+entry only once. On each crossing use one meaningful
+bit per matrix entry per owner. Also pay for inactive
+directions, public rotations and any draining.
+
+For L bridges per direction take h = ⌈pq/L⌉. Put each
+bridge at offset l h on both rings, 0 ≤ l < L. Thus all
+pairs should meet within h steps. Suppress superfluous
+contacts. Account for the phase after a crossing,
+especially when h divides neither ring length. Test
+parallel taps, non-square relations, lost paths, repeated
+composition, and a noncoprime trap. Determine how to
+recover each result vector from existing return bits,
+without pausing or making an extra pass.
+
+This is a different algebraic question from generating
+all relations on a *single* bank using a few fixed
+matrices. See the discussion of generators and prime
+matrices in [Boolean monoids, pp. 21–22](https://pure.manchester.ac.uk/ws/portalfiles/portal/77566055/FULL_TEXT.PDF#page=22).
+Here the representation changes at each boundary and
+includes an empty work bank. A label may also enable
+several elementary transitions simultaneously.
+
+## How much must anyone communicate?
+
+Compare with a deterministic binary conversation.
+At each turn the public transcript determines the
+speaker. Each can compute freely from private input
+and that transcript, with no parallel wires or timing
+channel. Give even the last decision to one party.
+Seek a bound for arbitrary two-owner layered graphs.
+
+Let C count distinct unions of complete paths, including
+the empty union. Removing all edges on no path leaves
+the same answer against any second owner. Sending that
+pruned subgraph by index costs ⌈log₂ C⌉ bits. Try proving
+this optimal even with interaction. Candidate proof over
+GF(2) using [Conversation](../../Pinwheel/Collective/Conversation.lean)
+and its column bound follows.
+
+1. Expand existence of a jointly permitted path in the
+   edge variables. Expect each **nonempty** path union
+   as a monomial exactly once. Starting at the last
+   crossing, OR expands into all nonempty selections.
+   At the previous crossing require reachability of
+   every distinct selected tail. This is a product of
+   ORs on disjoint incoming edge sets. Repeating should
+   uniquely factor each monomial by layers.
+2. Vary the second owner's edge masks. Try isolating all
+   those monomials in the span of the resulting functions
+   of the first owner's choices. The complement adds the
+   empty union. Evaluating at path unions in size order
+   then gives C triangular pivots. Ask if a common
+   public answer costs exactly one further bit.
+3. Count C for fully connected layers of alternating
+   widths. With very few dead rows or columns possible,
+   does the resulting **one-bit** decision still require
+   the full number of edges? Look for a case where total
+   elapsed pin clocks including boot, clearing, readout
+   and release are below that many serial bits.
+
+## Test budget
+
+Use the [local allocation](collective-protocols.md#initial-allocation)
+and fresh names. Establish the algebra, small exhaustive
+oracles and general Lean components. Limit one main run
+at a time, at most two million live cases per partition,
+and three million simultaneous source chip edges in the
+first comparisons. Pick a replay panel here before running
+RTL and frozen guard-03 functional gates. Require all
+packets, exact BUSY edges, pre-edge pins, complete dual
+wire resolution and the independent mathematical answers.
+Keep the comparison honest about parallel costs, limits
+and physical assumptions. No layout or entry changes.
+
+### Prior mathematics and scope
+
+The monomial prediction agrees with the classical signed
+domination formula for directed networks, reproduced in
+[equation 3.2](https://webdoc.sub.gwdg.de/ebook/serien/e/uio_statistical_rr/02-08.pdf#page=8).
+There a coherent acyclic path union has coefficient ±1.
+Here reduce signs modulo two and ask what the resulting
+columns cost in **communication**. The assembly of the
+protocol, proofs and measured comparisons is the goal.
+No claim to first discovery of the reliability formula,
+the Chinese remainder theorem, ring computation or the
+abstract automaton.
+
+## First tests and proposed scale
+
+The unguarded clamp does work. At six low clocks, one high,
+both enables seven, the START packet issued at s drives all
+three outputs at s+92. It holds through s+92+8k inclusive
+for k cells. Use k=⌈(4+7N)/8⌉. Clamp the state inputs.
+The live union has its own copy and does not need a clamp.
+In the final slot only the leader drives zero. This keeps
+lagging permission inputs high on idle release. Check both
+the BUSY formula above and the return sampled at first+8j+5.
+The eight small [pin probes](../../scripts/collective/relation_pins.py)
+consume 132,660 source chip edges.
+
+The [compiler](../../scripts/collective/relation_rings.py)
+passed 1,312 layouts with p,q from 1 to 8. With a common
+divisor g there are g orbits of length pq/g. Every fixed
+bridge lies in one. Give each orbit ⌊L/g⌋ available taps,
+stagger them by h=⌈(pq/g)/⌊L/g⌋⌉ and suppress overhang.
+Drop unused taps. With fewer than g bridges at least one
+entry is inaccessible. Even with full use of all L,
+some orbit has at most ⌊L/g⌋ bridges. This proves h optimal
+for the direct, stationary, simultaneous one-step rotations.
+A hypothetical hold on one ring changes the counting model.
+
+Seven source runs of the ring board passed with 465,976
+chip edges. Try scaling to **15 and 16 positions, 60
+bridges per direction and 24 crossings**. Use two owners
+and full initial support. The four-strobe schedule costs
+96 updates plus the blank. Keep one independent RX on each
+receiving tap, and have both owners monitor the live union.
+Use delays 4,6,1 as above. Predict 404 chips and 2,779
+total clocks. Check the following strong change of answer.
+
+* All internal positions are even or odd. Start on the
+  even side and finish on the odd side. On the joint
+  tables forbid exactly the even-to-odd transitions. Split
+  responsibility between owners. Expect travel for each
+  owner individually and for every proper consecutive
+  segment jointly. Expect extinction for the whole trip.
+* Restore just one edge at crossing 13. Expect a complete
+  joint path. Use the same timing, topology and programs.
+  Recover every intermediate set for both runs. Predict
+  fewer than three million source chip edges cumulatively
+  including the first two panels and the initial clamp.
+  No RTL or gate conclusion until the separate comparison.
+
+[The count](../../scripts/collective/path_cost.py)
+predicts 5,760 bits for a binary conversation even if
+only one owner must know the answer. This is a **worst
+case** comparison over all tables of these dimensions.
+The two exhibited instances alone have no such bound.
+
+### Replay panel
+
+Both large source examples passed. The final RX bits of
+the two rotation sources agree with extinction or success.
+The last 15-wide sets are respectively empty and full.
+The intervening 16-wide set just after the single bit
+change becomes `1110101010101010` instead of
+`1010101010101010`. One step of matrix multiplication
+later every position is reachable.
+
+Take `paths`, `path_controls`, `crossings` and
+`crossing_large` to RTL and guard-03 functional gates.
+Allow three million chip edges on each model, four
+simulator processes at most, and a single main runner.
+Expect 2,844,068 edges per model matching all 17 source
+sessions. Include these controls in the comparison.
+
+* An empty one-state system and a live one should both
+  settle. Suppress a private permission in the middle of
+  a 64-step alternation. After extinction no further gate
+  should fire until clearing.
+* In the split and rejoin example the activation numbers
+  should be 3,3,3,2,3. The four distinct paths in the
+  last cycle still light just one wire. At a seven-clock
+  permission delay expect the fourth count to change to
+  3 with **every** state reply intact. At five clocks of
+  state delay expect just one spurious activation. At
+  two clocks of read delay expect no reported activity
+  even though all activation counts are correct.
+* Check all intermediate vectors for five 5×6 or 6×5
+  crossings with one lane, seven rectangular crossings
+  with lane overhang, and four crossings with a common
+  factor two. Include a single seed with three owners.
+* Check the full 404-port experiment at the stated
+  maximum delays. Require identical programs, nets,
+  elapsed time and command counts across the pair.
+  One altered permission must reach every destination.
