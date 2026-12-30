@@ -38,9 +38,9 @@ more clock at just the right time?
 ## A calendar on a wire
 
 Call a collection of Pinwheels running programs on connected pins a
-*fabric*. The first fabric I would show has just one shared wire. The
-examples below draw on separate digital experiments and mathematical
-models. The proposed instrument demonstration still needs a bench test.
+*fabric*. The first fabric I would show has just one shared wire. We
+can work through its timing on paper. The proposed instrument demonstration
+still needs a bench test.
 
 Here are the calendars I would put side by side. A one means free.
 Instrument C moves its reservation from slot 3 to slot 8.
@@ -62,33 +62,34 @@ Start with the count. Connect outputs 0 and 1 of each Pinwheel to a
 single pulled-up wire and read it on input 0. Each output either pulls
 low or releases the wire. A high means everybody released it.
 
-In the counting experiment every participant runs the same two words,
-`0x4004080420000001` and `0x2`, a guarded stream and a halt. At the start
-of a slot everybody releases the wire. One clock later, a busy instrument
-pulls it low. One clock after that, everybody pulls it low anyway. The
-[guard](protocols/streaming-ready.md#mechanism) waits for the sampled low
-before advancing.
+Give every participant the same two words, `0x4004080420000001` and
+`0x2`, a guarded stream and a halt. At the start of a slot everybody
+releases the wire. One clock later, a busy instrument pulls it low on
+output 0. One clock after that, everybody pulls it low on output 1
+anyway. The [guard](protocols/streaming-ready.md#mechanism) waits for
+the sampled low before advancing.
 
-With aligned clocks, data ready at each boundary and ideal wire timing,
-there are only two shapes to read.
+Assume aligned clocks, a high wire already in the sampler at startup,
+data ready at each boundary and ideal wires. Number the boundary clock
+zero. If the first raw low arrives at clock $t$, the two sampling stages
+let the guard see it at $t+2$. The one-clock HIGH phase ends at $t+3$.
+The next reservation or final halt follows at $t+4$.
 
 ```text
-Somebody busy      10000     five clocks
-Everybody free     110000    six clocks
+Somebody busy      10000     t = 1     five clocks
+Everybody free     110000    t = 2     six clocks
 ```
 
 For eight slots the stream costs forty clocks plus one for every common
-opening. Both calendars take 45 clocks, apart from the fixed launch and
-completion overhead. Each host can recover the count by timing its own
-BUSY output. A listener recording the wire could reconstruct the common
-calendar, so this protocol offers no secrecy.
+opening. Both calendars take 45 clocks from the first reservation. Each
+host can recover the count by timing its own BUSY output if it knows
+when the first reservation occurred. A listener recording the wire could
+reconstruct the common calendar, so this protocol offers no secrecy.
 
-In a separate source-model experiment with 128 participants and 2,048
-slots, every BUSY output fell at clock 11,308. Subtract the 337 clocks
-of fixed overhead for that schedule and five clocks per slot, and each
-participant gets 731. The hosts still had to keep the queues supplied.
-In a four-slot control, starting one device a clock late made both devices
-report four when the answer was three. **They agreed and they were wrong.**
+Now delay just the busy instrument’s first pull by one clock. Suppose
+all the others are free. Its low coincides with the unconditional pull
+at clock 2. Everybody sees `110000` and counts a free slot. **They agree
+and they are wrong.**
 
 For the second experiment I would ask how many four-slot windows are
 free. A run of length five contributes two overlapping windows. In our
@@ -169,12 +170,11 @@ one member of the current pair to each test group. An already lit flag
 activates both groups itself. That takes just **50 connections** over
 the entire program.
 
-Our Lean work on this model gives the exact tradeoff for any positive
-number of rounds. Ordinary gates can test these pairs with a small
-AND/OR circuit. The numbers above price a particular way of communicating.
-They say nothing directly about silicon area. What I find valuable about
-the proof is that it tells us when to stop trying to squeeze a program
-into one round.
+The arithmetic is $24 + 13 \times 2^{12}$ in one round and
+$24 + 2 + 2 \times 12$ in the twelve-round construction. Ordinary gates
+can test these pairs with a small AND/OR circuit. What we priced here is
+the cost of doing it through shared groups. The comparison tells us why
+a compiler for this model might deliberately keep rounds separate.
 
 ## Who gets to say that we are ready?
 
@@ -223,8 +223,9 @@ Each participant now drives at most three wires. We give up some choices
 of quorum, but every single participant is still absent from at least one.
 
 Give the two proposed measurement times separate voting windows. An
-honest device releases all its wires in at most one window and holds them
-low in the other. A high at the agreed sample means a quorum has voted.
+honest device releases all its wires in its chosen window and holds them
+low in the other. An abstaining device holds them low in both. A high
+at the agreed sample means a quorum has voted.
 
 Suppose one device can pull low or release each of its own wires
 independently, even voting both ways. Two conflicting quorums would
@@ -234,18 +235,20 @@ one can still rise. This is the intersection argument from
 [Byzantine quorum systems](https://malkhi.com/files/byzquorums-STOC1997.pdf)
 applied to a particular wiring diagram.
 
-We tried a local four-input OR at each receiver so every device could
-sample the verdict twice on a single pin. Individual RTL replays checked
-the receive timing. A separate ideal-wire model covered 177,876 cases.
-For each choice of faulty device, the six honest devices each had three
-choices, including abstention. A faulty device with $d$ outputs had
-$4^d$ ways to drive them at the two samples. The table gives one device
-with one output, three with two and three with three.
+Imagine a local four-input OR at each receiver. Each device could then
+sample the verdict twice on one pin. In the [two-sample model](../scripts/check-fano-quorums.py)
+every receiver sees the same pair of bits. The six honest devices each
+choose early, late or abstain. A faulty device with $d$ outputs has
+$4^d$ ways to pull low or release independently at the two samples.
+The table gives one device with one output, three with two and three
+with three. That makes $3^6(4+3\cdot16+3\cdot64)=177{,}876$ cases.
 
-The model found no conflicting certificates or blocked unanimous honest
-votes. Every receiver sees the same two samples by assumption. A split
-vote can leave both samples low, with no decision. A physical implementation
-would also need to deal with a pulse arriving near a sampling edge.
+None produces conflicting certificates. All 488 cases in which the
+six honest participants vote for the same time produce that result.
+Yet **156,956 cases produce no decision**. These totals count possible
+configurations. They say nothing about how often a split vote occurs in
+practice. We can recognize a quorum. We still need a way to decide when
+there is none.
 
 ## The question I would leave on the bench
 
@@ -287,3 +290,30 @@ For the [competition entry](jane-street-8x4-entry.md), I would finish
 with the two calendars. Move one reservation. Watch the count stay at
 five. Watch the first usable window appear. Then point to the wire that
 carried the answer and ask what happens if somebody never lets it go.
+
+## Evidence and further reading
+
+From the repository root, run the [quorum checker](../scripts/check-fano-quorums.py)
+with the Python standard library.
+
+```sh
+python3 -B scripts/check-fano-quorums.py
+```
+
+Expect `177876 cases, 488 unanimous, 156956 undecided`. The checker
+enumerates the four wires above and checks for conflicting certificates
+and blocked unanimous votes. It assumes ideal samples. It covers neither
+edge timing nor the open agreement challenge.
+
+For the counter, inspect the [instruction decoder](../scripts/streaming_ready_compile.py)
+and the [sampled-ready core](../Pinwheel/Hardware/StreamingReady/Core.lean).
+Follow `driven` and `nextPins` for the outputs, then `stage1`, `stage2`,
+`waitReady` and the phase update in `nextRaw` for the timing. The
+[HX711 program](jane-street-8x4-entry.md#change-a-running-program) has
+a separate RTL demonstration.
+
+The fabric examples here use the timing derivation, the two wiring
+constructions and the finite checker. Larger calendar runs, the general
+Lean study of wiring costs and exploratory RTL voting tests are separate
+local work. The checks above need none of those files. A physical
+seven-chip demonstration remains open.
