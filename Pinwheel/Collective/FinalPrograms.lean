@@ -85,15 +85,6 @@ theorem symbols : ∀ (v last : Bool) (u : Role),
   intro v last u
   cases v <;> cases last <;> cases u <;> rfl
 
-private theorem initiate (cut : Fetch (h.state (early v)) (index v))
-    (stream : p.fetch (index v).toNat = some (.stream (tx v) none))
-    (count : (h.state (early v)).remaining.toNat = k) (pos : 0 < k) :
-    Span.Ready (h.state (early v+1)) (tx v) k (index v) ∧ (h.state (early v+1)).pins = held := by
-  have nz : (h.state (early v)).remaining ≠ 0#16 := by simp [BitVec.toNat_eq, count, Nat.ne_of_gt pos]
-  rw [ticking h (by simp [cut.1, Phase.busy])]
-  simp [Span.Ready, clock, engine, cut.1, cut.2, stream, count, nz, tx,
-    Program.Streaming.Cell.basePins]
-
 private theorem stall (feed : Feed l v x)
     (cut : Fetch (h.state (early v)) (index v))
     (stream : p.fetch (index v).toNat = some (.stream (tx v) none))
@@ -101,16 +92,10 @@ private theorem stall (feed : Feed l v x)
     (t : Nat) (lo : 94 ≤ t) (hi : t ≤ 337) :
     Span.Ready (h.state t) (tx v) k (index v) ∧ (h.state t).pins = held := by
   have bounds : 91 ≤ early v ∧ early v ≤ 93 := by cases v <;> decide
-  have low : early v+1 ≤ t := by omega
-  clear lo
-  induction low
-  · exact initiate cut stream count pos
-  rename_i i bound ih
-  obtain ⟨⟨ph, pc, op, rem⟩, pins⟩ := ih (by omega)
-  change early v+1 ≤ i at bound
-  have no := feed.blocked i (by omega) hi ph
-  rw [ticking h (by simp [ph, Phase.busy])]
-  simp [Span.Ready, clock, engine, ph, pc, op, rem, pins, no]
+  have h₀ := Span.prime (b := 337) cut stream count pos
+    (fun i low => feed.blocked i (by omega)) (t := t) (by omega) hi
+  refine ⟨h₀.1, h₀.2.trans ?_⟩
+  simp [tx, Program.Streaming.Cell.basePins, held]
 
 theorem Feed.sent (feed : Feed l v x)
     (cut : Fetch (h.state (early v)) (index v))

@@ -157,5 +157,26 @@ theorem transmit (xs prior : List Bool)
   rename_i i
   simpa [shift] using sent i (Nat.lt_of_succ_lt_succ bound)
 
+
+/-- Stable output until the initial reservation. A last-cell override is allowed. -/
+theorem prime {f b : Nat} (cut : (h.state f).phase = .fetch ∧ (h.state f).pc = row)
+    (code : p.fetch row.toNat = some (.stream c none))
+    (len : (h.state f).remaining.toNat = n) (pos : 0 < n)
+    (blocked : ∀ i, f < i → i < b → (h.state i).phase = .boundary →
+      (h.state i).canReserve = false) (lo : f+1 ≤ t) (hi : t ≤ b) :
+    Ready (h.state t) c n row ∧ (h.state t).pins = c.basePins false (decide (n = 1)) := by
+  induction lo
+  · have nz : (h.state f).remaining ≠ 0#16 := by simp [BitVec.toNat_eq, len, Nat.ne_of_gt pos]
+    rw [ticking h (by simp [cut.1, Phase.busy])]
+    simp [Ready, clock, engine, cut.1, cut.2, code, nz, len]
+    congr 1
+    rw [Bool.eq_iff_iff, beq_iff_eq, BitVec.toNat_eq, len, decide_eq_true_iff]
+    rfl
+  rename_i i low ih
+  obtain ⟨⟨ph, pc, op, rem⟩, pins⟩ := ih (by omega)
+  have no := blocked i low hi ph
+  rw [ticking h (by simp [ph, Phase.busy])]
+  simp [Ready, clock, engine, ph, pc, op, rem, pins, no]
+
 end Span
 end Pinwheel.Collective.Pipeline
