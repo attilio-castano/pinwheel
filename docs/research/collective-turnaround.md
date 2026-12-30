@@ -103,3 +103,38 @@ and 4 B positions are needed at each owner. Reserve a
 further input for the union. Try recovering all 24 result
 vectors **at each owner** through spare RX in the same
 124 transmitted words.
+
+## Which paths does the phase change introduce?
+
+[Step](../../Pinwheel/Collective/FoldStep.lean) models the
+two instants. Assume the assignments and windows above.
+B first gains the new arrivals from A. The return tests
+can see all of these additions. Only then is B rotated.
+For one step, equality with simultaneous rotation on
+**every** pair of initial sets holds exactly when
+
+1. Every enabled forward link implies the B rotation
+   is enabled.
+2. Whenever a forward and a reverse link are both enabled
+   at the same B position, their A positions agree **and**
+   the A rotation is enabled.
+
+Necessity follows by lighting a single A with B empty.
+Sufficiency follows by splitting each arrival according
+to whether it came from the old B or a fresh forward
+write. In the latter case the desired A rotation is
+already carrying that same value. This includes the
+failure of an immediate self-return on an erasing step.
+
+[Product](../../Pinwheel/Collective/FoldProduct.lean)
+proves that every compiled schedule meets these tests.
+Independent packed streams are ANDed **before** direction
+is restored from the public schedule. Sequential use of
+those permits implements every simultaneous product in
+the relation study. This is a statement about the two
+instants and their information flow. The new guard
+durations and clocks are separate.
+
+What if this extra path is itself useful? Try using the
+same grant twice, with negative feedback, to
+[compute closure systems](collective-closures.md).

@@ -7984,3 +7984,12 @@ TransitLink, Code and Answer. `Link.Lead.exec`,
 standard axioms. See the [reduction to a particular
 RX bit](collective-relations.md#from-an-owners-tables-to-a-received-bit).
 It is for the simultaneous layout.
+
+### Early writes and immediate reuse, December 30
+
+`build/collective/fold-proof-01` and `-02` built FoldStep
+and FoldProduct. `Fold.exactCondition` used propext and
+Quot.sound, `Fold.product` also Classical.choice.
+[The phase change criterion](collective-turnaround.md#which-paths-does-the-phase-change-introduce)
+is exact on all starting sets. It has no electrical
+delay model.
