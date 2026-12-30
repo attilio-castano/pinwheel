@@ -2,10 +2,10 @@
 
 ## The test
 
-Each party has k independent positions. At each position a party
+Begin with two parties, each with k independent positions. At each position a party
 either needs the item (0), is neutral (1), or supplies it (2).
 Can everyone meet their needs? Equivalently, at each coordinate
-the sum must be at least two. The parties want the **same bit**.
+the sum of these two trits must be at least two. The parties want the **same bit**.
 
 Use [the one-wire circuit](collective-rules.md) as a starting
 point. The coverage bound allows all suppliers to cooperate freely
@@ -17,7 +17,9 @@ even giving one side permission to keep the answer to itself.
 The proposed separation concerns observations, with the complete
 chip clocks, wiring, host bits and extra transfers charged separately.
 
-The wire can report the union of the supplies at each position.
+For more parties keep the rule that every need requires some
+supplier. The sum test applies only to a pair. The wire can
+report the union of the supplies at each position.
 If either party sees an uncovered need, let it veto by **continuing
 to sink the same wire**. Low in a final otherwise empty slot means
 failure. Once a requirement is missed, it does not matter whether
@@ -133,3 +135,159 @@ million additional RTL chip edges, a smaller functional gate sample,
 and bounded formal checks of the deadlines. Keep the same allocation
 and stop conditions. The earlier three-endpoint proposal and its skew
 checks remain separate tests.
+
+## A veto after the last bit
+
+The four-program solution works on an ideal common clock. The coupled
+proof covers all inputs under the host service conditions below. A
+simultaneous session from cold reset checked a 31-party, 4,096-item
+case in 18,946 clocks, including every local transfer. The comparison
+is the **20,481-bit worst-case lower bound**, even allowing the
+serial parties free compression and a bit every clock. A short
+serial transcript on a particular input is still possible.
+
+As an example, each controller has a list of interfaces it exports
+and a list of interfaces it requires. Before enabling a group of
+controllers ask whether every dependency is present. Assume one
+export can serve any number of consumers. The test ignores versions,
+cycles, capacity and the identities of providers. More generally it
+checks inclusion of the union of the demands in the union of the
+supplies. Local supply and demand for the same item can be folded
+into supply under that rule.
+
+Every party installs [the same four programs](../../scripts/collective/final_veto.py)
+in parallel, five words each. Each program has one independent
+quad port. Only D is shared between parties. Low denotes a sink.
+
+| Endpoint | Action | Local wiring |
+| --- | --- | --- |
+| O | Stream the supplies onto D. Mark the result time, then mask the cleanup. | Output 1 to Z |
+| N | Release Y for each need. After TX, wait for V low and pulse D. | Output 0 to Y, input 0 from V |
+| A | Wait for D and Y high. On the final boundary and in idle, pull V low. | Inputs D, Y and output 0 to V |
+| R | On Z low capture D once and halt. | Inputs D, Z |
+
+All times below are pre-edge values, with the first clock of START
+numbered 0. The two TX streams stall until the first exchange.
+D and Y are low from 94 through 337. A sees its first eligible test
+at 98. Its initial V marker at 98 and 99 is ignored.
+
+* Position j begins at 338 + 4j. For three clocks D is high iff
+  nobody supplies j. Y is high locally iff the participant needs j.
+  On the fourth both go low. An uncovered need therefore first
+  triggers A at the **first** clock of a body.
+* Write E = 338 + 4k. At E all O and N release D and Y. Even a
+  participant with no uncovered need gets a match then. If t is
+  A's first hit, V is low continuously from t+4. A hit at the
+  very last position, E−4, makes the deadline exactly.
+* N first tests V at E. It sees low either at E or at E+4. Its
+  one-clock high-phase enable sinks D six clocks later. O strobes Z
+  at E+6, then masks E+10 on D regardless of the answer. All R
+  sample the **same bit** at E+6. High means accept. Only the two
+  outcomes of each local test survive the timing conversion.
+* The registered decision at E+8 pushes the selected bit into
+  each reader's empty FIFO. At E+12 every device has had time
+  to finish. The hosts export and acknowledge one bit per R,
+  then release ownership.
+
+This is a small change to the early veto but a different public
+protocol. After a failure the supplies continue to be visible.
+[Launch.equalTrace](../../Pinwheel/Collective/FinalWire.lean)
+proves that from 94 through E+11, inclusive, two compliant runs have
+identical raw D waveforms **iff** their supply unions and verdicts
+agree. Flipping need to neutral can change only the result slot.
+Every participant can infer the available interface set from D.
+Nothing here hides local status, individual pin currents or side
+information.
+
+### From the instructions to the receiver
+
+[FinalPrograms](../../Pinwheel/Collective/FinalPrograms.lean)
+checks the actual words. `Span.transmit` uses the engine's TX bit
+history to prove the drives, including the reservation clocks.
+[WaitClock](../../Pinwheel/Collective/WaitClock.lean) and
+[Sense](../../Pinwheel/Collective/Sense.lean) specify a
+drive-wait and a single guarded stream in terms of the first raw
+match. [FinalTiming](../../Pinwheel/Collective/FinalTiming.lean)
+follows the final pulses, idle and the returned bit. The coupled
+`Launch.complete` obtains the decision at every RX queue and the
+individual completion times. It derives all the local matches.
+
+The hypotheses are the four executions of the sampled-ready
+engine per party on a shared clock, the stated digital wiring,
+positive k, aligned fetches at 91, initial counts, empty sensor
+queues, no restarts for A or N before the deadline, TX blocked
+until the first reservation at 337 and the right accepted bits
+at each reservation. These include host service assumptions.
+[FinalBudget](../../Pinwheel/Collective/FinalBudget.lean) checks
+the schedule arithmetic and that credit at the specified posting
+times implies the required bit deadlines. The general proof does
+not derive these credits or every host receipt from the serial
+quad signals. The complete sessions test those obligations.
+
+| Cost | Clocks or count | At k = 4,096, r = 31 |
+| --- | ---: | ---: |
+| Cold reset, five writes and COMMIT | 1 + 6 × 245 | 1,471 clocks |
+| START through program deadline | 350 + 4k | 16,734 clocks |
+| Read, ack, release in parallel | 248 + 248 + 245 | 741 clocks |
+| Total elapsed | 2,562 + 4k | 18,946 clocks |
+| Chip edges | 4r × elapsed | 2,349,304 |
+| Local host transactions | r × (34 + 2⌈k/64⌉) | 5,022 |
+| Data loaded into TX | 2rk | 253,952 bits |
+| Program words | 20r | 620 |
+| Local wires, excluding host and clock | 3r | 93 |
+
+Each transaction has a 176-bit request and a 208-bit reply. The
+cache, clock source, host bandwidth, 62 D outputs, 62 D inputs
+and 124 independent local ports deserve explicit cost in any
+implementation. The comparison grants no physical feasibility
+at that fan-in. The power-up test assumes that the inputs are
+pulled high through installation. All devices have the same boot
+length, and all their outputs are checked released through COMMIT.
+
+At 31 parties the first cold win against the lower bound is k = 2,562.
+For another transfer with the same programs it is k = 1,091.
+Even independent private compression needs at least 6,493 bits per
+party for a 4,096-item word. Otherwise two different local words
+must have the same description, and the other parties can supply a
+context separating them. [Pair.onePort](../../Pinwheel/Collective/Trit.lean)
+rules out a single fixed-schedule input port carrying just 64
+variable TX bits per 248-clock transaction in the 20,480 clocks
+available. It does not rule out other input encodings, prior
+information or a different interface.
+
+### Two parties
+
+The exact binary costs for k ≥ 1 are ⌈log₂ 3ᵏ⌉ for a private
+answer and **one more bit** for a common answer. Pair each
+little-endian ternary word x with the digitwise complement of x.
+With the complemented words as rows the decision on row i and
+column j requires digitwise i ≤ j. Hence the matrix is upper
+triangular with ones on the diagonal. It needs 3ᵏ generators over
+the binary field. This holds even when Alice uses her own input
+after the last bit. If both need the answer, each transcript is
+monochromatic. Its accepting and rejecting subfamilies respectively
+need at least 3ᵏ and 3ᵏ−1 rows. Adding a constant one to the latter
+spans the former. This proves the extra bit. Pack Bob's word in
+binary, and let Alice respond if required. See
+[the rank proof](../../Pinwheel/Collective/TranscriptRank.lean)
+and [the encoder](../../Pinwheel/Collective/Trit.lean).
+
+For 62 items, the comparison is 99 or 100 bits against 63 shared
+observations. These are logical counts. A bit every clock on an
+ordinary link would already be quicker than this Pinwheel
+implementation with two participants.
+
+### A strong serial baseline to try
+
+The binary subcase without neutral parties is closely related to
+[multiparty disjointness](https://eccc.weizmann.ac.il/report/2015/002/).
+The objective here includes neutral entries and just one output.
+[Kowshik and Kumar, section III-A](https://arxiv.org/pdf/1105.1242#page=8)
+give an efficient prefix strategy and a fooling-set lower bound for
+the complete coordinatewise AND. Complement the inputs to get the
+supply union. Try to report **only new** supplies, then ask each
+participant for one veto bit about the still missing items. Count
+full deterministic worst-case lengths, including prefix rounding,
+and test encoding and decoding without a table of 2ᵏ subsets.
+Use short integer tests and the same 31-party examples, locally
+and without further simulator time.
