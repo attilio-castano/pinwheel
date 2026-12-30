@@ -7860,3 +7860,15 @@ respectively. [Outcomes and limits](collective-alignment.md#digital-result).
 AlignmentPort and AlignmentSuppliers, connecting the
 [logical receive histories](collective-alignment.md#supplying-the-matrix-and-checking-each-answer)
 to arbitrarily many wired providers per row.
+
+### One text per transmitter, December 30
+
+At `25717a51` opened the [serial alignment test](collective-serial-alignment.md).
+`build/collective/serial-pilot-01` checked 5,580 pulse
+model cases. `serial-source-01` ran the first six-letter
+pattern, consuming 37,430 chip edges. `serial-source-02`
+ran eight probes with 867,562 edges in 36.11 seconds.
+Sorted reference group hash as for alignment
+`f4280fd200f396edd6fb1db52eab70c41dd565d0b4581c584c85c486d1c91ff1`.
+The two alignment unit modules passed ten tests after
+sharing the TX enable generator.

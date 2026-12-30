@@ -61,3 +61,41 @@ inputs. The purpose is to find out what can be computed
 *on the links* using just the original wait and stream
 primitives. Seek useful extensions, counterexamples to
 fragile encodings, and an honest account of the cost.
+
+### First source comparison
+
+[Systolic arrays for LCS](https://www.sciencedirect.com/science/article/abs/pii/S0167926098000030)
+are an established idea. Here the design question is whether
+ordinary wait instructions plus the sampled state of the
+wires can implement such an array. See also the earlier
+[comparator construction](collective-alignment.md#context).
+We do not assert priority or speed over specialized logic.
+
+The first pulse sweep passed 5,580 texts, patterns and pads
+through m=4, n=5. Eight [bank scripts](../../scripts/collective/serial_alignment_pins.py)
+then passed at the source level. For multiple texts, send
+each in agreement polarity with the first pattern letter.
+The joint text has that letter if all providers agree on it,
+and the other letter otherwise. Tie only their data pins.
+Use one common strobe and return the same bottom pulse to all.
+
+Replay `serial_lcs` and `serial_long`, eight cases, 867,562
+chip edges per model. Use the same one-runner and four-process
+limits as the matrix comparison and a ceiling of 900,000
+chip edges per model on RTL and guard-03 functional gates.
+Check all source identities and complete wire traces. Require
+the following outcomes including the wrong tap.
+
+* 010010 against 110001100 gives five. Changing all the
+  padding keeps the score surface over the text. Exchanging
+  the predecessor tap of row 2 complements the pattern
+  suffix and gives four, with identical host messages.
+* Eight ones against 64 identical symbols gives zero or
+  eight. Check an alternating match over 42 letters too.
+* The three suppliers in `serial-joint` should each
+  receive all 16 rises on the combined wire, despite their
+  separate scores of 12, 10 and 10.
+* Use one source and 24 guards on the 1,024-letter text.
+  The last bit must raise the optimum to eight. Distinguish
+  the raw sample at tick 8,597 from the last completion
+  at 15,868 and the cold session length of 17,076 ticks.

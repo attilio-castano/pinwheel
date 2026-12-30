@@ -10,7 +10,7 @@ from streaming_wire_cases import require
 from . import (alignment_pins, barrier_pins, booking_panel, booking_pins, catalan_pins,
                compatibility_pins, count_pins, coverage_pins, final_pins, front_pins,
                matrix_pins, ownership_pins, rank_pins, relative_pins, ring_pins, rule_pins, run_pins,
-               triangle_pins, vote_pins, weighted_pins, window_pins)
+               serial_alignment_pins, triangle_pins, vote_pins, weighted_pins, window_pins)
 
 SHORT = (
     rank_pins.rank, rank_pins.rank_controls,
@@ -44,7 +44,8 @@ BOOKING = (
 )
 CATALAN = (catalan_pins.rules_series, catalan_pins.itineraries)
 FRONTS = (front_pins.masked, front_pins.deadlines)
-ALIGNMENTS = (alignment_pins.alignments, alignment_pins.alignment_controls, alignment_pins.alignment_long)
+ALIGNMENTS = (alignment_pins.alignments, alignment_pins.alignment_controls, alignment_pins.alignment_long,
+              serial_alignment_pins.serial_lcs, serial_alignment_pins.serial_long)
 ALL = SHORT + LARGE + TIMESTAMPS + BOOKING + CATALAN + FRONTS + ALIGNMENTS
 SUITES = {f.__name__: f for f in ALL}
 require(len(SUITES) == len(ALL), "Repeated network suite")

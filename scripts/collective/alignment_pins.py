@@ -31,15 +31,20 @@ def offer(row):
     return binary(b == "0" for b in row)+"1"
 
 
-def source(t, row, length):
+def tx_drive(t, word, length):
     """Pre-edge enables. Pin 1 sinks from the initial wait until each high."""
     levels = bytearray(length)
     levels[t-FIRST+92:t-2] = bytes([2])*(START-92)
-    for b in row+"0":
-        levels[t-2:t+6] = bytes([int(b)+2]*6+[int(b), 2])
+    for bit in word:
+        enabled = int(bit == "0")
+        levels[t-2:t+6] = bytes([enabled+2]*6+[enabled, 2])
         t += STEP
     require(len(levels) == length, "Short source session")
     return levels
+
+
+def source(t, row, length):
+    return tx_drive(t, offer(row), length)
 
 
 def released(t, x, y, count):
