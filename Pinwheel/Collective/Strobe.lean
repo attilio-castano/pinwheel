@@ -1,6 +1,6 @@
 import Pinwheel.Collective.AlignmentSuppliers
 
-/-! A common physical implementation of the veto and retiming cells. An
+/-! A common physical implementation of the veto, traversal and retiming cells. An
 ordinary Ready execution is sufficient. The input is sampled two clocks early. -/
 namespace Pinwheel.Collective.Strobe
 
@@ -12,16 +12,19 @@ variable {bus t f i j n k m : Nat} {p : Program} {h : Execution bus p}
 structure Shape where
   pulse : Pins
   rest : Pins
+  sense : Bool
 
-def both : Guard := {mask := 3, expected := 3}
+def guardFor (sense : Bool) : Guard := {mask := 3, expected := if sense then 3 else 2}
 
 def Shape.word (g : Shape) : Instruction :=
-  .stream {lowDuration := 3, lowPins := g.pulse, highPins := g.rest} (some both)
+  .stream {lowDuration := 3, lowPins := g.pulse, highPins := g.rest} (some (guardFor g.sense))
 
-def veto : Shape := ⟨{enabled := 7}, {}⟩
-def dual : Shape := ⟨{enabled := 2}, {enabled := 1}⟩
+def veto : Shape := ⟨{enabled := 7}, {}, true⟩
+def relay : Shape := ⟨{enabled := 7}, {}, false⟩
+def dual : Shape := ⟨{enabled := 2}, {enabled := 1}, true⟩
 
-def contact (h : Execution bus p) (t : Nat) := both.matches (h.input t).rawInputs
+def contact (h : Execution bus p) (t : Nat) (sense := true) :=
+  (guardFor sense).matches (h.input t).rawInputs
 
 def Active (g : Shape) (s : State bus) (phase : Phase) (n : Nat)
     (pins : Pins) (d : BitVec 8 := 0) :=
@@ -34,20 +37,21 @@ def Waiting (g : Shape) (h : Execution bus p) (t n : Nat) :=
 variable {g : Shape}
 
 theorem words :
-    encode veto.word = 0x403c000001c00019#64 ∧ encode dual.word = 0x403c000010800019#64 := by
+    encode veto.word = 0x403c000001c00019#64 ∧ encode dual.word = 0x403c000010800019#64 ∧
+    encode relay.word = 0x402c000001c00019#64 := by
   decide +kernel
 
 theorem Waiting.pins (wait : Waiting g h t n) : (h.state (t+2)).pins = g.rest := by
   exact wait.2.2.2.2.2
 
 theorem Waiting.poll (wait : Waiting g h t n) :
-    Active g (h.state (t+3)) (if contact h t then .high else .waiting) n g.rest := by
+    Active g (h.state (t+3)) (if contact h t g.sense then .high else .waiting) n g.rest := by
   obtain ⟨op,pc,ph,rem,count,pins⟩ := wait
   rw [ticking h (t := t+2) (by simp [ph, Phase.busy])]
-  cases ready : contact h t
-  all_goals simp [contact,both] at ready
+  cases ready : contact h t g.sense
+  all_goals simp [contact,guardFor] at ready
   all_goals simp [Active, clock, engine, State.waitReady, ph, op, pc, rem, count, pins, sampling,
-    Shape.word, Instruction.guard, ready, both, Instruction.isStream, State.enterHigh, State.captureData,
+    Shape.word, Instruction.guard, ready, guardFor, Instruction.isStream, State.enterHigh, State.captureData,
     Instruction.cell, WaitLimit.expires, WaitLimit.poll]
 
 theorem Active.next (active : Active g (h.state t) .high (n+2) g.rest) :
@@ -78,7 +82,7 @@ theorem Active.back (active : Active g (h.state t) .low n g.pulse) :
   obtain ⟨op,pc,ph,rem,count,pins⟩ := active
   rw [ticking h (by simp [ph, Phase.busy])]
   simp [Active, clock, engine, ph, op, pc, rem, count, Shape.word, State.highPins, State.lastCell,
-    Instruction.isStream, Instruction.guard, Instruction.hasHighGuard, Instruction.cell, both,
+    Instruction.isStream, Instruction.guard, Instruction.hasHighGuard, Instruction.cell, guardFor,
     Program.Streaming.Cell.basePins, Program.Streaming.Cell.dataPins, WaitLimit.initialCountdown]
 
 theorem Active.train (active : Active g (h.state t) .boundary n g.pulse) :

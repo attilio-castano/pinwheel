@@ -251,7 +251,7 @@ import Pinwheel.Collective.CatalanMasked
 import Pinwheel.Collective.FrontPair
 import Pinwheel.Collective.PlanarTransfer
 import Pinwheel.Collective.AlignmentSuppliers
-import Pinwheel.Collective.StrobeGame
+import Pinwheel.Collective.TransitRead
 import Pinwheel.Collective.MeetingPayload
 
 /-!

@@ -452,3 +452,68 @@ blank. The Lean results here concern the synchronous
 update, permitting any implementation of it. A pin
 implementation must separately justify its clocks,
 state and observation windows.
+
+Next try using the clock to distribute this single
+information bit between [two directions](collective-turnaround.md)
+on a common permission net.
+
+## Checking the synchronous implementation
+
+Carry the relation result down to Ready executions for
+the original, simultaneous layout. Try generalizing
+[Strobe](../../Pinwheel/Collective/Strobe.lean) to sense
+either polarity on pin 0. Keep the obligation to prove
+every waiting interval, readout and credit count. Split
+the proof at explicit wiring equations with per-driver
+delays, taps and separate returns. Require an actual
+clamp window and a serviced supply of commands and
+TX data. Target the same 4/6/1 delay budget, completion
+formula and readback, with the boundary from a logical
+program to a physical edge list stated separately.
+Use one Lean worker for development and the usual
+foundation audit. No change to the engine.
+
+### Results for arbitrary networks
+
+The common [train proof](../../Pinwheel/Collective/StrobeBoard.lean)
+now covers both polarities. `0x403c000001c00019` implements
+the game veto and `0x402c000001c00019` implements traversal.
+One expected bit differs. Both count firings by spending
+one credit per match. At edge e let x₀(e) be its initial
+sink bit. For each labelled step j we have
+
+```text
+x_{j+1}(e) = every owner of this label permits j
+             AND some predecessor of e has x_j = 1
+H(e)       = sum over j=1..N of x_j(e)
+```
+
+[Label](../../Pinwheel/Collective/TransitLabel.lean) uses
+duplex Ready executions for the leader's shorted clock
+and every additional owner. It checks the independent
+six-clock lookback on extra data and the handoff to idle
+even on the final blank. [Clamp](../../Pinwheel/Collective/TransitClamp.lean)
+checks the actual unguarded stream and a sufficient
+number of cells, ⌈(4+7N)/8⌉. The first and last pre-edge
+drives and fall follow from the accepted START and the
+two installed words.
+
+[Wires](../../Pinwheel/Collective/TransitWires.lean)
+composes the controls, incoming OR and separate clamp.
+Inputs may see different delays from every state driver,
+each at most four. The launch itself gives the initial
+vector. [Read](../../Pinwheel/Collective/TransitRead.lean)
+proves the falling clock T+8N+6+7(N−H) and its inverse
+for any observed BUSY drop in clearing, plus the true
+receiver ledger bit for the OR of any wired group,
+including the last update. A one-clock return delay
+uses exactly the last of the four clocks of lookback.
+
+This is conditional on valid runtime histories, loaded
+programs, accepted starts and placement, transmitter
+service, final idle without a restart, and the input
+equations. A proof with an arbitrary predecessor set
+does not allocate pins or prevent two different passive
+nets reusing the same driver. The executable layouts
+check disjointness independently, resolve all pre-edge
+outputs and replay the actual host packets.

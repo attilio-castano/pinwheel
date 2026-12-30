@@ -63,8 +63,8 @@ def received (s : Provider bus) (t j : Nat) :=
 
 /-- The clock line may be inhibited locally, but it cannot clock
 a chip between strobes. -/
-def Gated {p : Program} (h : Execution bus p) (y : Bits Nat) :=
-  ∀ i, y i = false → contact h i = false
+def Gated {p : Program} (h : Execution bus p) (y : Bits Nat) (sense := true) :=
+  ∀ i, y i = false → contact h i sense = false
 
 variable {p : Program} {h : Execution bus p}
 
@@ -79,13 +79,13 @@ theorem packed {a b} (line : (h.input i).rawInputs = pack a b) :
     contact h i = (a && b) := by
   rw [contact, line]; cases a <;> cases b <;> decide +kernel
 
-theorem Gated.start (quiet : Gated h y) (train : Marks y t n bits) (pos : 0 < n)
-    {b} (align : f+lead b = t) : Silent h (f+5) t := by
+theorem Gated.start {sense} (quiet : Gated h y sense) (train : Marks y t n bits) (pos : 0 < n)
+    {b} (align : f+lead b = t) : Silent h (f+5) t sense := by
   intro i lo hi; apply quiet; apply train.leading pos _ hi
   unfold lead at align; split at align <;> omega
 
-theorem Gated.gap (quiet : Gated h y) (train : Marks y t n bits) (lt : j+1 < n) :
-    Silent h (t+8*j+1) (t+8*(j+1)) := by
+theorem Gated.gap {sense} (quiet : Gated h y sense) (train : Marks y t n bits) (lt : j+1 < n) :
+    Silent h (t+8*j+1) (t+8*(j+1)) sense := by
   intro i lo hi; exact quiet i (train.gap lt lo hi)
 
 end Pinwheel.Collective.Strobe

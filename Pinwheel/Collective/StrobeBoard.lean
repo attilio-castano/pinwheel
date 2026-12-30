@@ -25,8 +25,16 @@ def startClear (t n : Nat) := t+8*n+8
 
 def stop (t n w : Nat) := startClear t n+16*(n-w)+4
 
-def Seen (node : V → Chip bus) (t : Nat) (x : Bits V) :=
-  ∀ v d, d ≤ 4 → ((node v).run.state (t-d)).pins = showBit veto (x v)
+def Seen (node : V → Chip bus) (t : Nat) (x : Bits V) (g := veto) :=
+  ∀ v d, d ≤ 4 → ((node v).run.state (t-d)).pins = showBit g (x v)
+
+structure Train (g : Shape) (node : V → Chip bus) (t n : Nat)
+    (pulse : Nat → Bits V → Bits V) (seed : Bits V) : Prop where
+  launch : ∀ v, ∃ f, Launch g (node v).run f n ∧ f+lead (seed v) = t ∧
+    Silent (node v).run (f+5) t g.sense
+  quiet : ∀ v j, j < n → Silent (node v).run (t+8*j+1) (t+8*(j+1)) g.sense
+  sample : ∀ j, j < n → ∀ x, Seen node (t+8*j) x g →
+    ∀ v, contact (node v).run (t+8*j) g.sense = pulse j x v
 
 structure Board (node : V → Chip bus) (t n : Nat)
     (pulse : Nat → Bits V → Bits V) (seed : Bits V) : Prop where
@@ -45,20 +53,20 @@ structure Board (node : V → Chip bus) (t n : Nat)
 variable {V : Type} {bus t f i j n k m : Nat}
 variable {node : V → Chip bus} {pulse : Nat → Bits V → Bits V} {seed : Bits V}
 
-def Loaded (node : V → Chip bus) (t n j : Nat) (x : Nat → Bits V) :=
-  ∀ v, Stage veto (node v).run (t+8*j) (n-hits x v j+1) (x j v)
+def Loaded (node : V → Chip bus) (t n j : Nat) (x : Nat → Bits V) (g := veto) :=
+  ∀ v, Stage g (node v).run (t+8*j) (n-hits x v j+1) (x j v)
 
 theorem hits.le (x : Nat → Bits V) (v j) : hits x v j ≤ j := by
   induction j
   · exact Nat.le_refl _
   rename_i j ih; rw [hits]; cases x (j+1) v <;> simp <;> omega
 
-theorem Loaded.seen {x : Nat → Bits V} (ready : Loaded node t n j x) :
-    Seen node (t+8*j) (x j) := by
+theorem Loaded.seen {g : Shape} {x : Nat → Bits V} (ready : Loaded node t n j x g) :
+    Seen node (t+8*j) (x j) g := by
   exact fun v => (ready v).output
 
-theorem Board.loaded (run : Board node t n pulse seed) (le : j ≤ n) :
-    Loaded node t n j (orbit pulse seed) := by
+theorem Train.loaded {g : Shape} (run : Train g node t n pulse seed) (le : j ≤ n) :
+    Loaded node t n j (orbit pulse seed) g := by
   induction j
   · intro v; obtain ⟨_,start,align,silent⟩ := run.launch v; exact start.arm align silent
   rename_i j ih
@@ -70,11 +78,17 @@ theorem Board.loaded (run : Board node t n pulse seed) (le : j ≤ n) :
   have quiet := run.quiet v j (by omega)
   rw [Nat.mul_succ, ← Nat.add_assoc] at quiet
   have next := active.advance quiet
-  have mark : contact (node v).run (t+8*j) = orbit pulse seed (j+1) v := run.sample _ le _ here.seen v
+  have mark : contact (node v).run (t+8*j) g.sense = orbit pulse seed (j+1) v := run.sample _ le _ here.seen v
   rw [mark] at next
   rw [hits, Nat.mul_succ, ← Nat.add_assoc]
   cases b : orbit pulse seed (j+1) v <;> rw [b] at next <;> simp at next ⊢ <;>
     first | exact next | rw [show n-hits (orbit pulse seed) v j+1 = n-(hits (orbit pulse seed) v j+1)+1+1 by omega]; exact next
+
+theorem Board.loaded (run : Board node t n pulse seed) (le : j ≤ n) :
+    Loaded node t n j (orbit pulse seed) := by
+  have train : Train veto node t n pulse seed :=
+    ⟨run.launch,fun v j lt => run.quiet v j (by omega),run.sample⟩
+  exact train.loaded le
 
 theorem Board.clean (run : Board node t n pulse seed) (le : j ≤ n+1) :
     ∀ v, Clean (node v).run (startClear t n) (n-hits (orbit pulse seed) v n) j := by

@@ -7965,3 +7965,13 @@ and Payload under the Meeting prefix. `Layout.price`,
 `price.received` print just the three usual axioms.
 [The schedule and two lower bounds](collective-relations.md#exact-cost-on-the-rings)
 concern independent preloads and simultaneous updates.
+
+### Wired transitions, December 30
+
+`build/collective/transit-proof-01` found a rewrite that
+still assumed high polarity. `-02` rebuilt the game using
+the shared train. `-03` through `-06` built TransitLabel,
+Clamp, Wires and Read. `Strobe.Wires.solves`,
+`Transit.Clamp.wave`, `Circuit.read` and `Circuit.count`
+print only the three standard axioms. See
+[the Ready assumptions](collective-relations.md#results-for-arbitrary-networks).
