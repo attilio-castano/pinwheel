@@ -7702,3 +7702,17 @@ and found that actual calendars distinguish dates.
 `sort-search-02` ran [the combined audit](collective-masks.md#reproduce)
 in 11.684 s. All twelve tests passed in `sort-unit-02`.
 The placement counts use public masks known before execution.
+
+### Timetable compression, December 30
+
+`build/collective/front-pilot-02` checked two complete routes
+under both public assumptions. `-03` chose omission sets with
+incorrect stale results. `front-search-01` passed the exhaustive
+width and [profile comparisons](collective-fronts.md#first-comparisons)
+in 13.494 s. `front-unit-01` passed 18 tests. The twelve
+connected source cases in `front-source-01` used 505,699 edges
+with network trace SHA-256
+`b0d9b53b73ec47f359914a64c4b88584907588d73cf7e67233e0d99710de63d9`.
+For both original eight-leg cases in `catalan-source-02`,
+the two new variants agreed on input services, provider-only
+arrivals, every leg result and all matching offers.
