@@ -230,3 +230,70 @@ opportunity and wiring contracts. Next derive those
 opportunities for the four actual clock duties and
 clamps, including boundary positions. Keep the same
 uncertainty on the offer and RX paths.
+
+## The assignment under changing delays
+
+[Wiring.result and Wiring.assignment](../../Pinwheel/Collective/SkewAssignment.lean)
+now cover the staggered implementation, with the
+same [specification](../../Pinwheel/Collective/AlternateAssignment.lean)
+as before. The first theorem includes existence of
+a fall at every echo and uniqueness of the decoded
+index across all echoes. The second uses any such
+observation with one participant's own returned
+bits. If a solution exists, every participant picks
+**the same** assignment, including ties and waivers.
+The proof takes independent [Lag](../../Pinwheel/Collective/SkewDelay.lean)
+values for all paths. A lag can vary at every sample.
+In particular receivers on the same line may read
+different values during transitions.
+
+In these files t is the **earliest slow reservation**
+(347), three ticks before the fast reservation in the
+construction. The offset to T is five. The proof uses
+the following facts.
+
+* [Periodic](../../Pinwheel/Collective/AlternatePeriodic.lean)
+  and [Samples](../../Pinwheel/Collective/AlternateSamples.lean)
+  now serve both schedules. Certify one word's two
+  possible last-bit behaviors to get all periods of
+  an unguarded mask. For the duplex words the ledger
+  projection now works for any low duration and
+  selected input bit at the given period.
+* [Driver](../../Pinwheel/Collective/SkewDriver.lean)
+  includes position zero of every symbol. This matters
+  at the *other* end of a strobe. The closing source
+  resumes releasing on its boundary and a late opening
+  source might still be released. The two shifts remove
+  this possible accidental contact.
+  [Masks](../../Pinwheel/Collective/SkewMasks.lean)
+  proves the quiet starts, guaranteed centers, closed
+  gaps and handover, with the extra tick on each
+  [clamp](../../Pinwheel/Collective/SkewClamp.lean) too.
+* [Offers](../../Pinwheel/Collective/SkewOffers.lean)
+  checks both TX rates against those same apertures.
+  [Compose](../../Pinwheel/Collective/SkewCompose.lean)
+  shows that intersecting a schedule with a suitable
+  permission preserves the clock guarantees and yields
+  the desired program. [Links](../../Pinwheel/Collective/SkewLinks.lean)
+  checks both raw guard inputs. Every delayed sample
+  of every incoming guard uses the selected physical
+  pin. The delay functions need not have a common phase.
+* [Replies](../../Pinwheel/Collective/SkewReplies.lean)
+  checks the slow reservations and input pipeline.
+  Unlike the aligned version, use index j directly
+  on every RX lane. All versions use the bits exported
+  before a successful RELEASE.
+
+This assumes the specified words, accepted launches,
+timely service of the queues and no restart after
+the designated cuts, the raw digital connections, and
+a shared execution timebase including the observation of
+BUSY. In particular the lag allowance applies to the
+resolved signals into the guard and RX pins. It does
+not include an additional unsynchronized timestamp
+error. As before, the constructive allocation of
+distinct output pins to physical networks is checked
+by the finite layouts. Wiring in the theorem constrains
+executions. It does not create a feasible layout for
+arbitrary parameters or prove that every host script is
+accepted.

@@ -16,35 +16,50 @@ def sensed (s : Source bus) (m : Duty) (u : Nat) :=
 def returned (s : Source bus) (q j : Nat) :=
   (exportAt s q)[j]?.getD false
 
-theorem Duty.receive (pos : 0 < i) :
-    Span.receive mode.cell (s.chip.run.state (i+1+mode.cell.lowDuration.val)) = [sensed s mode i] := by
-  have eq : i+1+mode.cell.lowDuration.val = mode.atRaw i+2 := by unfold atRaw; omega
-  rw [Span.receive,eq,sampling,sensed]
-  cases mode <;> rfl
+def inputBit (s : Source bus) (c : Cell) (i : Nat) :=
+  (s.chip.run.input (i+c.lowDuration.val-1)).rawInputs[c.rxInput.val]
 
-theorem Served.input (go : Served s mode.cell t n) (lt : j < n) :
-    (s.ledger.record (t+8*j+8)).captured =
-      (s.ledger.record (t+8*j)).captured ++ [sensed s mode (t+8*j)] := by
+variable {stride : Nat}
+
+theorem receiveAt (pos : 0 < i) (rx : c.receive) :
+    Span.receive c (s.chip.run.state (i+1+c.lowDuration.val)) = [inputBit s c i] := by
+  have eq : i+1+c.lowDuration.val = i+c.lowDuration.val-1+2 := by omega
+  rw [Span.receive,if_pos rx,eq,sampling,inputBit]
+
+theorem Served.input (go : Served s c t n) (size : Span.size c = stride) (rx : c.receive)
+    (lt : j < n) : (s.ledger.record (t+stride*j+stride)).captured =
+      (s.ledger.record (t+stride*j)).captured ++ [inputBit s c (t+stride*j)] := by
   obtain ⟨f,early,_⟩ := go.start
   have tx := go.run.input j (by rwa [go.length])
-  simp only [Duty.size] at tx
-  rwa [Duty.receive (by omega)] at tx
+  simp only [size] at tx
+  rwa [receiveAt (by omega) rx] at tx
 
-theorem Served.scan (go : Served s mode.cell t n) (le : j ≤ n) :
-    (s.ledger.record (t+8*j)).captured =
-      List.ofFn (fun i : Fin j => sensed s mode (t+8*i.val)) := by
+theorem Served.scan (go : Served s c t n) (size : Span.size c = stride)
+    (rx : c.receive) (le : j ≤ n) :
+    (s.ledger.record (t+stride*j)).captured =
+      List.ofFn (fun i : Fin j => inputBit s c (t+stride*i.val)) := by
   induction j
   · simpa using go.pristine.2
   rename_i j ih
-  rw [Nat.mul_succ,←Nat.add_assoc,go.input le,ih (by omega),List.ofFn_add]
+  rw [Nat.mul_succ,←Nat.add_assoc,go.input size rx le,ih (by omega),List.ofFn_add]
   simp [List.ofFn_succ]
+
+theorem Served.export (go : Served s c t n) (size : Span.size c = stride)
+    (rx : c.receive) (stop : Closed s (t+stride*n) q) :
+    exportAt s q = List.ofFn (fun i : Fin n => inputBit s c (t+stride*i.val)) := by
+  have out := go.exported (by rw [size]; exact stop)
+  rwa [size,go.scan size rx (Nat.le_refl _)] at out
+
+theorem Served.sample (go : Served s c t n) (size : Span.size c = stride)
+    (rx : c.receive) (stop : Closed s (t+stride*n) q) (lt : j < n) :
+    returned s q j = inputBit s c (t+stride*j) := by
+  rw [returned,go.export size rx stop,List.getElem?_ofFn,dif_pos lt]
+  rfl
 
 theorem Served.returned (go : Served s mode.cell t n)
     (stop : Closed s (t+8*n) q) (lt : j < n) :
     Alternate.returned s q j = sensed s mode (t+8*j) := by
-  have out := go.exported (by rw [Duty.size]; exact stop)
-  rw [Duty.size,go.scan (Nat.le_refl _)] at out
-  rw [Alternate.returned,out,List.getElem?_ofFn,dif_pos lt]
-  rfl
+  rw [go.sample (Duty.size mode) (by cases mode <;> rfl) stop lt]
+  cases mode <;> rfl
 
 end Pinwheel.Collective.Alternate

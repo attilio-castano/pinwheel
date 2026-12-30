@@ -32,9 +32,7 @@ theorem Takes.sample {net : Nat → Prop} {mode : Duty}
 theorem Takes.length {net : Nat → Prop} {mode : Duty}
     (rx : Takes s net t n q) (run : Served s mode.cell t (n+1)) :
     (exportAt s q).length = n+1 := by
-  have cap := run.exported (by rw [Duty.size]; exact rx.closed)
-  rw [Duty.size,run.scan (Nat.le_refl _)] at cap
-  rw [cap,List.length_ofFn]
+  rw [run.export (Duty.size mode) (by cases mode <;> rfl) rx.closed,List.length_ofFn]
 
 theorem unary {xs : List Bool} (len : xs.length = n+1) (le : r ≤ n)
     (bits : ∀ j, j ≤ n → (xs[j]?.getD false = true ↔ r < j)) :

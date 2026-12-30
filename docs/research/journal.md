@@ -8277,3 +8277,18 @@ quiet gap after the final clear. `-05` through
 Harness, Boot and Index. Only the standard axioms
 for Skew.finish, Harness.wire, Machine.go and
 Assembly.stamp. [Scope](collective-skew.md#the-feedback-proof).
+
+### Delayed drivers and FIFO observations, December 30
+
+`build/collective/skew-proof-13` and `-14` built
+Duties and Wave. Shared mask lemma and old instance in
+`alternate-proof-34` and `-35`, downstream build in
+`skew-proof-15`. `skew-proof-16` through `-22`
+built Clamp, Driver, Limit, Masks, Offers, Compose
+and Links. Shared RX transport and old instance
+in `alternate-proof-36` and `-37`, downstream
+build in `skew-proof-23`. `-24` and `-25` built
+Replies and Assignment. Axiom checks for both
+Wiring.assignment theorems, Skew.Wiring.result and
+Skew.Late.clock found only standard axioms.
+[Result and limits](collective-skew.md#the-assignment-under-changing-delays).
