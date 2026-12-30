@@ -281,3 +281,118 @@ on an interactive wired network. Also study composition of days
 as nondecreasing maps of unbounded progress, recording full
 turns. Classify what these maps can express and seek exact
 synthesis times. Use the same search and proof limits.
+
+## Interpretation
+
+This objective has a second use as a pattern detector. Let
+one checkpoint describe a kind of event, such as a sensor
+reading, a request or a machine being ready. An ordered complete
+job is then an occurrence of a serial episode. The calculation
+counts the maximum number of disjoint occurrences, with a lower
+bound on each internal spacing. Counting nonoverlapping occurrences,
+using state machines and imposing inter-event constraints have
+precedents in [Patnaik et al., *Accelerator-Oriented Algorithm
+Transformation for Temporal Data Mining*](https://people.cs.vt.edu/naren/papers/AlgoTransformMining.pdf).
+We use discrete dates with simultaneous flags, no upper gap
+constraints and unanimous inputs supplied separately. The
+experiment here puts the reduction, optimum, and return of the
+selected events in the timing of a stream. No priority claim
+is intended.
+
+The lower-only constraint matters. Suppose a finish must be
+exactly two dates after a start, there are starts at 0 and 1
+and the only finish is at 3. A device committing to 0 loses
+the job available to a device waiting for 1. The proof below
+lets any later checkpoint be taken after any sufficient delay.
+It also prices every job equally. An early low-value booking
+can preclude an overlapping valuable one.
+
+In [Booking](../../Pinwheel/Collective/Booking.lean), a progress
+value x counts stages. Every day either sends x to x+1 or leaves
+it fixed. Such a map preserves order. In particular, if x < y,
+even moving x and holding y cannot reverse their order. Thus
+advancing whenever possible is achievable and dominates every
+schedule at **every prefix**. Taking the quotient by k gives the
+optimum number of complete jobs. There is also a stability law.
+After changing arbitrarily many permissions on just one date,
+the optimum can differ by at most one job. This follows because
+the suffix map is nondecreasing and commutes with adding k.
+The intermediate actions can change on many dates.
+
+## Clock theorem
+
+[GuardFlight](../../Pinwheel/Collective/GuardFlight.lean) derives the
+guarded stream from an accepted START at f in the runtime Ready
+execution. The first eligible raw sample is f+s. If t is the first
+matching sample, the next eligibility is t+p. Pin 0 is driven low
+except for a release from t+p−s+2 through t+p+1. On the final
+match it goes to fetch instead, and BUSY falls at t+p−s+2.
+The statement uses a stream at address zero and halt at one.
+
+[BookingDay](../../Pinwheel/Collective/BookingDay.lean) uses anchor a,
+the start of the released boundary **preceding** the data. Work
+in guard ticks. Within a date at stage j, the first eligible raw
+sample is in the window starting at
+
+```text
+w = a + (k−j)s
+```
+
+and ending at w+D. The input need only satisfy `Line`. On
+approval, or an automatic wait, the signal must match at w+D.
+On rejection it must fail throughout [w,w+s) and match at w+s+D.
+It must also match at a+T+D. All stages of the date share the
+same waveform. Thus the first match lands in the intended window,
+or one window later on rejection. Its next eligibility is in
+the corresponding window of the next date. The exception is a
+successful final checkpoint. Then another match lands at a+T
+through a+T+D before the guard continues at stage zero.
+
+For checkpoint i, sample G at a+(k−2i)s+p+1. The sample can
+come from l ticks earlier, with D+l < s. The proof `day` says
+the pin is released there **iff** j = 2i and approval i is
+true. The earliest possible second release misses even the last
+sample. The bound permits l to vary on every sample. This is
+a pin statement at the Ready guard. Recovery from a quad host's
+actual RX queue is tested separately.
+
+[BookingClock](../../Pinwheel/Collective/BookingClock.lean) proves
+`schedule`, `first` and `Answer.optimum`. Start in any stage x < k
+and choose any cap ≥ x+n. Use count 2+n+floor(cap/k) and a launch
+match between a−xs and a−xs+D. For an empty schedule use x=0,
+cap=n. For arbitrary inputs supply the specified date signals
+and release X for the finite drain. All decisions then appear
+on G as above. Relative to a+nT+1, BUSY falls after
+
+```text
+(2+floor(cap/k))p + 1 − s − s P + ε       with 0 ≤ ε ≤ D.
+```
+
+Here P is the greatest progress attainable from x and includes
+x itself. `conservation` is the key accounting identity. The number
+of consumed credits through n dates including launch is
+1+n+floor(P/k). The remaining distance to phase zero and the
+remaining credits together measure the **whole** progress.
+One START and no further START through the deadline suffice to
+identify this edge as the first fall. For independent timestamp
+errors bounded by ρ the decoder recovers P if D+4ρ < s. At
+equality `alias` shows that even progress 0 and 1 admit a common
+observation in this interval model. That statement concerns
+timestamps alone. A cross-check from RX recomputes progress
+from the actions and flags all four specified controls. It
+cannot detect arbitrary changes that preserve progress.
+
+## Testing a complete block summary
+
+At `545de790` plus the clock theorem, try a panel of k guards
+and two or three sources. One schedule supplies a block to all
+the guards. Start guard j at a−(j+1)s so that its first match
+is at a−js, using a prefix of ones where needed. Choose
+cap=n+k−1 throughout. Can the same pins produce the entire
+unbounded optimum map? Test composition under both block orders,
+noncommuting alternatives, direct execution and a missing
+stage. Receivers may record the selected actions for one
+designated initial stage. Count all the extra guards, setup,
+tail duration, timestamps and combinations. Give no scaling
+credit for an untimed host operation. Begin with the same source,
+RTL and gate budget including the 207,415 edges above.

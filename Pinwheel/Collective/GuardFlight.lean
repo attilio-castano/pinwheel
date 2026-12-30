@@ -191,13 +191,15 @@ theorem Live.pulse (now : d.Live h f 0 (n+1)) (pos : 0 < n)
   rw [(now.next pos first).mute pos row (by omega) hi]
   exact iff_of_false diff (fun x => next x.2)
 
-theorem Live.drain (now : d.Live h f 0 (n+1)) (tail : ∀ i, f ≤ i → d.matchAt h i)
+theorem Live.drain (now : d.Live h f 0 (n+1))
+    (tail : ∀ i, f ≤ i → i ≤ f+d.stride*n → d.matchAt h i)
     (row : p.fetch 1 = some .halt) : Fell h (d.wake (f+d.stride*n)) := by
   induction n generalizing f
-  · simpa using (now.finish ⟨Nat.le_refl _, tail f (by omega), fun _ _ _ => by omega⟩ row).1
+  · simpa using (now.finish ⟨Nat.le_refl _, tail f (by omega) (by omega), fun _ _ _ => by omega⟩ row).1
   rename_i n ih
-  have first : Match h d.guard f f := ⟨Nat.le_refl _, tail f (by omega), fun _ _ _ => by omega⟩
-  have done := ih (now.next (by omega) first) (fun i le => tail i (by omega))
-  rwa [Nat.mul_succ, show f+(d.stride*n+d.stride) = f+d.stride+d.stride*n by omega]
+  have first : Match h d.guard f f :=
+    ⟨Nat.le_refl _, tail f (by omega) (by omega), fun _ _ _ => by omega⟩
+  rw [Nat.mul_succ, show f+(d.stride*n+d.stride) = f+d.stride+d.stride*n by omega] at tail ⊢
+  exact ih (now.next (by omega) first) (fun i lo hi => tail i (by omega) hi)
 
 end Pinwheel.Collective.Cycle.Profile
