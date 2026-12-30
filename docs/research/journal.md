@@ -7380,3 +7380,42 @@ moving interval. `-21` and `-22` pilot the final checks. `-23`
 counts candidate cuts for a shorter impossibility test.
 The exploratory commands and their transient tables are unnecessary
 to reproduce the reported checks.
+
+### Replaying joined chips, December 30
+
+At [the integrated runner](collective-protocols.md#verification-after-the-first-decision),
+`sim-source-01` and `sim-pilot-01` checked the two
+`relative_controls` cases, 14,740 chip edges. The combined
+network SHA-256 was
+`49f5824f84430dff118c75a36ce446f1c9a9677d85b41b41ac0c2ab8f0569fe0`
+in source, RTL and functional gates, including both wrong results.
+The latter pair's results SHA-256 was
+`3e6d47cf4fe69a130d919a9742bd868cc2d644cbe4ba65d0cc13ebc2d3c80f67`.
+
+At clean `70490d97`, `all-01` replayed the 46 regular and
+25 short suites on RTL and the existing guard-03 functional
+gate inputs. Both returned SHA-256
+`d3c71080119f438c37c59831cc7a58564c72dc3e304e89690d489ae09a08bf7d`.
+There were 7,918,579 chip edges per model, of which 5,860,896
+were regular. The remaining 2,057,683 edges across 73 joined
+sessions and 428 chip instances returned network SHA-256
+`330ca1e9343adcdeb0fb2e118530ade2bc3738ff8513b7250c1f68283a3b5b09`,
+matching `networks-pilot-01`. See the local `inputs.json`,
+`passed.json` and per-suite and partition records in
+`build/collective/` for each replay. No electrical tests.
+
+### Union, grouping and completion, December 30
+
+In [the coverage experiment](collective-union.md#working-coverage-program)
+`union-source-01` at the working files committed in `881ba454`
+has ten sessions, 146,614 chip edges and combined trace SHA-256
+`bcaca093a08fb6c2e73a1d3cf1fa847cae00eb30b692a9af303de49207932878`.
+This source pilot includes both wrong-credit controls.
+`python3.12 -B -m unittest -v test.test_collective_coverage`
+passed five tests. `union-proof-01` through `-04` built the four
+Lean modules through `Pinwheel.Collective.CoverageNoise` at
+`68436fe3`. The inspected dependencies of `Coverage.coverage`,
+`Coverage.hardware`, `Coverage.inverse`, `Coverage.sharp` and
+`Drain.correct` were a subset of the three standard axioms.
+Store the JSON and build logs in the usual local
+`build/collective/` attempt directories.

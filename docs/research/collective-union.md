@@ -186,3 +186,112 @@ own allocation. Stop on any unexpected result, file mismatch
 or resource pressure. Use the same runner, frozen hashes,
 fresh attempts and four-process maximum. No modified-hardware
 simulation.
+
+## Costs of exporting a result
+
+A receiver that distinguishes four outcomes might use several
+phases for the same outcome. Contrast this with requiring one
+fixed phase per outcome so that a subsequent operation can
+start at a known position. Both require different outcomes to
+be disjoint. A third variant permits multiple phases per answer
+but requires one charge per answer. These are **three distinct**
+uses of a bounded state. In particular, retaining a tag does
+not imply being able to decode it from BUSY.
+
+At `68436fe3`, follow up the first density probes with exact
+finite bounds. Keep the same slot alphabet, all 36 possible
+starting phases, any two different initial states, any fixed
+padding before, between or after questions and no earlier
+observations. Demand correctness for all independent choices
+of the m questions. Require both guards still live, count
+matches without termination and take the block length n
+in symbols of four guard ticks. Check the following predictions.
+
+| Allowed representation of (previous state, at least one miss) | Proposed necessary bound |
+| --- | --- |
+| Any disjoint sets of phases, m ≥ 5 | 3m ≤ 2n + 2 |
+| Disjoint sets, but C parity fixed per outcome | 3m ≤ n + 7 |
+| One phase per outcome, m ≥ 3 | 3m ≤ n |
+
+Seek matching families for every large enough m. Check small
+exceptions and both exact charges. Try to verify upper bounds
+in Lean using short certificates. At a cut, one can throw away
+all earlier misses and test the remaining suffix against two
+clean starts. One may also normalize by exchanging start labels
+and translating the C parity of each start separately. Check
+each use of these rules. Source-only, with the same memory and
+thread limits. Keep the program independent of measured results.
+
+## Working coverage program
+
+The [encoder](../../scripts/collective/coverage.py) implements the
+short form above. The leading high is part of TX, outside the
+program evaluated from `first`. C and E see four guard clocks
+per TX symbol. The sender has eight clocks per symbol. After
+the leading high, the two zeros reach 13 and cost one match
+on each side. Write p for the preceding result and b for
+whether every request of this group was supplied.
+
+| Part | Initial phase | End phase | C, E matches |
+| --- | --- | --- | --- |
+| `000` | 13, 20, 26, 5 | unchanged | 2, 1 |
+| `100` | 13, 20, 26, 5 | 26, 5, 26, 5 respectively | 2, 1 |
+| `011100010011` | 13 or 20 | 1 | 8, 4 |
+| same word | 26 or 5 | 0 | 6+p, 4 |
+| `101000` between groups | 0 or 1 | 13 or 20 | 3, 1+b |
+
+Each request has its own open-drain test. Several providers may
+cover the same requirement. A single missing requirement changes
+the phase and no subsequent answer in the group can undo that
+change. The price of testing does not record where, how many
+or whose. The shared data wire itself exposes the union.
+Anyone observing individual drives could learn more.
+
+Write G for the number of groups, S for their total size, N
+for the number fully supplied, r for their runs and b for the
+last result. Put u = G−N and h = r−b. The
+[program proof](../../Pinwheel/Collective/CoverageCode.lean)
+gives C and E charges of 2S+9G−2+2N+h and S+5G+N−b.
+This leaves 3+2u−h and 1+u+b respectively. TX fits exactly
+when S+6G ≤ 21,846, and that condition also suffices for both
+credits. A single group can contain 21,840 requests.
+[CoverageWire](../../Pinwheel/Collective/CoverageWire.lean)
+proves union for independent senders by composition under
+concatenation. The empty group succeeds vacuously.
+
+Let O be the end of data. In guard ticks the delays from O are
+
+```text
+X = 17 + 12u − 6h + 6b
+Y = 22 + 12u − floor(h/2) + 6b
+```
+
+[CoverageClock](../../Pinwheel/Collective/CoverageClock.lean)
+derives these two BUSY falls, C before E, by applying the
+[drain curves](collective-readout.md) to the paired Ready clocks.
+Both must be armed, use the stated credits, deliver every symbol
+as scheduled and continue in the specified idle condition.
+`PinwheelWitness.Drain.correct` supplies the finite curve check.
+The deadline 22+12G is attained when every group fails, possible
+if each has at least one requirement.
+
+With readings o, x, y each wrong by at most one, compute
+
+```text
+h = floor((2(y−x−5)+4)/11)
+j = floor((x−o−17+6h+2)/6)
+u = floor(j/2)
+b = j mod 2
+r = h+b
+```
+
+Even without o the first line counts runs that ended with a
+gap. The exact difference is 5 + ceil(11h/2). Check that
+the counts are attainable for G bits and that o, x−X and y−Y
+have range at most two. The [inverse](../../Pinwheel/Collective/CoverageNoise.lean)
+proves necessity and sufficiency of one common origin for some
+bitmap. A particular roster may preclude some bitmaps. With
+two ticks of error the same report (1,34,46) can come from
+1100 at origin 0 or 1010 at origin 3. The guarantee concerns
+timestamp readings. It allows no skew in the underlying tests.
+Even exact readings can silently decode a wrong credit setting.
