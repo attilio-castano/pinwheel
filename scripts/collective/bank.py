@@ -1,0 +1,236 @@
+"""Evaluate a lockstep network in Lean, then replay the public pins in partitions.
+
+The only stimuli supplied to Lean are upload words, an idle mask, a list of
+connections and a fixed script on each quad host. The digital runs must
+reproduce every returned byte. We also resolve all the public outputs again
+from the completed per-chip traces and check every assumed input.
+"""
+from dataclasses import asdict, dataclass
+from functools import lru_cache
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import subprocess
+
+from pad_io import PadDrive
+from streaming_ready_compile import validate_image
+from streaming_transport import Opcode, bits_left
+from streaming_wire_cases import require
+
+from .clocked import Port, boot, receive, transaction
+from .correspondence import FIELDS as COLUMNS, ROOT, compare
+from .programs import binary, bits
+from .slots import Schedule
+
+SCRIPT = ROOT / "scripts/CollectiveBank.lean"
+LIBRARY = ROOT / "Pinwheel/Collective/Bank.lean"
+FIELDS = len(COLUMNS)
+ENV = dict(os.environ, LEAN_NUM_THREADS="1")
+
+
+@dataclass(frozen=True)
+class Tap:
+    chip: int
+    pin: int
+    delay: int = 0
+
+    def __post_init__(self):
+        require(all(type(x) is int and x >= 0 for x in (self.chip, self.pin, self.delay))
+                and self.pin < 3, "Invalid tap")
+
+
+def plans(images):
+    return [Schedule(Port(1+len(image.words))) for image in images]
+
+
+def launch(plans, counts, start):
+    for plan, n in zip(plans, counts, strict=True):
+        plan.add(start, Opcode.START, expected_generation=1, bit_count=n)
+
+
+def supply(plan, tag, start, word, period, *, skew=0):
+    """Keep the first refill a few clocks ahead of a four-clock TX boundary."""
+    require(period >= 4, "Unserviceable TX")
+    for i in range(0, len(word), 64):
+        tick = start+245+period*i-(4 if i else 0)+skew
+        plan.add(tick, Opcode.EXCHANGE64, tag=tag, tx_offset=i,
+                 data=bits_left(bits(word[i:i+64])))
+
+
+def close(plan, tag, end, length=0):
+    """Retrieve up to two queued chunks after an input-independent deadline."""
+    require(0 <= length <= 64, "RX exceeds the queue")
+    tick = max(end, plan.end)
+    for i in range(0, length, 32):
+        plan.add(tick, Opcode.EXCHANGE0, tag=tag, rx_ack=i)
+        tick = plan.end
+    if length:
+        plan.add(tick, Opcode.EXCHANGE0, tag=tag, rx_ack=length)
+        tick = plan.end
+    plan.add(tick, Opcode.RELEASE, tag=tag)
+
+
+def receipt(log, tag, tx=0, rx=0):
+    """Check all requests to a TX-only, RX-only or data-free participant."""
+    require(log and not (tx and rx) and all(q.tag == tag and q.valid for q in log), "Owner mismatch")
+    require(log[0].busy and not log[-1].busy and not log[-1].retained, "Did not release")
+    offers = (tx+63)//64
+    exports = (rx+31)//32
+    require(len(log) == 2+offers+exports+int(bool(rx)), "Transaction count mismatch")
+    for i, rsp in enumerate(log[1:1+offers]):
+        require(rsp.tx_accepted == min(tx, 64*(i+1)) and not rsp.rx_valid, "TX credit")
+    answer = []
+    for i, rsp in enumerate(log[1:1+exports]):
+        require(rsp.retained and rsp.rx_start == len(answer) and rsp.rx_valid == min(32, rx-32*i)
+                and not rsp.tx_accepted, "RX window")
+        answer.extend(rsp.rx_bits)
+    if rx:
+        ack = log[-2]
+        require(ack.retained and ack.rx_start == rx and not ack.rx_valid, "RX ack")
+    return binary(answer)
+
+
+def encode(plan, length):
+    """ASCII 48..111 represents (CSN, SCK, MOSI[3:0]) over all clocks."""
+    stream = bytearray([48+32])*length
+    for start, req, n in plan.frames:
+        require(0 <= start <= length-n, "Invalid schedule")
+        stream[start:start+n] = bytes(48+32*f["csn"]+16*f["sck"]+f["mosi"]
+                                      for f in transaction(req))
+    return stream.decode("ascii")
+
+
+def specification(image, pair, plan, length):
+    validate_image(image)
+    require(image.idle_levels == 0, "This network has passive highs")
+    return dict(words=image.words, idle=image.idle_enabled,
+                x=list(map(asdict, pair[0])), y=list(map(asdict, pair[1])), host=encode(plan, length))
+
+
+@lru_cache
+def build():
+    subprocess.run(["lake", "--no-cache", "build", "Pinwheel.Collective.Bank"],
+                   cwd=ROOT, env=ENV, stdout=subprocess.PIPE, check=True, timeout=120)
+    return sha256(LIBRARY.read_bytes()).hexdigest()
+
+
+def reference(specs):
+    require(build() == sha256(LIBRARY.read_bytes()).hexdigest(), "Bank source changed")
+    src = json.dumps(specs, sort_keys=True, separators=(",", ":")).encode()
+    result = subprocess.run(["lake", "--no-cache", "env", "lean", "--run", str(SCRIPT)],
+                            cwd=ROOT, env=ENV, input=src, stdout=subprocess.PIPE, timeout=300, check=True)
+    return sha256(src).hexdigest(), result.stdout
+
+
+def split(specs, length, result):
+    """Keep the cold upload at the head of each continuous trace."""
+    cursor = 0
+    records = []
+    offsets = []
+    for spec in specs:
+        upload = 1 + 245*(1+len(spec["words"]))
+        size = FIELDS*upload
+        records.append(bytearray(result[cursor:cursor+size]))
+        offsets.append(upload)
+        cursor += size
+    width = FIELDS*len(specs)
+    require(len(result) == cursor+width*length, "Lean trace size")
+    for j, rec in enumerate(records):
+        for k in range(cursor+j*FIELDS, len(result), width):
+            rec.extend(result[k:k+FIELDS])
+    return records, offsets
+
+
+@dataclass
+class Trace:
+    records: bytearray
+    start: int
+
+    def column(self, i, before=False):
+        j = (self.start-int(before))*FIELDS+i
+        return self.records[j::FIELDS][:self.length]
+
+    @property
+    def length(self):
+        return len(self.records)//FIELDS-self.start
+
+    def responses(self, plan):
+        def snapshot(t):
+            i = (t+self.start)*FIELDS
+            return {"miso": self.records[i+12], "ready": self.records[i+13]}
+        return [receive(req, [snapshot(t) for t in range(k, k+n)]) for k, req, n in plan.frames]
+
+    def stops(self):
+        busy = self.column(14)
+        return [t for t in range(1, len(busy)) if busy[t-1] and not busy[t]]
+
+
+def connected(traces, wires):
+    """Allow propagation delays, inspect pre-edge drives, deny strong highs."""
+    require(len(traces) == len(wires) > 0, "Network shape")
+    n = traces[0].length
+    drives = [tr.column(16, before=True) for tr in traces]
+    for i, trace in enumerate(traces):
+        require(len(drives[i]) == n and trace.length == n, "Clock mismatch")
+        require(not any(a & b for a, b in zip(trace.column(15), trace.column(16), strict=True)),
+                "Strong high driver")
+
+    def level(line, t):
+        for d in line:
+            if t >= d.delay and (drives[d.chip][t-d.delay] >> d.pin) & 1:
+                return 0
+        return 1
+
+    for i, (tr, (x, y)) in enumerate(zip(traces, wires, strict=True)):
+        require(all(d.chip < len(traces) for d in (*x, *y)), "Unknown chip")
+        for t, actual in enumerate(tr.column(19)):
+            expected = level(x, t) | (level(y, t) << 1)
+            require(actual == expected, f"Chip {i} clock {t}: resolved {expected}, supplied {actual}")
+
+
+def replay(runner, name, images, scripts, traces):
+    """Re-execute using the assumed pre-edge inputs, up to four chips at a time."""
+    parts = []
+    measured = []
+    for k in range(0, len(traces), 4):
+        n = min(4, len(traces)-k)
+        with runner(f"{name}-{k}", n, scripted=True) as (chips, _, report):
+            paths = [Path(c.record_sink.stream.name) for c in chips]
+            for i, chip in enumerate(chips, k):
+                first_seq = boot(chip, images[i])
+                trace = traces[i]
+                require(chip.cycle == trace.start and first_seq == len(images[i].words)+1, "Upload")
+                host = encode(scripts[i], trace.length).encode("ascii")
+                for t, raw in enumerate(trace.column(19)):
+                    value = host[t]-48
+                    chip.tick(csn=value >> 5, sck=(value >> 4) & 1, mosi=value & 15,
+                              drive=PadDrive(levels=raw, enabled=3))
+        parts.append(report)
+        for i, path in enumerate(paths, k):
+            actual = path.read_bytes()
+            compare(traces[i].records, actual, f"{name} chip {i}")
+            measured.append(Trace(actual, traces[i].start))
+    return parts, measured
+
+
+def execute(runner, name, images, wires, scripts, length):
+    specs = [specification(im, pair, plan, length)
+             for im, pair, plan in zip(images, wires, scripts, strict=True)]
+    before = sha256(SCRIPT.read_bytes()).hexdigest()
+    inputs, result = reference(specs)
+    require(before == sha256(SCRIPT.read_bytes()).hexdigest(), "Changed source driver")
+    records, offsets = split(specs, length, result)
+    traces = list(map(Trace, records, offsets))
+    connected(traces, wires)
+    parts = []
+    if runner is not None:
+        parts, traces = replay(runner, name, images, scripts, traces)
+        connected(traces, wires)
+    replies = [tr.responses(p) for tr, p in zip(traces, scripts, strict=True)]
+    report = dict(name=name, partitions=parts, source_only=runner is None, clocks=length,
+                  programs=[im.words for im in images], boot=offsets,
+                  stimulus_sha256=inputs, reference_sha256=sha256(result).hexdigest(),
+                  script_sha256=before, bank_sha256=build(), edges=len(result)//FIELDS,
+                  packets=[[f"{r.packet:052x}" for r in log] for log in replies])
+    return traces, replies, report
