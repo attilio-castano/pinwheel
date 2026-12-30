@@ -8404,3 +8404,12 @@ the [stream laws](collective-allocation.md#conservation-at-a-cut).
 Only standard axioms in Allocation.unique, conservation,
 Tail.report and Tail.credit. These are independent of the
 digital implementation. Rebuild from source.
+
+### Digital allocation composition, December 30
+
+`build/collective/allocation-proof-06` through `-18` built
+the [physical-to-stream rules](collective-allocation.md#digital-composition-rule)
+and their arbitrary-depth composition. Only standard axioms in
+Allocation.system, count, tight, Timed.beat, Beat.tail,
+Receives.award, Alarm.read and Stage.result. Rebuildable
+proof logs. Conditional on the documented digital contracts.

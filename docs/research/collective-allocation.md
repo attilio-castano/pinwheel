@@ -150,3 +150,122 @@ matching. For example, if the first requester wants either
 of two resources and the second only the earlier one,
 with one place each, stability fills only one place. A
 maximum-cardinality policy would give up that stability.
+
+## Digital composition rule
+
+A wire carries z at phase t when every true event releases
+at t+12j+1 and every false one blocks the entire aperture
+t+12j through t+12j+2. Values at other times may be arbitrary.
+A second clock condition excludes spurious hits outside
+the apertures. Two such lines on the same passive net
+carry conjunction. Delay is modelled separately for every
+directed path. The proofs allow each tap to return the
+current or previous sample at **each** tick.
+
+For an event at t or t+1, an ordinary veto covers t+5
+through t+8. A terminal veto covers only t+4 or only t+5.
+Seen over a one-tick path it may still veto t+6. It **cannot**
+veto t+7. Consequently at phase t+6 the claim line encodes
+the complement of the first c hits. An opening guard does
+the opposite on ordinary hits. It releases permanently on
+the last hit. Give it N+1 credits, since from its last hit
+onward the logical stream is entirely ones. These two
+operations receive the same type of timed input. Both cost
+one guard and six ticks of phase shift.
+
+At a stage the first A guard copies x. The second uses c+1
+credits to veto its awards. B copies the conjunction of the
+two releases. The next A is thus one period later, with the
+same interface. Two copies of the incoming wire may see
+different path delays. The requester sends its next bit
+starting six ticks before A and reads its previous claim
+seven ticks after the previous A, on a different veto pin.
+Ignore its first RX bit. The extra transmitted one recovers
+the last real award. The code uses normalized active-low RX
+bits, so a one in the reported vector means an award.
+
+For a real or dummy event j, a guard's terminal BUSY fall
+is at t+12j+4 or one later, relative to the first opportunity
+t of **that guard**. A and B differ by six. Stage i has A
+at 352+12i after simultaneous installation, starting i at zero.
+If D is nonzero, G = 2N + C + D slots suffice, where C is the
+sum of capacities or any public upper bound. Zero real
+supply and the exact sum need the very last B slot.
+For the last guard use the actual sum, even if the provision
+was larger. The formula recovers H from its observed position
+j as 2N+sum(c)−j.
+
+### Proof map
+
+- [Tests](../../Pinwheel/Collective/AllocationTests.lean),
+  [Pulse](../../Pinwheel/Collective/AllocationPulse.lean),
+  [Aperture](../../Pinwheel/Collective/AllocationAperture.lean)
+  and [Emit](../../Pinwheel/Collective/AllocationEmit.lean)
+  derive the terminal distinction and both output types.
+- [Signals](../../Pinwheel/Collective/AllocationSignals.lean)
+  describes the interface and the joint gate.
+  [Clock](../../Pinwheel/Collective/AllocationClock.lean)
+  gets the required strobe train from a timed command, and
+  shows how to take later suffixes.
+  [Port](../../Pinwheel/Collective/AllocationPort.lean)
+  and [Read](../../Pinwheel/Collective/AllocationRead.lean)
+  connect the 12-tick TX cell and RX export to the signals.
+- [Stage](../../Pinwheel/Collective/AllocationStage.lean)
+  states the two raw input connections at each guard.
+  [Result](../../Pinwheel/Collective/AllocationResult.lean)
+  combines them into one stage rule. Its conclusion gives the
+  next feed, actual local reply, all three terminal times and
+  the interpretation of the claim event.
+- [Chain](../../Pinwheel/Collective/AllocationChain.lean),
+  [Supply](../../Pinwheel/Collective/AllocationSupply.lean) and
+  [System](../../Pinwheel/Collective/AllocationSystem.lean)
+  compose the rule at arbitrary depth. `system` derives the
+  unique stable allocation for the common offers.
+  `count` proves a BUSY edge exists, and the meaning of every
+  such edge. `tight` locates the empty-supply case.
+
+These are conditional on Ready executions, correctly issued
+programs, service, clock, no restart and digital wiring
+contracts. The proof permits any clocks satisfying the timing
+rule. It does not prove that the Python host always meets
+these contracts, that arbitrary loads fit a pad budget or
+that continuous-time electrical edges satisfy the digital
+assumptions.
+
+## What was saved
+
+| Per cold run | Chain | Panel |
+|---|---:|---:|
+| Owners, requesters, windows | 1, 32, 32 | 32, 8, 512 |
+| Installed chips and simultaneous host ports | 141 | 68 |
+| Strobe generators included above | 12 | 4 |
+| Disjoint wired networks | 129 | 33 |
+| Fixed one-tick paths / all paths | 132 / 288 | 75 / 134 |
+| TX bits including trailing ones | 1,089 | 20,520 |
+| RX bits including warm samples | 1,056 | 4,104 |
+| Commands with installation | 834 | 780 |
+| Aggregate host service clocks excluding reset | 204,717 | 192,420 |
+| Last award data exported | 2,257 | 7,729 |
+| Cold clocks until release | 2,873 | 15,257 |
+
+A store-and-forward implementation could gather all
+permissions and wants (20,480 raw bits in the panel), compute
+locally, then return the awards. A work-efficient serial
+sweep visits at most D requesters per resource and needs
+no rollback. An ideal pipelined scan can already use one
+parallel step per item plus depth and a central broadcast
+can exploit compression. The raw-bit comparison is **not**
+a communication lower bound. The signal protocol pays much
+more aggregate service and hardware. It replaces the
+input-dependent processor work, intermediate tables and
+requester-to-requester handoffs by direct composition of
+nearby lines. The data phase advances by one resource per
+12 clocks and one stage per period. Countdown and release
+can dominate reuse latency.
+
+The fault control changes only the first requester’s award
+read from one to two ticks of delay. It changes 1000 to
+1100 even though *every guard's hit times and stops are
+identical*. The extra award violates the one-place limit.
+The local decoder rejects it. This is one detectable fault,
+not a general integrity check.
