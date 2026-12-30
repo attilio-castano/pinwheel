@@ -8058,3 +8058,12 @@ at the level of arbitrary closure trajectories.
 ConceptLoop and Fuse. `repeatAll`, `fuse` and `foldAt`
 use only standard axioms.
 [Repetition and fusion](collective-closures.md#when-to-repeat-and-when-to-fuse).
+
+### Trigger cost, December 30
+
+`build/collective/pairs-proof-01` through `-10` built
+PairsModel, Columns, Sizes, Taps, Parts, Convex, Balanced,
+Stage, Budget and Law. `Pairs.law`, `lower` and `feasible`
+use only the standard three axioms. `examples` uses none.
+[Exact cost](collective-closures.md#exact-price-of-the-pair-trigger)
+for arbitrary programs in the stated interaction model.

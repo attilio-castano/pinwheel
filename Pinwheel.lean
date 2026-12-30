@@ -255,6 +255,7 @@ import Pinwheel.Collective.TransitAnswer
 import Pinwheel.Collective.FoldProduct
 import Pinwheel.Collective.RotationLaw
 import Pinwheel.Collective.ConceptFuse
+import Pinwheel.Collective.PairsLaw
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.

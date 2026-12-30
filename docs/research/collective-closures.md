@@ -230,3 +230,102 @@ the following.
 The permission tables here may change between steps. A
 physical execution must still furnish the data, meet the
 clock contract and provision the corresponding credits.
+
+## Exact price of the pair trigger
+
+The prediction above holds. [Pairs.law](../../Pinwheel/Collective/PairsLaw.lean)
+proves an **if and only if** for every positive horizon h.
+Node identities are fixed. The only persistent bits are
+the 2d data endpoints and flag z. Compute the answer on
+every seed, with no decoder and no inspection between steps.
+The capacity of the group bank is w. At most t different
+(node, group) pairs can be used over the **entire** program.
+This allows unlimited reconfiguration within that wiring.
+There is no restriction on the number of groups incident
+to a node or the number of nodes incident to a group.
+
+Write d = h b + r, 0 ≤ r < h. Let q be b if r=0,
+otherwise b+1. The two capacities suffice exactly when
+
+```text
+   w ≥ 2d + 2^q
+   t ≥ 2d + 2^q + (h−r) b 2^b + r (b+1) 2^(b+1).
+```
+
+| d=12, rounds h | Minimum groups | Minimum static taps |
+|---:|---:|---:|
+| 1 | 4,120 | 53,272 |
+| 2 | 88 | 856 |
+| 3 | 40 | 232 |
+| 4 | 32 | 128 |
+| 5 | 32 | 104 |
+| 6 | 28 | 76 |
+| 8 | 28 | 68 |
+| 12 or more | 26 | 50 |
+
+The minima are attained simultaneously. Exponential growth
+here is the cost of compressing an easy operation into a
+**single shared-incidence closure**. In conventional logic
+this task has a direct linear-size circuit of ANDs and ORs.
+The result prices a discipline of interaction. It gives no
+such general lower bound for digital hardware or Pinwheel.
+
+### Where the cost comes from
+
+1. [Model](../../Pinwheel/Collective/PairsModel.lean)
+   shows necessity and sufficiency of two local conditions.
+   A step must never exceed the final map on *any* input.
+   Also each complete pair alone must trigger at least one
+   step in isolation. Indeed if every step left this seed
+   unaltered the whole program would miss it. Conversely
+   monotonicity ensures that the assigned step fires on
+   every superset. Nothing ever erases the flag.
+2. [Columns](../../Pinwheel/Collective/PairsColumns.lean)
+   considers one step assigned m pairs. For an endpoint e
+   present every other bit, including the flag. To keep e
+   absent there must be a group touching e alone. Now
+   omit z and choose one endpoint to exclude in each
+   assigned pair, presenting only the opposite endpoints.
+   The flag must remain absent. Some group touching z
+   cannot have been reached. It must touch **each**
+   excluded endpoint, since it has to be reached given
+   the two endpoints of any assigned pair. Therefore its
+   restriction to these pairs records the entire choice.
+   There are 2^m choices and none of these columns is
+   a singleton data protector.
+3. [Taps](../../Pinwheel/Collective/PairsTaps.lean)
+   and [Parts](../../Pinwheel/Collective/PairsParts.lean)
+   avoid adding up widths. Charge z only in the largest
+   batch. Charge each pair in just its assigned step.
+   Charge both its singleton data taps there and the one
+   endpoint per choice above. They are disjoint in that
+   step, even if a group that protected an endpoint in
+   another round is now helping test the flag. Different
+   pairs have different endpoints. The resulting charges
+   count distinct static connections. [Sizes](../../Pinwheel/Collective/PairsSizes.lean)
+   uses injections and finite covers to do the counting.
+4. [Convex](../../Pinwheel/Collective/PairsConvex.lean)
+   sums the costs. For B(m)=2m+m·2^m the forward
+   difference D(m)=2+(m+2)·2^m increases. The supporting
+   line B(m) ≥ B(b)+(m−b)D(b) is tight at b and b+1.
+   Summing gives h·B(b)+r·D(b) for the best data cost.
+   At least one batch has size at least q.
+5. [Balanced](../../Pinwheel/Collective/PairsBalanced.lean)
+   assigns pair i to round i modulo h. [Stage](../../Pinwheel/Collective/PairsStage.lean)
+   keeps a private singleton column for every endpoint
+   and connects z to one group for every choice. Each
+   such group also touches the endpoints named by its
+   choice. In the absence of a complete pair one can
+   choose a missing endpoint from every assigned pair,
+   leaving a group unreached. A complete pair hits them
+   all. Shorter rounds pad choice indices with zeroes,
+   leaving unused groups disconnected. An empty batch
+   has one choice and its column touches only z.
+   [Budget](../../Pinwheel/Collective/PairsBudget.lean)
+   accounts for all steps on these same wires.
+
+Thus the compiler's fusion test succeeds here, but fusing
+can be a very poor resource decision. For twelve pairs
+the ratio is over a thousand to one in static incidences.
+No such factor has been measured in physical area, energy,
+latency or serial communication.
