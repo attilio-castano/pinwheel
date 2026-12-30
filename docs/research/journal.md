@@ -7506,3 +7506,17 @@ were propext, Classical.choice and Quot.sound. The optimum
 decoder used propext and Quot.sound. Attempt logs are in
 `build/collective/<tag>/build.log`. This is a Ready execution
 proof with the documented host, preamble and wire assumptions.
+
+### Inverse scheduling, December 30
+
+In `build/collective/`, `booking-pilot-12` compared layers at
+3, 5 and 7 stages. `-13` through `-16` recorded the search by
+rank, forced displacements, interval test and initial anomalies.
+`-17` passed a final empty block without its width, which the
+summarizer rejected. `-18` exercised the explicit identity and
+order examples. `-19` isolated the five feasible counterexamples.
+The replayable [compiler check](collective-synthesis.md#tests-and-counterexample)
+in `booking-search-01/trial.log` reproduced the counts, with at
+most 13,840 forced rows cached in any one survey.
+`booking-unit-01/test.log` reports nine passing tests, including
+three exhaustive calendar families at the raw event level.

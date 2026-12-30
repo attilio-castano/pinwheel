@@ -432,3 +432,63 @@ The finite Bank replays additionally exercise particular cold
 uploads, queue servicing, receipts and releases. Neither layer
 establishes electrical timing, changing clock frequencies,
 long-wire behavior or an analog fan-in limit.
+
+## Inverse problem
+
+Given the desired map F on progress, what is the shortest calendar
+which implements it? Work on k=2m−1 phases, retain the full turns,
+and allow arbitrary daily approvals. Compare to exhaustive search
+on small m. The following construction at `c107ee41` needs testing
+and proof. Write F and the starting positions as infinite increasing
+lists with a shift of k every k entries. Use unbounded progress from
+each input. Nondecreasing allows ties. Assume F(j) ≥ j.
+
+Keep particles with different destinations apart. For e(j) equal
+to one when F(j) < F(j+1), zero otherwise, compute the least positions
+B(j,t) at every date compatible with these distinctions. Start at j.
+Every odd slot must move. Push the resulting lower bounds to the
+right with gaps e. Check the wrap. For length n the necessary
+conditions are B(j,n) ≤ F(j) ≤ j+n. Try to attain **every** such
+map by taking positions max(B(j,t), F(j)−n+t). If two particles
+meet, can these histories be realized by the same signal? If so,
+any feasible map can already be attained at its largest displacement.
+
+Also vary the allowed total turn count. Does every nondecreasing
+lift appear after adding sufficiently many turns? Look for exact
+length and waiting bounds in terms of the number of distinct
+outputs per turn. Record both the shortest possible calendar and
+the price of choosing one common length for a whole library.
+Check small powers directly, retain counterexamples and use the
+existing two-million-state search and proof budgets.
+
+### A possible closed form
+
+In the unfolded order write C(h,j) for the number of strict
+target increases from h to j and Z(h,j) for the ties, including
+the seam. Think of the recurrence as spending one unit to
+traverse a strict increase. In a walk starting at h, every odd
+position can be crossed using a date instead. Is the least
+position B(j,n) the maximum over h ≤ j of the smaller of
+
+* h + C(h,j) + n and
+* the (C(h,j)+1)st even slot at or after h, counting parity
+  modulo k?
+
+If true, a feasible target must satisfy a family of interval
+inequalities. Whenever the number of even slots in [h,F(j)]
+is at most C(h,j), length n should be bounded above by
+F(j)−j+Z(h,j). Test exactness. At shortest length the range
+of displacements is at most the number of ties per period.
+Perhaps one extra turn always suffices for normalized targets.
+Vary rank R. Moving the left endpoint back by k adds R strict
+increases and m waiting positions. This suggests a sharp
+change at R=m and an exact translation law for the longest
+possible implementation above that rank. Compare to direct
+simulation, and test the special case with no ties.
+
+### A compiler
+
+[Summary](../../scripts/collective/booking_maps.py) composes
+blocks, tests lengths, chooses a representative with the fewest
+dates and emits an entire calendar. The [synthesis study](collective-synthesis.md)
+gives the argument, bounds and a transient counterexample.
