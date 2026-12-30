@@ -8396,3 +8396,11 @@ two [paired experiments](collective-allocation.md#decision-to-replay).
 per tick (including framing), programs, networks and replies
 for each pair. Preserve the over-budget sample fault. Digital
 source only.
+
+### Stable allocation and conservation, December 30
+
+`build/collective/allocation-proof-01` through `-05` built
+the [stream laws](collective-allocation.md#conservation-at-a-cut).
+Only standard axioms in Allocation.unique, conservation,
+Tail.report and Tail.credit. These are independent of the
+digital implementation. Rebuild from source.

@@ -103,3 +103,50 @@ host port by 7,729 cold clocks. The final forwarding guard
 stops at 13,087 or 13,075, revealing **160 or 161** commonly
 permitted windows. That guard saw neither the original
 permissions nor a single real-time message about any quota.
+
+## Conservation at a cut
+
+Let x be the input availability stream at a requester,
+including the dummy tail. Count h real openings in its first
+N slots. After those, suppose g slots are unavailable and
+then all are open. Initially g = 0. For interest stream w
+(ones after N) and capacity c,
+
+    ask   = x AND w
+    award = take the first c ones of ask in place
+    out   = x AND NOT award
+
+An award consumes one real opening or one dummy opening,
+never both. If a real resources were assigned, the new
+h is h−a while the new g is g+c−a. The zero-based position
+of the (N+1)st opening,
+
+    F = N + g + (N−h),
+
+thus **increases by exactly c**. It is independent of how
+many resources that requester actually got. At depth D the
+final position is 2N−H+sum(c) for H initially available.
+This is the source of the supply timestamp. A stage also
+knows the position of the (c+1)st compatible event. It is
+the first compatible resource denied for lack of capacity,
+or N plus the cumulative unused capacity up to this stage
+when there was no real denial. In particular the tail is a
+communication medium in its own right. Charging every dummy
+clock matters.
+
+[Claim](../../Pinwheel/Collective/AllocationClaim.lean),
+[Tail](../../Pinwheel/Collective/AllocationTail.lean) and
+[Spill](../../Pinwheel/Collective/AllocationSpill.lean)
+prove the stream invariant, exact increment and two cases
+of the extra credit. [Stable](../../Pinwheel/Collective/AllocationStable.lean)
+and [Ledger](../../Pinwheel/Collective/AllocationLedger.lean)
+prove the unique allocation for an arbitrary requester list.
+After excluding resources assigned to higher priorities,
+each compatible unclaimed real resource must have a full
+quota of earlier awards at this requester. Otherwise both
+sides prefer each other. The argument uses the real awards
+alone for this constraint. Dummy slots are absent from the
+matching. For example, if the first requester wants either
+of two resources and the second only the earlier one,
+with one place each, stability fills only one place. A
+maximum-cardinality policy would give up that stability.
