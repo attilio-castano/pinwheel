@@ -7531,3 +7531,11 @@ edges. The timing inversion between 18 and 22 dates prompted
 `booking-pilot-21` checked the [controlled service comparison](collective-booking.md#source-results).
 `booking-source-07` reproduced all 15 non-panel source traces
 from `-04`. All attempts live under `build/collective/`.
+
+### Synthesis with periodic waits, December 30
+
+`build/collective/synth-proof-01` through `-03` each built a
+new Lean module, ending in `Pinwheel.Collective.SynthesisWord`.
+See the [exact-length theorem](collective-synthesis.md#proof-of-the-exact-interval)
+for arbitrary schedules of permitted waits. Source proofs and
+the executable compiler are tracked. Logs are local.

@@ -30,9 +30,9 @@ a fixed odd stage. Positive length is impossible as the first
 date would move that stage. With one turn added, 4,4,7 takes
 five dates.
 
-## Results to check in Lean
+## Exact interval
 
-Here is the proposed criterion implemented by
+Here is the criterion implemented by
 [the compiler](../../scripts/collective/booking_maps.py). Write
 C(h,j) for the number of strict increases in F from h up to j.
 There are j−h such steps in total. Let W(x) count waiting
@@ -44,7 +44,7 @@ residues modulo k.
 2. For **every** h ≤ j, if W(F(j)+1)−W(h) ≤ C(h,j), length n
    must be at most F(j)−h−C(h,j).
 
-There is no other obstruction in the proposed criterion. The
+These conditions are necessary and sufficient. The
 two inequalities give a whole interval of lengths, possibly
 empty. If F is feasible at all it is feasible at its greatest
 displacement. Upper bounds concern preserving the exact total
@@ -95,8 +95,8 @@ more than one, and must move at a forced position. It has at least
 the required separations. Compute the next row by first advancing
 the forced positions, then enforcing the separations from left to
 right, including the seam. Two passes suffice as there are at most
-k required increments around one turn. The proof target includes
-agreement of this update with the bound.
+k required increments around one turn. The recurrence takes the
+maximum of the contributions from those k positions.
 
 Take actual positions at time t to be
 
@@ -146,3 +146,83 @@ eventual increase in the upper endpoint is 24. The first increase
 is only 21. At k=9 exactly five realizable normalized targets
 showed such a transient, all with rank 6. This motivates a proof
 with an explicit hypothesis about displacement.
+
+## Generalization and new questions
+
+At `ffdbe1ed` keep the order and unit speed limit. Replace the
+even phases with **any periodic subset** of positions at which
+waiting is allowed. Use integer-valued cumulative counts for the
+strict changes C and permitted waits W. Aim for a necessary and
+sufficient interval theorem, including constructive existence of a
+single common decision at merged positions. Recover the actual
+booking dates by specializing the waiting positions. Separate
+the mathematical alphabet from the timed hardware realization.
+For the latter any subset of the even positions can be selected
+by leaving some checkpoint approvals permanently open.
+
+Seek an exact scaling law after the transient, and prove an
+explicit threshold where possible. For k=2m−1 conjecture that
+any lift of largest displacement ≥ k is attainable in exactly
+that many dates. Then every normalized lift needs at most one
+additional turn. Test a uniform duration that is optimal for
+implementing *all* maps under the appropriate quotient. Keep
+the same proof and search resource limits.
+
+One fixed number of dates without adjustments cannot give
+all rotations. Try a single offset d shared by the guard starts
+and known to the decoder. Compile G(j) = F(j−d) plus a fixed
+number of full turns, so G has displacement exactly k. Read
+input j by starting at j+d with the wrap accounted for. If the
+threshold conjecture holds this is a k-date universal program.
+Check sharpness using F=(1,1,k+1,…,k+1). Also try output rotation
+and state explicitly what information the decoder is allowed.
+
+### How much is a wait position worth?
+
+The proof of necessity suggests a stronger question. Hold the
+speed, cycle of k ≥ 2 positions and target family fixed. Vary the
+positions where waiting is an option, from one to all k. If D(d)
+is the greatest distance between a waiting position and its d-th
+successor among waiting positions on the integer line, test
+
+```text
+T = k + max { D(d) − 2d | 1 ≤ d < k }.
+```
+
+Conjecture that **every** target with largest displacement N is
+possible in exactly N dates iff N ≥ T, where the quantifier runs
+over all ordered lifts of degree one, with no sign restriction.
+Also test if T is the smallest uniform number of dates up to an
+input translation. This gives one way to compare opportunities
+to wait, without pricing an unimplemented hardware change as free.
+Use the same Lean budget and direct word searches on small periods.
+Vary k and the subset. Keep word sets below two million live maps
+per partition. Track extreme intervals, a witnessing obstruction
+and placements that attain the best possible bound for a given
+number of choices. For two-sided translations, look for a
+separate sharp bound. A compiler may supply fixed translations
+along with the word. They must work for all inputs.
+
+## Proof of the exact interval
+
+[Model and necessity](../../Pinwheel/Collective/Synthesis.lean)
+use arbitrary nondecreasing integer period lifts, with C and W
+supplied by their first differences and periodicity laws.
+[Motion](../../Pinwheel/Collective/SynthesisMotion.lean) proves
+that B exists and obeys the finite recurrence. In particular
+`Model.lower` gives all predecessor bounds and `Model.witness`
+attains the maximum within one period. The separation contributed
+per turn is at most k. Hence replacing a distant predecessor by
+one a turn closer never makes the bound weaker.
+
+[Word](../../Pinwheel/Collective/SynthesisWord.lean) proves
+`Model.agree` at merges, constructs the periodic decision for
+each date, and proves `exactLength` and `shorten`. Given the
+two inequalities, the latter lets us use any length down to
+maximum displacement. The proof uses classical choice of a
+greatest forced position. The Python compiler instead uses
+the recurrence with a cyclic scan. It advances from occupied
+positions exactly as prescribed. Unused positions may differ
+without changing the result. The proof establishes the
+recurrence and existence of a word. It does not verify the
+Python implementation or its operation count.
