@@ -8219,3 +8219,51 @@ Assignment. Axiom checks on Served.exported,
 Wiring.index, Codes.votes and Wiring.assignment
 found only standard axioms.
 [Receiver result and assumptions](collective-alternating.md#at-the-receiver).
+
+### First window replay, December 30
+
+`build/collective/option-01/passed.json`, clean
+`086d8ac9551d12a7b7642d002b54e1c883826869`,
+2,041.291 s. Eight sessions. RTL and functional
+guard-03 gates each checked 1,983,924 chip edges,
+equal result hash
+`45838a2fc982dd8ecec2e3c1d5b854030aef6febca5abe3db21c281653247887`.
+Byte comparison of all four pairs of suite files passed.
+Sorted source trace hash
+`58449e2b06f8e4fa3cd38075f599289c0f62c71081002b9791d33c6948d01df2`.
+Compared all records with `option-source-01` and
+`option-source-02`, excluding only partition metadata
+and the source-only marker. [Result](collective-options.md#replay-and-limit).
+
+### One tick on each input, December 30
+
+[Comparison, source results and replay decision](collective-skew.md).
+`build/collective/skew-pilot-01` confirmed the ideal
+contact predictions. The name `skew-source-01` was already
+in use, refused by mkdir. Both old skew-source sets
+remain unchanged. New source records use `aperture-`.
+All 13 options and skew tests in `aperture-test-01`
+passed. `aperture-pilot-02` checked packet equality,
+aggregate host costs and case hashes.
+
+| Source run | Cases | Chip edges | Sorted source trace hash |
+| --- | ---: | ---: | --- |
+| `aperture-source-01` | 8 | 194,334 | `6ee0304ba2c1ddd46e336408bb2ffc94a3f05367b9b1503c46ad2a9e68f2bc5f` |
+| `aperture-source-02` | 4 | 3,558,840 | `9ee0d243fd7fec29861254b80b5d44fcfbc15f744d6532f32a845a89bea7c513` |
+| `aperture-source-03` | 4 | 95,184 | `8afcae6d0be956f120d26ffdeb426f6dec9b9c1a7ceb350a9439f73a5a2f3236` |
+
+Use `-03` for the four controls. The beyond-budget
+case changed the active grant alone. The earlier
+`-01` exceeded budget by one tick on both grants
+producing the same wrong answer. The three other
+controls have identical trace hashes. Combined hash
+for replay using the later controls
+`4be1bcecdfdff23b416e22f13a266ed38f7413c28c26fec6084dcc7073261882`.
+
+The first two digital proof steps, `skew-proof-01`
+and `-02`, built SkewTest and SkewClear. A contact at
+offset zero or one always covers the four-tick
+transmit interval needed at the next aperture. The
+two pre-test ticks suffice to clear simultaneous
+populations when a guard can still be inhibited at
+the leading tick. Wiring and network proofs in progress.

@@ -1,0 +1,184 @@
+# One clock of uncertainty at every input
+
+Question opened at `68206128`. A single extra tick between
+a grant and its returning guard [changed a positive answer
+to a negative one](collective-options.md#physical-and-host-costs).
+Can we **program** a delay budget on the same engines?
+
+## Comparison
+
+Keep the two private tables, [offers](collective-options.md#offers),
+feedback recurrence, two-option choice rule and credit
+counts. Read out a plan using one timestamp and local
+RX data. Count every chip, including padding for small
+cases. Hold frequency and host transport fixed. Compare
+the 512-window, eight-requirement plan with the original
+schedule. Separately increase k to 12, holding N fixed.
+Compare cold costs and parallel alternatives with the
+[serial lower bound](collective-formulas.md), including
+where we lose. Vary the delay pattern, with all zero,
+all one, mixed assignments and an out-of-budget control.
+Check contacts, terminal pulse, every enable, returned
+bits, selected assignment and all acknowledgments.
+
+The stronger goal is correctness for **every** choice
+of observing a driver either now or one tick ago,
+independently across paths and ticks. Include clock
+masks, clamps, data, feedback and duplex readout. Assume
+a common digital timebase for execution, host service
+and timestamps. Delayed input is still boolean, with
+a driven zero dominating. This excludes arbitrary
+frequency error, extra uncertainty in the synchronizer
+and any analog or pad claim. The existing executable
+bank uses one fixed delay per directed tap. Seek proofs
+covering the larger uncertainty set independently of
+those test vectors.
+
+## Construction to try
+
+* A starts at T = t+2 for fast TX reservation t = 350.
+  B starts six ticks later. Repeat every 12. Let each
+  raw clock enable span two ticks. With a one-tick lag
+  it can be seen somewhere in 0–2 and **must** be seen
+  at 1. Keep the data unchanged throughout the union of
+  these possibilities. A positive guard fires at offset
+  0 or 1. A negative guard must still suppress tests at 2.
+* A low length of 4 and a high length of 1 put the guard
+  pulse at 4–8 relative to a hit. Including both launch
+  jitter and path delay, the pulse should always cover
+  the opposite aperture 6–8. Start one returning guard
+  at T−3 to cover the first A opportunity. Start the
+  other guards at T−12. There must be no accumulation
+  of timing error over rows.
+* Two mask drivers per strobe, using spare TX pins as
+  before. Opening drivers sink during low and closing
+  drivers sink during high. In each pair advance the
+  opener relative to the closer so their boundary
+  transitions cannot create a second strobe. The table
+  gives reservation deltas relative to t, lengths and
+  RX sample positions relative to t+12j. Assign the
+  same delta within each offer lane.
+
+| Slow role | Delta | Low | Raw RX |
+| --- | ---: | ---: | ---: |
+| A opens | −3 | 4 | −1 |
+| A closes | −1 | 4 | 1 |
+| B opens | −1 | 8 | 5 |
+| B closes | 0 | 9 | 7 |
+
+* Keep the blank E = T+12N. Start all clamps at E+5.
+  Try low length 7, high length 2, giving simultaneous
+  clear opportunities at E+13+10j. Even if a pulse
+  from j−1 blocks the first tick, the second should
+  be clear. Predict the BUSY fall of an echo in
+  **E+17+10r through E+18+10r** for first index r
+  (N on failure). Test that integer division recovers
+  r. Charge the full clearance cost including release.
+
+Use at most four million initial source chip edges,
+one simulator or search at a time, at most four vvp
+workers, at most two million live cases per search
+partition, fresh tags below `build/collective/`.
+Decide the RTL and functional gate replay panel after
+the source observations. Use a single Lean thread for
+proof development. No change to hardware or entry.
+
+### Initial controls
+
+The first eight small source executions recovered the
+answers at zero and one, including a mixed case designed
+to make the earliest B test coincide with the latest
+possible blocking pulse. Increasing the grant delay to
+two in that case produced the intended wrong answer.
+Add a second large 8-column table at the *same* mixed
+delays to test whether the identical-packet example
+survives. The four large sessions should add 3,558,840
+edges to the small cases' 194,334.
+
+### Separate one path
+
+The original beyond-budget control delayed both option
+outputs to B by two. Only the first grant is present.
+Tighten the control to change **only** that directed path
+from one to two. Retain both results. Repeat the four
+controls at a further 95,184 source edges, still within
+the four million total.
+
+## Source results and decision to replay
+
+[Programs and wiring](../../scripts/collective/skew_pins.py),
+[tests](../../test/test_collective_skew.py).
+Each row is a fixed host schedule. Counts of delayed
+paths and contacts refer to individual connections and
+hits, including clearing. The two contact columns count
+hits on the first and second admissible ticks.
+
+| Session | Delayed paths | First | Second | BUSY | Answer |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Same 8 | 0/218 | 13,851 | 0 | 10,719 | 347, 10101000 |
+| Offset 8 | 116/218 | 4,521 | 9,330 | 10,720 | 347, 10101000 |
+| Prior 8 | 116/218 | 4,983 | 8,868 | 7,440 | 19, 10010001 |
+| Larger 12 | 165/336 | 7,870 | 12,650 | 10,720 | 347, 010100100001 |
+
+All times include the 736-clock boot. In Offset and
+Prior **all 702 runtime reply packets still match**.
+Their fall times differ by 3,280. Across different delays
+expect ±1 tick for any one fixed answer. Decode by
+subtracting 7,249 and dividing by ten, requiring remainder
+zero or one. The two receivers get the same assignment.
+For k = 12 we kept the earlier conflicts, added four
+compatible offers per window and permuted the requirements
+independently in each row. This is an example on synthetic
+data. The serial bound concerns worst-case unrestricted
+inputs.
+
+| Cost for N = 512 | Original 8 | Offset 8 | Larger 12 |
+| --- | ---: | ---: | ---: |
+| Chips | 63 | 63 | 93 |
+| Passive networks | 26 | 26 | 38 |
+| Offered bits including blank | 24,624 | 24,624 | 36,936 |
+| Host commands including cold install | 891 | 891 | 1,329 |
+| Aggregate host service clocks excluding reset | 220,023 | 220,023 | 328,197 |
+| Last raw RX sample | 5,185 | 7,237 | 7,237 |
+| Last RX data reply complete | 5,602 | 7,650 | 7,650 |
+| Cold through release | 7,495 | 12,620 | 12,620 |
+| Serial bits, both must learn first index, at least | 9,512 | 9,512 | 14,267 |
+
+At eight requirements the extra tolerance costs more
+than the old advantage over one serial bit per tick.
+At twelve, holding wall time fixed requires 30 more
+engines and their parallel service. The [rank bound](collective-formulas.md)
+gives one plus the bit length of (5^12−1)^512 for the
+two-party lower bound. At 12 binary lanes **each way**
+a simultaneous dense exchange of the 14,266-bit
+existence summaries takes 1,189 payload ticks at one
+bit per lane per tick. Keeping the first index by
+sending raw base-five sheets instead takes the same
+number of ticks here. At the 12-tick symbol period
+it would take 14,268 clocks. As in the
+[baseline](collective-options.md#physical-and-host-costs)
+there is no aggregate bandwidth saving over dense
+exchange and these figures omit framing and local
+computation for the alternative.
+
+### A single tap changes the answer
+
+In the small control delay the strobe of A by one.
+The sole positive grant now fires at 353. It reaches
+B at 358, just in time to inhibit the first possible
+test. With the grant tap **alone** changed from one
+to two ticks, B fires at 358, declares a conflict and
+loses the only valid row. Both owners decode failure.
+All 41 runtime reply packets on the 12 modeled chips
+are identical across the good and bad cases. Even
+the BUSY timestamp is valid for a different answer.
+No checksum over those replies could by itself detect
+the problem. A timing contract is part of correctness.
+
+Run the same `skew_controls`, `skew_small`, `skew_plans`,
+`skew_large` against the RTL and frozen functional
+gates. Budget 3.8 million chip edges in each, expect
+3,753,174. Keep the same local limits. Verify the
+single-path version of the control, check packet
+identity in replay and compare both reports to the
+source results. These are finite digital tests.

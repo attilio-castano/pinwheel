@@ -323,3 +323,18 @@ real sample and propagation budget is unmeasured.
 [Alternating guards](collective-alternating.md#result-at-the-guard-interface)
 now proves the feedback and both bank completion laws
 from the Ready instruction under pin contracts.
+
+## Replay and limit
+
+All eight sessions passed RTL and the functional
+guard-03 gate replay at `086d8ac9`. Each model checked
+1,983,924 chip edges. The four pairs of suite records
+were byte-identical. All eight source hashes and fields
+matched the initial source trials apart from replay
+metadata. That includes the single-delay wrong result.
+[Receipt](journal.md#first-window-replay-december-30).
+The [assignment theorem](collective-alternating.md#at-the-receiver)
+now covers the local decoder down to the exported RX
+bits, under service and wiring assumptions. Try
+[staggering the clocks](collective-skew.md) to remove
+the dependence on exact alignment.
