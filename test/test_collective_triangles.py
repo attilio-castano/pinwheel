@@ -8,6 +8,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 from collective.counting import common
+from collective.product_bound import capacity, search
 from collective.triangle_pins import graph, last_flip
 from collective.triangles import count, costs, cyclic, literal, orbit
 
@@ -17,6 +18,16 @@ def read(g, encoder):
 
 
 class Tripartite(unittest.TestCase):
+    def test_single_listener(self):
+        self.assertEqual(search(reduce=True),
+                         dict(reduced=True, first=701, pairs=3521, nine_left=3,
+                              nine_both=0, best_minimum=8))
+        # With no reserved products this is a weaker test. It must
+        # leave room on the first side of this particular pair.
+        f = (15, 23, 27, 45, 53, 57)
+        self.assertGreaterEqual(capacity(f, set()), 9)
+        self.assertLess(capacity(f, {x & y for x in f for y in f}), 9)
+
     def test_rotations(self):
         bases = orbit()
         self.assertEqual(len(bases), 36)
