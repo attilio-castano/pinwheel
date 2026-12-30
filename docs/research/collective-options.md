@@ -194,3 +194,17 @@ It proves each jointly required operation gets an
 implementation accepted by both owners. These are
 proofs of the two-pass equations, conditional on the
 samples, initialization and counting behavior.
+
+### Reuse the strobe proof
+
+Before working below the recurrence, try generalizing
+the existing [strobe cell](../../Pinwheel/Collective/Strobe.lean)
+by the encoded low duration with its current default.
+Keep its five-tick pulse clients (including traversal
+and game labelling) working unchanged. With duration
+zero expect two-tick pulses at t+4 and t+5 for
+nonfinal matches at raw t, testing again at t+4.
+The last hit drives only t+4. Check the tail including
+possible overlaps when the opposing population hits
+two clocks later. Use the same local proof and replay
+limits, without changing the Ready machine.

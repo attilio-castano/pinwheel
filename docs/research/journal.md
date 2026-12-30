@@ -8150,3 +8150,26 @@ Announce and Bridge. Axiom checks for `exactDate`, `sameDate`,
 `implementation` and `Run.balance` showed only standard
 axioms. [First-date cost](collective-formulas.md#yes-at-these-dimensions)
 and [paired answer law](collective-options.md#the-output-laws).
+
+### Closure replay, December 30
+
+`build/collective/context-01`, clean `b0e1ceed`, took
+2,508.338 s. All five suites specified in
+[the closure study](collective-closures.md#results-and-replay-choice),
+[standard inputs](collective-protocols.md#replay).
+12 cases with 1,901,697 chip edges per model.
+Sorted reference hash
+`0a3e62ecbffd3bdcabea29f089df5e4294be239b07610025fe9b07336303f138`.
+Identical RTL and functional gate digest
+`7bc5a401adcd9d1704906506374eb010a1283b5f767073a7d934c480847cc64f`.
+Direct byte comparison of suite JSON and field comparison
+against `context-source-03` and `-04` (except partitions
+and source-only marker). [Decision](collective-closures.md#digital-replay).
+
+### Reuse of the Ready guard, December 30
+
+`build/collective/option-proof-10` rebuilt StrobeGame
+and TransitAnswer with the [variable duration](collective-options.md#reuse-the-strobe-proof).
+Strobe word, active and waiting states now accept an
+optional duration with the old encoded three as default.
+No instruction or machine change.

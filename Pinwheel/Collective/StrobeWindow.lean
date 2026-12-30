@@ -8,7 +8,7 @@ open Program.StreamingReady Pipeline
 open Feedback.Drain (Fell)
 
 variable {bus t f i j n k m : Nat} {p : Program} {h : Execution bus p}
-variable {g : Shape} {b : Bool}
+variable {low : Fin 256} {g : Shape} {b : Bool}
 
 def showBit (g : Shape) (b : Bool) := if b then g.pulse else g.rest
 
@@ -19,8 +19,8 @@ structure Stage (g : Shape) (h : Execution bus p) (t n : Nat) (b : Bool) : Prop 
   armed : Waiting g h t n
   output : ∀ d, d ≤ 4 → (h.state (t-d)).pins = showBit g b
 
-theorem Waiting.silent (w : Waiting g h f n) (lo : f ≤ t) (quiet : Silent h f t g.sense) :
-    Waiting g h t n := by
+theorem Waiting.silent (w : Waiting g h f n low) (lo : f ≤ t) (quiet : Silent h f t g.sense) :
+    Waiting g h t n low := by
   induction lo
   · exact w
   rename_i t lo ih
@@ -28,7 +28,7 @@ theorem Waiting.silent (w : Waiting g h f n) (lo : f ≤ t) (quiet : Silent h f 
   rw [if_neg (by rw [quiet t lo (by omega)]; decide)] at here
   exact here
 
-theorem Waiting.rest (w : Waiting g h f n) (lo : f+2 ≤ i) (hi : i ≤ t+2)
+theorem Waiting.rest (w : Waiting g h f n low) (lo : f+2 ≤ i) (hi : i ≤ t+2)
     (quiet : Silent h f t g.sense) : (h.state i).pins = g.rest := by
   have seen := w.silent (t := i-2) (by omega) (fun j a b => quiet j a (by omega))
   rw [show i = i-2+2 by omega]; exact seen.pins
@@ -38,8 +38,8 @@ theorem Waiting.skip (w : Waiting g h t n) (no : Silent h t (t+8) g.sense) :
   refine ⟨w.silent (by omega) no, ?_⟩
   intro d small; exact w.rest (by omega) (by omega) no
 
-theorem Waiting.enter (w : Waiting g h t n) (hit : contact h t g.sense) :
-    Active g (h.state (t+3)) .high n g.rest := by
+theorem Waiting.enter (w : Waiting g h t n low) (hit : contact h t g.sense) :
+    Active g (h.state (t+3)) .high n g.rest 0 low := by
   have x := w.poll; rwa [if_pos hit] at x
 
 theorem Waiting.hit (w : Waiting g h t (n+2)) (hit : contact h t g.sense) :

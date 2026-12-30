@@ -442,3 +442,15 @@ and predict 1,901,697. Use one experiment and at most
 four simulator processes. Compare source hashes and
 all suite bytes across the two digital implementations.
 No physical or candidate changes.
+
+### Digital replay
+
+All twelve passed in [context-01](journal.md#closure-replay-december-30).
+The 1,901,697 chip edges per model include 85,269
+on the five controls and 460,056 on the two private
+inference cases. The RTL and gate suite files were
+byte-identical. Each case agreed with the prior source
+reference and with every source-only report field
+apart from replay metadata. This confirms the selected
+digital observations, including the predicted errors.
+It gives no board-level skew or service margin.

@@ -8,7 +8,7 @@ open Program.StreamingReady Pipeline
 open Feedback.Drain (Fell)
 
 variable {bus t f i j n k m : Nat} {p : Program} {h : Execution bus p}
-variable {g : Shape} {b : Bool}
+variable {low : Fin 256} {g : Shape} {b : Bool}
 
 /-- The line at the readout must also be released after the last command. -/
 def Resting (h : Execution bus p) (t : Nat) :=
@@ -17,7 +17,7 @@ def Resting (h : Execution bus p) (t : Nat) :=
 def Released (h : Execution bus p) (t : Nat) :=
   ∀ d, d ≤ 4 → (h.state (t-d)).pins = {}
 
-theorem Waiting.finish (w : Waiting g h t 1) (last : Alignment.Final h t)
+theorem Waiting.finish (w : Waiting g h t 1 low) (last : Alignment.Final h t)
     (hit : contact h t g.sense) :
     Fell h (t+4) ∧ (h.state (t+4)).pins = g.pulse ∧
       Resting h (t+5) := by
