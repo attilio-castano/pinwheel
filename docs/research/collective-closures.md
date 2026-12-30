@@ -336,3 +336,109 @@ The [first acceptable window](collective-options.md)
 tries to remove constant states and unnecessary return
 paths, sharing a wire between one actual offer and
 a second signal about whether that offer is needed.
+
+## Concrete first panel
+
+Use a pair of owners in the small directed cases. Count
+every possible incidence including ones that are fixed
+by the application. The two owners of the rotation and
+pair examples split a **public** program. This exercises
+the compiler and its wiring prices. Only the cascade
+depends on private attribute tables.
+
+* **Inference.** Seven subjects, four attributes. Seed
+  0,1. At step i from 2 through 6 give attribute 2 on the
+  first i+1 subjects to owner A, and attribute 3 on the
+  same subjects to owner B. Give both attributes on 0,1
+  to both owners. Thus the first i+1 have both after
+  pooling, but either owner alone should gain nobody.
+  A knows attribute 0 on everyone except i−1,i.
+  At i=2, B knows attribute 1 except on 0,2. At later
+  steps B knows it except on 2 through i. Try adding
+  the single fact (1,0) at the first step in A's data.
+  Expect a common new condition which blocks subject
+  2. This should break the entire chain.
+* **Twelve pairs.** The 50-tap construction with every
+  even endpoint present. Also run it with endpoint 23
+  included. Expect only the latter run to set the flag,
+  on its twelfth and last step.
+* **Ring.** [Twelve positions](collective-rotation.md)
+  and seed 3,8,11. Use one and three auxiliary bits in
+  separate sessions. In both cases position 11 should
+  set 0 but the new 0 must not be passed to 1.
+* Begin with a single position test of loading, activity,
+  replies and clearing. Use this same size for timing
+  counterexamples.
+
+For each tap both guard directions share one resolved
+permission. Read all states on one RX per state per
+owner. Read all group outcomes once. Use padding ports
+only if necessary. Audit driver disjointness on every
+net. Use the original two million source chip edges.
+Record any extra probes separately.
+
+### Results and replay choice
+
+[Compiler](../../scripts/collective/contexts.py),
+[pin programs](../../scripts/collective/context_pins.py),
+[tests](../../test/test_collective_contexts.py).
+The simultaneous source model reproduced all predictions
+below after one adjustment. The first probe disagreed
+at chip 4, tick 372. The timed clamp's boundary already
+drives low. L=6,H=1 released one tick too late. Use L=5,H=2
+so that the six actual lows starting at E+2, E=352+8N,
+are followed by release at E+8 and E+9. A detector with
+stride four can only take the first of these highs.
+After c data matches the last hit is E+8(N+1−c)
+and BUSY falls four clocks later.
+
+Every TX outputs a grant on pin zero. On the state clocks
+two drivers with low durations one and three mask opposite
+ends of a word. A third duration, five, masks the early
+part of the group cycle. Each can clock two lines. Use
+the duration-five RX for state at t+1, the duration-one
+RX for group at t−3, which is the preceding window's
+group observation at t+5. The first such reading is a
+masked low. Thus the blank exports the final group as
+well as the final state. The two opposite tests on any
+incidence use the same resolved permission throughout.
+
+| Two-owner case | Steps | Chips | Nets | Raw TX bits | Packets | Final state sample |
+|---|---:|---:|---:|---:|---:|---:|
+| Inference, each | 5 | 116 | 39 | 336 | 748 | 1,129 |
+| Trigger, each | 12 | 217 | 101 | 1,300 | 1,385 | 1,185 |
+| Ring, 1 extra | 13 | 113 | 52 | 728 | 721 | 1,193 |
+| Ring, 3 extra | 5 | 130 | 60 | 360 | 830 | 1,129 |
+
+All four costs include the 736-clock boot, with zero-based
+sample times. All programs in this short panel cost 1,983
+clocks through release. Independent scripts for every chip
+are run in parallel. Shorter sweeps did move the sample
+earlier but did not shorten the fixed host transaction path.
+
+* The two private tables in the inference example each
+  leave the seed alone in the equation model. Pooled,
+  they gave `1100000`, `1110000`, `1111000`, `1111100`,
+  `1111110`, `1111111` on both owners' RX. With the one
+  additional fact, the histories remained at `1100000`.
+  This is monotone in the selected set **for a fixed
+  context**. Supplying additional attributes can also
+  impose a stronger common requirement.
+* The extra endpoint set z only on the twelfth step.
+  Both ring layouts correctly returned `100110001101`
+  on the visible positions. Neither allowed the second hop.
+* One tick of state delay changed a selected singleton
+  to absent. A return lag of one worked in the empty case,
+  two made the empty singleton appear selected. One clock
+  of follower grant lag preserved `10` in a two-state
+  example, two changed it to `11`. These are sample
+  digital failures, not a general lag theorem.
+
+Take all 12 successful and controlled sessions to RTL and
+guard-03 functional gates. Use suites `context_boot`,
+`context_controls`, `closures`, `disjunctions` and
+`one_hop`. Budget two million chip edges per model
+and predict 1,901,697. Use one experiment and at most
+four simulator processes. Compare source hashes and
+all suite bytes across the two digital implementations.
+No physical or candidate changes.

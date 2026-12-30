@@ -85,13 +85,15 @@ def predict(wires, length, sources, cells, sinks, samples, period, symbols, last
         require(len(events[j]) == g.cells and events[j][-1]+g.out < length,
                 f"Undrained detector {j}")
         stops.append(events[j][-1]+g.out)
-    replies = tuple(binary(low(wires[i][0], offset+period*j) for j in range(symbols))
+    replies = tuple(None if offset is None else
+                    binary(low(wires[i][0], offset+period*j) for j in range(symbols))
                     for i, offset in enumerate(samples))
     return waves, events, stops, replies
 
 
-def check(runner, name, ports, wires, hosts, samples, period, symbols, waves, stops, replies):
-    """The trailing non-duplex devices require only START and RELEASE."""
+def check(runner, name, ports, wires, hosts, samples, period, symbols, waves, stops, replies,
+          *, send_counts=None):
+    """None marks a transmit-only source. Devices after the sources simply wait."""
     length = max(h.end for h in hosts)
     traces, logs, report = bank.execute(runner, name, ports, wires, hosts, length, joined=True)
     observed = []
@@ -105,6 +107,11 @@ def check(runner, name, ports, wires, hosts, samples, period, symbols, waves, st
         require(trace.stops() == [stop], f"Chip {i} completion {trace.stops()}, predicted {stop}")
         if i >= len(samples):
             bank.receipt(log, TAG)
+            continue
+        if samples[i] is None:
+            require(send_counts is not None and send_counts[i] > 0, "Missing transmit count")
+            bank.receipt(log, TAG, send_counts[i])
+            observed.append(None)
             continue
         reply = export(log, symbols)
         require(reply == binary(b & 1 for b in trace.column(19)[samples[i]:samples[i]+period*symbols:period]),

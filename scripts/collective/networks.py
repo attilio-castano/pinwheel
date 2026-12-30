@@ -8,7 +8,7 @@ from hashlib import sha256
 from streaming_wire_cases import require
 
 from . import (alignment_pins, barrier_pins, booking_panel, booking_pins, catalan_pins,
-               compatibility_pins, count_pins, coverage_pins, crossings, final_pins, front_pins,
+               compatibility_pins, context_pins, count_pins, coverage_pins, crossings, final_pins, front_pins,
                matrix_pins, ownership_pins, rank_pins, relation_pins, relative_pins, ring_pins, rule_pins, run_pins,
                serial_alignment_pins, triangle_pins, turn_pins, veto_pins, vote_pins, weighted_pins, window_pins)
 
@@ -49,7 +49,9 @@ ALIGNMENTS = (alignment_pins.alignments, alignment_pins.alignment_controls, alig
 VETO = (veto_pins.positions, veto_pins.position_controls, veto_pins.pulses)
 RELATIONS = (relation_pins.paths, relation_pins.path_controls, crossings.crossings, crossings.crossing_large)
 TURNS = (turn_pins.turnaround, turn_pins.turn_controls, turn_pins.turn_margin, turn_pins.turn_large)
-ALL = SHORT + LARGE + TIMESTAMPS + BOOKING + CATALAN + FRONTS + ALIGNMENTS + VETO + RELATIONS + TURNS
+CONTEXTS = (context_pins.context_boot, context_pins.context_controls, context_pins.closures,
+            context_pins.disjunctions, context_pins.one_hop)
+ALL = SHORT + LARGE + TIMESTAMPS + BOOKING + CATALAN + FRONTS + ALIGNMENTS + VETO + RELATIONS + TURNS + CONTEXTS
 SUITES = {f.__name__: f for f in ALL}
 require(len(SUITES) == len(ALL), "Repeated network suite")
 

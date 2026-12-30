@@ -8098,3 +8098,20 @@ apart from partition and source-only metadata.
 PoolingOrder and Embed. `Pooling.cost` uses just the
 three standard axioms.
 [Decoding and order](collective-dimension.md#the-order-test-is-exact).
+
+### Programmable closures, December 30
+
+`build/collective/context-pilot-01` checked five pulse
+predictions. `context-source-01` failed at 372, `-02`
+kept the mismatching pre-edge trace excerpt. Each used
+13,881 chip edges. `context-source-03` passed on the
+revised clamp with 13,881 edges, sorted reference hash
+`155982f3757d59e57deaf46335f46bb8e371d85981e78d62357cc47062288ce4`.
+`context-pilot-02` and `-03` identified lag controls.
+`context-test-01` passed 7 tests. `context-source-04`
+passed 11 sessions with 1,887,816 chip edges, hash
+`743d55a291fcf9c5e3a11c4058c5f9770d6b86caa08d22cfbb011b93608e4a33`.
+`context-test-02` passed 22 tests including timing,
+turnaround and relation regressions after allowing
+transmit-only sources in the shared guard checker.
+[Decision and replay panel](collective-closures.md#results-and-replay-choice).
