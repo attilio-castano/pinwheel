@@ -18,17 +18,19 @@ def wiring(r):
                               (d, (Tap(i+1, 0),)), (d, (Tap(i, 1),))))
 
 
-def script(plans, c, base, tag):
+def script(plans, c, base, tag, period, deadline, phases):
     k = c.width
-    bank.launch(plans, [k, k, 1, 1]*len(c.items), base)
     for i, row in enumerate(c.items):
-        o, n, a, r = plans[4*i:4*i+4]
-        bank.supply(o, tag, base, word(row, "2"), 4)
-        bank.supply(n, tag, base, word(row, "0"), 4)
-        for plan in (o, n, a, r):
-            bank.close(plan, tag, base+deadline(k), int(plan is r))
+        local = plans[4*i:4*i+4]
+        start = base+phases[i]
+        bank.launch(local, [k, k, 1, 1], start)
+        o, n, a, r = local
+        bank.supply(o, tag, start, word(row, "2"), period)
+        bank.supply(n, tag, start, word(row, "0"), period)
+        for plan in local:
+            bank.close(plan, tag, start+deadline(k), int(plan is r))
     end = max(p.end for p in plans)
-    require(end == base+deadline(k)+DRAIN, "TX service changes completion")
+    require(end == base+max(phases)+deadline(k)+DRAIN, "TX service changes completion")
     return end
 
 
@@ -38,45 +40,56 @@ def match(i, field, actual, expected):
         raise RuntimeError(f"Chip {i} at pre-edge {t}: {field} {actual[t]}, expected {expected[t]}")
 
 
-def inspect(traces, logs, c, base, stop, tag, marker):
+def inspect(traces, logs, c, base, stop, tag, w, bits):
     k = c.width
-    w = predict(c, first=base == 0) if marker else ticks(c, marker=False, first=base == 0)
-    bit = w.line[decision(k)]
-    require(bool(bit) == c.answer() if marker else bool(bit) != c.answer(), "Wrong control")
     answers = []
     for i, (pt, log) in enumerate(zip(traces, logs, strict=True)):
-        expected = w.drives[i]+bytes([int(i%4 == 2)])*DRAIN
+        padding = stop-base-len(w.drives[i])
+        require(padding >= 0, "Trace extends beyond RELEASE")
+        expected = w.drives[i]+bytes([int(i%4 == 2)])*padding
         match(i, "drive", pt.column(16, True)[base:stop], expected)
         tail = 2 if i%4 == 1 else 3
-        match(i, "raw", pt.column(19)[base:stop], w.raw[i]+bytes([tail])*DRAIN)
+        match(i, "raw", pt.column(19)[base:stop], w.raw[i]+bytes([tail])*padding)
         done = [x-base for x in pt.stops() if base <= x < stop]
         require(done == [w.stopped[i]], f"Chip {i} stop {done}, expected {w.stopped[i]}")
         tx, rx = k if i%4 < 2 else 0, int(i%4 == 3)
         answer = bank.receipt([x for x in log if x.tag == tag], tag, tx, rx)
         if rx:
-            require(answer == str(bit), "Wrong host result")
+            require(answer == bits[i//4], "Wrong host result")
             answers.append(answer)
     return dict(items=c.items, base=base, tag=tag, rx=answers, expected=c.answer(),
                 union=offers(c), hits=w.hits, stopped=w.stopped, elapsed=stop-base,
                 line_sha256=sha256(w.line).hexdigest())
 
 
-def run(runner, name, cases, *, marker=True):
-    r = len(cases[0].items)
-    programs = images(r, marker=marker)
+def check_run(runner, name, cases, programs, wires, phases, period, deadline, model):
     plans = bank.plans(programs)
     base, jobs = 0, []
     for j, c in enumerate(cases):
         tag = 65537+j
-        require(r == len(c.items), "Party count changed")
-        stop = script(plans, c, base, tag)
-        jobs.append((c, base, stop, tag, marker))
+        require(len(phases) == len(c.items), "Party count changed")
+        stop = script(plans, c, base, tag, period, deadline, phases)
+        jobs.append((c, base, stop, tag, *model(c, j == 0)))
         base = stop
-    pts, logs, report = bank.execute(runner, name, programs, wiring(r), plans, base, joined=True)
+    pts, logs, report = bank.execute(runner, name, programs, wires, plans, base, joined=True)
     require(set(report["boot"]) == {BOOT}, "Cold boot length")
     results = [inspect(pts, logs, *job) for job in jobs]
-    report.update(cases=results, marker=marker, wall=base+BOOT,
-                  commands=sum(len(log)+6 for log in logs))
+    report.update(cases=results, wall=base+BOOT, commands=sum(len(log)+6 for log in logs))
+    return report
+
+
+def run(runner, name, cases, *, marker=True):
+    r = len(cases[0].items)
+
+    def model(c, first):
+        w = predict(c, first=first) if marker else ticks(c, marker=False, first=first)
+        bit = w.line[decision(c.width)]
+        require(bool(bit) == c.answer() if marker else bool(bit) != c.answer(), "Wrong control")
+        return w, str(bit)*r
+
+    report = check_run(runner, name, cases, images(r, marker=marker), wiring(r), (0,)*r,
+                       4, deadline, model)
+    report["marker"] = marker
     return report
 
 
