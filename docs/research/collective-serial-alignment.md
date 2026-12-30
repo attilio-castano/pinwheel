@@ -99,3 +99,47 @@ the following outcomes including the wrong tap.
   The last bit must raise the optimum to eight. Distinguish
   the raw sample at tick 8,597 from the last completion
   at 15,868 and the cold session length of 17,076 ticks.
+
+## Digital result
+
+`serial-01` at `a3f433a0` passed all eight cases at the
+source, RTL and frozen functional gates. The timing
+predictions, including the final retimer fetch on which
+pin 1 still sinks, agreed at every sampled clock. This
+includes the joint text and the tap swap. The tap swap
+changes a valid pattern into a different valid pattern.
+There is no on-wire way in this test to tell which was
+intended.
+
+| Case | Sources | Guards | Symbols per TX | Final sample | Last completion | Cold to all released |
+|---|---:|---:|---:|---:|---:|---:|
+| Six letters, nine text bits | 1 | 18 | 22 | 461 | 645 | 1,970 |
+| Change one tap | 1 | 18 | 22 | 461 | 652 | 1,970 |
+| All matches | 1 | 24 | 81 | 917 | 1,137 | 2,676 |
+| No matches | 1 | 24 | 81 | 917 | 1,585 | 2,676 |
+| Joint text | 3 | 48 | 49 | 597 | 1,036 | 2,332 |
+| Long text | 1 | 24 | 1,041 | 8,597 | 15,868 | 17,076 |
+
+The first two times are clock indices from the end of
+cold installation. The last is the total clock count,
+including the 736 parallel boot clocks. In the long case
+we check 8,192 potential pairs. Only 1,041 bits of TX
+payload enter, including 17 overhead bits. The final
+score increases at columns 1, 2, 3, 4, 1,020, 1,022,
+1,023 and 1,024. The sender's RX sample at index m+1+j
+is low exactly at a rise in column j (zero-based). RX
+export is chunked. Sampling time is earlier than delivery
+of the last packet to the host.
+
+For eight rows the arbitrary-matrix version would send
+8 × 1,025 = 8,200 bits on eight parallel sources plus 16
+guards. The serial version uses 25 devices, a common strobe,
+one data feed, one return and independent host ports. It
+uses 160 packets including installation and release. Each
+TX-backed dimension of the problem has shrunk to the raw
+text plus a short tail. This saves input traffic when all
+rows compare against the same text. It does not make an
+ordinary CPU send a matrix to compute an LCS. A single
+controller already holding the pattern can work on the
+text directly. The point is that a reusable comparison
+array, including its state, fits in these I/O operations.

@@ -7881,3 +7881,14 @@ built Remoteness, RemotenessCode, RemotenessRecover,
 RemotenessPlay and RemotenessStrategy. The [recovery bound](collective-remoteness.md#a-count-can-be-a-lossless-recording)
 applies to all order-reversing maps from zero. The game
 interpretation is specific to successor vetoes.
+
+### Serial alignment at the digital boundary, December 30
+
+`build/collective/serial-01` ran `serial_lcs` and
+`serial_long` at clean `a3f433a0`. RTL and functional
+guard-03 gates each matched 440,662 then 426,900 chip
+edges. The result hash on both models was
+`b4e785aacdb5917145239910e5a6fd803c83f56d0bbb0912e6b84ea72b011631`
+with 929.167 seconds combined runtime. Reference hashes
+also match all eight `serial-source-02` probes.
+[Measurements and comparison](collective-serial-alignment.md#digital-result).
