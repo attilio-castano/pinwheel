@@ -319,3 +319,7 @@ The returning detector could already commit on the
 leading tick. Every transaction still succeeded.
 This protocol assumes aligned digital signals. The
 real sample and propagation budget is unmeasured.
+
+[Alternating guards](collective-alternating.md#result-at-the-guard-interface)
+now proves the feedback and both bank completion laws
+from the Ready instruction under pin contracts.

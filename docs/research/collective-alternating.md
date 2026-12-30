@@ -1,0 +1,121 @@
+# Alternating banks on the shortest waiting cell
+
+Opened at `086d8ac9`. Generalize the
+[window experiment](collective-options.md#reuse-the-strobe-proof).
+Does a two-phase interaction have a precise reusable
+clock contract for both computation and emptying?
+
+## Target
+
+Two banks A and B. Each vertex is a short waiting
+guard. Mark selected B vertices by initial pulses.
+Alternate A and B every four clocks. At each update
+a vertex pulses four clocks later **iff** its own gate
+is open and **none** of its predecessors is pulsing.
+The time-varying gates may themselves be shared passive
+offers. No vertex has to materialize an input vector.
+A pulse in the other bank suppresses a test on its net.
+
+For N rounds give every guard N+1 credits. Execute
+one more A step on the blank and require it not to be
+the (N+1)st successful match. That leaves a final hit
+on every guard. Charge startup, both ticks of the
+aperture, quiet gaps, timing of the blank and the
+change of frequency. Test these predictions.
+
+* Negative samples require both ticks low on at
+  least one input. A high at the leading tick is
+  enough to preempt the second test.
+* Begin B clearing at E+7 and A clearing at E+9,
+  where E is the A blank. Each bank now runs
+  at period four. The **waiting** assertion at u
+  should already imply the driver is released at
+  u+2, which is exactly the opposite sampling time.
+  Include the single-tick final pulse and idle tail.
+* For c successful data tests (including any at
+  the blank), expect a BUSY fall at E+11+4(N−c)
+  on B, E+13+4(N−c) on A. Can this prove the same
+  earliest index as the interactive binary protocol?
+
+Try to prove these properties for actual Ready guard
+executions from accepted command and pin contracts.
+Be explicit about anything left to the caller, especially
+clock and data generation, sampling, echoes shared by
+several receivers and host service. Maintain the
+[local limits](collective-options.md#proposed-pin-experiment).
+Any new executable panels need their own comparison
+and budget. Keep the candidate fixed.
+
+## Result at the guard interface
+
+[Machine.go](../../Pinwheel/Collective/AlternateLaw.lean)
+proves all three predictions for arbitrary finite banks,
+wiring and time-varying gates. The proof does not need
+a bound on fanout. Where several logical vertices
+refer to the same execution the assumptions must hold
+for it simultaneously. `flags` observes bit zero on each
+source. All three outputs of this word carry the same
+pulse. Each physical output can belong to only one
+resolved net. These conditions and the finite number
+of available pins matter to realizability.
+
+* [Tick](../../Pinwheel/Collective/AlternateTick.lean)
+  proves the two-clock output, including a test taking
+  place four clocks after a prior hit. The earlier
+  [finish lemma](../../Pinwheel/Collective/StrobeClear.lean)
+  also works at duration zero. It gives one final
+  output tick, a transition from busy to completed
+  and released pins from the following clock.
+  [Boot](../../Pinwheel/Collective/AlternateBoot.lean)
+  initializes a selected B vertex with the pulse
+  produced by the command itself. Issue the command
+  eight clocks earlier to leave it unselected.
+* [Layer](../../Pinwheel/Collective/AlternateLayer.lean)
+  uses the two raw samples and the wired NOR of the
+  incoming pulses. This is equality on *both* input
+  pins. The step lemma allows the second sample to
+  differ after a successful first hit.
+  [Frame](../../Pinwheel/Collective/AlternateFrame.lean)
+  computes the remaining credits.
+  [Train](../../Pinwheel/Collective/AlternateTrain.lean)
+  composes the two layers and the extra A step.
+* [Drain](../../Pinwheel/Collective/AlternateDrain.lean)
+  and [Clear](../../Pinwheel/Collective/AlternateClear.lean)
+  implement the frequency change. A waiting guard at
+  raw u has released pins at u+2 by definition of the
+  sampler pipeline. The single final pulse ends early
+  enough for an already completed guard to have the
+  same property. Thus B's release gives the *current*
+  clearing hit of A. A's release gives the *next* hit
+  of B. Only the initial B hit requires a separate
+  release argument. It follows from the shape of
+  the A blank, even for an A guard firing there.
+
+[Options](../../Pinwheel/Collective/AlternateOptions.lean)
+uses a vertex for every option, an echo for each group
+and one returning guard per group. For any nonempty
+initial set of returning pulses, the first test sees z
+low. All later tests reproduce the decision recurrence.
+[Report.answer](../../Pinwheel/Collective/AlternateReport.lean)
+proves the post-edge fall at T+8N+13+4r, with r the
+exact index from [the conversation](collective-formulas.md#yes-at-these-dimensions).
+Simultaneously the state net at T+8N+1 gives the
+existence result.
+
+These are results on Ready executions conditional on
+the raw input equations, the timed commands, the quiet
+gaps, both clearing inputs high when the opposite bank
+is released, a final HALT, released idle and no restart.
+The observations are sampled pins. To recover from
+FIFO replies one still needs the transmitters, clocks,
+host service and input synchronization.
+
+### Next layer
+
+Use the existing unguarded [transfer theorem](../../Pinwheel/Collective/Span.lean)
+to derive data and mask waveforms from accepted transactions
+and service hypotheses. Seek a single proof for the three
+duplex low lengths, the fast transmit-only mode, the two
+clamp phases and the RX shift by one symbol. Include
+the first and last windows and arbitrary positive N.
+Keep the control comparisons and the same resource limits.

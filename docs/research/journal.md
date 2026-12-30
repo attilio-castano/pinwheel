@@ -8189,3 +8189,12 @@ inputs and reply equality from those records. Added
 explicit packet, selection and displacement checks for
 replay. `option-test-02` passed 15 tests including
 the closure array. [Result and replay budget](collective-options.md#source-result-and-replay-choice).
+
+### Alternating guards, December 30
+
+`build/collective/alternate-proof-01` through `-10`
+built AlternateTick, Boot, Drain, Clear, Layer, Frame,
+Train, Law, Options and Report. Axiom checks on
+`Alternate.finish`, `Machine.go`, `select` and `answer`
+found only standard axioms.
+[Contract and result](collective-alternating.md#result-at-the-guard-interface).
