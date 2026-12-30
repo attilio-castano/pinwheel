@@ -138,3 +138,104 @@ durations and clocks are separate.
 What if this extra path is itself useful? Try using the
 same grant twice, with negative feedback, to
 [compute closure systems](collective-closures.md).
+
+## First results and the timing limit
+
+All three short source cases passed. So did both
+large examples. A previous readout that kept a stale
+partial vector at 3×2 was caught by generated tests.
+A later tap without RX now invalidates any older reading
+at the same address. The decision remains independent
+of the vector decoder. The tested packed panel has
+enough receivers on **each** owner's 60 transmitters
+for both the final bit and every intermediate vector.
+
+| Same 24 tables per owner | Separate | Shared |
+|---|---:|---:|
+| Steps plus blank | 97 | 97 |
+| Variable bits per owner | 5,760 | 5,760 |
+| TX, including public | 242 | 124 |
+| TX bits, including fixed | 23,474 | 12,028 |
+| Chips and independent ports | 404 | 308 |
+| Passive nets | 154 | 97 |
+| Host frames including cold load | 3,472 | 2,284 |
+| Zero-based cold edge of final RX input | 1,845 | 1,857 |
+| Clocks through host release | 2,779 | 2,791 |
+
+The 308 include 124 duplex, 31 rotation, 120 bridge,
+2 marker, 20 permit timing and 11 unguarded clamp
+devices. The last command frame begins eight clocks
+after the common clamp duration. The displayed RX
+edge locates the sample for the ledger, before packet
+export. All receiver data, including the blank, are
+exported during the session.
+
+The tighter design has a sharp weakness. With 1×1
+rings, four successive unrestricted crossings and a
+live seed, the earliest any guarded bridge can respond
+is four ticks after its raw input. A single tick of
+state delay loses the first write at B. A two-clock
+return delay leaves the transfers correct and reports
+failure. A one-clock shift of both private drivers
+preserves the answer but moves the bridge drain by one.
+The three source controls reproduce each effect. In
+particular no claim of comparable wire margins follows
+from the smaller device count.
+
+### Try paying explicitly for margin
+
+Let the half-period be u≥4. Keep the same grants,
+readouts and ports. Put B at t+u. Use rotation L=u−2,
+H=u and bridge L=u−3, H=1. Leave markers and the permit
+timing at 1,1. Start a data bit at t−u+3. The A readers
+use L=u+1 and the B readers L=1. For u>4 put just the
+undelayed leader low in the final blank while followers
+transmit one. Predict state lookback u−4, follower lag
+u−3 and private RX lag u−3, all inclusive. Check the
+public RX times separately. For all durations compare
+the exact drain and every returned bit.
+
+Keep the model, timings of the nominal case and original
+eight reference hashes. Allow a further 350,000 source
+chip edges for slower positive and negative controls,
+including at least one nontrivial round trip with full
+readout. No change to the electrical design or headline
+examples. Require both angle cases where a delayed bit
+lands just on the needed edge and crosses it by one.
+
+### Timing results and proposed replay
+
+The phase compiler now handles u from 4 through 8.
+At u>4 only the first driver on a grant has to release
+the last zero without lag. Keep the private receivers.
+Disconnect RX on the four public control streams in
+the wider probes since their capture offsets change.
+Use a separate pin copy of each arrival for the union
+and check that no drivers join different passive nets.
+Start the cold gates earlier at u≥6. Otherwise the
+first B sample with maximal lag may see a startup pulse.
+A generated test caught that case at u=6.
+
+Positive source probes passed at u=5,7,8. At u=8 in
+the one-position example, follower string `1101`
+should deny a route and does so at 4/5/5 (state/extra
+permission/private read lag). At 4/6/5 the answer changes
+to yes. For `1111` the true answer is yes. At 5/5/5
+the return is lost and at 4/5/6 only the observation
+fails. All three failures were reproduced exactly.
+The rotations, leader clocks, markers, permit timing
+and clamp connections themselves have zero lag in
+these probes. They do not establish an asynchronous
+or physical tolerance.
+
+Take `turnaround`, `turn_controls`, `turn_margin`,
+`turn_large` to RTL and guard-03 functional gates.
+Allow 2.3 million chip edges per model, one main
+experiment and at most four simulator processes. Expect
+all 15 reference hashes and 2,265,234 edges per model.
+Require the eight earlier source cases to remain byte
+identical after parameterizing the period and extracting
+[the guard waveform checker](../../scripts/collective/guard_array.py).
+The [logical compiler](../../scripts/collective/turnaround.py)
+and [pin experiment](../../scripts/collective/turn_pins.py)
+remain independent of the path product oracle.

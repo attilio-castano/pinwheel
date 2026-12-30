@@ -8017,3 +8017,28 @@ ConceptStep, Column, Layer and Chain. `expressive`,
 three standard axioms. These are [incidence equations
 and composition results](collective-closures.md#what-the-two-passes-buy)
 without pin timing hypotheses.
+
+### Shared direction, December 30
+
+In `build/collective/`, `turn-test-01` and
+`turn-pilot-01` exposed stale partial RX on 3×2.
+`turn-test-02` passed after invalidation. Pilots
+`-02` and `-03` predicted both large runs and timing
+faults. `turn-test-03` caught a reused local variable
+for clamp start during the period generalization,
+fixed in `-04`. `turn-pilot-04` caught startup in a
+delayed B reading, `-05` checked the lead adjustment
+and `-06` selected the wider controls. `turn-test-05`
+passed all 14 relation and direction tests. The source
+groups, each with a sorted reference hash, were
+
+| Attempt | Sessions | Chip edges | Hash |
+|---|---:|---:|---|
+| turn-source-01 | 3 | 144,759 | `8cb04b833b1350ecbc6d6733750c33abcad4aee084bfc591d4a9a5bbdbb6d1c0` |
+| turn-source-02 | 2 | 1,719,256 | `2238513d0ab36d84fae637421213b77d84d4f6e8ac3d87544b61211bd24f073b` |
+| turn-source-03 | 3 | 83,286 | `2ee16cf19b08cd0b3e75d8ddb16277e29b86cd281137203f0d830aa266c9ae12` |
+| turn-source-04 | 7 | 317,933 | `e5956d80801b215a4cdfbf6aac461745d6ed4a9e01c0480910a8beeead8cceb5` |
+
+Compared both owners' returned vectors in `-02`
+against all 24 outputs of each `relations-source-03`
+session. [Gate panel](collective-turnaround.md#timing-results-and-proposed-replay).
