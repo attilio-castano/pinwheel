@@ -303,3 +303,119 @@ RTL and functional gate summaries. All source trace hashes
 matched. See the [receipt](journal.md#timetable-and-repair-replay-december-30).
 This covers the concrete consecutive layouts and repairs.
 It does not qualify timing on a board.
+
+### Minimizing the full stream
+
+For an odd-width guard, try optimizing the entire chain. Measure
+both dates and data slots (dates times m). Allow h distinct
+ordered labels at arbitrary physical phases. Start by comparing
+one block with a repeated fixed placement and with cycles of
+different placements. Require every layer to work for every
+profile, every legal start and every choice of adjacent blocks.
+Compare direct play, the interval tests and an independent
+recurrence on identity trajectories. Try a finite graph modulo
+a common turn at a boundary and keep an explicit account of the
+turns when decoding. Test whether minima at individual blocks
+can be combined. Use the same budgets, partitioning searches
+before the live map limit. Require a lower bound as well as
+a matching schedule for optimality claims.
+
+### How much private data has to change?
+
+Changing coordinates may spread two adjacent logical values
+over several physical phases. This makes the original
+reference compiler test the same comparison more than once.
+Try granting a wait's release only if its remaining full-speed
+destination is an actual label and the profile reaches that
+label. Close the other waits permanently. Check all positions
+through the seam and bound the number of variable slots.
+Compare with encoders whose local-to-wire maps preserve
+pointwise minima and with arbitrary anonymous one-round
+encoders on binary slots for large groups. Distinguish
+private comparisons, raw data slots, host messages and
+completion time.
+
+## How to check the length
+
+[Motion](../../Pinwheel/Collective/FrontMotion.lean)
+gives a finite test for any proposed n. Start X at P.
+At each date move a label if it cannot wait. Propagate any
+resulting collisions forward, maintaining at least one unit
+of separation. More precisely, with A(x) = x if x can wait
+and x+1 otherwise,
+
+```text
+X(t+1,j) = max over j−h < i ≤ j of A(X(t,i))+(j−i).
+```
+
+One pass over the preceding period and one over the current
+period suffice for all h labels. The theorem `criterion` tests
+only h values each for the final X ≤ Q and speed. Restarting
+the recurrence at any intermediate placement preserves the
+result. Raising any starting positions can only raise future
+ones.
+
+### A bound across every choice of coordinates
+
+Let k=2m−1. Consider a start i with i+B < h. For a ≥ 0 with
+a(k−h) < B, apply the slow test from label i−ah through
+i+B, and the speed test from i. Then
+
+```text
+W(P(i)+n+1)−W(P(i)) ≥ 1+B+a(h−m).
+```
+
+In particular, h=k>m is impossible for positive B.
+Write B+a(h−m) = dm+r with 0 ≤ r < m. An interval of
+n+1 positions cannot hold that many waits unless
+
+* n ≥ dk+2r, or
+* n = dk+2r−1 and h−B ≤ r.
+
+In the second case P(i) modulo k must be one of the last
+r even positions. The extra wait comes from the adjacent
+even positions at the seam. There are h−B eligible starts
+that have to occupy different phases. See [Width](../../Pinwheel/Collective/FrontWidth.lean).
+
+### Sharp when m=h
+
+With one waitable phase per logical label the shortest
+universal duration, even allowing arbitrary changes of
+coordinates, is **2B dates if 2B < h and 2B−1 otherwise**.
+For the matching construction take the h waitable positions
+in order starting at rank h−B, zero-based. The labels whose
+maximum advance has length B all cross the seam when
+2B ≥ h. In the other case 2B suffices regardless of rotation.
+Use the same placement for every leg. Identity stays put,
+so the speed test suffices. The theorem
+[`spaces.optimal`](../../Pinwheel/Collective/FrontSparse.lean)
+includes the lower and upper bounds. An origin away from zero
+may require a preamble. The bound counts data dates alone.
+
+### Two different blocks can be cheaper
+
+Use h=6, B=5, k=9, m=5. Alternate these placements.
+
+| Block | Input | Output | Dates |
+| --- | --- | --- | ---: |
+| A | 8, 9, 10, 11, 12, 13 | 11, 13, 14, 15, 17, 18 | 10 |
+| B | 11, 13, 14, 15, 17, 18 | 17, 18, 19, 20, 21, 22 | 11 |
+
+Every pair moves the coordinates one full turn. The logical
+arrival advances by the composition of the two joint profiles.
+All 132 profiles are supported independently on both legs.
+
+Taking a=1 above gives d=r=1. Ten dates require P(0) ≡ 8
+modulo 9. The same wait count must hold by the final
+position Q(5), so Q(5)=P(0)+10 at that length.
+The next Q(0) lies between P(0)+2 and P(0)+5. Two successive
+ten-date blocks are impossible. Every pair requires at least
+21 dates. [Panel](../../Pinwheel/Collective/FrontPanel.lean)
+checks one identity program and the upper speed limit per
+layout. [Pair](../../Pinwheel/Collective/FrontPair.lean)
+certifies both programs and the lower bound. The resulting
+105 data bits per provider per pair improve on the optimum
+108 for m=6. A repeated fixed phase layout at m=5 would
+require at least 11 dates each time. This comparison excludes
+framing, public setup and decoding. The short period alone
+does not make it cheaper for a given finite transaction.

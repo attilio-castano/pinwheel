@@ -7742,3 +7742,18 @@ Keep both receipts and traces local with the other
 `-06` through `-08` built FrontLayout, FrontCarry and FrontChain.
 [The equivalence](collective-fronts.md#the-two-extreme-profiles-decide-the-family)
 allows arbitrary changes of logical coordinates.
+
+### Changing coordinates, December 30
+
+`build/collective/front-pilot-04` accidentally used even
+widths for odd label counts. `-05` used an insufficient
+wrap update. Neither supports a bound. `-06` restored the
+full previous-period maximum and checked a direct rank
+test. `-07` examined repeated transitions up to 520 ordered
+placements in each partition. `-08` compared the consecutive
+rule. `-09` extracted the two-leg example, `-10` played
+132 profiles through each half, and `-11` extracted the two
+identity words. The [shortest pair](collective-fronts.md#two-different-blocks-can-be-cheaper)
+is independently certified. `front-proof-09` through `-13`
+built FrontMotion, FrontWidth, FrontSparse, FrontPanel
+and FrontPair.
