@@ -329,3 +329,10 @@ can be a very poor resource decision. For twelve pairs
 the ratio is over a thousand to one in static incidences.
 No such factor has been measured in physical area, energy,
 latency or serial communication.
+
+### A direct use for the feedback
+
+The [first acceptable window](collective-options.md)
+tries to remove constant states and unnecessary return
+paths, sharing a wire between one actual offer and
+a second signal about whether that offer is needed.
