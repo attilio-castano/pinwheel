@@ -26,7 +26,7 @@ def latest (m : Nat) (c : Profile) (n : Nat) := (2+n/width m)*c.stride+1-c.gap
 /-- a is the first nominal boundary. The timing reference for readout
 is finish+1. Set x=0 and cap=length for a fresh schedule. For a panel
 of initial stages use cap=length+width-1 and vary just the launch time. -/
-structure Play (m D : Nat) (c : Profile) (h : Execution b p)
+structure Setup (m D : Nat) (c : Profile) (h : Execution b p)
     (f a x cap : Nat) (ds : List Day) : Prop where
   index : x < width m
   capacity : x+ds.length ≤ cap
@@ -38,9 +38,12 @@ structure Play (m D : Nat) (c : Profile) (h : Execution b p)
   head : f+c.gap+x*c.gap ≤ a
   blocked : ∀ i, f+c.gap ≤ i → i+x*c.gap < a → c.matchAt h i = false
   arm : c.matchAt h (a-x*c.gap+D)
-  dates : Dates m D c (c.matchAt h) a ds
   drain : ∀ i, finish c a ds.length + c.gap ≤ i →
     i ≤ finish c a ds.length+1 + latest m c cap+D → c.matchAt h i
+
+structure Play (m D : Nat) (c : Profile) (h : Execution b p)
+    (f a x cap : Nat) (ds : List Day) : Prop extends Setup m D c h f a x cap ds where
+  dates : Dates m D c (c.matchAt h) a ds
 
 structure Answer (m D : Nat) (c : Profile) (h : Execution b p)
     (a x cap : Nat) (ds : List Day) : Prop where

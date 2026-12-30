@@ -7493,3 +7493,16 @@ SHA-256 `bc716f3ba80c753be4635a40d3ac33cd07cf9c4997b3a191df6e6606fe79619c`.
 The last also checks for the disagreement between RX and BUSY
 in the four specified controls. `booking-proof-01` built the Lean
 optimum and summary laws. These checks precede RTL replay.
+
+### Scheduling proof, December 30
+
+`booking-proof-02` through `-04` rebuilt the generalized stream
+address lemmas and the first event interface. `-05` through
+`-07` checked dates and the whole clock theorem, including the
+bounded tail. `-08` through `-15` checked the wired taps, duplex
+reservations and [the network](collective-booking.md#from-tx-acceptance-to-rx-capture).
+Final dependencies of `Booking.Network.solve` and `Booking.first`
+were propext, Classical.choice and Quot.sound. The optimum
+decoder used propext and Quot.sound. Attempt logs are in
+`build/collective/<tag>/build.log`. This is a Ready execution
+proof with the documented host, preamble and wire assumptions.

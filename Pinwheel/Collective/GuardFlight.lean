@@ -184,12 +184,11 @@ theorem Live.mute (now : d.Live h f 0 n) (pos : 0 < n)
 theorem Live.pulse (now : d.Live h f 0 (n+1)) (pos : 0 < n)
     (first : Match h d.guard f t) (row : p.fetch 1 = some .halt)
     (lo : f+2 ≤ i) (hi : i < d.wake (t+d.stride)) :
-    ((h.state i).pins = {} ↔ d.wake t ≤ i ∧ i < t+d.stride+2) := by
-  have diff : held ≠ ({} : Pins) := by decide
+    (h.state i).pins = if d.wake t ≤ i ∧ i < t+d.stride+2 then {} else held := by
   by_cases next : i < t+d.stride+2
-  · rw [now.output pos first i lo next]; split <;> simp_all
-  rw [(now.next pos first).mute pos row (by omega) hi]
-  exact iff_of_false diff (fun x => next x.2)
+  · simpa only [next, and_true] using now.output pos first i lo next
+  simp only [next,and_false,if_false]
+  exact (now.next pos first).mute pos row (by omega) hi
 
 theorem Live.drain (now : d.Live h f 0 (n+1))
     (tail : ∀ i, f ≤ i → i ≤ f+d.stride*n → d.matchAt h i)

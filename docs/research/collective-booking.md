@@ -396,3 +396,39 @@ designated initial stage. Count all the extra guards, setup,
 tail duration, timestamps and combinations. Give no scaling
 credit for an untimed host operation. Begin with the same source,
 RTL and gate budget including the 207,415 edges above.
+
+## From TX acceptance to RX capture
+
+[Network.solve](../../Pinwheel/Collective/BookingNet.lean) now
+connects the participants as well. For a duplex sender let r be
+one or two guard clocks per local tick. Set the TX and RX period
+to 2s/r local ticks, choose low duration 4−r and use enable mode
+on bit 0. The [generic duplex theorem](../../Pinwheel/Collective/Span.lean)
+relates TX acceptance, each reserved bit, the entire pre-edge
+output and each added RX sample. [BookingPorts](../../Pinwheel/Collective/BookingPorts.lean)
+locates those symbols in the calendar and maps the local sample
+back to the guard's clock. Sender and guard clocks have the
+integer phase relation of the Bank simulator.
+
+Every participant drives its own answer for 2s−r ticks,
+then releases for r ticks. Each tap may have a different
+delay **at each clock** between zero and D. With D < r and
+r+D ≤ s, all the contributors supply their actual bits
+throughout the required data window and all release by the
+last permissible boundary test. This proves the guard input
+contract for the unanimous calendar, in [BookingWire](../../Pinwheel/Collective/BookingWire.lean).
+The return delay may vary independently up to s−1−D.
+For r=2 and s=8 this permits one forward and six return ticks.
+
+The proof starts at aligned sender reservations, with the
+prescribed bits actually accepted by their deadlines, empty
+prior TX consumption and space for RX at each reservation.
+It assumes the launch prefix, guard START and high drain
+conditions of `Setup` and a final date of symbols for capture.
+The conclusion identifies what was captured in the engine's
+bit trace on each participant as well as the guard's timing
+answer. It imposes no precomputed aggregate on the data dates.
+The finite Bank replays additionally exercise particular cold
+uploads, queue servicing, receipts and releases. Neither layer
+establishes electrical timing, changing clock frequencies,
+long-wire behavior or an analog fan-in limit.

@@ -123,7 +123,7 @@ theorem window (cfg : Layout m D c) (lt : j < width m) (ok : i < m)
 wire, and each such sample, can have a different delay l. -/
 def Replies (m D : Nat) (c : Profile) (h : Execution b p) (a j : Nat) (d : Day) : Prop :=
   ∀ i, i < m → ∀ l v, v+l = stamp c a (slot m (2*i)) + c.stride+1 → D+l < c.gap →
-    ((h.state v).pins = {} ↔ j = 2*i ∧ d i)
+    (h.state v).pins = if j = 2*i ∧ d i then {} else held
 
 def Aligned (m D : Nat) (c : Profile) (h : Execution b p) (a x n : Nat) : Prop :=
   ∃ f, Within D (stamp c a (slot m (x % width m))) f ∧ c.Live h f 0 n
@@ -137,7 +137,7 @@ theorem response (cfg : Layout m D c) (lt : j < width m) (pos : 0 < n)
     (first : Match h c.guard f t) : Replies m D c h a j d := by
   intro i ok l v align margin
   obtain ⟨lo,hi⟩ := window cfg lt ok expect first align margin
-  rw [atTest.pulse pos first row lo hi, read_slot align margin mark, selected lt ok]
+  simp only [atTest.pulse pos first row lo hi, read_slot align margin mark, selected lt ok]
 
 theorem update (pos : 0 < width m) (x) (d : Day) :
     step m x d % width m = localStep d (x % width m) % width m ∧

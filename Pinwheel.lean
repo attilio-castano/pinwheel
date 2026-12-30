@@ -243,7 +243,7 @@ import Pinwheel.Collective.FilterChain
 import Pinwheel.Collective.RelativeChain
 import Pinwheel.Collective.RelativeSend
 import Pinwheel.Collective.OddCycle
-import Pinwheel.Collective.BookingClock
+import Pinwheel.Collective.BookingNet
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.

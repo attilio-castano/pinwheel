@@ -128,6 +128,55 @@ theorem cell (pre : Ready (h.state t) c (n+1) row)
   · rw [r₄, r₃, r₂, r₁, rx]
   · rw [t₄, t₃, t₂, t₁]
 
+def Space (h : Execution a p) (c : Cell) (t stride n : Nat) :=
+  ∀ i, i < n → c.receive → (h.state (t+stride*i)).rxReady
+
+structure Transfer (l : Ledger h) (c : Cell) (t : Nat) (xs : List Bool) (row : BitVec 7)
+    (prior : List Bool) : Prop where
+  output : ∀ i, ∀ hi : i < xs.length, Emits h (t+size c*i+1)
+      (pins c (decide (xs.length = i+1)) xs[i])
+  input : ∀ i, i < xs.length →
+      let u := t+size c*i
+      (l.record (u+size c)).captured =
+        (l.record u).captured ++ receive c (h.state (u+1+c.lowDuration.val))
+  done : (l.record (t+size c*xs.length)).consumed = prior ++ xs
+  next : Next (h.state (t+size c*xs.length)) c 0 row
+
+/-- TX and RX for the same stream, with independent service conditions. -/
+theorem duplex (xs prior : List Bool) (tx : c.transmit)
+    (pre : Next (h.state t) c xs.length row) (used : (l.record t).consumed = prior)
+    (ready : l.Supplied t (size c) prior xs) (space : Space h c t (size c) xs.length) :
+    Transfer l c t xs row prior := by
+  induction xs generalizing t prior
+  · exact ⟨fun _ hi => by simp at hi, fun _ hi => by simp at hi, by simpa using used, by simpa using pre⟩
+  rename_i b xs ih
+  have cut : Ready (h.state t) c (xs.length+1) row := by simpa [Next] using pre
+  have op := cut.2.2.1
+  obtain ⟨can, first, more⟩ := l.selectReady (t := t) (b := b) (by rw [used]; exact ready.head)
+    cut.1 (by rw [op]; rfl) (by rw [op]; exact tx) (by
+      cases x : c.receive
+      · simp [State.rxReady, op, Instruction.cell, x]
+      simpa using space 0 (by simp) x)
+  obtain ⟨bits, next, sample, count⟩ := cell l cut can (bit := b) (by simpa [tx] using first)
+  rw [more,used] at count
+  have shift (j : Nat) : t+size c*(j+1) = t+size c+size c*j := by rw [Nat.mul_succ]; omega
+  have later : Space h c (t+size c) (size c) xs.length := by
+    intro i ok
+    rw [← shift]
+    exact space _ (by simpa using ok)
+  obtain ⟨sent, received, done, last⟩ := ih _ next count ready.tail later
+  refine ⟨?_, ?_, by simpa [shift] using done, by simpa [shift] using last⟩
+  · intro i bound
+    cases i
+    · simpa using bits
+    rename_i i
+    simpa [shift] using sent i (Nat.lt_of_succ_lt_succ bound)
+  intro i bound
+  cases i
+  · simpa using sample
+  rename_i i
+  simpa [shift] using received i (Nat.lt_of_succ_lt_succ bound)
+
 /-- Refill at any chunk boundaries. The ledger bounds *when*
 each next bit must have been accepted. Last-cell pins are explicit. -/
 theorem transmit (xs prior : List Bool)
@@ -139,24 +188,8 @@ theorem transmit (xs prior : List Bool)
       (pins c (decide (xs.length = i+1)) xs[i])) ∧
     (l.record (t+size c*xs.length)).consumed = prior ++ xs ∧
     Next (h.state (t+size c*xs.length)) c 0 row := by
-  induction xs generalizing t prior
-  · simpa using And.intro used pre
-  rename_i b xs ih
-  have cut : Ready (h.state t) c (xs.length+1) row := by simpa [Next] using pre
-  have op := cut.2.2.1
-  obtain ⟨can, first, more⟩ := l.select (t := t) (b := b) (by rw [used]; exact ready.head)
-    cut.1 (by rw [op]; rfl) (by rw [op]; exact tx) (by rw [op]; exact rx)
-  obtain ⟨bits, next, _, count⟩ := cell l cut can (bit := b) (by simpa [tx] using first)
-  rw [more, used] at count
-  obtain ⟨sent, done, last⟩ := ih _ next count ready.tail
-  have shift (j : Nat) : t+size c*(j+1) = t+size c+size c*j := by rw [Nat.mul_succ]; omega
-  refine ⟨?_, by simpa [shift] using done, by simpa [shift] using last⟩
-  intro i bound
-  cases i
-  · simpa using bits
-  rename_i i
-  simpa [shift] using sent i (Nat.lt_of_succ_lt_succ bound)
-
+  have full := duplex l xs prior tx pre used ready (fun _ _ y => by simp [rx] at y)
+  exact ⟨full.output, full.done, full.next⟩
 
 /-- Stable output until the initial reservation. A last-cell override is allowed. -/
 theorem prime {f b : Nat} (cut : (h.state f).phase = .fetch ∧ (h.state f).pc = row)

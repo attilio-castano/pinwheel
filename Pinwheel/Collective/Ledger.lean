@@ -38,12 +38,12 @@ theorem inside (busy : (h.state t).phase.busy) :
 
 /-- The next unconsumed bit is already in the shifter or a queue.
 No dependence on the timing or chunk sizes of future pushes. -/
-theorem select {b : Bool}
+theorem selectReady {b : Bool}
     (accepted : ∃ future, (l.record t).accepted = (l.record t).consumed ++ b :: future)
     (boundary : (h.state t).phase = .boundary)
     (stream : (h.state t).current.isStream)
     (tx : (h.state t).current.cell.transmit)
-    (rx : (h.state t).current.cell.receive = false) :
+    (rx : (h.state t).rxReady) :
     (h.state t).canReserve ∧ (h.state t).selectedTx.data[31] = b ∧
     (l.record (t+1)).consumed = (l.record t).consumed ++ [b] := by
   obtain ⟨tail, ordered⟩ := accepted
@@ -55,7 +55,7 @@ theorem select {b : Bool}
       (by simp [(l.consistent t).2.txQueue.length, empty])
     have len := congrArg List.length ((l.consistent t).2.txOrder.symm.trans ordered)
     simp [none, State.pendingTx, empty.1.2, Program.Streaming.Packing.txBits] at len
-  have can : (h.state t).canReserve := by simp [State.canReserve, ready, State.rxReady, rx]
+  have can : (h.state t).canReserve := by simp [State.canReserve, ready, rx]
   have row := (l.consistent (t+1)).2.txOrder
   rw [l.inside (by simp [boundary, Phase.busy])] at row
   simp only [BitTrace.clock, State.txEvent, State.consumes, stream, boundary, tx, can,
@@ -64,6 +64,16 @@ theorem select {b : Bool}
   refine ⟨can, row.1.symm, ?_⟩
   rw [l.inside (by simp [boundary, Phase.busy])]
   simp [BitTrace.clock, State.txEvent, State.consumes, boundary, can, stream, tx, row.1]
+
+theorem select {b : Bool}
+    (accepted : ∃ future, (l.record t).accepted = (l.record t).consumed ++ b :: future)
+    (boundary : (h.state t).phase = .boundary)
+    (stream : (h.state t).current.isStream)
+    (tx : (h.state t).current.cell.transmit)
+    (rx : (h.state t).current.cell.receive = false) :
+    (h.state t).canReserve ∧ (h.state t).selectedTx.data[31] = b ∧
+    (l.record (t+1)).consumed = (l.record t).consumed ++ [b] := by
+  exact l.selectReady accepted boundary stream tx (by simp [State.rxReady, rx])
 
 theorem keep (busy : (h.state t).phase.busy) (body : (h.state t).phase ≠ .boundary) :
     (l.record (t+1)).consumed = (l.record t).consumed := by
