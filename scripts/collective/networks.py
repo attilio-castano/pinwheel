@@ -7,7 +7,8 @@ from hashlib import sha256
 
 from streaming_wire_cases import require
 
-from . import (barrier_pins, compatibility_pins, count_pins, coverage_pins, final_pins, matrix_pins,
+from . import (barrier_pins, booking_panel, booking_pins, compatibility_pins, count_pins,
+               coverage_pins, final_pins, matrix_pins,
                ownership_pins, rank_pins, relative_pins, ring_pins, rule_pins, run_pins,
                triangle_pins, vote_pins, weighted_pins, window_pins)
 
@@ -37,8 +38,13 @@ TIMESTAMPS = (
     weighted_pins.calendars, weighted_pins.calendar_controls, weighted_pins.aliases,
     coverage_pins.coverage, coverage_pins.coverage_controls,
 )
-SUITES = {f.__name__: f for f in (*SHORT, *LARGE, *TIMESTAMPS)}
-require(len(SUITES) == len(SHORT)+len(LARGE)+len(TIMESTAMPS), "Repeated network suite")
+BOOKING = (
+    booking_pins.bookings, booking_pins.booking_controls,
+    booking_panel.booking_panel, booking_panel.timed_holds,
+)
+ALL = SHORT + LARGE + TIMESTAMPS + BOOKING
+SUITES = {f.__name__: f for f in ALL}
+require(len(SUITES) == len(ALL), "Repeated network suite")
 
 
 def summary(reports):

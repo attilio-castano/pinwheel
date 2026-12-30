@@ -581,3 +581,22 @@ They agree on the first four inputs. AB starting at zero needs
 the fifth because A reaches 9. Using B gives 17 and B′ gives 19.
 A′B versus BA′ gives 14 versus 15, changing the number of
 completed jobs from two to three.
+
+### Repeating the pin comparisons
+
+Include the nine [timed hold panels](collective-holds.md#connected-source-comparison)
+with the 15 single-stage and control cases and the 12 panels.
+Expect 562,577 chip edges per model. Use the
+[common tool setup](collective-protocols.md#simultaneous-pin-experiments)
+and fresh tag. Stop on a disagreement or resource pressure.
+Keep the same one-job and aggregate limits.
+
+```sh
+python3.12 -B scripts/check-collective.py --tag "$NEW_TAG" \
+    --suite bookings --suite booking_controls \
+    --suite booking_panel --suite timed_holds \
+    --netlist "$GUARD_NETLIST" --models "$IHP_MODELS"
+```
+
+Replace the last line with `--source-only` for just the simultaneous
+Lean model. Omit the last line and final backslash for RTL only.

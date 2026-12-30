@@ -257,3 +257,19 @@ following hashes for the selected complete results.
 Keep up to four simulators in a single job. On a mismatch
 or resource pressure stop that attempt and retain all files.
 This comparison has zero gate delays and no pad model.
+
+Both comparisons at `624fd9e9` passed. The gate result JSON was
+byte-identical to the previous RTL result for each suite. See
+[the journal](journal.md#feedback-tour-on-the-frozen-gates-december-30).
+This brings every state-command pair in the 66-state tour through
+both functional models. The tour does not enumerate all words.
+To repeat with the preserved RTL receipt and frozen inputs use
+
+```sh
+python3.12 -B scripts/check-collective.py --tag "$NEW_TAG" \
+    --suite ring_large --netlist "$GUARD_NETLIST" --models "$IHP_MODELS" \
+    --against-rtl large-01 f9a416fecc906cf07bccaca409d0701f7b688c7169437db1e683852b15fff04d
+```
+
+Without that local receipt omit `--against-rtl` and its two
+arguments to run both models on the selected suite.

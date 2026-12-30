@@ -7564,3 +7564,20 @@ even-position surveys. `synth-unit-01` passed 15 tests.
 133,818 source edges, trace SHA-256
 `cc44111c80dd44ec2bc1773f0d41de47865b7fcb31c04cb90a78f79ebd97da6a`.
 Network sources are tracked. These logs and source traces are local.
+
+### Feedback tour on the frozen gates, December 30
+
+Both checks began at clean `624fd9e9`. The four isolated receipt
+tests passed. The gate-only comparisons validated each complete
+prior RTL result digest and selected the listed suites. The new
+result hashes matched [the planned subset identities](collective-scale.md#checking-the-full-tour-on-the-functional-gates).
+`cmp` agreed on both pairs of result JSON files.
+
+| Under `build/collective/` | Prior RTL | Sessions | Edges | Seconds | Network trace SHA-256 |
+| --- | --- | ---: | ---: | ---: | --- |
+| `tour-pilot-01` | `all-01/rtl/ring.json` | 2 | 128,620 | 105.691 | `4e9543c29effd72757528e9b2b8ad9f278007a658d5a28e7547442934a5d966e` |
+| `tour-01` | `large-01/rtl/ring_large.json` | 3 | 6,082,380 | 4,938.881 | `8abe2067d76a7378476048de08f9e26e90962b37ccad089bdc21cee2d29c1ce9` |
+
+The long run overlapped work on independent studies. The runner
+verified the reference and model inputs at completion. The cited
+attempts are local evidence. No physical timing was modeled.
