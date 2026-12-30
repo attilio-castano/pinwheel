@@ -10,16 +10,16 @@ open Program.StreamingReady Comparison
 
 namespace Span
 
-variable {a t n d : Nat} {p : Program} {h : Execution a p} {c : Cell} {bit high : Bool}
+variable {a t n d : Nat} {row : BitVec 7} {p : Program} {h : Execution a p} {c : Cell} {bit high : Bool}
 
-def Ready (s : State a) (c : Cell) (n : Nat) : Prop :=
-  s.phase = .boundary ∧ s.pc = 1 ∧ s.current = .stream c none ∧ s.remaining.toNat = n
+def Ready (s : State a) (c : Cell) (n : Nat) (row : BitVec 7 := 1) : Prop :=
+  s.phase = .boundary ∧ s.pc = row ∧ s.current = .stream c none ∧ s.remaining.toNat = n
 
-def Next (s : State a) (c : Cell) (n : Nat) : Prop :=
-  if n = 0 then s.phase = .fetch ∧ s.pc = 2 else Ready s c n
+def Next (s : State a) (c : Cell) (n : Nat) (row : BitVec 7 := 1) : Prop :=
+  if n = 0 then s.phase = .fetch ∧ s.pc = row + 1 else Ready s c n row
 
-def Active (s : State a) (c : Cell) (n : Nat) (bit high : Bool) (d : Nat) : Prop :=
-  s.phase = (if high then .high else .low) ∧ s.pc = 1 ∧ s.current = .stream c none ∧
+def Active (s : State a) (c : Cell) (n : Nat) (bit high : Bool) (d : Nat) (row : BitVec 7 := 1) : Prop :=
+  s.phase = (if high then .high else .low) ∧ s.pc = row ∧ s.current = .stream c none ∧
   s.remaining.toNat = n ∧ s.cellBit = bit ∧ s.countdown.toNat = d ∧
   s.pins = c.dataPins high (decide (n = 1)) bit
 
@@ -37,9 +37,9 @@ private theorem last {s : State a} (op : s.current = .stream c none)
   rw [Bool.eq_iff_iff]
   simp [State.lastCell, op, Instruction.isStream, BitVec.toNat_eq, rem]
 
-private theorem enter (pre : Ready (h.state t) c n)
+private theorem enter (pre : Ready (h.state t) c n row)
     (can : (h.state t).canReserve) (data : (c.transmit && (h.state t).selectedTx.data[31]) = bit) :
-    Active (h.state (t+1)) c n bit false c.lowDuration.val ∧
+    Active (h.state (t+1)) c n bit false c.lowDuration.val row ∧
     (l.record (t+1)).captured = (l.record t).captured := by
   obtain ⟨ph, pc, op, rem⟩ := pre
   have busy : (h.state t).phase.busy := by simp [ph, Phase.busy]
@@ -47,8 +47,8 @@ private theorem enter (pre : Ready (h.state t) c n)
   simp [Active, clock, engine, ph, pc, op, rem, Instruction.cell, Instruction.isStream, can,
     data, last op rem, BitTrace.clock, State.rxEvent, State.captures]
 
-private theorem advance (active : Active (h.state t) c n bit high (d+1)) :
-    Active (h.state (t+1)) c n bit high d ∧
+private theorem advance (active : Active (h.state t) c n bit high (d+1) row) :
+    Active (h.state (t+1)) c n bit high d row ∧
     (l.record (t+1)).captured = (l.record t).captured ∧
     (l.record (t+1)).consumed = (l.record t).consumed := by
   obtain ⟨ph, pc, op, rem, value, down, out⟩ := active
@@ -59,9 +59,9 @@ private theorem advance (active : Active (h.state t) c n bit high (d+1)) :
     State.rxEvent, State.captures]
   all_goals omega
 
-private theorem span (active : Active (h.state t) c n bit high d) :
+private theorem span (active : Active (h.state t) c n bit high d row) :
     Emits h t (List.replicate (d+1) (c.dataPins high (decide (n = 1)) bit)) ∧
-    Active (h.state (t+d)) c n bit high 0 ∧
+    Active (h.state (t+d)) c n bit high 0 row ∧
     (l.record (t+d)).captured = (l.record t).captured ∧
     (l.record (t+d)).consumed = (l.record t).consumed := by
   induction d generalizing t
@@ -75,8 +75,8 @@ private theorem span (active : Active (h.state t) c n bit high d) :
 def receive (c : Cell) (s : State a) :=
   if c.receive then [s.samplerSecond[c.rxInput.val]] else []
 
-private theorem rise (low : Active (h.state t) c n bit false 0) :
-    Active (h.state (t+1)) c n bit true c.highDuration.val ∧
+private theorem rise (low : Active (h.state t) c n bit false 0 row) :
+    Active (h.state (t+1)) c n bit true c.highDuration.val row ∧
     (l.record (t+1)).captured = (l.record t).captured ++ receive c (h.state t) ∧
     (l.record (t+1)).consumed = (l.record t).consumed := by
   obtain ⟨ph, pc, op, rem, value, down, _⟩ := low
@@ -88,8 +88,8 @@ private theorem rise (low : Active (h.state t) c n bit false 0) :
     State.highPins, last op rem, Instruction.isStream, Instruction.cell, Instruction.hasHighGuard,
     BitTrace.clock, State.rxEvent, State.captures, receive]
 
-private theorem fall (endAt : Active (h.state t) c (n+1) bit true 0) :
-    Next (h.state (t+1)) c n ∧
+private theorem fall (endAt : Active (h.state t) c (n+1) bit true 0 row) :
+    Next (h.state (t+1)) c n row ∧
     (h.state (t+1)).pins = c.basePins false (decide (n+1 = 1)) ∧
     (l.record (t+1)).captured = (l.record t).captured ∧
     (l.record (t+1)).consumed = (l.record t).consumed := by
@@ -105,10 +105,10 @@ private theorem fall (endAt : Active (h.state t) c (n+1) bit true 0) :
 /-- A granted boundary at t places the first data drive at pre-edge t+1.
 The final drive in this list is the following boundary, including when
 the engine advances to FETCH. The receive event is at t+1+lowDuration. -/
-theorem cell (pre : Ready (h.state t) c (n+1))
+theorem cell (pre : Ready (h.state t) c (n+1) row)
     (can : (h.state t).canReserve) (data : (c.transmit && (h.state t).selectedTx.data[31]) = bit) :
     Emits h (t+1) (pins c (decide (n+1 = 1)) bit) ∧
-    Next (h.state (t + size c)) c n ∧
+    Next (h.state (t + size c)) c n row ∧
     (l.record (t + size c)).captured =
       (l.record t).captured ++ receive c (h.state (t+1+c.lowDuration.val)) ∧
     (l.record (t + size c)).consumed = (l.record (t+1)).consumed := by
@@ -127,6 +127,35 @@ theorem cell (pre : Ready (h.state t) c (n+1))
     exact ⟨lastPin, trivial⟩
   · rw [r₄, r₃, r₂, r₁, rx]
   · rw [t₄, t₃, t₂, t₁]
+
+/-- Refill at any chunk boundaries. The ledger bounds *when*
+each next bit must have been accepted. Last-cell pins are explicit. -/
+theorem transmit (xs prior : List Bool)
+    (tx : c.transmit) (rx : c.receive = false)
+    (pre : Next (h.state t) c xs.length row)
+    (used : (l.record t).consumed = prior)
+    (ready : l.Supplied t (size c) prior xs) :
+    (∀ i (ok : i < xs.length), Emits h (t+size c*i+1)
+      (pins c (decide (xs.length = i+1)) xs[i])) ∧
+    (l.record (t+size c*xs.length)).consumed = prior ++ xs ∧
+    Next (h.state (t+size c*xs.length)) c 0 row := by
+  induction xs generalizing t prior
+  · simpa using And.intro used pre
+  rename_i b xs ih
+  have cut : Ready (h.state t) c (xs.length+1) row := by simpa [Next] using pre
+  have op := cut.2.2.1
+  obtain ⟨can, first, more⟩ := l.select (t := t) (b := b) (by rw [used]; exact ready.head)
+    cut.1 (by rw [op]; rfl) (by rw [op]; exact tx) (by rw [op]; exact rx)
+  obtain ⟨bits, next, _, count⟩ := cell l cut can (bit := b) (by simpa [tx] using first)
+  rw [more, used] at count
+  obtain ⟨sent, done, last⟩ := ih _ next count ready.tail
+  have shift (j : Nat) : t+size c*(j+1) = t+size c+size c*j := by rw [Nat.mul_succ]; omega
+  refine ⟨?_, by simpa [shift] using done, by simpa [shift] using last⟩
+  intro i bound
+  cases i
+  · simpa using bits
+  rename_i i
+  simpa [shift] using sent i (Nat.lt_of_succ_lt_succ bound)
 
 end Span
 end Pinwheel.Collective.Pipeline
