@@ -7120,3 +7120,22 @@ nonempty bits. It failed before the transfer. `five-04` used zero
 data for the empty offer and checked the presence of the expected
 waveforms for a 313-symbol trial. These exploratory transcripts are
 local. Use the tracked runner for repeatable comparisons.
+
+## 2026-12-30 — choosing functions with a pair of guards (UTC)
+
+The [feedback study](collective-feedback.md) has its Python synthesizer
+and public-pin programs at `654ea1f0`. The source-built `feedback-01`
+comparison of feedback and feedback_controls at that revision used
+58,660 chip edges per model and 68.973 s. RTL and guard-03 both gave
+`73d05218b147c08a28dbce44e2355cfc54f9c6b2ac25a7eee2c9d97b52b337ca`.
+The earlier `five-05` was an in-memory RTL screen of the same five
+cases. All 66 portable collective tests passed.
+
+`c2f6b692` connects the single phase rule to sampled-ready steps
+and bounds the hit count (`fuel-01`, `fuel-02`).
+`315c9abc` supplies the paired recurrence and positive witnesses
+(`feedback-proof-01` through `feedback-proof-04`). The focused
+audit with PinwheelWitness.Feedback counted 3,267 declarations
+and 1,657 theorems, with standard axioms only. `35c6abab` proves
+the sharp common duration (`feedback-proof-05`, `feedback-proof-06`).
+The witness builds took 43 and 13 seconds respectively.
