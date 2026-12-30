@@ -8,6 +8,10 @@ separates the proofs, simulations and layout studies behind each result.
 For code, start with the [Lean example](../README.md#from-a-program-to-a-wire)
 or the [streaming programs for the later 8×4 design](jane-street-8x4-entry.md).
 
+[Pinwheel — an experiment in provable programmability](pinwheel-fabrics.md)
+asks how several chips can find a common time and what they can still
+agree on if one participant holds a wire low.
+
 | Design question | Evidence | What to inspect |
 | --- | --- | --- |
 | [What should the wire do at clock 12?](https://attilio-castano.github.io/pinwheel/#specification) | [UART frame](../Pinwheel/UART/Spec.lean#L18-L25) | [Compiled waveform theorem](../Pinwheel/Compile/UART.lean#L75-L77) |
