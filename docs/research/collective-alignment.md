@@ -190,3 +190,133 @@ This is a conditional theorem about the phase and link
 recurrences. It assumes enough hits, the specified input levels
 and exact skew. It does not yet supply any choice of stride,
 word, launch, halt or physical readout.
+
+## Two streams per row on the unchanged guard
+
+The isolated search found a worker at stride and span four
+with initial phases 3 and 0, but the emitted level could be
+read at just one internal tick. Its own input would require
+a usable answer twice, three ticks apart. Add a **relay**
+guard. Let one pulse become permission over a longer interval.
+Try this construction at `bc708445` before seeking smaller ones.
+
+Give a row a regular duplex transmitter and two identical
+non-transmitting guards. Use one period of eight raw ticks
+per entry, including the inter-cell boundary. Each guard has
+low duration five, high duration one, requires both inputs
+high and sinks output 0 in WAIT and HIGH. The first guard W
+receives X and V from above (use a pull-up at the top). A
+relay R receives the output G of W and a strobe C. The relay
+produces the V of this row. All ties use passive highs.
+
+* Column j of row i starts at T=340+8(i+j) from the simultaneous
+  session origin, zero based. W is first eligible at column
+  zero's T. R is first eligible at T+4. Initially a=1.
+* X releases for b=0, sinks for b=1 and always releases at
+  tick 5. The data body starts two ticks before T. Use TX
+  low duration six, high one, enable mode. Release the second
+  pin C only during high, at tick 4. Wait for d=0 via V from
+  above, high at ticks 0 through 5 and low otherwise. For
+  d=1 it should stay low throughout.
+* Encode a=1 by immediate eligibility and a=0 by eligibility
+  at tick 5. A worker should hit at tick zero when d=0, a=1
+  and b=0. Otherwise it should hit at 5 when d=0, and have no
+  hit when d=1. For d=1 the next phase is zero. For d=0 the
+  phase follows from the match location. X may already carry
+  the next bit at ticks 6,7. V must block it for d=1.
+* Predict G at 4 equals NOT u. The relay should hit at 4
+  exactly for u=0. Its release at ticks 8 through 13 is the
+  required V signal in the following row. Try sampling this
+  same V with RX on the **original** transmitter. Tick 1 of
+  the next column should recover NOT u.
+* Send n private bits and one trailing mismatch. Give W and
+  R n+1 matches. The trailing mismatch should rearm both
+  devices on a regular eight-clock rhythm. All idle pins then
+  release. Try to show they can run to completion without any
+  further symbols, including with neighbors already finished.
+
+Let L be the optimum through this row and P the optimum above,
+in the first n columns. Predict the two relative BUSY falls
+from the row's first T,
+
+```text
+W    8(n+P) + 4 + 5(L−P)
+R    8(n+L+1).
+```
+
+This would give **all** prefix scores via normal RX and the
+last score in a single timestamp. Test exact pin intervals,
+all event counts and drain behavior. Include zero and full
+input matrices, a greedy counterexample, sequence alignment,
+change one entry, raw offset controls, live multi-provider
+union per row, fixed programs and repeated transfers longer
+than the FIFO. The source pilot stays within two million
+chip edges total and the usual one process at a time. Use
+fresh tags for any further checks. Treat digital and physical
+qualification separately.
+
+### What can the receivers recover?
+
+The three-row pilot reached the predicted BUSY edges and
+returned 1101111, 1101011 and 1011010. Investigate what
+can be learned **without reading any of the offers**.
+
+Let F(i,j) count the rises returned through j columns after
+i rows, with zero margins. At cell (i,j), compare F(i+1,j+1)
+to both neighbors F(i+1,j) and F(i,j+1) and to the diagonal
+F(i,j). A strict increase over both neighbors forces a one.
+Equality to the diagonal forces a zero. Try showing that all
+other cells are independently free. Then the rows of
+`u AND NOT d` would be the smallest support preserving all
+prefix scores at once. Test deleting every free offer in one
+operation and backtracing a true optimum using only the
+replies. Count how much ambiguity remains. This is an
+information question, not a privacy claim. Check the small
+cases against brute force including all input matrices up
+through 3 by 4.
+
+For multiple suppliers tie their data outputs on X. Connect
+only the first transmitter's strobe C to R, and V back to
+every transmitter. With no offsets each supplier should
+receive the same vector. Charge every chip, stream, wire and
+fixed host transaction. Try a one-tick late vertical tap
+and a two-tick late return. Require a concrete change to
+the observed data or answer in each negative control even
+though every request is accepted. Keep the first source
+series including the pilot under two million chip edges.
+
+### First source results and pin comparison
+
+The twelve scripts in [alignment_pins.py](../../scripts/collective/alignment_pins.py)
+produced 902,616 chip edges in `alignment-source-06`. The
+[small exhaustive check](../../test/test_collective_alignment.py)
+confirmed the interval prediction. For 3 by 4 there are 110
+distinct reports among 4,096 matrices, all with exactly
+the indicated set of preimages. At each cell conserve the
+sum of a and d in the two outputs. Only (a,d)=(1,0)
+depends on b. In that case u=b. In particular a forced one
+is exactly u AND NOT d. This gives a local legality check
+and a pruning rule. For the last available rise, either it
+is also a rise in the previous row, or the corner is forced.
+In the former case pass the column up unchanged. In the
+latter take the match and pass the preceding column up.
+Iterating gives a real witness with just a reverse scan of
+the received bits. This takes at most m+n scan steps after
+validating and indexing the m rows.
+
+Use the same three suites for RTL and the existing guard-03
+functional gates. Budget one million chip edges per model,
+one runner and up to four simulator processes as before.
+Repeat all 12 simultaneous Lean traces and require exact
+identity, wire resolution, host receipts and pin intervals.
+Check the ordinary dynamic program, every pulse location and
+timestamp, and the backtrace. Include the two 6 by 6 cases,
+predicted optima five then six on changing one offer. The
+string example should keep length seven on pruning. Expect
+the 12 by 127 fixture to beat each of its three supplier
+lanes alone. Check a 2,049-bit duplex transfer on each of
+eight rows. Also require the wrong answers observed on the
+delayed wires, with an additional report-only check using
+both BUSY times. In particular a false one on a 1 by 1
+matrix is itself a perfectly legal reply. No claim about
+detecting all faults, physical timing or a board run.
