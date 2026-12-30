@@ -7757,3 +7757,14 @@ identity words. The [shortest pair](collective-fronts.md#two-different-blocks-ca
 is independently certified. `front-proof-09` through `-13`
 built FrontMotion, FrontWidth, FrontSparse, FrontPanel
 and FrontPair.
+
+### Only release to a real label, December 30
+
+`build/collective/front-proof-14` through `-16` built FrontThin,
+FrontSlots and FrontCaps. `front-pilot-12` checked small
+fixed sparse configurations. `front-search-02` passed a
+first partition. `-03` expanded to the
+[seven-phase comparison](collective-fronts.md#independent-checks)
+in 42.930 s. Seven tests passed in `front-unit-02`. The
+[planar lower bound](collective-planar.md#why-even-one-sender-needs-n)
+uses a mathematical argument outside Lean.

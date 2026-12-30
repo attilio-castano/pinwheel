@@ -419,3 +419,96 @@ certifies both programs and the lower bound. The resulting
 require at least 11 dates each time. This comparison excludes
 framing, public setup and decoding. The short period alone
 does not make it cheaper for a given finite transaction.
+
+### A different upper limit at every start
+
+Instead of a common B, allow any nondecreasing public cap H
+with i ≤ H(i) < h. Check all profiles between identity and H.
+Also allow callers to fix some comparisons high using public
+lower bounds on a given layout. For instance the earliest
+possible output may already be failure for every start after
+a public cutoff. For the full interval from identity, seek
+a sharp lower bound on the number of variable slots even for
+one provider and an arbitrary encoder. Include layouts with
+spare phases, fixed choices of both polarities and trajectories
+spanning the seam. Compare small cases against direct routing
+with variable slots. Use the same search limits.
+
+## How many slots need a private comparison?
+
+[The exact number](collective-planar.md) is Σᵢ (H(i)−i),
+including when there is only one sender with arbitrary encoding.
+The lower bound uses a planar graph and positroid cells. The
+matching compiler releases only at waits from which full speed
+would reach a real destination. Its correctness and threshold
+bijection are in Lean. The lower bound is a written proof.
+
+### Three queries to the compiler
+
+[Placements](../../scripts/collective/placements.py) uses
+strictly increasing tuples. Keep their absolute values,
+including negative positions and full turns. Each query below
+uses quadratic many rank comparisons in h. W counts waits
+strictly before a position, and stop(c) is the position of
+the wait of rank c, with rank zero at the first nonnegative
+wait. Let M be the number of waits per turn and g=k−h.
+Use at least one possible wait in the Python implementation.
+
+* `lengths` returns the whole duration interval with P and Q
+  fixed. The lower end is max(0, maxᵢ(Q(H(i))−P(i))). For
+  the upper end take the slow test over j=0,…,h−1 and
+  j−h < i ≤ j. Subtracting h from i changes the excess
+  W(Q(j)+1)−W(P(i))−(j−i) by M−h, and adds g to the bound.
+  Take the first turn where the excess is nonpositive, if any.
+* `first` returns the shortest duration for P when Q is
+  completely free. Use Q=X(n) from the minimum motion rule.
+  This is the least possible Q and so has the easiest speed
+  test. For start v with j=H(v), X(n,j) ≤ P(v)+n precisely
+  when every i ≤ j with P(i)−i > P(v)−j has
+  stop(W(P(i))+j−i) ≤ P(v)+n. This follows by checking
+  whether P(v)+n+1 could witness the maximum defining X.
+* `nearest` returns a duration and a signed turn count when
+  Q is fixed modulo a common number of turns. Write
+  d=maxᵢ(Q(H(i))−P(i)). At shift a the shortest possible
+  duration is d+ak. Require it to be nonnegative. The slow
+  constraint for j needs
+  W(Q(j)+1)+aM > W(P(i))+j−i for each i ≤ j with
+  P(i)−i > Q(j)−j−d. These lower bounds on a give exactly
+  the first feasible shift. Any longer schedule at that
+  same shift could only make the slow tests harder.
+
+The last two use the same `critical` calculation. For
+i ≤ j with P(i)−i > c, maximize W(P(i))+j−i. On going
+back a turn the slack drops by g and the objective rises
+by h−M. Only the best eligible turn per residue matters.
+A positive gain with zero gap and an eligible i is impossible.
+
+### Independent checks
+
+Run `PYTHONPATH=scripts python3.12 -B -m collective.placement_search`
+and `python3.12 -B -m unittest test.test_collective_placements`.
+Through k=5 the [search](../../scripts/collective/placement_search.py)
+uses every nonempty subset of possible wait phases. It also
+tests the even residues at k=6,7. It enumerates all h from
+2 to k, all starts modulo turns and all monotone extensive
+caps. Direct subset play through k+1 dates tests the proposed
+interval on both reachable and unreachable endpoints, minimum
+motion, earliest feasible times and placements up to a common
+turn. Longer predictions are checked against the fixed-endpoint
+criterion and by playing the resulting free-endpoint programs.
+It checked 790,304 fixed duration and endpoint combinations,
+1,491,802 comparisons with prescribed output phases, 371,214
+single profiles and 592,200 pairs. Pairs cover k through 5.
+
+### A more general layout question
+
+Next allow each date and residue to be fixed advance, fixed
+hold or variable, independently. Keep the ordered boundary
+placements. Test whether the existence of disjoint paths for
+each increasing partial assignment implies a common threshold
+encoder. Include both arbitrary upper limits and uniform
+shifts, spare phases, seams and known omissions. Compare against
+all switch settings and, on small cases, all assignments of
+thresholds and constants. A failure could separate individual
+programming from simultaneous private computation. Keep the
+same per-partition limits.
