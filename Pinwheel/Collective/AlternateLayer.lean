@@ -31,27 +31,36 @@ def Show (a : A → Chip bus) (t : Nat) (z : A → Prop) :=
 
 structure Wire (a : A → Chip bus) (b : B → Chip bus) (L : Layer A B)
     (t n : Nat) : Prop where
-  inputs : ∀ j, j < n → ∀ d, d < 2 → ∀ i, ((a i).run.input (t+8*j+d)).rawInputs =
-    Feedback.PairClock.pack (decide (free L (flags b (t+8*j+d)) i)) (decide (L.gate j i))
+  inputs : ∀ j, j < n → ∀ d, d < 2 → ∀ z, Show b (t+8*j) z →
+    ∀ i, ((a i).run.input (t+8*j+d)).rawInputs =
+    Feedback.PairClock.pack (decide (free L z i)) (decide (L.gate j i))
   gap : ∀ j, j < n → ∀ i, Silent (a i).run (t+8*j+2) (t+8*j+8)
 
 variable {L : Layer A B} {R : Layer B A}
 variable {z : B → Prop} {w : A → Prop}
 
-theorem Show.eq (ready : Show left t w) {d : Nat} (lt : d < 2) :
-    flags left (t+d) = w := by
+def outputs (left : A → Chip bus) (pin : A → Fin 3) (t : Nat) :=
+  fun a => ((left a).run.state t).pins.enabled[(pin a).val] = true
+
+theorem Show.onPin (ready : Show left t w) (pin : A → Fin 3) {d : Nat} (lt : d < 2) :
+    outputs left pin (t+d) = w := by
   funext a
   apply propext
   have see := ready a d lt
   unfold driven at see
-  rw [flags,see]
-  split <;> simp_all [veto]
+  rw [outputs,see]
+  have : ∀ p : Fin 3, veto.pulse.enabled[p.val]'p.isLt = true := by decide +kernel
+  split <;> simp_all
+
+theorem Show.eq (ready : Show left t w) {d : Nat} (lt : d < 2) :
+    flags left (t+d) = w := by
+  exact ready.onPin (fun _ => 0) lt
 
 theorem Wire.read (wire : Wire left right L t n) (lt : j < n)
     (ready : Show right (t+8*j) z) (a : A) {d : Nat} (small : d < 2) :
     contact (left a).run (t+8*j+d) = true ↔ L.fire j z a := by
-  rw [Strobe.packed (wire.inputs j lt d small a)]
-  simp only [ready.eq small,Bool.and_eq_true,decide_eq_true_eq,Layer.fire,and_comm]
+  rw [Strobe.packed (wire.inputs j lt d small z ready a)]
+  simp only [Bool.and_eq_true,decide_eq_true_eq,Layer.fire,and_comm]
 
 theorem Wire.test (wire : Wire left right L t n) (lt : j < n)
     (ready : Show right (t+8*j) z) (a : A) :

@@ -8198,3 +8198,15 @@ Train, Law, Options and Report. Axiom checks on
 `Alternate.finish`, `Machine.go`, `select` and `answer`
 found only standard axioms.
 [Contract and result](collective-alternating.md#result-at-the-guard-interface).
+
+### Alternating drivers, December 30
+
+`build/collective/alternate-proof-11` through `-20`
+built Supply, Duties, Wave, Clamp, Rhythm, Phases,
+Harness, Rig, Data and Nets. `-21` through `-23`
+allow a choice of physical pin for each guard output.
+`-24` and `-25` connect the two banks. `-26` derives
+empty RX and TX histories at first reservation and
+`-27` rebuilt the full result. Only standard axioms
+for Show.onPin, Served.pristine and Wiring.report.
+[Decisions and remaining premises](collective-alternating.md#from-commands-and-connections).

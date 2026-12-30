@@ -119,3 +119,57 @@ duplex low lengths, the fast transmit-only mode, the two
 clamp phases and the RX shift by one symbol. Include
 the first and last windows and arbitrary positive N.
 Keep the control comparisons and the same resource limits.
+
+## From commands and connections
+
+[Wiring.report](../../Pinwheel/Collective/AlternateConnect.lean)
+now gives **both** outputs above with T = t+2. Here t is
+the first TX reservation (350 in the experiment, relative
+to the start of the runtime script). Allow any nonempty
+set of participants, k requirements and m options, with
+one fixed option designated to share a wire with demand.
+Every owner sends the same kind of stream per lane.
+Timing alone determines the role of that wire.
+
+1. [Supply](../../Pinwheel/Collective/AlternateSupply.lean)
+   starts from accepted START at least eight clocks
+   before t, a blocked boundary until t, prefix deadlines
+   on accepted TX, RX space at reservation, and the
+   final HALT and quiet condition. START and the waiting
+   interval imply empty consumed and captured histories.
+   The three duplex words have low lengths 1, 3, 5.
+   [Wave](../../Pinwheel/Collective/AlternateWave.lean)
+   derives release bits at every needed position including
+   the boundary. Pin zero carries a grant and the other
+   pins carry two copies of a clock mask.
+2. On each eight-clock cycle (positions 1 through 8),
+   intersect the releases of two masks, 2–7 and
+   {1, 2, 3, 8}, to expose 2–3. The other mask exposes
+   6–7. Each net also has an initially released
+   [clamp](../../Pinwheel/Collective/AlternateClamp.lean)
+   starting on the blank at E+6 or E+4. This suppresses
+   spurious contacts when all TX stop driving, then
+   releases one tick in four to clear the guards.
+   [Phases](../../Pinwheel/Collective/AlternatePhases.lean)
+   verifies startup, aperture, gaps and takeover.
+3. [Nets](../../Pinwheel/Collective/AlternateNets.lean)
+   proves the two thresholds from the actual outputs
+   of the participants. Every owner sends the extra
+   zero at the blank. [Wiring](../../Pinwheel/Collective/AlternateWiring.lean)
+   uses the same net in A and B. In each group the
+   outgoing detectors and echo pull down when a
+   particular *selected* pin is enabled. This permits
+   the three pins of one echo to serve three different
+   groups. [Show.onPin](../../Pinwheel/Collective/AlternateLayer.lean)
+   proves equality for any selected pin at the aperture.
+   Wiring also covers the shared mask on both inputs of
+   different guards and the independent copy on z.
+
+This leaves the exact digital pin equations, the number
+and placement of physical drivers, command acceptance
+and service to the caller. Sharing an execution imposes
+all its hypotheses simultaneously. Echoes and clocks
+must still fit the physical pins. Nothing here claims
+a skew allowance. Next connect the synchronized RX
+samples to the exported FIFO bits of a drained transfer
+and verify the assignment decoder.
