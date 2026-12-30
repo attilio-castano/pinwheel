@@ -8067,3 +8067,12 @@ Stage, Budget and Law. `Pairs.law`, `lower` and `feasible`
 use only the standard three axioms. `examples` uses none.
 [Exact cost](collective-closures.md#exact-price-of-the-pair-trigger)
 for arbitrary programs in the stated interaction model.
+
+### Composing serial communication bounds, December 30
+
+`build/collective/formula-proof-01` through `-11` built
+FormulaIndex, Selector, Product, Full, Input, Count, Array,
+Rank, Dialog, Options and Classes. `Exact.same`,
+`Rated.cost`, `priced` and `replay` use only the
+three standard axioms. `Formula.size` uses none.
+[Two exact costs for independent formulas](collective-formulas.md#result).
