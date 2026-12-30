@@ -123,3 +123,100 @@ read out the actual decisions by receiving their own U signal
 at ordinary TX sampling times, and sending two fixed low bits
 into the drain? Test an independent listener delayed to tick 9
 as well. Include pending last bookings in the check.
+
+## A general protocol to test at `468e8bec`
+
+The two-bit, one-guard search found a stride-six solution.
+It reverses the columns. The first bit is finish and the second
+is start. Each appears three times followed by one high boundary.
+The phases 5,3,1 advance on start, an automatic day of waiting
+and finish respectively. Every date should spend one match
+and every completed booking **adds** a match. This suggests a
+family at all odd numbers of phases.
+
+Take m ≥ 2 ordered checkpoints. Every checkpoint on every date
+has its own independent approval bit at every participant. An
+action is allowed only by unanimous approval. Count complete
+series of checkpoints, separated by at least one intervening
+date after every checkpoint except the final one. A new series
+may start immediately on the date after a final one. Maximize
+the number of completed series and, secondarily, progress in
+the next series. Allow stopping part way through. Also report
+the selected checkpoints, including any partial series, and
+distinguish those that made up completed series.
+
+Let k = 2m−1, let s ≥ 2 set the time scale, p = sk and
+T = 2sm. Each participant sends every date in **reverse**
+checkpoint order. Each bit has 2s−1 data ticks and a released
+boundary. A guard tests for a high line with stride p. At the
+start of the day represent stage j by q = p−1−sj. Even stages
+j = 2i require approval i and odd stages advance automatically.
+An approved checkpoint i should match 2s(m−1−i)+s−1 ticks
+into the date. Otherwise the next boundary should absorb the
+match. A successful last checkpoint should give an extra match
+at the last tick of the date. Seek a proof by composition,
+including both the time and charge.
+
+For n dates choose 2+n+floor(n/k) matches, including one to
+launch and at least one left to drain. Try guard low s−1 and
+high p−s−1, one high-matching guarded stream followed by halt.
+On a final all-high tail, expect the BUSY fall, measured from
+the first tick after the n dates, to be
+
+```text
+p (2 + floor(n/k)) − s + 1 − s P
+```
+
+where P = k times the maximum number of completions plus the
+stage reached. Check every off-by-one, including the last
+transition into idle. The guard output is driven low in high
+phase. Sample it at the beginning of each symbol of the following
+date. This seems to yield precisely the chosen actions in their
+own positions with a one-date delay. Include m extra ones to
+read the last such date. Try a displaced return wire by up to
+s−1 ticks, then s, without changing X. Vary timestamp errors
+separately. The timing guarantee for the data wire itself is
+exact alignment in the first experiment.
+
+Compare a known-stage adaptive protocol, a controller that
+needs to handle all incoming stages from the same message,
+simultaneous senders with no feedback even over the entire
+calendar, and arbitrary interactive serial protocols.
+For one booking try reindexing the cells by date minus twice
+the checkpoint number. Study the set of nondecreasing paths
+on the remaining rectangle. Does its union characterize the
+least information a local sender could possibly supply? Count
+usable cells, framing, slots and active clocks separately.
+Look for a sharp statement about the cost of exposing all
+the decisions. Test empty availability and complete approvals
+as well as cases with no feasible booking at all.
+
+## Pin test design
+
+Use the existing Bank bridge. First evaluate the Lean executable
+on fixed external stimuli, with one to four providers. Use cold
+connected upload if every idle pin releases. Use separate schedules
+for each host. Offset guard START to put its first test within
+the single zero prefix bit. Measure this alignment explicitly.
+Check the exact raw inputs, commands, offers, exports, ACK, release,
+every BUSY fall, decoded actions and optimum. Price the cold boot,
+including all the independent host ports.
+
+The 22 dates in the example below require a 70-bit duplex transfer
+per provider at m=3, s=4. Expect complete jobs (1,4,6), (7,9,12)
+and (13,15,19), then a provisional action at 20. Expect progress
+17 and BUSY delay 49. Withhold approval for checkpoint zero on
+date 1 and expect progress 14 and delay 61. Keep the other columns
+unchanged. Check a return delay of four and load errors of one
+match in each direction. These could leave the commands accepted
+but give incorrect answers. Include an empty schedule, all dates
+available, further than one host refill, a faster TX-only version
+and a larger clock spacing. After the gate tour, allow up to two
+million observed chip edges per model for these checks at RTL and
+on the same frozen zero-delay gates. Any larger scale trial needs
+its own estimate.
+
+```text
+001 101 010 000 111 001 101 111 011 110 001
+000 111 110 011 010 111 000 110 001 111 010
+```
