@@ -150,3 +150,47 @@ without modifying any programs for the new readout.
 Charge the additional external observation and any
 local processing. This is a stronger output than the
 original decision question.
+
+### Proof split
+
+Try to prove the decision, first index, witness and
+completion law for all inputs, separately from testing
+the host scripts. Keep arbitrary unreduced local tables.
+Tidying an all-waived window preserves existence but
+**can lose the first working date** and earlier possible
+choices. Use the raw two-phase offer. Try to reduce the
+timing assumptions down to the actual waiting stream
+instruction with command and wiring contracts, including
+the change of clearing frequency and one-credit boundary.
+Check precisely which wires must be stable one tick
+after the first contact in a strobe. A missed first
+test can be retried on the second tick.
+
+## The output laws
+
+[Read](../../Pinwheel/Collective/OptionsRead.lean)
+takes arbitrary raw tables. Earlier and later thresholds
+on the selected option give the joint grant and joint
+demand respectively. After the outward pulse, the
+returning guard of b sees a high bus exactly when
+neither z nor any common option has reached b. It
+can then fire precisely when everybody insists. Thus
+the next z is the old z OR the current window's success.
+The proof includes the implementation selector with
+two options.
+
+[Prefix](../../Pinwheel/Collective/OptionsPrefix.lean)
+proves that the state read at j is high iff the first
+solution precedes j. Use N if there is none. If the
+first index is r the number of outward z events
+through the blank is **N−r**. That leaves r+1 guard
+credits, including the final hit. The planned clearing
+contacts therefore give a fall at E+9+4r+4.
+
+[Bridge](../../Pinwheel/Collective/OptionsBridge.lean)
+relates this state sequence and count to exactly the
+first date used in the [serial result](collective-formulas.md#yes-at-these-dimensions).
+It proves each jointly required operation gets an
+implementation accepted by both owners. These are
+proofs of the two-pass equations, conditional on the
+samples, initialization and counting behavior.

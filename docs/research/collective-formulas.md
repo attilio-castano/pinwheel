@@ -161,3 +161,63 @@ The numerical proposition `Formula.size` checks directly
 in the kernel. This is the cost of deciding existence.
 Having to report the first success as well cannot lower
 it.
+
+## Can both sides learn *which* window at the same cost?
+
+Opened at `722c4c83`. With 512 windows, eight requirements
+and two options, both-knower existence costs exactly 9,512
+bits. Returning the number as well might seem to cost up
+to ten more. Try this split before charging the board for
+a stronger output.
+
+1. Alice sends the first 4,090 base-five private entries
+   (511 windows and *two* requirements in the last).
+   They fit in 9,497 bits.
+2. Bob now knows if any earlier window works. He may
+   also know already that the last window cannot work.
+   Reserve 512 short codes for these terminal cases.
+   Otherwise send his own remaining six base-five entries.
+   512 + 5^6 ≤ 2^14.
+3. Alice returns one bit to resolve the last case.
+   Total 9,512. For one requester simply send all 4,096
+   entries within 9,511 bits.
+
+Try to prove correctness in the conversation model.
+For lower bounds convert the reported first index to a
+decision. Success here does not require exhibiting the
+joint implementations. Use the same local limits as
+the window experiment.
+
+### Yes, at these dimensions
+
+[OptionsAnnounce.exactDate](../../Pinwheel/Collective/OptionsAnnounce.lean)
+checks the exact same 9,511 and 9,512 worst-case bit
+counts for the full index, using n to indicate absence.
+[Talk](../../Pinwheel/Collective/OptionsTalk.lean)
+allows adaptive binary trees with separate final
+decoders. Project any decoder to the predicate “index
+below n” to obtain the decision lower bound.
+[Block](../../Pinwheel/Collective/OptionsBlock.lean)
+realizes finite words as sequences of individual bits.
+
+The protocol above works. The split inside the last
+window matters. Sending all complete windows first,
+including a final reply with the number, would give a
+weaker upper bound. The actual two-word costs satisfy
+
+    5^4090 ≤ 2^9497
+    512 + 5^6 = 16137 ≤ 2^14.
+
+End with a single bit from Alice. It says whether the
+answer is the last window. For any earlier answer, or
+a known failure, Bob already transmitted that answer
+and the last bit is constant. [Codes](../../Pinwheel/Collective/OptionsCodes.lean)
+counts symbols and [Switch](../../Pinwheel/Collective/OptionsSwitch.lean)
+proves all three cases. The construction also gives
+an upper bound at different dimensions whenever the
+two capacities in `together` fit. The arithmetic equality
+with the decision bound is specific to the dimensions.
+[Bridge](../../Pinwheel/Collective/OptionsBridge.lean)
+identifies the first index with the result of the
+two-pass feedback rule, including arbitrary unused
+approval bits on waived requirements.

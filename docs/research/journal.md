@@ -8141,3 +8141,12 @@ built PoolingThreshold, Stack, Match, Offer and Attain.
 `Bounded.budget`, `packed` and `attain` used only standard
 axioms. [Result](collective-rigidity.md#the-temporal-code-is-forced-too).
 [Additional readout test](collective-options.md#return-an-implementation-for-every-requirement).
+
+### Serial and feedback answers, December 30
+
+`build/collective/option-proof-01` through `-09` built
+OptionsRead, Prefix, Talk, Block, Least, Codes, Switch,
+Announce and Bridge. Axiom checks for `exactDate`, `sameDate`,
+`implementation` and `Run.balance` showed only standard
+axioms. [First-date cost](collective-formulas.md#yes-at-these-dimensions)
+and [paired answer law](collective-options.md#the-output-laws).

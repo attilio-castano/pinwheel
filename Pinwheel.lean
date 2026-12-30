@@ -257,7 +257,7 @@ import Pinwheel.Collective.RotationLaw
 import Pinwheel.Collective.ConceptFuse
 import Pinwheel.Collective.PairsLaw
 import Pinwheel.Collective.FormulaClasses
-import Pinwheel.Collective.PoolingAttain
+import Pinwheel.Collective.OptionsBridge
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.
