@@ -248,3 +248,104 @@ and host releases. In particular check the following.
   identical counts of nine everywhere. Also vary local
   permissions over 72 steps. There is no standing game
   interpretation in that last case.
+
+## From public pins to game values
+
+The transmitter sends `1` N times followed by `01` N+1 times.
+All owners send N choices then ones through the end.
+[Pulses](../../Pinwheel/Collective/StrobePulses.lean)
+checks both the clock and data pins of the duplex Ready
+instruction. Shorting them in enable mode deletes just the
+chosen strobes. Samples at the start of each deleted
+slot and between all slots are low. The next symbol records
+the return bit at the previous strobe plus five clocks.
+
+[Wires](../../Pinwheel/Collective/StrobeWires.lean) supplies
+the missing implication to `Board`. Each raw input is the
+actual shorted clock together with a resolved wire of
+arbitrarily many permissions and vetoes on specified pins.
+The delays of individual contributions can even change
+between samples within the stated limits. The five-tick
+veto expires between clearing strobes. Every unfinished
+gate therefore spends one credit on every clearing strobe.
+[Game](../../Pinwheel/Collective/StrobeGame.lean) proves
+`Wires.solves`. There is a falling BUSY edge after clearing
+begins. For **any** such observed fall the decoded value
+solves that position at every minimax horizon and recovers
+its bit at every time in the mathematical orbit. This needs
+a constant joint permission per vertex and a cold start.
+The changing-permission and arbitrary-seed result is
+`Wires.read`, which gives just the number of updates to one.
+
+The execution assumptions include accepted starts, program
+words, no restart in clearing, a supplied TX ledger with
+space for all RX replies, complete synchronized Ready step
+histories, and the specified inputs. These theorems do not
+construct host schedules, prove net routability, or model
+propagation physics. The separate script checks those
+digital transactions and that a given output never drives
+two different nets. A vertex with many predecessors needs
+enough physical copies for their distinct veto wires.
+Three suffice in all the digital tests, including any
+private return tap.
+
+### Digital result
+
+All 13 cases passed RTL and guard-03 functional replay.
+The first data strobe has index 344 after boot. Each
+owner and the clock use the same TX word with different
+contents. Each vertex uses just its tested stream and halt.
+Counts below include boot and release in wall time and
+sum commands over the parallel ports.
+
+| Case | Chips | Bits per transmitter | Wall clocks | Commands | BUSY fall indices in vertex order |
+|---|---:|---:|---:|---:|---|
+| Four positions, all permitted | 7 | 17 | 1,970 | 44 | 396, 460, 460, 412 |
+| Same, second owner withdraws 0 | 7 | 17 | 1,970 | 44 | 476, 396, 428, 428 |
+| Withdrawal at maximum stated delays | 7 | 17 | 1,970 | 44 | 476, 396, 428, 428 |
+| 64 in a chain | 65 | 197 | 3,522 | 334 | 876, 1900, 892, 1884, … |
+| Two ring starts | 10 each | 56 | 2,242 | 54 | 644 everywhere in both |
+| Nine positions, 72 changing permissions per owner | 14 | 218 | 3,522 | 115 | 1,892 on vertex 0 |
+
+The four-position outcome changes exactly as predicted.
+The chain recovers every duration from 0 to 63. On the two
+rings the recorded wire distinguishes starts even though
+**all** the completion times coincide. The changing
+example gives counts 12,60,13,59,14,24,13,2,7.
+
+All three fault controls returned legal commands and
+well-formed counts. The premature seed at the self-loop
+turned a draw into a reported win in one. With a five-clock
+veto delay a draw and a one-move win both became losses
+in two. With a seven-clock permission delay the withdrawn
+graph reported exactly the original all-permitted labels.
+A check on the timestamp format alone cannot catch these
+errors. This comparison has no analog timing or physical
+frequency conclusion.
+
+### Why use this?
+
+A static game on a controller admits a linear worklist
+algorithm in vertices and edges. If that controller already
+knows the wiring, each private owner can just send it a
+single bit for a static decision. This experiment sends
+3N+2 bits per owner, spends O(N) strobes and uses a port
+per device. Its saving is elsewhere. Each vertex obtains
+its own result with one local time observation, no queue,
+no counter of unresolved neighbors, no vertex identifiers
+in flight and no central party distributing answers.
+Its local program, observation size in timestamps and
+number of input pins are independent of the number of
+successors. The wiring, synchronized clocks and duration
+range carry that cost. For the mathematical distinction,
+even the logical *trace* needs just one such observation.
+A graph exchange in general, or an arbitrary seed, does
+not have this property.
+
+For a static use the owners could instead hold one bit
+throughout and release on a common clearing signal.
+A host and pin schedule for that optimization would need
+a separate check. A conditional broadcast enabling a
+**negative** input test on the same strobe suggests a
+different use for these gates, namely propagating all
+live paths in a changing graph.

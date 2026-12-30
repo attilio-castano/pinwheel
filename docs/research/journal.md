@@ -7908,3 +7908,16 @@ Six unit tests in `test_collective_veto` also passed.
 `strobe-proof-01` through `-04` built Strobe, StrobeWindow,
 StrobeClear and StrobeBoard. The `Board` theorem assumes
 the stated update function on each data strobe.
+
+### Timed game values, December 30
+
+`build/collective/remoteness-01` on clean `59dfcd3f` ran
+`positions`, `position_controls` and `pulses`. RTL and
+functional guard-03 gates each matched 325,964, 25,610
+and 94,148 edges respectively. Both result hashes were
+`89a8ce1f664ebab9ad5f8e14c40673d547361252d26327017d8923a6d28143ab`.
+Combined time 500.387 seconds. All 13 reference hashes also
+matched `remoteness-source-02`. The later proof builds
+`strobe-proof-05` through `-07` checked StrobePulses,
+StrobeWires and StrobeGame from duplex clocks through
+[game values](collective-remoteness.md#from-public-pins-to-game-values).
