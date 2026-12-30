@@ -219,7 +219,7 @@ import Pinwheel.Collective.TernaryCodes
 import Pinwheel.Collective.FeedbackMinimum
 import Pinwheel.Collective.RateInterior
 import Pinwheel.Collective.ChoiceBudget
-import Pinwheel.Collective.DrainClock
+import Pinwheel.Collective.ChoiceRead
 import Pinwheel.Collective.RingClock
 import Pinwheel.Collective.RankBound
 import Pinwheel.Collective.Bank
