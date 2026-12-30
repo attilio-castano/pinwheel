@@ -8,7 +8,7 @@ Positive ranks are shifted by eight to admit negative excess. -/
 namespace Pinwheel.Collective.Feedback.Density
 
 def decodeMark (n : Nat) : Mark :=
-  ⟨n.testBit 6, n.testBit 7, n%64, n.testBit 8⟩
+  ⟨n.testBit 6, n.testBit 7, n%64, n.testBit 8, (n >>> 9)%4⟩
 
 def decodeShift (n : Nat) : Shift := ⟨n.testBit 0,n.testBit 1,n.testBit 2⟩
 
@@ -27,11 +27,11 @@ structure Row where
 
 def unpack (z : Nat) : Row :=
   let n := (z >>> 8)%32
-  ⟨z%32, (z >>> 5)%8, (List.range n).map fun i => decodeMark (z >>> (64+9*i)), z >>> 13⟩
+  ⟨z%32, (z >>> 5)%8, (List.range n).map fun i => decodeMark (z >>> (64+11*i)), z >>> 13⟩
 
-def Row.next (s : Row) (a : Cell) := s.choices >>> (15*a.id)
-def Row.dest (s : Row) (a : Cell) := (s.next a)%4096
-def Row.flip (s : Row) (a : Cell) := decodeShift ((s.next a) >>> 12)
+def Row.next (s : Row) (a : Cell) := s.choices >>> (16*a.id)
+def Row.dest (s : Row) (a : Cell) := (s.next a)%8192
+def Row.flip (s : Row) (a : Cell) := decodeShift ((s.next a) >>> 13)
 
 structure Book where
   size : Nat

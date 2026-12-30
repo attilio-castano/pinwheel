@@ -4,7 +4,11 @@ import Pinwheel.Collective.CoverageCode
 A fixed slot sends its bit. A question sends zero if supplied and
 one if missing. The phase must remember the previous Boolean and
 the existence of a miss. We study two possible additional obligations
-on equal answers, equal phase and equal C price modulo two. -/
+on equal answers, equal phase and equal C price modulo two.
+To get the upper bounds we only need the all-supplied path, one
+miss anywhere and, for parity only, two misses separated by
+two or three question indices. The remaining field records how
+many questions are still inside this window. -/
 namespace Pinwheel.Collective.Feedback.Density
 
 open Index Weight
@@ -26,9 +30,10 @@ structure Mark where
   missed : Bool
   q : Nat
   odd : Bool
+  remaining : Nat
   deriving DecidableEq, Repr, Inhabited, Hashable
 
-def starts (i j : Nat) : List Mark := [⟨false,false,i,false⟩,⟨true,false,j,false⟩]
+def starts (i j : Nat) : List Mark := [⟨false,false,i,false,0⟩,⟨true,false,j,false,0⟩]
 
 def cost (p : Mode) := if p = .loose then 2 else 1
 def credit (p : Mode) := match p with
@@ -49,12 +54,21 @@ def Cell.level (a : Cell) (b : Bool) := match a with
   | .one => true
   | .ask => b
 
+def Mark.allow (m : Mark) (p : Mode) :=
+  !m.missed || (p == .priced && decide (0 < m.remaining ∧ m.remaining < 3))
+
+def Mark.after (m : Mark) (p : Mode) (a : Cell) (b : Bool) :=
+  if !a.query then m.remaining
+  else if !b then m.remaining-1
+  else if p == .priced && !m.missed then 3 else 0
+
 def Mark.take (m : Mark) (p : Mode) (a : Cell) (b : Bool) : Mark :=
   let x := a.level b
-  ⟨m.side,m.missed || (a.query && b),hop m.q x,m.odd ^^ (p == .priced && (table false x).testBit m.q)⟩
+  ⟨m.side,m.missed || (a.query && b),hop m.q x,
+    m.odd ^^ (p == .priced && (table false x).testBit m.q),m.after p a b⟩
 
 def fan (p : Mode) (a : Cell) (m : Mark) : List Mark :=
-  if a.query then [m.take p a false,m.take p a true] else [m.take p a false]
+  if a.query && m.allow p then [m.take p a false,m.take p a true] else [m.take p a false]
 
 def layer (p : Mode) (xs : List Mark) (a : Cell) := xs.flatMap (fan p a)
 def walk (p : Mode) (xs : List Mark) (w : List Cell) := w.foldl (layer p) xs
@@ -86,7 +100,7 @@ structure Shift where
   deriving DecidableEq, Repr, Inhabited
 
 def rename (d : Shift) (m : Mark) : Mark :=
-  ⟨m.side ^^ d.swap,m.missed,m.q,m.odd ^^ (if m.side then d.right else d.left)⟩
+  ⟨m.side ^^ d.swap,m.missed,m.q,m.odd ^^ (if m.side then d.right else d.left),m.remaining⟩
 
 theorem take_low (h : m ∈ xs) (p : Mode) (a : Cell) :
     m.take p a false ∈ layer p xs a := by
@@ -121,7 +135,7 @@ theorem Good.sub (h : Good p xs w) (smaller : ys ⊆ xs) : Good p ys w := by
 
 theorem commute (d : Shift) (p : Mode) (a : Cell) (m : Mark) (b : Bool) :
     (rename d m).take p a b = rename d (m.take p a b) := by
-  simp [rename,Mark.take]
+  simp [rename,Mark.take,Mark.after]
   exact bne_comm
 
 theorem relabel (d : Shift) (p : Mode) (a : Cell) (xs : List Mark) :
@@ -130,6 +144,7 @@ theorem relabel (d : Shift) (p : Mode) (a : Cell) (xs : List Mark) :
   congr 1
   funext x
   unfold fan
+  simp only [show (rename d x).allow p = x.allow p from rfl]
   split <;> simp [commute]
 
 theorem walk_labels (d : Shift) (p : Mode) (xs : List Mark) (w : List Cell) :

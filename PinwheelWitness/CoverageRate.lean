@@ -39,7 +39,7 @@ private theorem whole (n : Nat) (le : b.size ≤ n) (c : Portion b p 0 n) :
 set_option maxHeartbeats 20000000 in
 def looseTable : Book := coverage_table% 0
 
-theorem looseSize : looseTable.size = 1569 := rfl
+theorem looseSize : looseTable.size = 1664 := rfl
 
 set_option maxRecDepth 50000 in
 theorem looseRoots : Roots looseTable .loose := by
@@ -49,7 +49,7 @@ theorem looseRoots : Roots looseTable .loose := by
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 8000000 in
 theorem looseRows : Valid looseTable .loose := by
-  apply whole (25*2*2*2*2*2*2) (by decide +kernel)
+  apply whole (26*2*2*2*2*2*2) (by decide +kernel)
   iterate 6 all_goals apply double
   all_goals
     as_aux_lemma =>
@@ -59,7 +59,7 @@ theorem looseRows : Valid looseTable .loose := by
 set_option maxHeartbeats 20000000 in
 def pricedTable : Book := coverage_table% 1
 
-theorem pricedSize : pricedTable.size = 1252 := rfl
+theorem pricedSize : pricedTable.size = 1764 := rfl
 
 set_option maxRecDepth 50000 in
 theorem pricedRoots : Roots pricedTable .priced := by
@@ -69,7 +69,7 @@ theorem pricedRoots : Roots pricedTable .priced := by
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 8000000 in
 theorem pricedRows : Valid pricedTable .priced := by
-  apply whole (20*2*2*2*2*2*2) (by decide +kernel)
+  apply whole (28*2*2*2*2*2*2) (by decide +kernel)
   iterate 6 all_goals apply double
   all_goals
     as_aux_lemma =>
@@ -79,7 +79,7 @@ theorem pricedRows : Valid pricedTable .priced := by
 set_option maxHeartbeats 20000000 in
 def fixedTable : Book := coverage_table% 2
 
-theorem fixedSize : fixedTable.size = 3762 := rfl
+theorem fixedSize : fixedTable.size = 4847 := rfl
 
 set_option maxRecDepth 50000 in
 theorem fixedRoots : Roots fixedTable .fixed := by
@@ -89,8 +89,8 @@ theorem fixedRoots : Roots fixedTable .fixed := by
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 8000000 in
 theorem fixedRows : Valid fixedTable .fixed := by
-  apply whole (30*2*2*2*2*2*2*2) (by decide +kernel)
-  iterate 7 all_goals apply double
+  apply whole (19*2*2*2*2*2*2*2*2) (by decide +kernel)
+  iterate 8 all_goals apply double
   all_goals
     as_aux_lemma =>
       unfold Portion

@@ -7,13 +7,13 @@ No part of this heuristic is required by the soundness proof. -/
 namespace Pinwheel.Collective.Feedback.Density
 
 private def encode (m : Mark) :=
-  m.q + 64*m.side.toNat + 128*m.missed.toNat + 256*m.odd.toNat
+  m.q + 64*m.side.toNat + 128*m.missed.toNat + 256*m.odd.toNat + 512*m.remaining
 
 private def bits (d : Shift) :=
   d.swap.toNat + 2*d.left.toNat + 4*d.right.toNat
 
 private def pack (s : Row) :=
-  let v := s.paths.foldr (fun m x => (x <<< 9) + encode m) 0
+  let v := s.paths.foldr (fun m x => (x <<< 11) + encode m) 0
   (v <<< 64) + (s.choices <<< 13) + 256*s.paths.length + 32*s.quota + s.rank
 
 private def move (p : Mode) (s : Row) (a : Cell) : Option (Row × Shift) := Id.run do
@@ -31,8 +31,8 @@ private def move (p : Mode) (s : Row) (a : Cell) : Option (Row × Shift) := Id.r
 
 deriving instance Inhabited for Row
 
-/-- Store up to 24 paths in each 288-bit row. The three links
-use 12 bits per destination and three bits per relabeling. -/
+/-- Store up to 20 paths in each 288-bit row. The three links
+use 13 bits per destination and three bits per relabeling. -/
 def generate (p : Mode) : Book := Id.run do
   let mut rows : Array Row := #[]
   let mut ids : Std.HashMap (List Mark × Nat) Nat := ∅
@@ -58,9 +58,9 @@ def generate (p : Mode) : Book := Id.run do
       else if u.rank < rows[j]!.rank then
         rows := rows.set! j u
         queue := queue.push j
-      links := links + ((j + 4096*bits d) <<< (15*a.id))
+      links := links + ((j + 8192*bits d) <<< (16*a.id))
     rows := rows.set! i {rows[i]! with choices := links}
-  if rows.size > 4096 || rows.any (fun s => s.paths.length > 24 || s.rank > 31) then
+  if rows.size > 8192 || rows.any (fun s => s.paths.length > 20 || s.rank > 31) then
     return ⟨0,0⟩
   return ⟨rows.size,rows.foldr (fun r z => (z <<< 288)+pack r) 0⟩
 
