@@ -258,6 +258,7 @@ import Pinwheel.Collective.ConceptFuse
 import Pinwheel.Collective.PairsLaw
 import Pinwheel.Collective.FormulaClasses
 import Pinwheel.Collective.SkewAssignment
+import Pinwheel.Collective.QueryProbe
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.
