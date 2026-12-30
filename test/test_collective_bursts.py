@@ -44,6 +44,27 @@ class Calendar(unittest.TestCase):
                 self.assertEqual(b.decode(k, *(t-4*len(wire) for t in done)), answer)
             self.assertCountEqual(map(b.statistics, b.witnesses(k)), seen)
 
+    def test_observation_noise(self):
+        for k in (1, 2, 6, 13, 24):
+            feasible = {}
+            for x in b.witnesses(k):
+                truth = b.statistics(x)
+                c, e = b.delays(*truth)
+                pairs = sum(a == d == "1" for a, d in zip(x, x[1:]))
+                for o, u, v in product((-1, 0, 1), repeat=3):
+                    self.assertEqual(b.adjacent(c+u, e+v), pairs)
+                    self.assertEqual(b.observed(k, 100+o, 100+c+u, 100+e+v), truth)
+                    self.assertEqual(feasible.setdefault((c+u-o, e+v-o), truth), truth)
+            for dc, de in product(range(b.latest(k)+4), repeat=2):
+                if (dc, de) not in feasible:
+                    with self.assertRaises(RuntimeError):
+                        b.observed(k, 0, dc, de)
+
+    def test_two_ticks_can_confuse(self):
+        self.assertEqual(b.delays(*b.statistics("10")), (17, 33))
+        self.assertEqual(b.delays(*b.statistics("11")), (18, 29))
+        self.assertEqual(b.observed(2, 0, 17, 31), b.statistics("10"))
+
     def test_exact_deadline(self):
         for k in list(range(1, 26)) + [b.MAX_SLOTS-1, b.MAX_SLOTS]:
             self.assertEqual(b.delays(*b.statistics(("10"*k)[:k]))[1], b.latest(k))

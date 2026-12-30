@@ -48,6 +48,34 @@ def decode(k, dc, de):
     return n, runs, last
 
 
+def adjacent(c, e):
+    """Count adjacent common pairs without a reference timestamp.
+
+    Precondition: the two stamps share an epoch and each has at
+    most one tick of reading error. No length or schedule needed.
+    """
+    require(type(c) is type(e) is int, "Expected integer timestamps")
+    return max(0, c+19-e)//6
+
+
+def observed(k, origin, c, e):
+    """Exact consistency check with ±1 tick on all three stamps.
+
+    An accepted answer has at least one explanation at this precision.
+    The bound applies to reported timestamps only, not to wire faults.
+    """
+    require(type(origin) is int, "Expected integer reference")
+    a = adjacent(c, e)
+    u = e-origin-21-(a > 0)
+    runs = max(0, u+7)//12
+    answer = a+runs, runs, int(u < 12*runs-2)
+    x, y = delays(*answer)
+    errors = (0, c-origin-x, e-origin-y)
+    require(max(errors)-min(errors) <= 2 and decode(k, x, y) == answer,
+            "Inconsistent timestamps")
+    return answer
+
+
 def latest(k):
     """Exact maximum, attained by the first k bits of 101010…"""
     credits(k)
