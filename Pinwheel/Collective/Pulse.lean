@@ -1,6 +1,6 @@
 import Pinwheel.Collective.ComparePrograms
 
-/-! Pin timing of the two unconditional closing pulses. These lemmas
+/-! Pin timing of any pulse and the two closing pulses. These lemmas
 only require the instruction and the current fetch state. -/
 namespace Pinwheel.Collective.Comparison
 
@@ -15,26 +15,50 @@ def Fetch (s : State a) (pc : BitVec 7) : Prop := s.phase = .fetch ∧ s.pc = pc
 private def Top (s : State a) (pc : BitVec 7) (cell : Cell) : Prop :=
   s.phase = .high ∧ s.pc = pc ∧ s.current = .pulse cell ∧ s.pins = cell.highPins
 
+private def Bottom (s : State a) (pc : BitVec 7) (cell : Cell) : Prop :=
+  s.phase = .low ∧ s.pc = pc ∧ s.current = .pulse cell ∧ s.pins = cell.lowPins
+
+
+private theorem climb (n : Nat) (cut : Bottom (h.state t) pc cell)
+    (count : (h.state t).countdown.toNat = n) :
+    Emits h t (List.replicate (n+1) cell.lowPins) ∧
+    Top (h.state (t+(n+1))) pc cell ∧
+    (h.state (t+(n+1))).countdown.toNat = cell.highDuration.val := by
+  induction n generalizing t
+  · obtain ⟨ph, row, op, pins⟩ := cut
+    have zero : (h.state t).countdown = 0#8 := BitVec.eq_of_toNat_eq count
+    refine ⟨⟨pins, trivial⟩, ?_⟩
+    rw [ticking h (by simp [ph, Phase.busy])]
+    simp [Top, clock, engine, ph, row, op, zero, Instruction.isStream, Instruction.hasHighGuard,
+      State.enterHigh, State.captureData, State.highPins, Instruction.cell]
+  rename_i n ih
+  obtain ⟨ph, row, op, pins⟩ := cut
+  have nz : (h.state t).countdown ≠ 0#8 := fun eq => by simp [eq] at count
+  have next : Bottom (h.state (t+1)) pc cell ∧ (h.state (t+1)).countdown.toNat = n := by
+    rw [ticking h (by simp [ph, Phase.busy])]
+    simp [Bottom, clock, engine, ph, row, op, pins, nz]
+    omega
+  obtain ⟨middle, exit⟩ := ih next.1 next.2
+  rw [List.replicate_succ, show t+(n+1+1) = t+1+(n+1) by omega]
+  exact ⟨⟨pins, middle⟩, exit⟩
+
 private theorem beginPulse (cut : Fetch (h.state t) pc)
-    (op : p.fetch pc.toNat = some (.pulse cell)) (one : cell.lowDuration = 0) :
-    Emits h (t + 1) [cell.lowPins, cell.lowPins] ∧
-    Top (h.state (t + 3)) pc cell ∧
-    (h.state (t + 3)).countdown.toNat = cell.highDuration.val := by
+    (op : p.fetch pc.toNat = some (.pulse cell)) :
+    Emits h (t+1) (List.replicate (cell.lowDuration.val+2) cell.lowPins) ∧
+    Top (h.state (t+1+(cell.lowDuration.val+2))) pc cell ∧
+    (h.state (t+1+(cell.lowDuration.val+2))).countdown.toNat = cell.highDuration.val := by
   have ready : (h.state (t + 1)).phase = .boundary ∧ (h.state (t + 1)).pc = pc ∧
       (h.state (t + 1)).current = .pulse cell ∧ (h.state (t + 1)).pins = cell.lowPins := by
     rw [ticking h (by simp [cut.1, Phase.busy])]
     simp [clock, engine, cut.1, cut.2, op]
-  have low : (h.state (t + 2)).phase = .low ∧ (h.state (t + 2)).pc = pc ∧
-      (h.state (t + 2)).current = .pulse cell ∧ (h.state (t + 2)).pins = cell.lowPins ∧
-      (h.state (t + 2)).countdown = 0 := by
-    rw [ticking h (t := t + 1) (by simp [ready.1, Phase.busy])]
-    simp [clock, engine, ready.1, ready.2.1, ready.2.2.1, State.canReserve,
-      Instruction.isStream, Instruction.cell, one]
-  obtain ⟨ph, row, op', pins, zero⟩ := low
-  refine ⟨⟨ready.2.2.2, pins, trivial⟩, ?_⟩
-  rw [ticking h (t := t + 2) (by simp [ph, Phase.busy])]
-  simp [Top, clock, engine, ph, row, op', zero, Instruction.isStream, Instruction.hasHighGuard,
-    State.enterHigh, State.captureData, State.highPins, Instruction.cell]
+  have low : Bottom (h.state (t+2)) pc cell ∧
+      (h.state (t+2)).countdown.toNat = cell.lowDuration.val := by
+    rw [ticking h (t := t+1) (by simp [ready.1, Phase.busy])]
+    simp [Bottom, clock, engine, ready.1, ready.2.1, ready.2.2.1, State.canReserve,
+      Instruction.isStream, Instruction.cell]
+  obtain ⟨rest, done⟩ := climb _ low.1 low.2
+  rw [List.replicate_succ, show t+1+(cell.lowDuration.val+2) = t+2+(cell.lowDuration.val+1) by omega]
+  exact ⟨⟨ready.2.2.2, rest⟩, done⟩
 
 private theorem endPulse (n : Nat) (cut : Top (h.state t) pc cell)
     (count : (h.state t).countdown.toNat = n) :
@@ -63,6 +87,23 @@ private theorem endPulse (n : Nat) (cut : Top (h.state t) pc cell)
   rw [List.replicate_succ, List.cons_append, show t + (n + 1 + 1) = t + 1 + (n + 1) by omega]
   exact ⟨⟨pins, middle⟩, exit⟩
 
+def fullPulse (cell : Cell) : List Pins :=
+  List.replicate (cell.lowDuration.val+2) cell.lowPins ++
+    (List.replicate (cell.highDuration.val+1) cell.highPins ++ [cell.lowPins])
+
+theorem emitPulse (cut : Fetch (h.state t) pc)
+    (op : p.fetch pc.toNat = some (.pulse cell)) :
+    Emits h (t+1) (fullPulse cell) ∧
+    Fetch (h.state (t+(cell.lowDuration.val+cell.highDuration.val+4))) (pc+1) := by
+  obtain ⟨start, high, count⟩ := beginPulse cut op
+  obtain ⟨rest, next⟩ := endPulse _ high count
+  refine ⟨start.append ?_, ?_⟩
+  · rw [List.length_replicate]
+    exact rest
+  rw [show t+(cell.lowDuration.val+cell.highDuration.val+4) =
+    t+1+(cell.lowDuration.val+2)+(cell.highDuration.val+1) by omega]
+  exact next
+
 def pulsePins (cell : Cell) : List Pins :=
   [cell.lowPins, cell.lowPins] ++
     (List.replicate (cell.highDuration.val + 1) cell.highPins ++ [cell.lowPins])
@@ -71,11 +112,7 @@ theorem pulse (cut : Fetch (h.state t) pc)
     (op : p.fetch pc.toNat = some (.pulse cell)) (one : cell.lowDuration = 0) :
     Emits h (t + 1) (pulsePins cell) ∧
     Fetch (h.state (t + (cell.highDuration.val + 4))) (pc + 1) := by
-  obtain ⟨start, high, count⟩ := beginPulse cut op one
-  obtain ⟨rest, next⟩ := endPulse _ high count
-  refine ⟨start.append rest, ?_⟩
-  rw [show t + (cell.highDuration.val + 4) = t + 3 + (cell.highDuration.val + 1) by omega]
-  exact next
+  simpa [fullPulse, one, pulsePins, List.replicate_succ] using emitPulse cut op
 
 theorem halts (cut : Fetch (h.state t) pc) (op : p.fetch pc.toNat = some .halt) :
     (h.state (t + 1)).pins = p.idle ∧ (h.state (t + 1)).phase = .completed := by

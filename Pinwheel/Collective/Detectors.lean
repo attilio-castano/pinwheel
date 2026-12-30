@@ -84,10 +84,10 @@ theorem retain (on : Latched (c.state t)) (noStart : (c.input t).command ≠ 3) 
   obtain ⟨pins, ph | ph⟩ := on
   all_goals simp [Latched, clock, engine, ph, pins]
 
-private theorem Empty.room {s : State a} (e : Empty s) : s.rx.writable = true := by
+theorem Empty.room {s : State a} (e : Empty s) : s.rx.writable = true := by
   simp [Program.Streaming.Queue.writable, ← e.2.2.length, Program.Streaming.queueDepth_positive]
 
-private theorem noPush (e : Empty (d.state t)) (busy : (d.state t).phase.busy = true)
+theorem Empty.noPush {p : Program} {d : Execution a p} (e : Empty (d.state t)) (busy : (d.state t).phase.busy = true)
     (quiet : (d.state t).captures = false) : (d.state (t + 1)).rx.Contents [] := by
   rw [ticking d busy]
   have noData : (d.state t).enginePush = .none := by
@@ -106,7 +106,7 @@ private theorem listens (w : Listening (d.state (t + 2))) :
     rfl
   obtain ⟨ph, pc, op, n, e⟩ := w
   have busy : (d.state (t + 2)).phase.busy = true := by simp [ph, Phase.busy]
-  have keep := noPush (d := d) e busy (by simp [State.captures, op, gate, Instruction.isStream])
+  have keep := Empty.noPush (d := d) e busy (by simp [State.captures, op, gate, Instruction.isStream])
   simp only [ticking d busy] at keep ⊢
   by_cases hit : inputs d t = (false, true)
   all_goals simp [Fetch, Listening, Empty, clock, engine, ph, pc, op, seen, hit, n,
@@ -123,7 +123,7 @@ private def Sampling (s : State a) (ph : Phase) : Prop :=
 private theorem fetchSample (cut : Fetch (d.state t) 1) (n : (d.state t).remaining = 1)
     (e : Empty (d.state t)) : Sampling (d.state (t + 1)) .boundary := by
   have busy : (d.state t).phase.busy = true := by simp [cut.1, Phase.busy]
-  have keep := noPush (d := d) e busy (by simp [State.captures, cut.1])
+  have keep := Empty.noPush (d := d) e busy (by simp [State.captures, cut.1])
   have row : detector.program.fetch 1 = some sample := detector.program_fetch 1 (by simp [readerCode])
   rw [ticking d busy] at keep ⊢
   simp [Sampling, Empty, clock, engine, cut.1, cut.2, n, row, sample, e.1, e.2.1]
@@ -133,7 +133,7 @@ private theorem reserveSample (w : Sampling (d.state t) .boundary) :
     Sampling (d.state (t + 1)) .low ∧ (d.state (t + 1)).countdown = 0 := by
   obtain ⟨ph, pc, op, n, e⟩ := w
   have busy : (d.state t).phase.busy = true := by simp [ph, Phase.busy]
-  have keep := noPush (d := d) e busy (by simp [State.captures, ph])
+  have keep := Empty.noPush (d := d) e busy (by simp [State.captures, ph])
   rw [ticking d busy] at keep ⊢
   simp [Sampling, Empty, clock, engine, ph, pc, op, n, e.1, e.2.1, sample, State.canReserve,
     State.txReady, State.rxReady, Instruction.isStream, Instruction.cell, e.room]
