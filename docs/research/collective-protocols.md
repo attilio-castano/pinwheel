@@ -510,3 +510,32 @@ without exposing a separate control signal.
 [Two-sided compatibility](collective-compatibility.md) tests a
 stronger conjecture. Can fewer simultaneous wire observations
 replace even an interactive binary conversation?
+
+## Simultaneous pin experiments
+
+[Bank](../../Pinwheel/Collective/Bank.lean) uses pre-edge outputs,
+possibly delayed, as inputs. Each digital clock advances only its
+assigned devices. The [Lean driver](../../scripts/CollectiveBank.lean)
+runs the whole network, beginning with reset, uploading each image and
+executing every quad command. The programs have no access to the test
+oracle. [The checker](../../scripts/collective/bank.py) independently
+reconstructs the wire levels, inspects responses and when replaying
+RTL or gates uses partitions of at most four chips. It compares the
+complete records and checks the connections again after reassembly.
+The independent boots in a partition matter. Unless the experiment
+uses `joined=True`, the connected part of the test starts after
+installation. In the joined version even the cold inputs must resolve
+high with all drives off. Neither version models analog edges.
+
+At `47defd93` consolidate the [short and large suites](../../scripts/collective/networks.py)
+from the studies below. Recheck short sessions once as a group with
+the current Lean driver, including the negative controls. Pause on
+unexpected output or resource pressure. Compare overlapping trace
+identities with the initial source probes before spending the existing
+RTL and functional gate budgets. Allow up to three million chip edges
+for this source check, one Lean process at a time. Each trace digest
+covers cold uploads in port order followed by the active records in
+clock order, with ties in port order. A suite digest hashes
+`name`, a space, the lowercase trace SHA-256 and LF, in sorted name
+order. Keep receipts under fresh tags. The initial probes have one
+JSON per session. The [journal](journal.md) records their identities.

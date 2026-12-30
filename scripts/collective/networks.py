@@ -1,0 +1,50 @@
+"""Pin suites with a simultaneous Lean stimulus and optional partition replay.
+
+The same suite functions take None for source-only execution. Every suite
+also runs a problem-specific oracle including the designated wrong results.
+"""
+from hashlib import sha256
+
+from streaming_wire_cases import require
+
+from . import (barrier_pins, compatibility_pins, count_pins, final_pins, matrix_pins,
+               ownership_pins, rank_pins, relative_pins, ring_pins, rule_pins, run_pins,
+               triangle_pins, vote_pins, window_pins)
+
+SHORT = (
+    rank_pins.rank, rank_pins.rank_controls,
+    rule_pins.rules, rule_pins.rule_controls,
+    compatibility_pins.compatibility, compatibility_pins.compatibility_controls,
+    compatibility_pins.compatibility_skew,
+    final_pins.final_veto, final_pins.final_control,
+    window_pins.windows, window_pins.window_controls,
+    vote_pins.votes, vote_pins.vote_controls,
+    count_pins.counts, count_pins.count_controls,
+    barrier_pins.barriers, barrier_pins.barrier_controls,
+    triangle_pins.triangles, matrix_pins.matrix,
+    ownership_pins.ownership, ring_pins.ring,
+    run_pins.runs, run_pins.run_controls,
+    relative_pins.relative, relative_pins.relative_controls,
+)
+LARGE = (
+    rank_pins.rank_large, rule_pins.rules_large, compatibility_pins.compatibility_large,
+    final_pins.crossover, window_pins.staggered_crossover, vote_pins.vote_large,
+    count_pins.count_large, triangle_pins.triangle_large, ownership_pins.ownership_large,
+    ring_pins.ring_large, run_pins.run_large, relative_pins.relative_large,
+)
+SUITES = {f.__name__: f for f in (*SHORT, *LARGE)}
+require(len(SUITES) == len(SHORT)+len(LARGE), "Repeated network suite")
+
+
+def summary(reports):
+    """Content identity independent of partitioning and local paths."""
+    records = {}
+    edges = 0
+    for case in reports:
+        k = case["name"]
+        require(k not in records and case["edges"] > 0, "Repeated or empty experiment")
+        records[k] = case["reference_sha256"]
+        edges += case["edges"]
+    require(records, "Empty network suite")
+    content = "".join(f"{name} {records[name]}\n" for name in sorted(records))
+    return dict(sessions=len(records), chip_edges=edges, trace_sha256=sha256(content.encode()).hexdigest())
