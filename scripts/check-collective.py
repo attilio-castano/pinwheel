@@ -12,7 +12,7 @@ import time
 
 from collective import experiments as exp
 from collective import (carry, clocked, correspondence, cycle, dynamic, equality, feedback_pins,
-                        lanes, line, logic, order, parity, resident, sni, solo, table)
+                        lanes, line, logic, networks, order, parity, resident, sni, solo, table)
 from collective.wires import instances
 from streaming_8x4_jane_street_behavior import DEPTH, PDK_MODELS, RTL, TOP, bridge_source, compile_model
 from streaming_8x4_tt_rehearsal import digest, file_record, require
@@ -33,7 +33,11 @@ SUITES = {f.__name__: f for f in (exp.intersection, exp.bus_controls, exp.xor, e
                                    carry.adder_limit, carry.adder_cold, parity.parity,
                                    parity.parity_controls, cycle.cycle, cycle.cycle_controls,
                                    feedback_pins.feedback, feedback_pins.feedback_controls)}
-DEFAULTS = tuple(SUITES)
+require(not set(SUITES).intersection(networks.SUITES), "Repeated suite name")
+SHORT = tuple(f.__name__ for f in networks.SHORT)
+LARGE = tuple(f.__name__ for f in networks.LARGE)
+DEFAULTS = tuple(SUITES) + SHORT
+SUITES.update(networks.SUITES)
 # About 20 million edges per model. Request this traversal explicitly.
 SUITES["feedback_full"] = feedback_pins.feedback_full
 
@@ -65,6 +69,29 @@ def inputs(netlist, models):
         for path, sha in group.items():
             file_record(path.parent, path.name, sha)
     return files
+
+
+def network_summary(suites, results):
+    return networks.summary(case for suite in suites for case in results[suite])
+
+
+def source_run(suites, out):
+    """Exercise only the simultaneous source suites. No simulator or RTL is involved."""
+    started = time.monotonic()
+    folder = out / "source"
+    folder.mkdir()
+    provenance = dict(head=git("rev-parse", "HEAD"), changes=git("status", "--short"),
+                      board_exercised=False, source_only=True, suites=suites)
+    save(out / "inputs.json", provenance)
+    results = {}
+    for suite in suites:
+        print(f"source: {suite}", flush=True)
+        results[suite] = networks.SUITES[suite](None)
+        save(folder / f"{suite}.json", results[suite])
+    summary = network_summary(suites, results)
+    save(out / "passed.json", dict(provenance=provenance, networks=summary,
+                                   elapsed_seconds=round(time.monotonic() - started, 3)))
+    print("Passed source", summary, out)
 
 
 def run(args, out):
@@ -115,7 +142,9 @@ def run(args, out):
                 f"{suite} reference changed during replay")
     summary = {name: hashlib.sha256(json.dumps(res, sort_keys=True).encode()).hexdigest()
                for name, res in results.items()}
-    save(out / "passed.json", dict(provenance=provenance, result_sha256=summary,
+    runs = [suite for suite in args.suite if suite in networks.SUITES]
+    network = network_summary(runs, results["rtl"]) if runs else None
+    save(out / "passed.json", dict(provenance=provenance, result_sha256=summary, networks=network,
                                    elapsed_seconds=round(time.monotonic() - started, 3)))
     print("Passed", summary, out)
 
@@ -123,8 +152,12 @@ def run(args, out):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--tag", required=True, help="fresh name under build/collective/")
-    parser.add_argument("--suite", action="append", choices=SUITES,
-                        help="repeat to select, defaults to all except feedback_full")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--suite", action="append", choices=SUITES,
+                       help="repeat to select, defaults to regular and short suites")
+    group.add_argument("--large", action="store_true", help="only the large simultaneous networks")
+    parser.add_argument("--source-only", action="store_true",
+                        help="Lean simultaneous networks only, defaults to short suites")
     parser.add_argument("--netlist", type=Path, help="also simulate the guard-03 logical Verilog")
     parser.add_argument("--models", type=Path, help="directory with both IHP functional models")
     args = parser.parse_args()
@@ -134,13 +167,18 @@ def main():
         parser.error("Provide --netlist and --models together")
     if args.netlist:
         args.netlist, args.models = args.netlist.absolute(), args.models.absolute()
-    args.suite = args.suite or list(DEFAULTS)
+    args.suite = args.suite or list(LARGE if args.large else SHORT if args.source_only else DEFAULTS)
+    if args.source_only and (args.netlist or not set(args.suite) <= networks.SUITES.keys()):
+        parser.error("--source-only needs simultaneous network suites and no gate inputs")
     if len(set(args.suite)) != len(args.suite):
         parser.error("Select each suite once")
     out = ROOT / "build/collective" / args.tag
     require(out.resolve() == out and not out.exists(), "Need a fresh path under build/collective")
     out.mkdir(parents=True)
-    run(args, out)
+    if args.source_only:
+        source_run(args.suite, out)
+    else:
+        run(args, out)
 
 
 if __name__ == "__main__":

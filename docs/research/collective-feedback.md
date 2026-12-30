@@ -202,3 +202,16 @@ and the 2:1 clocks increase the measured budget estimate to about
 
 [Scaling the state set](collective-scale.md) asks how the answer
 changes if the second guard's high duration varies.
+
+## All function and state pairs
+
+In `feedback-02`, each of the 3,125 maps ran from each of the five
+input states. The tour used the **32-symbol** monitored library.
+There were 15,625 designated transitions and seven positioning
+operations after a restart. The RTL and the guard-03 functional
+models agreed on all 32 device traces, 21,062,320 chip edges per
+model. This took 26,399.679 s. The gate run used the [frozen files](streaming-8x4-guard-release-20261228.md). See the [journal](journal.md#2026-12-30--complete-feedback-tour)
+for the identities. These comparisons include host responses and
+both guard completions. They exercise one path into each combination.
+They do not quantify over arbitrary prior histories or propagation
+delays.

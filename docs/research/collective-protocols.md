@@ -512,9 +512,13 @@ and non-strict order. The two senders run identical programs.
 
 Run from the repository root with the [development tools](../development.md).
 For a small check use `--suite cold`. Repeat `--suite` to select further
-tests or omit it to run every suite. `cold` builds the Lean source model
-with the pinned toolchain. The other suites need Python and Icarus.
-Put `iverilog` and `vvp` on PATH or set `PINWHEEL_TOOLS` to the root
+tests or omit it to run the regular and short suites. `--large`
+selects the large network tests. The five-state traversal needs
+`--suite feedback_full`. The cold cases, some protocol comparisons
+and all simultaneous networks need the pinned Lean toolchain.
+`--source-only` runs simultaneous networks without a simulator. Its
+default is the short group. For RTL and optional functional gates,
+put `iverilog` and `vvp` on PATH or set `PINWHEEL_TOOLS` to the root
 containing `oss-cad-suite/bin/`. Use a fresh tag each time.
 
 ```sh
@@ -634,3 +638,24 @@ clock order, with ties in port order. A suite digest hashes
 `name`, a space, the lowercase trace SHA-256 and LF, in sorted name
 order. Keep receipts under fresh tags. The initial probes have one
 JSON per session. The [journal](journal.md) records their identities.
+
+## Verification after the first decision
+
+Starting at `a66479cf`, connect the [network suites](../../scripts/collective/networks.py)
+to the [pin checker](../../scripts/check-collective.py). Keep the existing
+RTL and frozen functional gate inputs. First compare two controls across
+source, RTL and gates. Then repeat the regular and short suites, and
+test large suites separately. Compare the digest for the short group
+with `networks-pilot-01`. Reconstruct every wire from measured pre-edge
+records after partitioning. Keep tested negative results. Any unexpected
+result or disagreement stops that run. Do not overwrite its logs.
+
+This uses the same local limits as before and the remaining study
+allocations. Plan up to 8.1 million chip edges per model for the
+integrated default replay and 18 million for the large RTL tests. The previous regular traces
+account for 5,860,896 per model, the short ones for 2,057,683.
+Consider large functional gate comparisons only after a successful RTL
+result, subject to elapsed time and the budgets in the individual
+studies. Keep a single active simulation, up to four simulator
+processes and individual proof checks. No additional layout, board
+or external work. Track the checked models in the journal.

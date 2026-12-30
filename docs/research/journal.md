@@ -7241,3 +7241,20 @@ construction in 1.5 s. The theorem `Rate.saturated` uses only
 the three standard allowed axioms. The in-memory discovery scripts
 are unnecessary for these proofs. The [first decision](collective-protocols.md#first-decision-december-30)
 retains the simpler protocols as controls for further feedback work.
+
+## 2026-12-30 — Complete feedback tour
+
+Local `build/collective/feedback-02` from clean `654ea1f0` passed
+[the full five-state tour](collective-feedback.md#all-function-and-state-pairs)
+with RTL and the hash-checked guard-03 functional netlist. The inputs
+and runner were unchanged during the replay. Further proof, study
+and protocol work landed on the branch in the meantime. `passed.json`
+records 26,399.679 s through 07:25 UTC and both result SHA-256s
+`37f6914a34f787c17966c5e8bda7f42e50cc72c3f1ab4ba11f92b6a86de7017a`.
+A separate byte comparison passed on all 32 pairs of files,
+421,246,400 bytes per model. SHA-256 over sorted paths relative to
+`rtl/`, each followed by a space, chip edge count, space, binary
+file SHA-256 and LF, is
+`ce1014bfe3c4125ec0d737d4d24b653ddea043250816453a4f50acc5cfad5f56`.
+Keep both models' traces and provenance local. Timing and physical
+operation were not checked.
