@@ -212,3 +212,47 @@ Budget up to five million edges each at RTL and functional
 guard-03 gates. Verify the full suite reports and the
 reference trace identities. No claim about pads, clock
 domains, fanout limits or physical timing follows.
+
+## From the pins to the question
+
+The proof now goes through the execution of the guards.
+
+- [Layers](../../Pinwheel/Collective/OrdinalLayers.lean) removes
+  the echo inputs. The only returning pulses are from demanded
+  groups with neither option approved by all. A hot initial
+  state vetoes the first opportunity and the final blank lets
+  the last verdict out.
+- [Array](../../Pinwheel/Collective/OrdinalArray.lean) connects the
+  high and low wires, per-driver delays, TX schedules and masks
+  to those equations. The [clearance law](../../Pinwheel/Collective/SkewLaw.lean)
+  also gives *simultaneous* release of the two banks at each
+  clear step, even if their balances differ.
+- [Watch](../../Pinwheel/Collective/OrdinalWatch.lean) applies to
+  **any** two-bank execution satisfying that law. It has no
+  path back into the computation. The observer can have its
+  own lags. Its second input can qualify tests individually
+  if it admits the clear contacts.
+- [Monitor](../../Pinwheel/Collective/OrdinalMonitor.lean) discharges
+  the listener hypotheses for the offer stream. For any
+  nonempty set of owners, a well-started observer with
+  q ≤ N+1 has a decodable BUSY fall. The result includes
+  the rank among the enabled, feasible rows, or the exact
+  positive deficit. Two ordinary early strobes suffice to
+  observe all rows.
+- [Answer](../../Pinwheel/Collective/OrdinalAnswer.lean) combines
+  that observation with any receiving owner's public replies.
+  It proves a waiver or a unanimously approved choice for
+  **each** required group in the returned row. For two owners,
+  unfiltered, `Probe.quota` identifies the very same Boolean
+  tested in [the serial theorem](../../Pinwheel/Collective/QuotaExact.lean)
+  with a fall by E+5, inclusive. Specialize q to 57 or 40.
+  The argument also covers q = N+1, when the Boolean is
+  always false and the later time gives the total.
+
+The origin t in these theorems is T−5. Hypotheses include
+Launch, TX and RX service, pin resolution, aperture and final
+command contracts. This is conditional on digital executions.
+There is no general proof of their realization by the Python
+host, of the trace comparator, or of a board's timing. The
+result composes an arbitrary number of probes *assuming* the
+read paths continue to satisfy those contracts.

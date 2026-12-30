@@ -8346,3 +8346,14 @@ After comparing all 1,044 replies in the 12-column pair,
 added that equality to the replay oracle. Same resource
 limits. One-tick time model, two ticks on a single path
 for the failure. No physical acceptance.
+
+### Order statistics from digital executions, December 30
+
+`build/collective/ordinal-proof-04` and `-05` rebuilt clearance
+and the existing assignment theorem. `-06` through `-10`
+built the five pieces of the
+[listener and answer proof](collective-order-statistics.md#from-the-pins-to-the-question).
+Only standard axioms in Ordinal.Probe.observe, quota,
+Ordinal.assignment and Skew.Wiring.assignment. Conditional
+Ready result. Rebuild from source. No run depends on a
+hand-edited generated input.

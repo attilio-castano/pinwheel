@@ -47,19 +47,24 @@ theorem Clearing.next (now : Clearing left t j x) (go : Clock left right t n)
   exact (now a).next (go.last a) (go.core j le free a)
     (fun lt => go.gap j (Nat.lt_of_lt_of_le lt (fit a)) a)
 
+theorem rounds (out : Clock left right t n) (back : Clock right left t n)
+    (a : ∀ i, Primed (left i).run t (x i+1)) (b : ∀ i, Primed (right i).run t (y i+1))
+    (fit : ∀ i, x i ≤ n) (size : ∀ i, y i ≤ n) :
+    ∀ j, j ≤ n+1 → Clearing left t j x ∧ Clearing right t j y := by
+  intro j
+  induction j
+  · exact fun _ => ⟨fun i => ⟨fun _ => a i, fun _ => by omega⟩,
+    fun i => ⟨fun _ => b i,fun _ => by omega⟩⟩
+  rename_i j ih
+  intro lt
+  obtain ⟨p,q⟩ := ih (by omega)
+  exact ⟨p.next out fit (by omega) q.free,q.next back size (by omega) p.free⟩
+
 theorem finish (out : Clock left right t n) (back : Clock right left t n)
     (a : ∀ i, Primed (left i).run t (x i+1)) (b : ∀ i, Primed (right i).run t (y i+1))
     (fit : ∀ i, x i ≤ n) (size : ∀ i, y i ≤ n) :
     Completed left t x ∧ Completed right t y := by
-  have steps : ∀ j, j ≤ n+1 → Clearing left t j x ∧ Clearing right t j y := by
-    intro j
-    induction j
-    · exact fun _ => ⟨fun i => ⟨fun _ => a i, fun _ => by omega⟩,
-      fun i => ⟨fun _ => b i,fun _ => by omega⟩⟩
-    rename_i j ih
-    intro lt
-    obtain ⟨p,q⟩ := ih (by omega)
-    exact ⟨p.next out fit (by omega) q.free,q.next back size (by omega) p.free⟩
+  have steps := rounds out back a b fit size
   obtain ⟨u,v⟩ := steps _ (Nat.le_refl _)
   exact ⟨fun i => (u i).done (Nat.lt_succ_of_le (fit i)),
     fun i => (v i).done (Nat.lt_succ_of_le (size i))⟩
