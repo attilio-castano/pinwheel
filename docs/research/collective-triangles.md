@@ -206,3 +206,38 @@ log. The direct decoder in `matrix-pilot-02` used the wrong index
 stride. The corrected adjacent-bit version passed all 256 input pairs
 and 16 later queries for both decoders in `matrix-pilot-03` and the
 unit test. The logs and source traces under `build/collective/` are local.
+
+## How the duration program scales
+
+Use n = 2^d vertices per part. Each owner splits its private table
+into four quadrants. Form the seven combinations above on entire
+quadrants, then repeat on the smaller squares. Coincidence of
+adjacent indices factors over their bits. The same calculation on
+each bit proves that the output is correct. The result uses
+\(7^d\) positions and \(4(7^d-4^d)/3\) local XORs per owner.
+Literal enumeration uses \(8^d\) positions, no local XORs, and also
+returns the integer answer. These constructions do not establish
+optimality for d > 1.
+
+The simultaneous Lean [source cases](../../scripts/collective/triangle_pins.py)
+at `5f54c307`, `triangles-source-01`, include three graphs with
+n = 2 and two with n = 4 for each program. Here are the longer cases.
+BUSY is measured from each launch. Warm time includes that launch and
+the refills and release. Add 736 clocks once with parallel host ports.
+
+| n | Positions | Triangles | Active positions | BUSY fall | Warm clocks | Local XORs each |
+| ---: | ---: | --- | --- | --- | ---: | ---: |
+| 16 | 4,096 | 235, 236 | 235, 236 | 21,052, 21,053 | 25,159 | 0 |
+| 16 | 2,401 | 235, 236 | 257, 254 | 12,599, 12,596 | 14,989 | 2,860 |
+| 32 | 16,807 | 2,174 | 2,038 | 86,410 | 101,425 | 21,044 |
+
+Changing only the last edge of C flips the answer in the first
+two rows. The faster parity calculation uses 249 commands across
+three ports for the two runs including installation, down from 405.
+It still transmits far more than the raw 768 input bits. The shorter
+interaction helps if choosing between these two wire programs.
+Local arithmetic and centralized gathering can change the choice.
+
+[Changing the owners](collective-ownership.md) tests what happens
+when one more party must approve A's edges. The exact answer in
+positions depends on who can combine which bits before transmission.
