@@ -224,7 +224,7 @@ import Pinwheel.Collective.CoverProtocol
 import Pinwheel.Collective.Trit
 import Pinwheel.Collective.VoteVerdict
 import Pinwheel.Collective.Barrier
-import Pinwheel.Collective.TriangleMinimum
+import Pinwheel.Collective.ProductLimit
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.
