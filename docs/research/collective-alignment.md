@@ -131,3 +131,62 @@ the optimum would require additional information or work.
 These theorems are about the Boolean grid. A timing
 implementation has to preserve the signal contract as well
 as the eight rows of the truth table.
+
+## Strengthen the test
+
+The first search requires a uniform preceding signal on
+all active slots, even for workers busy at that offset,
+and no tail crossing. Try a larger class in which a level
+is required only when the guard could actually match. Allow
+reading the beginning of the following frame as long as its
+value is guaranteed for every next cell. Bound each search
+by fixed stride, output width, skew and duration. Use the
+CaDiCaL binary included with Lean to find assignments, verify
+every returned clause and independently replay all eight
+transitions and their link conditions. Keep timeouts and
+search caps distinct from negative results. A small exhaustive
+lower bound would be of interest but an unchecked solver
+failure alone grants none.
+
+There is a structural bottleneck. In the exchange case the
+worker must forget the old a but publish it, and remember d
+but avoid publishing it in place of a. Consider the last
+tick on which the two incoming data patterns for d differ.
+Assume its output tap is later within the frame and separates
+the two possible output bits. The four exchange trajectories
+must be at **four distinct phases at that tap**. Different a
+requires different output levels. Different d requires distinct
+phases because the remaining tests are identical and the final
+states differ. Each output level must accommodate two phases.
+See if these minimal capacities are attainable.
+
+### Checked signal interface
+
+* [Clock](../../Pinwheel/Collective/AlignmentClock.lean)
+  defines the timings and the cross-row compatibility check.
+  A worker may use a different data waveform for each b.
+  It tests both pins. For an incoming d, the expected level
+  matters only at offsets where there could be a test.
+  `Trimmed` asks that the two nominal d levels agree whenever
+  one is irrelevant. Enforcing it just copies the used value
+  onto the unused case. It is needed for the following bounds.
+* At a nominal contrast the upstream output must separate the
+  two possible answers at that tap. It cannot be in a future
+  arbitrary frame. [Skew](../../Pinwheel/Collective/AlignmentSkew.lean)
+  proves Δ≥p−g for a worker feeding a copy of itself. Before the
+  first contrast the histories agree. Even after different hits
+  the release pin cannot show the difference any earlier. With
+  two sampler clocks the physical skew is at least p−g+2.
+  The verified `Fits.four` argument above then applies to
+  the last contrast.
+* [Line](../../Pinwheel/Collective/AlignmentLine.lean) composes
+  the local checks across time, including samples of the next
+  frame. [Rows](../../Pinwheel/Collective/AlignmentRows.lean)
+  composes any compatible array and gives the optimum on both
+  borders. A bottom output needs a valid tap. A final-state
+  reading needs distinct phases at each row boundary.
+
+This is a conditional theorem about the phase and link
+recurrences. It assumes enough hits, the specified input levels
+and exact skew. It does not yet supply any choice of stride,
+word, launch, halt or physical readout.

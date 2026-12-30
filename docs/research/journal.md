@@ -7813,3 +7813,8 @@ At `9d05f181` opened [alignment](collective-alignment.md).
 `build/collective/alignment-proof-01` and `-02` built
 Alignment and AlignmentWords. The LCS result is a theorem
 about the Boolean worker grid and its two output borders.
+
+`alignment-proof-03` through `-06` built AlignmentClock,
+AlignmentLine, AlignmentRows and AlignmentSkew. `-07`
+rechecked after removing a weaker duplicate bound.
+[Signal interface](collective-alignment.md#checked-signal-interface).
