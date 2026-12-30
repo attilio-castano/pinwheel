@@ -221,7 +221,7 @@ import Pinwheel.Collective.RingClock
 import Pinwheel.Collective.RankBound
 import Pinwheel.Collective.Bank
 import Pinwheel.Collective.CoverProtocol
-import Pinwheel.Collective.FinalWire
+import Pinwheel.Collective.FinalBudget
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.
