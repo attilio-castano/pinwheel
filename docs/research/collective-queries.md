@@ -106,6 +106,60 @@ of H, including the empty union. One direction is by
 the number of states is the sum of (R−1)^|S| over these distinct
 unions S. Any choice of nonempty raw rows on S realizes one.
 
+## Exact compiler for canonical pooling
+
+The proposed formulas hold. [Law](../../Pinwheel/Collective/QueryLaw.lean)
+proves that a code of width w exists if and only if the
+corresponding sum is at most w. This is for the **reduced
+summary**, with a fixed electrical code that must pool by
+coordinatewise minimum and answer f for all populations.
+The decoder can do arbitrary work. A code for raw tables
+that admits multiple physical representations of the same
+reduced summary has a different specification.
+
+1. For each support Q choose one demanded requirement in
+   every row in Q. There are k^|Q| paths. A test asks for
+   containment of this path, either by itself or together
+   with one approval along it on a private row. Such tests
+   preserve meet, by the greatest-lower-bound property.
+2. They recover all bits. For a required item in a reduced
+   table choose a minimal support witnessing the relevance
+   of its row. Extend the item to a path within the table.
+   The row is private to the chosen support, so we can query
+   each approval too. With m ≥ 1 there is always at least
+   one marked extension. Use one binary wire per test or
+   stack the path under its marked extension on one ternary
+   wire per extension. See [Path](../../Pinwheel/Collective/QueryPath.lean)
+   and [Canonical](../../Pinwheel/Collective/QueryCanonical.lean).
+3. Each test is itself a reduced table U. Every proper
+   subtable lies below a **single** smaller table V. For a
+   marked path remove the mark. Retaining it would force
+   the private row and hence the entire path. For an
+   unmarked path delete all private rows. Keeping any one
+   of them would again force the whole path. The rest is
+   the union of the proper supports within Q.
+4. Some wire must rise strictly from V to U. On that wire
+   the threshold at U reads *exactly* the containment test.
+   If X passes, U ∧ X must be above V on the wire, so it
+   cannot be a proper subtable of U. The converse is
+   monotonicity. This forces distinct binary wires. Even on
+   a chain of arbitrary length any tests sharing a wire are
+   comparable. Two different marked tests never are. See
+   [Term](../../Pinwheel/Collective/QueryTerm.lean) and
+   [Rises](../../Pinwheel/Collective/QueryRises.lean).
+5. [Count](../../Pinwheel/Collective/QueryCount.lean) and
+   [Parameters](../../Pinwheel/Collective/QueryParameters.lean)
+   enumerate these tests by disjoint support, path, then
+   optional label, proving that no choices were double counted.
+
+For first success the supports are the initial segments,
+each labelled only by its last row. The timed price is
+m(k + k² + … + k^N). For the whole failure vector **or the
+count alone** the supports are singletons and the timed
+price falls to mNk. The rows are the same. Demanding a unique
+reusable code for the coarser question can be vastly costlier.
+Returning the full intermediate result is one way out.
+
 ## The hardest question can be a single bit
 
 Here is a counting argument for both predicted widths. It
@@ -167,5 +221,41 @@ can tie at r+1 when (k+1) divides kN. Complementing the answer
 has no effect on the supports. Thus at N = 512 one can ask
 for **at least 57 good windows** at k = 8, or **at least 40**
 at k = 12. These are maxima over all functions of the failure
-set, even ones with many outputs, conditional on the canonical
-price formulas. Arbitrary decoding has its own cost model.
+set, even ones with many outputs. The proof of this extremum
+here is mathematical. Lean checks the canonical price formulas.
+Arbitrary decoding has its own cost model.
+
+## With arbitrary decoding
+
+Assume first that every row matters globally. The two widths
+are always **Nk(m+1) binary and Nkm timed**. Even an unbounded
+number of ordered levels cannot lower the second price. The
+old raw offer code attains both. Its lower and upper thresholds
+recover all surviving demands and approvals.
+
+Here is why the old lower bound transfers. Restrict this code
+or any other correct code to inputs representing the existence
+problem. Every live-everywhere input survives unchanged because
+every row matters on the full set. The empty table also survives.
+This is an order embedding of the old reduced summaries into
+the new ones. The actual meet need not be preserved by that
+embedding. Nevertheless equal observations imply equal new
+summaries, since adjoining any one more participant preserves
+equality of observations. In particular the two populations now
+have exactly the same lower bounds from the embedded old order.
+So their old summaries agree too. This transfers the
+[decoded lower bounds](collective-dimension.md#forcing-the-decoded-rate)
+and even the [rigidity tests](collective-rigidity.md#the-temporal-code-is-forced-too)
+on two live inputs when k ≥ 3 and the number of thresholds is
+minimal. All R^N distinct raw tables must still be observable
+there. This conclusion needs correctness on arbitrary populations
+even though two suffice to witness the variation.
+
+[Read](../../Pinwheel/Collective/QueryRead.lean) includes the
+link from populations of raw masks to populations of their
+summaries. [Transfer](../../Pinwheel/Collective/QueryTransfer.lean)
+and [Decoded](../../Pinwheel/Collective/QueryDecoded.lean)
+prove both prices and the transfer. If some rows never matter,
+one can first remove them, since restricting any other inputs
+cannot make them matter. Apply the result with just the
+essential rows, reindexing their inputs and output function.
