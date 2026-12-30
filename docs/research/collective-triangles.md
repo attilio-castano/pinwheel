@@ -73,12 +73,85 @@ matrix labels for the masks or assumption of linearity. The flag
 `--reduce` gives a separate quick run by permuting positions and
 allowing exchange of the two sides, justified by transposition.
 
-### Next check
+### Certified lower bound
 
-Verify the argument independently in Lean. Try choosing a mask
-which is earliest among all possible completions of a fixed partial
-family. A swap of two positions preserving that family cannot move
-the new mask earlier. This should reduce the kernel cost without
-requiring a list of trusted representatives. Keep expensive
-evaluations in the separate witness package. Use a short timing
-pilot first. Record an incomplete proof if this is too expensive.
+The kernel checked the exclusion at `579d292d`. Start at
+[ProductLimit](../../Pinwheel/Collective/ProductLimit.lean) and the
+[unconditional witness](../../PinwheelWitness/Product.lean).
+
+| Theorem | What the listener may use |
+| --- | --- |
+| `sufficient` | A new A after the fact is equivalent to access to BC |
+| `productIff` | Exactly the lengths k ≥ 7 allow recovery of BC |
+| `answersIff` | Exactly the same lengths answer all queries A |
+| `oneListener` | Even masking the record with one's own A still requires k ≥ 7 |
+
+Lean uses a further filter. A weight-four invertible mask has exactly
+16 submasks. Its 16 possible partners must fill them. A reserved
+submask must therefore occur in its six projections with the invertible
+partners. [ProductPacking](../../Pinwheel/Collective/ProductPacking.lean)
+checks this and steps 1–3 above. [ProductSelection](../../Pinwheel/Collective/ProductSelection.lean)
+takes the earliest extension of a partial family among **all**
+completions still possible. Swapping adjacent positions preserves
+multiplication recovery. A swap that fixes the partial family as a set
+cannot move this new label earlier. The swapped completion itself would
+have been available. This proves the symmetry reduction at each step,
+without an external certificate or assumption about the order of
+matrix labels. The right family needs no symmetry test.
+
+The [finite search](../../Pinwheel/Collective/ProductSearch.lean)
+reduced to false in the kernel in about 23 seconds on this host
+(`build/collective/product-proof-07/build.log`). Python's unreduced
+run is independent (`product-bound-01/full.log` under the same root).
+An earlier proof for the weaker count-only model is still useful.
+[TriangleDecoder](../../Pinwheel/Collective/TriangleDecoder.lean)
+through [TriangleRank](../../Pinwheel/Collective/TriangleRank.lean)
+force parity decoding and then a linear rank contradiction without
+searching families of labels.
+
+### The actual code
+
+Write a,b,c,d for the four bits of a matrix, in row order. Compute
+u = b ⊕ d, v = c ⊕ d, w = b ⊕ v and z = a ⊕ w. Send a,u,v,w
+followed by b,c,z rotated left by zero places for A, one for B and
+two for C. AND the streams position by position. The parity of the
+seven results gives the trace of ABC over the two-element field. This
+is a change of basis of Strassen's construction. The
+[encoder](../../scripts/collective/triangles.py) includes a search
+over changes of basis. See [Ikenmeyer and Lysikov](https://arxiv.org/pdf/1708.08083#page=2)
+and [Grochow and Moore](https://arxiv.org/pdf/1708.09398) for the
+mathematics behind the seven multiplications. The question here allows
+nonlinear local encodings and nonlinear decoding of a whole transcript.
+
+Run all three transmitters to get one answer by timing. Or omit A,
+keep the seven AND bits, and run the **same** last dot product locally
+with any later choice of A. Four one-hot queries recover the four
+entries of BC in transpose order. A fully interactive protocol or a
+protocol revealing other information about B,C is outside this lower
+bound. So is learning the integer product from the full bitmap.
+
+[TriangleMinimum](../../Pinwheel/Collective/TriangleMinimum.lean)
+also proves that eight positions are necessary and sufficient to
+recover the exact integer triangle count from a common duration. There
+are eight attainable answers, 0 through 6 and 8. A seven-position code
+would have to use every count exactly once as a code for an answer.
+Using an all-on triple and a zero-count triple forces the readout at
+zero to be zero. Then any position witnessing one of the eight isolated
+triangles cannot witness a different one. Mixing their edges would
+otherwise produce a false triangle.
+
+```sh
+lake --no-cache build PinwheelWitness.Product
+python3.12 -B -m unittest test.test_collective_triangles
+```
+
+### Next experiment
+
+Capture BC with the unchanged duplex stream. Try seven data bits and
+one trailing release bit. The sampler sees two clocks into the past.
+Can the three-clock cell sample the previous bit, tolerate a one-clock
+path variation, and deliver the result as an ordinary RX byte? Can four
+such products fit in one 32-bit read when four literal products would
+require two? Charge the last drain bit to both designs. Try a
+two-clock negative control. Use the existing [local budget](collective-intersection.md)
+and up to 60,000 of its remaining RTL chip edges.
