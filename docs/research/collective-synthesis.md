@@ -147,61 +147,48 @@ is only 21. At k=9 exactly five realizable normalized targets
 showed such a transient, all with rank 6. This motivates a proof
 with an explicit hypothesis about displacement.
 
-## Generalization and new questions
+## What can a fixed program length buy?
 
-At `ffdbe1ed` keep the order and unit speed limit. Replace the
-even phases with **any periodic subset** of positions at which
-waiting is allowed. Use integer-valued cumulative counts for the
-strict changes C and permitted waits W. Aim for a necessary and
-sufficient interval theorem, including constructive existence of a
-single common decision at merged positions. Recover the actual
-booking dates by specializing the waiting positions. Separate
-the mathematical alphabet from the timed hardware realization.
-For the latter any subset of the even positions can be selected
-by leaving some checkpoint approvals permanently open.
+Keep the cycle, the speed and order. The target family is all
+nondecreasing integer maps F with F(j+k) = F(j)+k. Allow negative
+outputs in the specification. Every actual program still moves
+only forward. For the booking guard with k = 2m−1 and m ≥ 2 we
+get **sharp worst cases**.
 
-Seek an exact scaling law after the transient, and prove an
-explicit threshold where possible. For k=2m−1 conjecture that
-any lift of largest displacement ≥ k is attainable in exactly
-that many dates. Then every normalized lift needs at most one
-additional turn. Test a uniform duration that is optimal for
-implementing *all* maps under the appropriate quotient. Keep
-the same proof and search resource limits.
+| Public adjustment, fixed for the whole map | Dates | Guarantee |
+| --- | ---: | --- |
+| Whole turns at the output | ≤ 2k−1 | Variable length. Every normalized target needs at most one extra turn. |
+| Translate the start | k | One fixed length for the entire family. |
+| Translate the start and the result | k−1 | One fixed length for the entire family. |
 
-One fixed number of dates without adjustments cannot give
-all rotations. Try a single offset d shared by the guard starts
-and known to the decoder. Compile G(j) = F(j−d) plus a fixed
-number of full turns, so G has displacement exactly k. Read
-input j by starting at j+d with the wrap accounted for. If the
-threshold conjecture holds this is a k-date universal program.
-Check sharpness using F=(1,1,k+1,…,k+1). Also try output rotation
-and state explicitly what information the decoder is allowed.
+Specify offsets s,e. The program computes G(x) = F(x+s)+e.
+To read F(j), divide j−s by k to get a signed quotient z and
+remainder i. Launch the guard at i. The answer is G(i)+zk−e.
+For a start adjustment alone set e=0. For whole output turns
+set s=0 and require e divisible by k. The offsets are public
+program data. No table indexed by the input is given to the
+decoder. A fixed length with only whole turns is impossible.
+To realize a rotation all k stages must stay distinct. Every
+date must then advance all of them because at least one is
+forced. The length determines the rotation.
 
-### How much is a wait position worth?
+In particular any F with maximum displacement N ≥ k takes
+exactly N dates at its shortest. A normalized F has
+0 ≤ N ≤ 2k−2. If F is impossible, N < k, and F+k takes N+k
+dates. A negative turn would make F(0) negative. The example
+(1,1,k+1,…,k+1) has N=k−1 and fixes the forced position 1,
+so it needs 2k−1 dates up to turns. See
+[Turns](../../Pinwheel/Collective/SynthesisTurns.lean).
 
-The proof of necessity suggests a stronger question. Hold the
-speed, cycle of k ≥ 2 positions and target family fixed. Vary the
-positions where waiting is an option, from one to all k. If D(d)
-is the greatest distance between a waiting position and its d-th
-successor among waiting positions on the integer line, test
-
-```text
-T = k + max { D(d) − 2d | 1 ≤ d < k }.
-```
-
-Conjecture that **every** target with largest displacement N is
-possible in exactly N dates iff N ≥ T, where the quantifier runs
-over all ordered lifts of degree one, with no sign restriction.
-Also test if T is the smallest uniform number of dates up to an
-input translation. This gives one way to compare opportunities
-to wait, without pricing an unimplemented hardware change as free.
-Use the same Lean budget and direct word searches on small periods.
-Vary k and the subset. Keep word sets below two million live maps
-per partition. Track extreme intervals, a witnessing obstruction
-and placements that attain the best possible bound for a given
-number of choices. For two-sided translations, look for a
-separate sharp bound. A compiler may supply fixed translations
-along with the word. They must work for all inputs.
+These are properties of the scheduling alphabet. The
+[Booking bridge](../../Pinwheel/Collective/SynthesisBooking.lean)
+proves the equivalence to actual lists of Boolean days on all
+starting phases, the interval test, both fixed-length theorems
+and signed decoding. For hardware, apply the
+[network theorem](../../Pinwheel/Collective/BookingNet.lean)
+to the joint approvals. Its launch, service, drain and timing
+hypotheses still apply. The numbers here count dates. A date
+uses m symbols on X and the script also has overhead.
 
 ## Proof of the exact interval
 
@@ -226,3 +213,100 @@ positions exactly as prescribed. Unused positions may differ
 without changing the result. The proof establishes the
 recurrence and existence of a word. It does not verify the
 Python implementation or its operation count.
+
+## How much is a wait position worth?
+
+Allow **any periodic subset** of the k ≥ 2 positions to offer
+waiting. In the actual guard we can restrict to any subset of
+even phases by keeping the other approvals open. Other subsets
+are mathematical experiments. At least one position is needed.
+Keep the study's proof and search budgets, with fewer than
+two million live maps per partition for the direct word checks.
+Compare extreme placements and the two translation conventions.
+
+For each q from 0 to k−2 consider intervals of length
+
+```text
+L(q) = n−k+2+2q.
+```
+
+* With a start translation alone, **every** such interval must
+  contain at least q+1 waiting positions.
+* With both translations, **some** such interval must contain
+  at least q+1 waiting positions, separately for each q.
+
+Both tests are necessary and sufficient for a uniform duration n.
+If a test fails, even variable programs of at most n dates cannot
+handle all targets. [Cycle](../../Pinwheel/Collective/SynthesisCycle.lean)
+constructs the cumulative counts and a start of maximum displacement.
+[Capacity](../../Pinwheel/Collective/SynthesisCapacity.lean)
+and [Offsets](../../Pinwheel/Collective/SynthesisOffsets.lean)
+prove the first test. [Rotate](../../Pinwheel/Collective/SynthesisRotate.lean)
+proves the second.
+
+To see the change in quantifier, set the maximum displacement
+to n by an input adjustment. Pick b with F(b)=b+n. In the
+period b ≤ j < b+k, an obstruction from h ≤ j must have h>b.
+Otherwise the separation from b to j and the speed limit on
+changes between h and b already imply constraint 2. Set
+q=C(b+1,b+k−1). It suffices that the single interval
+
+```text
+[b+k−1−q, b+n+q]    (both ends included)
+```
+
+has q+1 waits. Indeed replacing the left endpoint by h can
+remove at most C(b+1,h) positions and replacing the right by F(j)
+at most C(j,b+k−1). There are still at least C(h,j)+1 waits.
+The same argument repeats every turn. With both translations
+we can choose where that one interval falls without changing
+the displacement, by simultaneously shifting the input and
+output coordinates. With only the start adjustment its location
+is fixed once the maximum displacement is set to n.
+
+For necessity choose a plateau from b to h=b+k−1−q at height
+b+n, then q steps of slope one, then the jump to the next turn.
+For this target the indicated interval is exactly [h,F(b+k−1)].
+Any shortage violates constraint 2 at the shortest possible
+duration n and therefore also at greater lengths. If another
+start adjustment gave a smaller maximum displacement, prepend
+all-advance dates to recover the impossible map. With two
+translations, use q for which every location fails and observe
+that decreasing the displacement can only shorten the interval.
+
+Equivalently, let D(d) and A(d) be the greatest and least
+distances from a waiting position to its d-th successor in
+the infinite periodic sequence, with A(0)=0. An interval with
+at most q waits can extend from just after one waiting position
+to just before its (q+1)-st successor. Its greatest possible
+length is D(q+1)−1. The shortest interval with q+1 waits
+has length A(q)+1. Hence the least durations are
+
+```text
+T = k   + max { D(d) − 2d | 1 ≤ d < k }       start only
+U = k−1 + max { A(q) − 2q | 0 ≤ q ≤ k−2 }     both
+```
+
+One wait gives T=k²−2k+2 and U=k²−3k+3. With all positions
+available both are k−1. At the
+[even positions](../../Pinwheel/Collective/SynthesisEven.lean),
+every pair of consecutive positions includes a wait. Some
+singletons do and some do not, giving T=k and U=k−1.
+The Lean results use the interval form and specialize it
+to the even alphabet. The two distance formulas above are
+the corresponding counting argument.
+
+### Can a program consist of timed holds?
+
+Given a permitted interval for q+1 waits between the fastest
+trajectories, assign one place to each distinct destination.
+Try moving each trajectory at full speed except for **one**
+contiguous hold. If this works, a waveform can be described by
+at most k−1 intervals even when the duration is quadratic in k.
+Analyze what has to be sent to the engine separately. Search
+for counterexamples to a one-hold implementation of arbitrary
+shortest programs, with and without the interval hypothesis.
+Use small-period words under the same search budget. Include
+programs at both translation bounds in the connected scheduling
+panel, priced as normal calendars and with the offsets visible.
+Keep the existing digital booking budget.

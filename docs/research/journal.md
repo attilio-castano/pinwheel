@@ -7539,3 +7539,16 @@ new Lean module, ending in `Pinwheel.Collective.SynthesisWord`.
 See the [exact-length theorem](collective-synthesis.md#proof-of-the-exact-interval)
 for arbitrary schedules of permitted waits. Source proofs and
 the executable compiler are tracked. Logs are local.
+
+### Phase translations, December 30
+
+`build/collective/synth-proof-04` through `-10` built the cycle,
+capacity, offset, rotation, even-position, turn and booking
+theorems in order. See the [uniform length tests](collective-synthesis.md#how-much-is-a-wait-position-worth).
+`synth-pilot-01` found two candidates for which a shortest word
+would need separate pauses on one trajectory. `-02` tested all
+4,096 three-date words on seven stages and all 128 seven-date
+words on five stages with a single permitted wait. Each target
+had a unique word. Both confirmed separate pauses. The local
+logs are research observations. The tracked theorems concern
+lengths, with no restriction on the number of pauses.
