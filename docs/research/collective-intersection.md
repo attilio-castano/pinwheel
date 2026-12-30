@@ -55,3 +55,16 @@ Budget 2.5 million additional RTL chip edges and a shorter functional
 gate check when the simulator is free. Keep every comparison and
 control on the unchanged candidate. Preserve negative outcomes and
 stop on unexplained divergence or resource pressure.
+
+## Can the same wire agree on when to start?
+
+The [duration proof](../../Pinwheel/Collective/CountWire.lean)
+uses a common first reservation. Try changing just the idle mask,
+leaving the two installed words alone. Start at arbitrary times after
+installation. A blocked boundary releases both pins. Can every host
+use the first rise on D to schedule its own *first* delivery and start
+its local timer? Test a skew longer than a whole data interval, a late
+first supplier, a missing supplier and repeated reuse. Check if the
+latest arrival and the cardinality compose by addition in the observed
+time. Use the same edge budget. Charge any external timing and waiting
+and distinguish a slow participant from a physically disconnected one.

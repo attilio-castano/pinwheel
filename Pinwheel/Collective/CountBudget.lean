@@ -7,7 +7,7 @@ namespace Pinwheel.Collective.Duration
 
 open Program.StreamingReady Pipeline
 
-variable {a i j k n t r : Nat} {cs : List (Column r)} {g : Group r a 0}
+variable {z : Pins} {a i j k n t r : Nat} {cs : List (Column r)} {g : Group r a 0 z}
 
 def R (cs : List (Column r)) (j : Nat) := 337+duration (cs.take j)
 
@@ -45,7 +45,7 @@ theorem line (wave : Wave g 337 cs) (s : Fin r)
   simpa [shortest, R] using one t (by simpa [shortest, R] using lo)
     (by simpa [shortest, R] using hi)
 
-def Rising (q : Node a 0) (t : Nat) :=
+def Rising (q : Node a 0 z) (t : Nat) :=
   guard.matches (q.input (t-1)).rawInputs ∧ ¬guard.matches (q.input t).rawInputs
 
 theorem rises (wave : Wave g 337 cs) (s : Fin r) (ok : j+1 < cs.length)
@@ -98,7 +98,7 @@ theorem onTime (valid : i < cs.length) :
   unfold credit request
   split <;> omega
 
-structure Posted (g : Group r a 0) (cs : List (Column r)) : Prop where
+structure Posted (g : Group r a 0 z) (cs : List (Column r)) : Prop where
   packet : ∀ s j, j < cs.length →
     ((g.log s).record 337).consumed ++ row (cs.take (j+1)) s <+:
       ((g.log s).record (credit cs j)).accepted

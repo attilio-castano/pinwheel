@@ -17,17 +17,17 @@ def guard : Guard := {mask := 1}
 def op (d : Delay) : Instruction := .stream (cell d) (some guard)
 def code (d : Delay) : List Instruction := [op d, .halt]
 
-def program (d : Delay) : Compiled (code d) {} :=
+def program (d : Delay) (z : Pins := {}) : Compiled (code d) z :=
   ⟨(code d).map encode, by
     simp [code, op, cell, guard, Supported, supportedFrom, List.countP_cons, Instruction.isStream,
       Instruction.Canonical, Guard.Canonical], rfl⟩
 
-abbrev Node (a : Nat) (d : Delay) := Execution a (program d).program
+abbrev Node (a : Nat) (d : Delay) (z : Pins) := Execution a (program d z).program
 
 def pins (bit high : Bool) : Pins :=
   sink ((if bit then 0 else 1) ||| (if high then 2 else 0))
 
-variable {a t u f i n rem : Nat} {d : Delay} {q : Node a d} {bit : Bool}
+variable {z : Pins} {a t u f i n rem : Nat} {d : Delay} {q : Node a d z} {bit : Bool}
 
 theorem words : (program 0).words = [0x4004080420000001, 2] ∧
     (program 2).words = [0x4004080420000011, 2] := by decide +kernel
@@ -44,7 +44,7 @@ def Active (d : Delay) (s : State a) (n : Nat) (bit : Bool) (phase : Phase) :=
 def Low (d : Delay) (s : State a) (n : Nat) (bit : Bool) (m : Nat) :=
   Active d s n bit .low ∧ s.countdown.toNat = m
 
-def Holding (q : Node a d) (n : Nat) (bit : Bool) (t : Nat) :=
+def Holding (q : Node a d z) (n : Nat) (bit : Bool) (t : Nat) :=
   Active d (q.state (t+2)) n bit .waiting
 
 private theorem drives (d : Delay) (high last bit : Bool) :
@@ -134,12 +134,12 @@ private theorem continuation (s : Holding q n bit f)
   exact miss (ih (by omega)) (first.2.2 _ le (by omega))
 
 theorem stop (s : At d (q.state t) 0) :
-    (q.state t).phase.busy ∧ (q.state (t+1)).phase = .completed ∧ (q.state (t+1)).pins = {} := by
+    (q.state t).phase.busy ∧ (q.state (t+1)).phase = .completed ∧ (q.state (t+1)).pins = z := by
   have cut : Fetch (q.state t) 1 := ⟨s.1, s.2.1⟩
-  obtain ⟨endPins, done⟩ := halts cut ((program d).program_fetch 1 (by simp [code]))
+  obtain ⟨endPins, done⟩ := halts cut ((program d z).program_fetch 1 (by simp [code]))
   exact ⟨by simp [cut.1, Phase.busy], done, endPins⟩
 
-def Body (q : Node a d) (bit : Bool) (b t : Nat) : Prop :=
+def Body (q : Node a d z) (bit : Bool) (b t : Nat) : Prop :=
   ∀ i, b < i → i < t+4 → (q.state i).phase.busy ∧ (q.state i).phase ≠ .boundary ∧
     (q.state i).pins = pins bit (decide (b+d.val+2 ≤ i))
 
@@ -175,8 +175,8 @@ theorem prime (cut : Fetch (q.state f) 0) (len : (q.state f).remaining.toNat = n
     At d (q.state i) (n+1) ∧ (l.record i).consumed = (l.record f).consumed := by
   induction lo
   · have nz : (q.state f).remaining ≠ 0#16 := by simp [BitVec.toNat_eq, len]
-    have row : (program d).program.fetch 0 = some (op d) :=
-      (program d).program_fetch 0 (by simp [code])
+    have row : (program d z).program.fetch 0 = some (op d) :=
+      (program d z).program_fetch 0 (by simp [code])
     have busy : (q.state f).phase.busy := by simp [cut.1, Phase.busy]
     rw [ticking q busy, l.keep busy (by simp [cut.1])]
     simp [At, clock, engine, cut.1, cut.2, row, nz, len, op, initial]

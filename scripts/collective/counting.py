@@ -25,9 +25,10 @@ def common(rows):
     return sum("0" not in x for x in zip(*rows, strict=True))
 
 
-def image(low=1):
+def image(low=1, *, barrier=False):
     return lower([Instruction("stream", Cell(low_cycles=low, high_enabled=2,
-                  transmit=True, tx_enable_mode=True), Guard(1, 0)), HALT])
+                  transmit=True, tx_enable_mode=True), Guard(1, 0)), HALT],
+                 idle_enabled=int(barrier))
 
 
 def gap(low):

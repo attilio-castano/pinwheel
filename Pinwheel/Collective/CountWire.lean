@@ -7,22 +7,22 @@ namespace Pinwheel.Collective.Duration
 
 open Program.StreamingReady Comparison Pipeline
 
-structure Group (r a : Nat) (d : Delay) where
-  node : Fin r → Node a d
+structure Group (r a : Nat) (d : Delay) (z : Pins) where
+  node : Fin r → Node a d z
   log : ∀ i, Ledger (node i)
   tap : Fin r → Fin r → Nat → Nat
   causal : ∀ i s t, tap i s t ≤ t
   recent : ∀ i s t, t ≤ tap i s t + (d.val-1)
   prompt : ∀ i t, ∃ s, tap i s t = t
 
-variable {r a b n t endAt : Nat} {d : Delay} {g : Group r a d} {c : Column r}
+variable {z : Pins} {r a b n t endAt : Nat} {d : Delay} {g : Group r a d z} {c : Column r}
 
-def Wired (g : Group r a d) (b endAt : Nat) : Prop :=
+def Wired (g : Group r a d z) (b endAt : Nat) : Prop :=
   ∀ i t, b+d.val ≤ t → t < endAt →
     (guard.matches ((g.node i).input t).rawInputs ↔
       ∃ s, ((g.node s).state (g.tap i s t)).pins.enabled ≠ 0)
 
-def CellStart (g : Group r a d) (b n : Nat) (c : Column r) : Prop :=
+def CellStart (g : Group r a d z) (b n : Nat) (c : Column r) : Prop :=
   ∀ s, At d ((g.node s).state b) (n+1) ∧ Low d ((g.node s).state (b+1)) (n+1) (c s) d.val
 
 def cutoff (d : Delay) (c : Column r) (b : Nat) := b + wait d.val c
@@ -102,12 +102,12 @@ theorem CellStart.after (init : CellStart g b n c)
 
 def row (cs : List (Column r)) (i : Fin r) := cs.map fun c => c i
 
-def Feed (g : Group r a d) (b : Nat) (cs : List (Column r)) :=
+def Feed (g : Group r a d z) (b : Nat) (cs : List (Column r)) :=
   ∀ i j, j < cs.length →
     ((g.log i).record b).consumed ++ row (cs.take (j+1)) i <+:
       ((g.log i).record (b+clocks d.val (cs.take j))).accepted
 
-def Ready (g : Group r a d) (b : Nat) (cs : List (Column r)) :=
+def Ready (g : Group r a d z) (b : Nat) (cs : List (Column r)) :=
   ∀ i, At d ((g.node i).state b) cs.length
 
 variable {cs : List (Column r)}
@@ -139,13 +139,13 @@ theorem advance (init : CellStart g b cs.length c) (fed : Feed g b (c::cs))
 
 /-- The interval of low samples extends through the last three ticks
 after the first hit. With d = 0 this specifies every clock on D. -/
-def Wave (g : Group r a d) (b : Nat) (cs : List (Column r)) :=
+def Wave (g : Group r a d z) (b : Nat) (cs : List (Column r)) :=
   ∀ i j (ok : j < cs.length),
     let h := b + clocks d.val (cs.take j)
     ∀ t, h+d.val ≤ t → t < cutoff d cs[j] h+4 →
       (guard.matches ((g.node i).input t).rawInputs ↔ cutoff d cs[j] h ≤ t)
 
-structure Result (g : Group r a d) (b : Nat) (cs : List (Column r)) : Prop where
+structure Result (g : Group r a d z) (b : Nat) (cs : List (Column r)) : Prop where
   last : ∀ i, At d ((g.node i).state (b+clocks d.val cs)) 0
   sent : ∀ i, ((g.log i).record (b+clocks d.val cs)).consumed =
     ((g.log i).record b).consumed ++ row cs i
@@ -195,7 +195,7 @@ theorem run (start : Ready g b cs) (fed : Feed g b cs)
 
 /-- The first host delivery allows reservation at b. Subsequent
 credits may arrive while the stream is running. -/
-structure Launch (g : Group r a d) (f b : Nat) (cs : List (Column r)) : Prop where
+structure Launch (g : Group r a d z) (f b : Nat) (cs : List (Column r)) : Prop where
   earlier : f < b
   some : 0 < cs.length
   fetch : ∀ i, Fetch ((g.node i).state f) 0
@@ -206,9 +206,9 @@ structure Launch (g : Group r a d) (f b : Nat) (cs : List (Column r)) : Prop whe
   feedback : Wired g b (b+clocks d.val cs)
 
 /-- F is the first post-edge clock with BUSY clear. -/
-def Fell (q : Node a d) (f F : Nat) :=
+def Fell (q : Node a d z) (f F : Nat) :=
   (∀ t, f ≤ t → t ≤ F → (q.state t).phase.busy) ∧
-  (q.state (F+1)).phase = .completed ∧ (q.state (F+1)).pins = {}
+  (q.state (F+1)).phase = .completed ∧ (q.state (F+1)).pins = z
 
 variable {f k : Nat}
 
@@ -228,7 +228,7 @@ theorem Launch.complete (a₀ : Launch g f b cs) :
   have ph : ((g.node i).state t).phase = .boundary := (primed i (by omega) (by omega)).1
   simp [ph, Phase.busy]
 
-theorem cardinality {u : Group r a 0} {x : Rows r k}
+theorem cardinality {u : Group r a 0 z} {x : Rows r k}
     (h : Launch u 91 337 (columns x)) (i : Fin r) :
     Fell (u.node i) 91 (337+5*k+count (columns x)) ∧
     ((u.log i).record (337+5*k+count (columns x))).consumed =

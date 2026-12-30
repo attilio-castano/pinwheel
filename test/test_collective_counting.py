@@ -9,16 +9,29 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from collective.counting import (BEGIN, BOOT, Paths, common, deadline, decode, fixed,
                                  fixed_search, follow, image, predict, release, ticks)
 from collective.count_pins import census
+from collective.barrier_pins import arrival, origin, unpack
 
 
 class IntersectionSize(unittest.TestCase):
     def test_program(self):
         self.assertEqual(image().words, (0x4004080420000001, 2))
+        self.assertEqual(image().words, image(barrier=True).words)
+        self.assertEqual(image(barrier=True).idle_enabled, 1)
         for r in (1, 2, 3, 4):
             rows = ("00", "01", "10", "11")
             for xs in product(rows, repeat=r):
                 w = predict(xs)
                 self.assertEqual(w.stopped, [BEGIN+10+common(xs)]*r)
+
+    def test_barrier(self):
+        for k in (1, 7, 33, 257):
+            for m in (0, 7, 259):
+                h = arrival(m, k)
+                raw = bytes([2])*(h+92)+bytes([3])
+                for own in (0, h//3, h):
+                    self.assertEqual(origin(raw, own), h)
+                for n in range(k+1):
+                    self.assertEqual(unpack(h+BEGIN+5*k+n, k), (m, n))
 
     def test_training(self):
         rows = ["1"+"".join(v) for v in product("01", repeat=2)]
