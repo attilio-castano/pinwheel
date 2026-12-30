@@ -438,3 +438,60 @@ exactly one per exchange and ends at k(k−1)/2.
 This argument concerns the list of cuts. Passing between
 that list and simultaneous dates requires the within-date
 order and the moving reference given below.
+
+### How many placements?
+
+The complete-layout count 729 for k=5 and four full dates
+suggests 3 raised to (k−1)(k−2)/2 for n=k−1. A pilot at
+k=4 agreed, but removing two slots already shows dependencies
+between neighboring positions. Count by the number of retained
+slots and test whether the reliability polynomial factors.
+Look for an explanation using a stochastic exchange process or
+an existing enumeration of sorting layouts. Check unequal
+retention probabilities and the actual even checkpoints
+separately. Treat independent erasures before compilation as
+a model of available programming positions only. Keep the
+same two million live-state and proof budgets.
+
+### Simultaneous dates
+
+At date t relative to the initial origin b list the programmable
+positions by **increasing** r in 1,…,k−1 where the physical phase
+is (b+t+r) modulo k. [Rows](../../Pinwheel/Collective/CatalanRows.lean)
+shows that this order lets an input move left at most once on
+one date. In physical coordinates each such move is a wait.
+[Tape](../../Pinwheel/Collective/CatalanTape.lean) proves that
+the finite cuts serialize these simultaneous decisions, preserving
+both the action and simultaneous minimum on the wire.
+
+[Masked](../../Pinwheel/Collective/CatalanMasked.lean) reconstructs
+the cut selections of arbitrary legal periodic letters supported
+by the mask. It proves the binary calendar implementation, the
+test and the lower bound. The mask must contain all possible
+vetoes. This is exactly the variable part for a family that can
+also perform the identity at full speed, because the identity
+moves all k starts on every date and visits every phase.
+Every rule in the library keeps the zero level moving, so r=0
+can be omitted. No inference about carrying other traffic is
+valid for the omitted positions. The comparison charges the
+number of variable slots, with the full physical transfer cost
+still given by m times the number of dates plus framing.
+
+Run `PYTHONPATH=scripts python3.12 -B -m collective.cut_search`.
+[The analyzer](../../scripts/collective/cut_network.py) returns
+a missing shift or a threshold table, counting exchanges per
+label in constant time. [The direct check](../../scripts/collective/cut_search.py)
+enumerates all joint output maps by independently playing
+every subset of each date. Date masks vary arbitrarily.
+The ordinary periodic placements also agree with the original
+compiler in all 3,549 additional tests.
+
+| Levels | Dates | Layouts | Complete | Replayed programs |
+| ---: | ---: | ---: | ---: | ---: |
+| 2 | 3 | 8 | 7 | 14 |
+| 3 | 6 | 4,096 | 3,519 | 17,595 |
+| 4 | 5 | 32,768 | 11,313 | 158,382 |
+| 5 | 4 | 65,536 | 729 | 30,618 |
+
+[The next question](collective-fronts.md) is how to use
+fewer phases when there are restrictions on the rule family.

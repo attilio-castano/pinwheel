@@ -7676,3 +7676,16 @@ agreed. `catalan-proof-12` through `-17` built the proofs from
 `CatalanSort` through `CatalanCost`, including the computable
 veto decision in `-14`. [The shift test](collective-catalan.md#the-layout-test-is-exact)
 covers arbitrary lists of cuts.
+
+### Time-varying masks, December 30
+
+Under `build/collective/`, `catalan-proof-18` through `-20`
+built [the translation](collective-catalan.md#simultaneous-dates)
+through `CatalanMasked`. `sort-search-01` matched exact
+reachability for 102,408 layouts, including a specific impossible
+shift for each rejection and 206,609 programs on the 15,568
+successful layouts. The nine tests in `sort-unit-01` passed.
+`sort-pilot-02` counted short frames through k=5 and observed
+dependencies between pairs of missing cuts through k=6.
+`front-pilot-01` compared the predicted slot costs of smaller
+[timetable layouts](collective-fronts.md).
