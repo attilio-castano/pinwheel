@@ -7797,3 +7797,12 @@ PlanarTests, PlanarRelease, PlanarCompiler, PlanarPrice,
 PlanarExamples, PlanarGroup and PlanarTransfer. `-18`
 rechecked the chain after editing. The [checked statement](collective-planar.md#checked-periodic-compiler)
 includes the variable-slot bound and returns a booking transfer.
+
+### Diagnosing a calendar, December 30
+
+`build/collective/planar-pilot-02` excluded each single
+uniform shift through h=9. `-03` tested the general barrier
+on the largest admissible cap per run through h=7, including
+expansion to the even checkpoints. `planar-search-03` checked
+all smaller caps too, and all test lists at h≤3, in 3.141 s.
+`planar-unit-02` passed ten tests. [Conditions and reproduction](collective-planar.md#complete-characterization-of-effective-tests).

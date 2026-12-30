@@ -9,6 +9,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 from collective import holds, planar, planar_search as search
+from collective import planar_probes as pr, planar_probe_search as sweep
 from collective.cut_network import Slot
 from collective.front_search import profiles
 
@@ -89,6 +90,63 @@ class PlanarTest(unittest.TestCase):
         got = search.sweep(2, (0, 1), 2)
         self.assertEqual((got["masks"], got["families"], got["programs"], got["encoders"]),
                          (81, 126, 90, 1251))
+
+
+class ProbeTest(unittest.TestCase):
+    def test_minimum_list_and_isolation(self):
+        cap = (2, 2, 4, 4, 4)
+        tests = pr.shifts(cap)
+        self.assertEqual(len(tests), 3)
+        self.assertIsNone(pr.gap(cap, tests))
+        for i, omitted in enumerate(tests):
+            others = tests[:i]+tests[i+1:]
+            gap = pr.gap(cap, others)
+            self.assertIsNotNone(gap)
+            self.assertTrue(pr.covers(omitted, gap))
+            for even in (False, True):
+                p = pr.isolate(cap, gap, even=even)
+                if even:
+                    self.assertEqual((p.k, p.n), (9, 10))
+                    self.assertTrue(all(set(row[1::2]) == {"1"} for row in p.rows))
+                states = search.images(p.k, p.src, p.rows)
+                for f in sweep.menu(cap):
+                    self.assertEqual(sweep.image(p, f) in states, not pr.covers(f, gap))
+        with self.assertRaisesRegex(RuntimeError, "maximal"):
+            pr.isolate(cap, ((0, 1),))
+
+    def test_other_sufficient_list(self):
+        cap = (1, 1, 4, 4, 4)
+        start = tuple(range(5))
+        tests = (start, (0, 1, 3, 4, 4), cap)
+        self.assertNotEqual(tests, pr.shifts(cap))
+        self.assertIsNone(pr.gap(cap, tests))
+        p = planar.Problem(5, start, start, cap, ("?????",)*3)
+        states = sweep.library(p)
+        code = pr.learn(p, ((f, states[f]) for f in tests))
+        for f in sweep.menu(cap):
+            self.assertEqual(holds.replay(5, code.emit(f)), f)
+        self.assertEqual(len(code.slots), 4)
+        self.assertGreater(sum(d.count("?") for d in code.problem.rows), len(code.slots))
+
+    def test_invalid_demonstrations(self):
+        p = planar.Problem(3, (0, 1, 2), (1, 2, 3), (2, 2, 2), ("???",)*3)
+        states = sweep.library(p)
+        demos = [(f, states[sweep.image(p, f)]) for f in pr.shifts(p.cap)]
+        self.assertEqual(len(pr.learn(p, demos).slots), 3)
+        with self.assertRaisesRegex(RuntimeError, "untested"):
+            pr.learn(p, demos[1:])
+        with self.assertRaisesRegex(RuntimeError, "duration"):
+            pr.learn(p, [(p.src, ())])
+        with self.assertRaisesRegex(RuntimeError, "holds"):
+            pr.learn(p, [(p.src, ({3},)*3)])
+        with self.assertRaisesRegex(RuntimeError, "wrong answer"):
+            pr.learn(p, [(p.src, demos[-1][1])])
+        with self.assertRaisesRegex(RuntimeError, "fixed site"):
+            pr.learn(replace(p, rows=("000",)*3), demos)
+
+    def test_small_diagnostic_oracle(self):
+        self.assertEqual(sweep.black_box(2)["sufficient"], 2)
+        self.assertEqual(sweep.certificates(3)["excluded"], 10)
 
 
 if __name__ == "__main__":

@@ -666,3 +666,138 @@ concern test design and the functional checkpoint rule.
 The Lean proof uses mathematical choice to select least paths.
 The certificate verifier, Python search, timings of host commands
 and pin traces remain separate checks.
+
+### Complete characterization of effective tests
+
+A list of legal profiles certifies **every** public mask and
+layout if and only if it covers each maximal run. Covering
+a run means some profile agrees with it on all its inputs
+at once. Include the full identity run. Sufficiency follows
+from the strip criterion. The demonstration below proves
+necessity on one fixed pair of placements and one duration
+for each h, even with only the even checkpoints.
+
+Consequently the minimum size is exactly
+
+```text
+1 + max_i (H(i)−i).
+```
+
+Take i maximizing the difference. For each displacement from
+zero to this difference there is a required run through i.
+Its demanded output at i differs from all the others.
+The capped shifts attain the lower bound.
+
+For H(i)=min(i+B,h−1) each run has a *unique* extending
+profile. Its last output is h−1 and all later inputs must
+also go there. Every one of the B+1 shifts is indispensable.
+For other H there can be choices. With H=(1,1,4,4,4) one may
+replace the shift (1,1,3,4,4) by (0,1,3,4,4) in the three
+tests, since H itself already covers the run from 0 to 1.
+
+This lower bound concerns successful reachability queries,
+one complete input-output map per query, with unknown mask.
+It also applies to the all-yes branch of adaptive deterministic
+testing. It does not price inspection of the mask itself,
+or observations richer than yes or no.
+
+### A mask with one specified defect
+
+Use h≥2. Start at 0 through h−1 and end at 1+F(i). Take h
+dates on a wheel of h phases. Following the first date all
+paths lie between 1 and h, and the remaining instructions are
+described on positions 0 through h−1 **after subtracting one**.
+The last position always holds.
+
+For the identity run, force the bottom input to move on the
+first date and the top input to wait. Leave the rest free. This
+squeezes h starts into h−1 positions. For any other profile,
+choose an adjacent pair a,a+1 with equal outputs. Such a pair
+exists since identity is the only strictly increasing map in
+the family. Advance all inputs through a and hold the others.
+The intended pair merges. All remaining objectives are ordered,
+consistent at the merge and reachable by advancing up to their
+targets during the last h−1 dates.
+
+For a positive displacement d let a,…,b be the run, X=a+d and
+Y=b+d. Maximality and monotonicity give H(b)=Y and, if a>0,
+H(a−1)≤X−2. This is the crucial reason that a different run
+can be left unaffected.
+
+1. Advance every input once. In the new coordinates this
+   leaves them at 0 through h−1.
+2. Use h−2 dates. On the first d−1 allow any movement.
+   On the rest forbid crossing Y−1 to Y.
+3. On the last date forbid advances below X.
+
+All paths from inputs ≤b are below Y before the last date.
+All paths reaching ≥X have to be at least X already then.
+Agreeing with the run requires b−a+1 distinct positions
+between X and Y−1, where only b−a are available.
+
+Conversely take any profile F disagreeing somewhere on the
+run. Some target in [X,Y] is missing from F(0),…,F(b),
+since inputs before a are below X and otherwise the run
+would be forced by order. Let m be the largest missing
+target. For inputs through b, reduce every target above m
+by one. Keep all other targets. Call this intermediate list J.
+
+* If j=F(i)>m for i≤b, targets j+1 through Y all occur later
+  in the prefix. Hence b−i ≥ Y−j and j−1 ≥ i. The new target
+  is reachable from below. All changed targets are at least
+  X after reduction. No unchanged prefix target collides with
+  a changed one because m was missing.
+* J is nondecreasing, J(i)≥i and J(i)−i≤h−2. The last bound
+  only needs checking at i=0, where J(0)≤Y−1. Any input
+  whose J(i)≥Y has i>b, so it can cross the barrier in the
+  initial d−1 free dates. Advancing up to J in step 2 is
+  therefore possible. In this prescription a trajectory at
+  date t is min(i+t,J(i)). Ties have the same continuation.
+* If any entry was reduced, Y occurs in the prefix, so all
+  inputs after b have targets ≥Y. Step 3 can advance exactly
+  the reduced entries, restoring F without conflicting demands.
+
+To implement these tests on the Pinwheel alphabet take width
+2h−1. Multiply the initial positions by two. Allow each decision
+at its corresponding even residue, then hold **all** even
+residues one date later. Odd residues always advance. Every
+logical move takes the path to the next even residue, including
+the short seam where the second date simply holds it in place.
+The end placement is (2,4,…,2h−2,2h−1). This works for every
+mask in the construction in exactly 2h physical dates.
+
+### What demonstrations buy
+
+Given successful example words, keep only the two-valued
+decisions that actually varied. Force the others to their
+common value. Every demonstration still succeeds. A covering
+list therefore lets us recover the whole joint library from
+examples, even if each example was programmed independently.
+There must be at least N disagreements, and the new compiler
+needs just N. This uses no inference about untested properties
+of physical devices. It assumes the stated deterministic rule
+and independently selectable physical sites.
+
+[Code](../../scripts/collective/planar_probes.py) checks the
+examples, finds gaps and constructs counterexamples. It may
+reject an incomplete demonstration set even if direct analysis
+of the original mask could find a program. [The comparison](../../scripts/collective/planar_probe_search.py)
+uses independent switch play. Through seven labels it checked
+624 caps, 2,352 runs and 209,210 profile/run combinations,
+of which 8,493 were excluded exactly as predicted. It compared
+the entire reachable images on the logical and expanded wheels
+for all 132 different obstruction layouts. For h=2,3 it also
+tested all 19,764 ternary masks at the chosen logical boundaries
+and all 64 subsets across all caps. Precisely 13 subsets suffice.
+It learned from 4,839 feasible cases and replayed 10,455 profiles,
+freezing 2,042 extra decisions across the examples.
+
+```sh
+PYTHONPATH=scripts python3.12 -B -m collective.planar_probe_search
+python3.12 -B -m unittest test.test_collective_planar
+```
+
+The proof of the diagnostic lower bound here is mathematical.
+The checked example theorem uses the canonical capped shifts.
+General run coverage and the isolated obstructions above are
+checked separately by the search.
