@@ -7604,3 +7604,36 @@ moved to `SynthesisCycle`.
 
 `synth-proof-14` rebuilt both pruning and booking equivalence
 after moving the word-period lemma. All 17 jobs succeeded.
+
+### Booking on the frozen gates, December 30
+
+The list conversion passed the 15 unit tests. At clean `074ebae4`
+the [four suites](collective-booking.md#repeating-the-pin-comparisons)
+in `build/collective/booking-02` passed after 653.130 s. The 36
+cases contribute 175,573, 31,842, 221,344 and 133,818 chip edges
+respectively, 562,577 total per model. Both result SHA-256s were
+`dd2add7278f768d2a241c04cb2ca6c0b4b7dde8aa96725c227a58c3c917db010`.
+The four file pairs compared byte for byte. Both sets of trace
+digests agreed individually with `booking-source-07`, `-06` and
+`-08`. The combined network trace SHA-256 was
+`de7b40aceba7093cc8e05d3f0a9aaaa54eb689c49326c22e1bfa9cd4e84f7de3`.
+These are local source, RTL and zero-delay gate checks.
+
+### Private functions and routes, December 30
+
+Under `build/collective/`, `catalan-pilot-01` compared literal
+clamps to the permutation. `-02` reproduced the short-frame
+alignment failure, `-03` located the two legal residues, `-04`
+checked the repaired routing examples and `-05` selected an
+order witness. `catalan-search-01` checked simultaneous rules
+and compared the composition of the output tables. `-02`
+instead replayed a second word starting from the first output.
+The [survey](collective-catalan.md#first-results) matched.
+`catalan-unit-01` reports 21 passes, though assigning a read-only
+shell variable then failed. The corrected `-02` passed cleanly.
+`catalan-source-01` ran seven cases and 385,494 chip edges,
+network trace SHA-256
+`e058876cf72248068803e2e3d63acc300ac8274d337f86321b16443fcd7a4fc5`.
+`-02` preserved all seven and added a missing leg and a tie,
+432,724 edges in all with SHA-256
+`645d78c1b70c6e02748084cff22633ed808561fac2fde1601724787115b72c9f`.

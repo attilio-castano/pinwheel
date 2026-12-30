@@ -600,3 +600,13 @@ python3.12 -B scripts/check-collective.py --tag "$NEW_TAG" \
 
 Replace the last line with `--source-only` for just the simultaneous
 Lean model. Omit the last line and final backslash for RTL only.
+
+### Integrated result
+
+All 36 cases passed at `074ebae4`, including the four designated
+failure controls. The complete JSON for each suite was identical
+across RTL and frozen functional gates. Every source trace digest
+matched the earlier pilots. The [receipt](journal.md#booking-on-the-frozen-gates-december-30)
+includes 562,577 chip edges per model. Neither simulation has wire
+or cell delay. Replay delays are discrete input stimuli. The next
+application is [private functions on a shared wire](collective-catalan.md).
