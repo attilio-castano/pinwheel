@@ -12,23 +12,28 @@ structure Sensor where
   guard : Guard
   marker : BitVec 3 := 0
   receive : Bool := false
+  top : BitVec 3 := 0
+  lead : Fin 256 := 0
+  transmit : Bool := false
 
 namespace Sensor
 
-def cell (s : Sensor) : Cell := {lastLowEnabled := s.marker, receive := s.receive}
+def cell (s : Sensor) : Cell :=
+  {lastLowEnabled := s.marker, receive := s.receive, highPins := sink s.top,
+   lowDuration := s.lead, transmit := s.transmit, txEnableMode := s.transmit}
 
 def read (s : Sensor) : Instruction := .stream s.cell (some s.guard)
 
 def Waiting (s : Sensor) (st : State a) (j : BitVec 7) :=
   st.phase = .waiting ∧ st.pc = j ∧ st.current = s.read ∧ st.remaining = 1 ∧
-    st.pins = {} ∧ Empty st
+    st.pins = sink s.top ∧ Empty st
 
 def High (s : Sensor) (st : State a) (j : BitVec 7) :=
   st.phase = .high ∧ st.pc = j ∧ st.current = s.read ∧ st.remaining = 1 ∧
-    st.pins = {} ∧ st.countdown = 0
+    st.pins = sink s.top ∧ st.countdown = 0
 
 structure Result (s : Sensor) (h : Execution a p) (j : BitVec 7) (f t : Nat) : Prop where
-  before : ∀ i, f+2 ≤ i → i < t+4 → (h.state i).pins = {}
+  before : ∀ i, f+2 ≤ i → i < t+4 → (h.state i).pins = sink s.top
   fetch : Fetch (h.state (t+4)) (j+1)
   marker : (h.state (t+4)).pins = sink s.marker
   records : s.receive →
@@ -110,7 +115,7 @@ theorem run (cut : s.Waiting (h.state (f+2)) j) (safe : s.guard.limit = .unbound
   obtain ⟨event, sent⟩ := capture endAt yes rx
   exact ⟨event, store endAt sent⟩
 
-private theorem prepare (cut : Fetch (h.state t) j)
+theorem prepare (cut : Fetch (h.state t) j)
     (row : p.fetch j.toNat = some s.read) (n : (h.state t).remaining = 1)
     (e : Comparison.Empty (h.state t)) :
     (h.state (t+1)).phase = .boundary ∧ (h.state (t+1)).pc = j ∧
@@ -123,7 +128,8 @@ private theorem prepare (cut : Fetch (h.state t) j)
     Program.Streaming.Cell.basePins, sink]
   exact keep
 
-private theorem reserve (ph : (h.state t).phase = .boundary) (pc : (h.state t).pc = j)
+private theorem reserve (untimed : s.transmit = false) (short : s.lead = 0)
+    (ph : (h.state t).phase = .boundary) (pc : (h.state t).pc = j)
     (op : (h.state t).current = s.read) (n : (h.state t).remaining = 1)
     (e : Comparison.Empty (h.state t)) :
     (h.state (t+1)).phase = .low ∧ (h.state (t+1)).pc = j ∧
@@ -135,10 +141,11 @@ private theorem reserve (ph : (h.state t).phase = .boundary) (pc : (h.state t).p
   rw [ticking h busy] at keep ⊢
   simp [Comparison.Empty, clock, engine, ph, pc, op, n, e.1, e.2.1, read, cell, State.lastCell,
     State.canReserve, State.txReady, State.rxReady, Instruction.isStream, Instruction.cell,
-    Program.Streaming.Cell.dataPins, Program.Streaming.Cell.basePins, sink, e.room]
+    Program.Streaming.Cell.dataPins, Program.Streaming.Cell.basePins, sink, e.room, untimed, short]
   exact keep
 
-private theorem ready (ph : (h.state t).phase = .low) (pc : (h.state t).pc = j)
+private theorem ready (untimed : s.transmit = false)
+    (ph : (h.state t).phase = .low) (pc : (h.state t).pc = j)
     (op : (h.state t).current = s.read) (n : (h.state t).remaining = 1)
     (cd : (h.state t).countdown = 0) (e : Comparison.Empty (h.state t)) :
     s.Waiting (h.state (t+1)) j := by
@@ -147,17 +154,18 @@ private theorem ready (ph : (h.state t).phase = .low) (pc : (h.state t).pc = j)
   rw [ticking h busy] at keep ⊢
   simp [Waiting, Comparison.Empty, clock, engine, ph, pc, op, n, cd, e.1, e.2.1,
     read, cell, State.highPins, State.lastCell, Instruction.hasHighGuard, Instruction.isStream,
-    Instruction.cell, Program.Streaming.Cell.dataPins, Program.Streaming.Cell.basePins]
+    Instruction.cell, Program.Streaming.Cell.dataPins, Program.Streaming.Cell.basePins, untimed, sink]
   exact keep
 
 theorem arm (cut : Fetch (h.state t) j)
     (row : p.fetch j.toNat = some s.read) (n : (h.state t).remaining = 1)
-    (e : Comparison.Empty (h.state t)) :
+    (e : Comparison.Empty (h.state t)) (untimed : s.transmit = false := by rfl)
+    (short : s.lead = 0 := by rfl) :
     (h.state (t+1)).pins = sink s.marker ∧ (h.state (t+2)).pins = sink s.marker ∧
     s.Waiting (h.state (t+3)) j := by
   obtain ⟨ph, pc, op, one, first, empty⟩ := prepare cut row n e
-  obtain ⟨x, y, z, rem, second, cd, still⟩ := reserve ph pc op one empty
-  exact ⟨first, second, ready x y z rem cd still⟩
+  obtain ⟨x, y, z, rem, second, cd, still⟩ := reserve untimed short ph pc op one empty
+  exact ⟨first, second, ready untimed x y z rem cd still⟩
 
 end Sensor
 variable {a t : Nat} {p : Program} {h : Execution a p} {j : BitVec 7} {g : Guard}

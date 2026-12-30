@@ -45,6 +45,18 @@ private theorem fire (start : Paused (h.state (t+2)) j g x n)
   simp [Fetch, clock, engine, ph, pc, op, pins, rem, State.waitReady, Instruction.guard,
     sampling, hit, Instruction.isStream]
 
+
+theorem waitThrough (cut : Fetch (h.state (f+1)) j)
+    (row : p.fetch j.toNat = some (.driveWait x g)) (safe : g.limit = .unbounded)
+    (le : f ≤ t) (none : ∀ i, f ≤ i → i < t → g.matches (h.input i).rawInputs = false) :
+    (h.state (t+2)).phase = .waiting ∧ (h.state (t+2)).pc = j ∧
+    (h.state (t+2)).current = .driveWait x g ∧ (h.state (t+2)).pins = x ∧
+    (h.state (t+2)).remaining = (h.state (f+1)).remaining := by
+  induction le
+  · exact pause cut row rfl
+  rename_i i low ih
+  exact extend (ih (fun j lo hi => none j lo (by omega))) safe (none i low (by omega))
+
 theorem waitRun (cut : Fetch (h.state (f+1)) j)
     (row : p.fetch j.toNat = some (.driveWait x g)) (safe : g.limit = .unbounded)
     (first : Match h g f t) : WaitRun h j x (h.state (f+1)).remaining f t := by
@@ -52,10 +64,7 @@ theorem waitRun (cut : Fetch (h.state (f+1)) j)
   have holds : ∀ i, f ≤ i → i ≤ t →
       Paused (h.state (i+2)) j g x (h.state (f+1)).remaining := by
     intro i lo hi
-    induction lo
-    · exact pause cut row rfl
-    rename_i i low ih
-    exact extend (ih (by omega)) safe (before _ low hi)
+    exact waitThrough cut row safe lo fun k left right => before _ left (by omega)
   obtain ⟨e, pin, count⟩ := fire (holds t le (Nat.le_refl _)) hit
   refine ⟨e, ?_, count⟩
   intro i lower upper
