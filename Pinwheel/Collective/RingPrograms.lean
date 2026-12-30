@@ -2,7 +2,7 @@ import Pinwheel.Collective.RingCuts
 
 /-! Build two independent rotations, a single exchange and a
 map with one fewer image using only the two disturbances A and J.
-All five choices have the same duration. -/
+All six choices have the same duration. -/
 namespace Pinwheel.Collective.Feedback.Ring
 
 open Cycle PairClock
