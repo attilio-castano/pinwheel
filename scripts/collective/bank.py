@@ -58,22 +58,22 @@ def supply(plan, tag, start, word, period, *, skew=0):
                  data=bits_left(bits(word[i:i+64])))
 
 
-def close(plan, tag, end, length=0):
+def close(plan, tag, end, length=0, *, offset=0):
     """Retrieve up to two queued chunks after an input-independent deadline."""
     require(0 <= length <= 64, "RX exceeds the queue")
     tick = max(end, plan.end)
     for i in range(0, length, 32):
-        plan.add(tick, Opcode.EXCHANGE0, tag=tag, rx_ack=i)
+        plan.add(tick, Opcode.EXCHANGE0, tag=tag, tx_offset=offset, rx_ack=i)
         tick = plan.end
     if length:
-        plan.add(tick, Opcode.EXCHANGE0, tag=tag, rx_ack=length)
+        plan.add(tick, Opcode.EXCHANGE0, tag=tag, tx_offset=offset, rx_ack=length)
         tick = plan.end
     plan.add(tick, Opcode.RELEASE, tag=tag)
 
 
 def receipt(log, tag, tx=0, rx=0):
-    """Check all requests to a TX-only, RX-only or data-free participant."""
-    require(log and not (tx and rx) and all(q.tag == tag and q.valid and q.code == Code.ACCEPTED
+    """All offers complete before the first RX export in this schedule."""
+    require(log and all(q.tag == tag and q.valid and q.code == Code.ACCEPTED
             for q in log), "Owner mismatch or command refused")
     require(log[0].busy and not log[-1].busy and not log[-1].retained, "Did not release")
     offers = (tx+63)//64
@@ -82,13 +82,14 @@ def receipt(log, tag, tx=0, rx=0):
     for i, rsp in enumerate(log[1:1+offers]):
         require(rsp.tx_accepted == min(tx, 64*(i+1)) and not rsp.rx_valid, "TX credit")
     answer = []
-    for i, rsp in enumerate(log[1:1+exports]):
+    for i, rsp in enumerate(log[1+offers:1+offers+exports]):
         require(rsp.retained and rsp.rx_start == len(answer) and rsp.rx_valid == min(32, rx-32*i)
-                and not rsp.tx_accepted, "RX window")
+                and rsp.tx_accepted == tx, "RX window")
         answer.extend(rsp.rx_bits)
     if rx:
         ack = log[-2]
-        require(ack.retained and ack.rx_start == rx and not ack.rx_valid, "RX ack")
+        require(ack.retained and ack.rx_start == rx and not ack.rx_valid and ack.tx_accepted == tx,
+                "RX ack")
     return binary(answer)
 
 

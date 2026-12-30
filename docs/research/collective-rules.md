@@ -45,3 +45,38 @@ small source checks. Budget up to 1.5 million additional RTL chip
 edges and a shorter gate check once the five-state run finishes.
 Stop on unexplained disagreement or resource pressure. Keep
 generated receipts local. The chip and the entry stay fixed.
+
+## A stronger test with live payloads
+
+A pulse per output would fit a fixed truth table. Try using the
+**unmodified burst TX** itself as the conditional output. Align
+the first clock of every body with a data sample. Set that
+transmitter's boundary to release. If the whole burst starts
+one clock late, every sample should see a released boundary
+instead of data, even if every transmitted bit is one. This
+reverses the requester's convention, which samples at the end
+of its own TX body and forces a low boundary.
+
+Let source i stream row i of a Boolean matrix. Its only test is
+whether bit i of the incoming vector is set. The union of selected
+rows is the vector-matrix product. Try several consecutive
+products, changing **all** the matrices and the query without
+rewriting instructions or using data-dependent host commands.
+A final single-column matrix asks whether there is a path.
+A missing or mistimed boundary could also make the communication
+appear successful while computing the wrong graph. Compare with
+separate simultaneous messages to a collector and with an ordinary
+distributed broadcast/reduce algorithm. Charge any clocking,
+initial and terminal symbols and any extra stages. Use the
+same acceptance tests and budget as above.
+
+A second interface asks a single question. Of n suppliers choose
+the subset X and ask whether their live m-bit rows cover a demand Y.
+Put X in the request and OR the **complement** of Y into the row
+response. A conjunction of those m slots would now answer the
+question. A separate receiver for each row is unnecessary. The
+two-stage comparison is a deterministic conversation in which the
+requester has X,Y and the rest of the network has the matrix. Can an
+even more interactive ordinary binary conversation use fewer than
+n+m bits? Allow all suppliers to pool their information for free.
+Treat simultaneous electrical combination as a different model.
