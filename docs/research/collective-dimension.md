@@ -100,3 +100,41 @@ Do not apply arbitrary-population lower bounds to a
 fixed pair or to adaptive protocols. Use the
 [local resource limits](collective-options.md#proposed-pin-experiment)
 and small counterexamples to challenge the claims.
+
+## The order test is exact
+
+[PoolingOrder](../../Pinwheel/Collective/PoolingOrder.lean)
+and [PoolingEmbed](../../Pinwheel/Collective/PoolingEmbed.lean)
+prove the equivalence above. Use the carrier of summaries
+directly as the set of possible private inputs. For a finite
+carrier a nonempty population can be represented by its
+support. Duplicates are immaterial. The observation in one
+coordinate is represented by all its lower thresholds.
+They are equivalent to knowing the minimum.
+
+The only decoding assumption is that populations with
+identical observations have the same Boolean answer.
+This is equivalent to the existence of some decoder on
+reachable vectors. The proof exploits closure under
+**adjoining the same new participant**. If two populations
+had the same vector, adding z to both preserves equality of
+observations. Therefore the two pooled summaries must agree
+after meeting with every z. On a reduced system this forces
+the summaries themselves to be equal.
+
+For an arbitrary correct encoding e take d(x) to be the
+coordinatewise minimum of e(y) over all y ≥ x. This
+construction costs no additional levels. It is monotone.
+If d(x) ≤ d(y), adding all subjects above y to those above
+x has no effect on the vector. Hence their two summaries
+x and x∧y coincide and x ≤ y. So d embeds the order.
+Conversely an embedding lets us test every lower bound
+of the population, hence recover its greatest lower
+bound and in particular the answer. This argument
+concerns possible codes and has no decoder time bound.
+
+A reduction from a larger set of raw inputs can use
+representatives, provided every summary is attained and
+the summary of a pooled input is the meet of the
+individual summaries. Those obligations remain to be
+checked for a particular application.

@@ -8076,3 +8076,25 @@ Rank, Dialog, Options and Classes. `Exact.same`,
 `Rated.cost`, `priced` and `replay` use only the
 three standard axioms. `Formula.size` uses none.
 [Two exact costs for independent formulas](collective-formulas.md#result).
+
+### Direction replay, December 30
+
+`build/collective/turn-01`, clean `65828b91`, took
+2,823.521 s. Replayed all four groups listed under
+[Shared direction](#shared-direction-december-30) with
+the [specified inputs](collective-protocols.md#replay).
+15 sessions, 2,265,234 chip edges per model. Combined
+reference digest
+`c77fa0bbcf0d9657b32b1b9571b590150f0204f61da5c83d9d2cc9433f9289c7`.
+Identical RTL and functional gate hash
+`8f3f57f0092a1002651e40275d268a94152353f7f0091aabd04b3ffc7e2f50d1`.
+Compared suite bytes directly and every source field
+apart from partition and source-only metadata.
+[Decision](collective-turnaround.md#replay-decision).
+
+### Order dimension, December 30
+
+`build/collective/pooling-proof-01` and `-02` built
+PoolingOrder and Embed. `Pooling.cost` uses just the
+three standard axioms.
+[Decoding and order](collective-dimension.md#the-order-test-is-exact).

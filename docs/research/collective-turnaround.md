@@ -239,3 +239,23 @@ identical after parameterizing the period and extracting
 The [logical compiler](../../scripts/collective/turnaround.py)
 and [pin experiment](../../scripts/collective/turn_pins.py)
 remain independent of the path product oracle.
+
+## Replay decision
+
+At `65828b91`, `turn-01` passed with identical RTL and
+guard-03 functional gate suite bytes. All 15 source
+session digests reproduced. The eight original sessions
+including the two 308-chip programs survived the
+timing generalization. There were 2,265,234 chip edges
+per model. [Receipt](journal.md#direction-replay-december-30).
+
+Keep the packed permission design for this board. In
+both large sessions every crossing result was recovered
+at both owners. The no-path case and the path after one
+private change were distinguished after checking all
+quad traffic. The late controls also produced their
+predicted incorrect results. The verdict refers to the
+specified traces and timing patterns. A different table
+geometry requires a fresh coverage check for all desired
+readouts. These are functional comparisons with digital
+inputs and no physical timing qualification.
