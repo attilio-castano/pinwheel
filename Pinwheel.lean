@@ -221,9 +221,8 @@ import Pinwheel.Collective.RingClock
 import Pinwheel.Collective.RankBound
 import Pinwheel.Collective.Bank
 import Pinwheel.Collective.CoverProtocol
-import Pinwheel.Collective.FinalBudget
 import Pinwheel.Collective.Trit
-import Pinwheel.Collective.VetoWindow
+import Pinwheel.Collective.VoteVerdict
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.
