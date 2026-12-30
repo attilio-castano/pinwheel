@@ -7844,3 +7844,19 @@ Added the report-only check before committing at `68eab567`.
 AlignmentRelay, AlignmentTail, AlignmentStage and AlignmentArray.
 See the [row and matrix conclusions](collective-alignment.md#from-two-ready-engines-to-a-rectangular-processor)
 for the runtime assumptions.
+
+### Alignment through the host port, December 30
+
+`build/collective/alignment-01` replayed `alignments`,
+`alignment_controls` and `alignment_long` from the clean
+`68eab567` tree. RTL and frozen guard-03 functional gates
+took 1,014.884 s together. Both result hashes were
+`010854f0becfc19b4a7dfb00fe9ab5394214fb660aba183439713a66858002ea`.
+All 12 reference hashes matched `alignment-source-06`.
+Each model ran 430,746, 29,646 and 442,224 chip edges
+respectively. [Outcomes and limits](collective-alignment.md#digital-result).
+
+`alignment-proof-13` through `-15` built AlignmentSource,
+AlignmentPort and AlignmentSuppliers, connecting the
+[logical receive histories](collective-alignment.md#supplying-the-matrix-and-checking-each-answer)
+to arbitrarily many wired providers per row.

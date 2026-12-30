@@ -372,3 +372,67 @@ conditions. It counts the observed BUSY falling edge at the
 clock before the state first seen completed in the replay.
 It does not turn raw guard inputs into proof of the TX
 script, physical voltage levels or a guarantee against skew.
+
+## Supplying the matrix and checking each answer
+
+[Source](../../Pinwheel/Collective/AlignmentSource.lean) checks
+the three image encodings and the TX waveform, including the
+body, boundary, receive sampler and idle. [Port](../../Pinwheel/Collective/AlignmentPort.lean)
+uses `Span.duplex` to obtain these from a fresh stream with
+accepted prefixes, enough receive space on each reservation,
+a halt and no restart. Reserve the first bit three clocks
+before the first worker test. Encode NOT b, then one final
+one. Each provider drives a copy of b. The shared data wire
+is high until **any** supplier offers a match. The first
+provider supplies the strobe.
+
+[Suppliers](../../Pinwheel/Collective/AlignmentSuppliers.lean)
+connects any nonempty number of such providers per row,
+including different numbers in different rows.
+`Network.solution` gives the optimum of every corresponding
+prefix from **each** provider's receive history. It permits
+zero or one tick of arbitrary return delay. `Network.circuit`
+gives both completion times. The statements reach the
+logical bit ledger at each capture. They assume the supply,
+RX space, launch and pin connection conditions. They leave
+physical edges and the transport of the received chunks
+to the separate checks.
+
+### Digital result
+
+At `68eab567` all twelve `alignment-01` cases agreed between
+the simultaneous source, RTL and the functional gate model.
+Times are raw clocks since the runtime origin, except for
+the last column which includes the 736-clock parallel
+installation and all host transactions. Each chip has an
+independent host port.
+
+| Example | Matrix | Chips | Optimum | Last relay falls | Host packets | Cold to release |
+|---|---|---:|---:|---:|---:|---:|
+| First row has only the last column | 6 × 6 | 18 | 5 | 476 | 108 | 2,010 |
+| Add one early offer | 6 × 6 | 18 | 6 | 484 | 108 | 2,010 |
+| PINWHEEL and TWINWHEELS | 8 × 10 | 24 | 7 | 540 | 144 | 2,026 |
+| Six suppliers in three groups | 3 × 6 | 12 | 3 | 436 | 78 | 1,986 |
+| Three lanes, one-clock return lag | 12 × 127 | 60 | 12 | 1,548 | 516 | 2,850 |
+| Continuous duplex | 8 × 2,048 | 24 | 8 | 16,852 | 656 | 18,426 |
+
+A greedy algorithm taking the first available match scores
+one on the first example. The third returns INWHEEL on the
+original and the pruned mask. Pruning drops two of ten
+matches, preserving every prefix. In the three-lane fixture
+each supplier lane alone can match at most four rows.
+These costs buy concurrent processing of the arbitrary input
+matrix and return paths. A serial controller with the strings
+can often do much better than building the whole matrix.
+The [binary streaming test](collective-serial-alignment.md)
+asks whether one transmitter can suffice.
+
+Three controls kept all host responses valid. One extra
+clock to the second worker made an empty 2 by 2 matrix
+report rises 00 then 11. Two extra clocks to all receivers
+made a crossed pair report 11 twice. Both reports are
+impossible for any matrix. A late response from a single
+empty cell looked like a legal match but disagreed with
+the BUSY edges. The combined check rejected all three.
+This is a narrow test of detectability. A different but
+self-consistent set of offers can pass both checks.
