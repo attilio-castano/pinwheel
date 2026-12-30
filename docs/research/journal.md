@@ -8357,3 +8357,18 @@ Only standard axioms in Ordinal.Probe.observe, quota,
 Ordinal.assignment and Skew.Wiring.assignment. Conditional
 Ready result. Rebuild from source. No run depends on a
 hand-edited generated input.
+
+### Order statistics replay, December 30
+
+`build/collective/stat-01/passed.json` at clean `bda002bd`,
+4,023.103 s. [All 13 sessions](collective-order-statistics.md#digital-replay)
+at RTL and guard-03 functional gates, 4,912,770 chip edges
+each. Both digests
+`1d9a8110b66e846693148a35858779586cc1a3d6dff2762abff02493e22203d8`.
+Compared the suite bytes and source fields with `stat-source-01`
+and `-02` excluding partitions and source mode. Recovered
+the same sorted reference digest
+`5c3985025e7739e0b9ca473f9ca961cdae7d16b5dcec8de257e48c52a00987ed`.
+Local outputs and [dependencies](collective-protocols.md#replay)
+only. Preserve the out-of-budget control and receipt.
+No timing or board acceptance.

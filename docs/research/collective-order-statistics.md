@@ -256,3 +256,19 @@ There is no general proof of their realization by the Python
 host, of the trace comparator, or of a board's timing. The
 result composes an arbitrary number of probes *assuming* the
 read paths continue to satisfy those contracts.
+
+## Digital replay
+
+`stat-01` passed at clean `bda002bd`. The 13 reports match
+between RTL and functional guard-03 cells byte for byte.
+The original source reports agree on every shared field
+apart from runner metadata (source mode and partitions).
+Per implementation, 111,048 chip edges for the controls,
+107,082 for small cases, 2,423,040 for the four-listener
+panel and 2,271,600 for the single-listener pair. Keep
+the two-tick failure as a negative control. In particular,
+checking that a timestamp is legal cannot detect a
+skipped event. See the [journal](journal.md#order-statistics-replay-december-30)
+for digests and local receipt. This supports the program
+on these digital traces, with the electrical and service
+assumptions still to be tested in a system.
