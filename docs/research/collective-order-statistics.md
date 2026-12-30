@@ -99,3 +99,116 @@ additional data replies or the subsequent deficit edge.
 These are theorem statements about digital timing. Discharging
 the clock, initialization and exact event hypotheses for a
 bank is a separate obligation.
+
+## Four queries at once
+
+[Pin program and oracle](../../scripts/collective/statistic_pins.py),
+[tests](../../test/test_collective_statistics.py).
+At k = 8 on 512 windows the four monitoring guards share
+the two passive nets formerly read by the three echo guards.
+The group vetoes no longer receive any inhibits from echoes.
+Everything else, including the blank, clearance masks and
+duplex transfer periods, uses the [same schedule](collective-skew.md).
+The identical strobe programs ran with 119 of 224 directed
+taps delayed by one tick. All times here include boot. An
+index is zero-based. The ranks in the headings are one-based.
+
+| Case | Rank 1 | Rank 28 | Rank 57 | Count | Rank 57 BUSY | Rank 57 data ready |
+|---|---:|---:|---|---:|---:|---:|
+| Miss | 31 | 166 | short by 1 | 56 | 7,250 | 7,250 |
+| Last | 31 | 166 | 511, 00001100 | 57 | 7,237 | 7,402 |
+| Prior | 19 | 161 | 347, 11110100 | 58 | 5,269 | 5,482 |
+
+From Miss to Last one first-option approval at row 511
+is enabled. From Last to Prior enable just one more, at
+row 19. The two owners agree on **all** returned assignments.
+Across all three executions all **704 runtime reply packets**
+are identical. The requests differ, as do the timing and
+the calendar facts. Each listener measures just its own
+BUSY interval and can independently select from the RX data.
+The count guard starts at 513, finishing at 11,810, 11,800
+and 11,790 respectively. Subtract the deficit from 513.
+The other ranks do not have to wait for the count.
+
+The yes/no deadline alone is 7,237 even on Miss. An
+assignment is available when the fall is seen and the full
+host reply containing the selected RX index has arrived on
+all the necessary lanes. The final real vote packet finishes
+at 7,402. The last packet with the blank arrives at 7,650.
+The host scripts do not branch. The chip bank keeps running
+through clearance and RELEASE at 12,620.
+
+### When a returned plan is valid but wrong
+
+Two consecutive good rows force implementation 0 then 1.
+On the stressed strobes, add just one extra tick to the first
+grant tap, making it two. The listener selecting the **first**
+row now reports row 1 with implementation 1, a valid plan at
+the wrong rank. The other listeners report a shortage of one
+and a total of one. The 45 runtime packets are identical.
+The mixed in-budget control reads row 0 at 1,105, row 1
+at 1,117 and the count at 1,129. Beyond budget it reads row 1
+at 1,117 and the deficits at 1,129 and 1,139. Each resulting
+timestamp belongs to a valid region.
+
+## One listener, two START counts
+
+At k = 12 there is one listener. Choose 40 credits and
+it selects row 347, assignment 000111010000, at 5,269.
+The needed RX data is ready at 5,482. Choose 513 credits
+and it returns a deficit of 472 at 11,959, so 41 good
+windows. [The host-frame comparison](../../test/test_collective_statistics.py)
+finds just one request changed, the START on chip 84
+indexed from zero. The installed words, calendar data
+and sample network are identical. All **1,044 runtime
+response packets** match as well. In both runs 127 of
+270 taps have one tick of lag.
+
+| For 512 rows | Four ranks, k = 8 | One rank, k = 12 |
+|---|---:|---:|
+| TX engines including duplex | 32 | 48 |
+| Grant and returning veto guards | 24 | 36 |
+| Listeners | 4 | 1 |
+| Clamp engines | 4 | 5 |
+| Total chips and independent host ports | 64 | 90 |
+| Passive networks | 26 | 38 |
+| Calendar bits including blank | 24,624 | 36,936 |
+| Commands including cold installation | 896 | 1,314 |
+| Total host service clocks excluding reset | 221,248 | 324,522 |
+| Latest decision | 7,237 | 7,237 |
+| Latest plan with assignment, if one exists | 7,402 | 7,402 |
+| Cold clocks through release | 12,620 | 12,620 |
+| Worst serial bits, both learn one nontrivial threshold | 9,512 | 14,267 |
+
+A single listener at k = 8 would use 61 chips. Each
+listener adds one two-word installation, START and RELEASE
+and no additional shared nets here. Each non-listener
+guard and clamp has 513 credits. The credit cost for
+the listeners is the sum of the requested ranks. Compare
+the [previous feedback array](collective-skew.md#source-results-and-decision-to-replay)
+at 63 or 93 chips. There the **first** result was encoded
+during clearance. Here even the 57th can arrive before the
+last sample. Reaching the decision sooner does not advance
+the time at which all devices can be used again.
+
+The [serial theorem](collective-queries.md#exact-two-party-costs-for-the-512-window-family)
+uses a single bit of transcript per step. With eight or
+twelve simultaneous lanes each way a raw compressed table
+can be exchanged in 1,189 payload steps at one bit per
+lane per step, omitting framing and local computation.
+The collective program here exchanges more total data,
+uses many parallel engines and assumes a common timebase.
+Its interesting property is that already-computed answers
+are available at the input rate without an intervening
+round trip. Computing or distributing the timestamps and
+the local RX lookup are real obligations of listeners.
+
+### Decision to replay
+
+The 13 source cases used 4,912,770 chip edges. Replay
+`stat_controls`, `stat_small`, `stat_plans` and `stat_large`
+under the [existing runner](collective-protocols.md#replay).
+Budget up to five million edges each at RTL and functional
+guard-03 gates. Verify the full suite reports and the
+reference trace identities. No claim about pads, clock
+domains, fanout limits or physical timing follows.

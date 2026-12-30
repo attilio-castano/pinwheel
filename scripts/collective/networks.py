@@ -10,8 +10,8 @@ from streaming_wire_cases import require
 from . import (alignment_pins, barrier_pins, booking_panel, booking_pins, catalan_pins,
                compatibility_pins, context_pins, count_pins, coverage_pins, crossings, final_pins, front_pins,
                matrix_pins, option_pins, ownership_pins, rank_pins, relation_pins, relative_pins, ring_pins, rule_pins, run_pins,
-               serial_alignment_pins, skew_pins, triangle_pins, turn_pins, veto_pins, vote_pins, weighted_pins,
-               window_pins)
+               serial_alignment_pins, skew_pins, statistic_pins, triangle_pins, turn_pins, veto_pins, vote_pins,
+               weighted_pins, window_pins)
 
 SHORT = (
     rank_pins.rank, rank_pins.rank_controls,
@@ -55,8 +55,10 @@ CONTEXTS = (context_pins.context_boot, context_pins.context_controls, context_pi
 OPTIONS = (option_pins.option_start, option_pins.option_controls,
            option_pins.option_sweep, option_pins.option_plans)
 SKEW = (skew_pins.skew_controls, skew_pins.skew_small, skew_pins.skew_plans, skew_pins.skew_large)
+STATISTICS = (statistic_pins.stat_controls, statistic_pins.stat_small, statistic_pins.stat_plans,
+              statistic_pins.stat_large)
 ALL = (SHORT + LARGE + TIMESTAMPS + BOOKING + CATALAN + FRONTS + ALIGNMENTS
-       + VETO + RELATIONS + TURNS + CONTEXTS + OPTIONS + SKEW)
+       + VETO + RELATIONS + TURNS + CONTEXTS + OPTIONS + SKEW + STATISTICS)
 SUITES = {f.__name__: f for f in ALL}
 require(len(SUITES) == len(ALL), "Repeated network suite")
 

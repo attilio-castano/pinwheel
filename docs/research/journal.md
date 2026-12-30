@@ -8334,3 +8334,15 @@ independent sensitivity and every possible support family.
 [Counts, scope and converse](collective-queries.md#executable-compiler-and-converse).
 The test run used the new statistic listener mode too,
 before replay. These are host checks.
+
+### Order statistics at the pins, December 30
+
+`build/collective/stat-source-01` captured four controls
+and four small cases, `stat-source-02` the five large
+[listener results](collective-order-statistics.md#four-queries-at-once).
+Sorted reference digest over 13 cases and 4,912,770 edges
+`5c3985025e7739e0b9ca473f9ca961cdae7d16b5dcec8de257e48c52a00987ed`.
+After comparing all 1,044 replies in the 12-column pair,
+added that equality to the replay oracle. Same resource
+limits. One-tick time model, two ticks on a single path
+for the failure. No physical acceptance.

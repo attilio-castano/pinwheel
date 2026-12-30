@@ -68,22 +68,28 @@ def times(p):
     return end, end+5, end+5+CLEAR*(p.n+1)
 
 
-def detectors(p):
+def detectors(p, quotas=None):
     cold = Detector(T-12, p.n+1, low=4, match=3)
     hot = Detector(T-3, p.n+1, low=4, match=3)
-    return (cold,)*(2*p.k)+(hot,)+(cold,)*(p.k-1+p.copies)
+    if quotas is None:
+        monitors = (cold,)*p.copies
+    else:
+        require(quotas and all(type(q) is int and 1 <= q <= p.n+1 for q in quotas),
+                "Invalid listener credits")
+        monitors = tuple(Detector(T-12, q, low=4, match=3) for q in quotas)
+    return (cold,)*(2*p.k)+(hot,)+(cold,)*(p.k-1)+monitors
 
 
 def clamps(p):
     return (p.k+4)//3
 
 
-def layout(p, rx, delay):
+def layout(p, rx, delay, *, quotas=None):
     """Map (role, receiver, source, pin) to an integral lag per directed tap."""
     tx = len(rx)
     back = tx+2*p.k
     echo = back+p.k
-    clamp = echo+p.copies
+    clamp = echo+(p.copies if quotas is None else len(quotas))
     clocks = {a: [i for i, x in enumerate(rx) if a == x] for a in (OPEN_A, CLOSE_A, OPEN_B, CLOSE_B)}
 
     def tap(role, dest, src, pin):
@@ -104,8 +110,8 @@ def layout(p, rx, delay):
 
     def group(b):
         dest = back+b
-        return mask(dest, b)+(tap("grant0", dest, tx+b, 0), tap("grant1", dest, tx+p.k+b, 0),
-                              tap("echo", dest, echo+b//3, b % 3))
+        main = mask(dest, b)+(tap("grant0", dest, tx+b, 0), tap("grant1", dest, tx+p.k+b, 0))
+        return main+(tap("echo", dest, echo+b//3, b % 3),) if quotas is None else main
 
     def z(dest):
         return mask(dest, p.k+1)+tuple(tap("back", dest, back+b, 0) for b in range(p.k))
@@ -127,8 +133,8 @@ def cell(d):
                 high_enabled=right, transmit=True, receive=True, tx_enable_mode=True)
 
 
-def program(p, rx):
-    guards = detectors(p)
+def program(p, rx, *, quotas=None):
+    guards = detectors(p, quotas)
     ports = [stream(cell(d)) for d in rx]+[g.port() for g in guards]
     ports.extend([stream(Cell(low_cycles=7, high_cycles=2, low_enabled=7))]*clamps(p))
     hosts = bank.plans(ports)
@@ -149,7 +155,7 @@ def program(p, rx):
     return ports, hosts
 
 
-def predicted(p, rx, wires, length):
+def predicted(p, rx, wires, length, *, quotas=None):
     sources, done = [], []
     for d, data in zip(rx, option_pins.words(p, rx), strict=True):
         w = bytearray(length)
@@ -169,7 +175,7 @@ def predicted(p, rx, wires, length):
     clamp = bytearray(length)
     clamp[start:last+1] = bytes([7]*8+[0, 0])*(p.n+1)+bytes([7])
     waves, events, stops, replies = guard_array.predict(
-        wires, length, sources, detectors(p), [clamp]*clamps(p), phases(rx), STEP, p.n+1, last)
+        wires, length, sources, detectors(p, quotas), [clamp]*clamps(p), phases(rx), STEP, p.n+1, last)
     return waves, events, done+stops+[last]*clamps(p), replies
 
 
