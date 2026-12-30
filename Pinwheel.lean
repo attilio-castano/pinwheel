@@ -216,7 +216,7 @@ import Pinwheel.Collective.Drift
 import Pinwheel.Collective.CarryBoot
 import Pinwheel.Collective.Three
 import Pinwheel.Collective.TernaryCodes
-import Pinwheel.Collective.FeedbackSearch
+import Pinwheel.Collective.FeedbackMinimum
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.

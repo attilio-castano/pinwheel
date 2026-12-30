@@ -1,7 +1,7 @@
 import PinwheelWitness.Carry
 import PinwheelWitness.Comparison
 import PinwheelWitness.Five
-import PinwheelWitness.Feedback
+import PinwheelWitness.FeedbackMinimum
 import PinwheelWitness.I2CRead
 
 /-! Witnesses that conditional protocol theorems are not vacuous: concrete
