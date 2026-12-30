@@ -8133,3 +8133,11 @@ and Pairing. Axiom reports for `Tight.rigid`, `iffRecover`,
 only standard axioms. [Result](collective-rigidity.md).
 [Adjusted the proposed clamp phase](collective-options.md#clearing-phase-correction)
 using the measured prior boundary before running that experiment.
+
+### Optimal wires and thresholds, December 30
+
+`build/collective/pooling-proof-21` through `-25`
+built PoolingThreshold, Stack, Match, Offer and Attain.
+`Bounded.budget`, `packed` and `attain` used only standard
+axioms. [Result](collective-rigidity.md#the-temporal-code-is-forced-too).
+[Additional readout test](collective-options.md#return-an-implementation-for-every-requirement).

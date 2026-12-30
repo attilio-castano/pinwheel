@@ -129,3 +129,24 @@ first occurs at j (or j=N if absent), z should inhibit the
 groups on exactly N−j outward strobes including the blank.
 That predicts a completion timestamp affine in the **index**
 of the first solution, observable without reading the RX data.
+
+### Return an implementation for every requirement
+
+A second wiring should return a usable witness, at no
+increase in chip count. In the first wiring use RX on
+the two slow input banks to read z and the group history.
+In a second version use **all** slow RX ports to read
+their own resolved option-one lines. Each owner then
+has all the joint option-one approvals. Read just the
+BUSY fall of a z-to-group guard on a shared timebase
+to select the correct row. Choose option one where the
+resolved grant is high and option zero elsewhere.
+This must work at every winning row, since a requirement
+without a waiver there must have at least one joint
+approval. Either option may be named for waived items.
+Exercise ties and distinguish earlier and later successes.
+Use the [forced temporal code](collective-rigidity.md#the-temporal-code-is-forced-too)
+without modifying any programs for the new readout.
+Charge the additional external observation and any
+local processing. This is a stronger output than the
+original decision question.

@@ -162,3 +162,55 @@ demand. At the optimum wire count as well, does this
 force exactly one such wire per requirement in each
 window? Compare these levels to the temporal offer
 in [the experiment](collective-options.md#a-timed-three-value-offer).
+
+## The temporal code is forced too
+
+Count **thresholds** and **wires**. A wire with levels
+from 0 to d has d nontrivial threshold tests. For example
+a pulse with three ordered durations may be read by two
+timed observations. This cost is specific to threshold
+sampling. An independent digital representation of a
+timestamp has different costs.
+
+1. Any collection of such wires needs at least Nk(m+1)
+   thresholds for k ≥ 2. Expanding each level into the
+   tests it passes commutes with taking the minimum.
+   [Threshold](../../Pinwheel/Collective/PoolingThreshold.lean)
+   also transfers the observation lower bound at the
+   optimum when k ≥ 3.
+2. At the optimum threshold count and k ≥ 3 **no wire
+   can have more than three levels**. Label thresholds
+   by the bits from the binary theorem. If u lies above
+   v on the same wire, u implies v. Test the maximal
+   table denying v. It must leave v off even allowing
+   irrelevant bits in a private code. The only other
+   flags it loses are the approvals at that cell if v
+   is a demand. Thus u is precisely one such approval
+   and v its demand. This implication cannot stack
+   further. See [Stack](../../Pinwheel/Collective/PoolingStack.lean).
+3. At the optimum wire count Nkm too, every approval
+   must have its own wire and occupy its highest
+   threshold. Every demand must share a wire with
+   such an approval. Consequently the choice of which
+   option to pair at each site, permutations, and
+   irrelevant flags are the only freedom. The low
+   threshold observes the demand, the high threshold
+   the chosen approval. [Match](../../Pinwheel/Collective/PoolingMatch.lean)
+   proves this with variable level counts per wire.
+4. [Offer](../../Pinwheel/Collective/PoolingOffer.lean)
+   and [Attain](../../Pinwheel/Collective/PoolingAttain.lean)
+   realize **every** choice of paired option, attaining
+   both costs and the exact history count. `offer.early`
+   reads the highest threshold, `offer.late` the first.
+   In the proposed board the first bit of a word is
+   the early result, the second the late one. Waiver
+   releases neither sampling point, demand alone releases
+   only the late one and approval releases both.
+
+The code simultaneously economizes on wires and steps
+for delivering the *passive* offers. The assertion does
+not cover reordering across both dimensions in an
+adaptive protocol or paying more thresholds to minimize
+the number of histories. Keeping the entire observation
+and computing on each sample as it arrives are very
+different implementation choices.
