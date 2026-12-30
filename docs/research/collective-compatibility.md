@@ -58,3 +58,25 @@ Use at most another million RTL chip edges and a smaller gate sample
 after the ongoing run, with short source pilots first. Keep failures
 and stop a run on unexplained divergence or resource pressure. No
 new layout or electrical assumptions.
+
+## Scale test
+
+The common answer gives a stronger counting test. With r parties,
+for each position allow one of r+1 accepting profiles. Either
+everyone is neutral, or exactly one party supplies the item and
+everyone else needs it. The conjecture is that a fixed rectangular
+transcript cannot accept two distinct such vectors of profiles.
+One rejection also needs space. Compare the cost per split of an
+ordinary blackboard protocol with the cost of a shared OR. Ask
+whether a single shared line can win even counting **all raw
+samples through the answer**, including the boundary clocks.
+
+At r = 31, k = 62 this predicts at least 311 conventional broadcast
+bits versus 251 shared raw clocks from first offer through the data
+sample. Test that case with 93 devices in the simultaneous source,
+then RTL if the small pin cuts agree. Include an uncovered last need
+and a positive run using the same images, with all hosts reading.
+Keep the million-edge budget. The period before the first offer
+must be independent of all choices on the shared line. Count
+startup, capture, tail and export costs separately. Do not infer
+electrical feasibility from digital fan-in.
