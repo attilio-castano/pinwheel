@@ -130,14 +130,15 @@ class Plan:
         require(0 <= progress <= n, "Unattainable progress")
         return self.latest(n)-self.scale*progress
 
-    def read(self, n, origin, stop, radius=0):
-        """Independent bounded errors in both stamps, measured in guard ticks."""
-        require(all(type(v) is int for v in (origin, stop, radius)) and
-                0 <= 4*radius < self.scale, "Insufficient timestamp spacing")
+    def read(self, n, origin, stop, radius=0, lateness=0):
+        """Independent timestamp errors and a one-sided launch or data delay."""
+        require(all(type(v) is int for v in (origin, stop, radius, lateness)) and
+                min(lateness, radius) >= 0 and lateness+4*radius < self.scale,
+                "Insufficient timestamp spacing")
         offset = self.latest(n)-(stop-origin)
-        progress = (offset+2*radius)//self.scale
-        require(abs(self.delay(n, progress)-(stop-origin)) <= 2*radius,
-                "Inconsistent completion time")
+        progress = (offset+lateness+2*radius)//self.scale
+        error = (stop-origin)-self.delay(n, progress)
+        require(-2*radius <= error <= lateness+2*radius, "Inconsistent completion time")
         return progress
 
     def selected(self, n, rx):
@@ -150,6 +151,14 @@ class Plan:
             require(part.count("1") <= 1, "Multiple selections in a date")
             actions.append(part.index("1") if "1" in part else None)
         return tuple(actions)
+
+    def cross_check(self, n, rx, progress):
+        """Compare the decisions with BUSY. No sender calendars are needed."""
+        actions = self.selected(n, rx)
+        jobs, pending = bookings(actions, self.m)
+        stage = 2*len(pending) - int(bool(pending) and pending[-1] == n-1)
+        require(len(jobs)*self.stages + stage == progress, "RX and BUSY disagree")
+        return jobs, pending
 
     def trace(self, days, *, load_delta=0):
         """Schedule actual test times independently of the stage machine.

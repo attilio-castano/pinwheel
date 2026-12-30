@@ -220,3 +220,64 @@ its own estimate.
 001 101 010 000 111 001 101 111 011 110 001
 000 111 110 011 010 111 000 110 001 111 010
 ```
+
+### Vary the clocks
+
+The exact-alignment script above uses one released tick per
+symbol. Even a single tick of skew between transmitters could
+destroy that boundary. With a guard clock twice as fast as
+the senders, there are two opportunities to see the release.
+Spend this margin on a forward skew of one fast clock and
+try sampling the reply one sender tick earlier by moving
+its low duration from three to two. Count in guard ticks.
+Scale s=8 should then permit six ticks back as well as one
+outward. Keep both data and receive clocks at one bit every
+eight sender ticks. Check all-zero and all-one inputs, varied
+delay per provider, the same example, a longer transfer and
+a return path just outside the proposed tolerance. Try time
+variation within the bounds in the mathematical model. With a
+16-clock symbol and a common release window this may still
+give a useful result at the usual four-clock guard phase
+resolution. Charge the extra clock rate explicitly. Use
+the same suites and aggregate digital test budget as above.
+
+### A window for every match
+
+Measure from the **start** of a released boundary, shifting
+the previous origin by 1−r when the sender period is r guard
+clocks. Let D < r be the largest forward delay, let B bound
+the return delay, and let s ≥ 2r. Candidate match times have
+the form ws+ε with 0 ≤ ε ≤ D, for an integer w. Even w are
+released boundaries. Inside each symbol all the tests at odd
+w read the correct bit, for any ε. On a zero, the wait should
+last until the next boundary window. On a one, the match should
+keep the old ε. The same for the mandatory wait at an even w
+if X is already high at the instant of eligibility. The ε
+can change even with fixed wires and should remain bounded
+even with varying delays. Test the last cycle separately.
+
+The match that selects a checkpoint should release G from
+1−s+ε through ε relative to its next sampling time. The other
+matches should be outside that window. Aim for D+B < s. For a
+timestamp reader, allow a lateness between 0 and D in the
+result plus independent errors bounded by ρ in **both**
+timestamps. Try D+4ρ < s and seek witnesses at equality. Test
+against variable disturbances at every tick. Compare to removing
+the release entirely by moving one sender out of phase.
+
+### Information and composition
+
+Measure information for existence and count even if no selected
+actions are returned. Investigate exact equivalence classes of
+private inputs by probing with another participant. For a shared
+AND packet, try a lower bound from considering a private row
+which denies just one cell. Construct a family of legal paths,
+one through each cell, such that two different chosen cells
+never both belong to both assigned paths. Test when enough
+contributors can enforce a different output coordinate for
+each cell. Compare ordinary deterministic serial communication
+with feedback, and look for a way of attaining the same scale
+on an interactive wired network. Also study composition of days
+as nondecreasing maps of unbounded progress, recording full
+turns. Classify what these maps can express and seek exact
+synthesis times. Use the same search and proof limits.

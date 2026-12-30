@@ -7466,3 +7466,30 @@ parts. Only the successful build covers all three bounds.
 `union-fold-01/trial.log` records the four candidates from the
 [separate closing search](../../scripts/collective/coverage_fold.py).
 These attempts are under `build/collective/`.
+
+### From coverage to scheduling, December 30
+
+At `468e8bec`, `union-proof-10` and `-11` rebuilt the smaller
+counterexample conditions for the three rates. The final build
+of `PinwheelWitness.CoverageRate` took 183 seconds. Earlier
+counts above describe `8ac9e5bf` only.
+
+[Scheduling](collective-booking.md) started with the lost match on
+a coverage probe. Under `build/collective/`, `booking-pilot-01`
+through `-03` give the paired guard samples, `-04` and `-05` the
+raw searches including the six-tick guard with reversed inputs.
+`-06` checks all one-day transitions through nine checkpoints
+at scales 2 through 8. `-07` checks full schedules on three
+exhaustive 4,096-case families plus longer examples. `-08`
+records the 22-date example, disturbances and credit aliases.
+`-09` through `-11` show actual source-model ports, including a
+late start at scale two and a successful return at two clock rates.
+
+`booking-source-01` stopped before simulation. A strict zip included
+the guard among the senders. After restricting it to the senders,
+`-02`, `-03` and `-04` produced the same 15 trace identities.
+Together these use 207,415 chip edges per attempt. Network trace
+SHA-256 `bc716f3ba80c753be4635a40d3ac33cd07cf9c4997b3a191df6e6606fe79619c`.
+The last also checks for the disagreement between RX and BUSY
+in the four specified controls. `booking-proof-01` built the Lean
+optimum and summary laws. These checks precede RTL replay.
