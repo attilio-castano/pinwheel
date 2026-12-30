@@ -384,3 +384,71 @@ trivial given that promise. Rapid computation of the
 private indices, lower bounds with error, asynchronous
 costs, and bounds against another network with parallel
 links are all separate questions.
+
+## Exact cost on the rings
+
+There are two independent limits on the schedule.
+
+**Geometry.** For positive widths m,n and g=gcd(m,n), L
+stationary taps per direction suffice to present every
+ordered pair in h simultaneous unit rotations exactly when
+
+```text
+                 lcm(m,n) ≤ ⌊L/g⌋ · h.
+```
+
+[Orbit](../../Pinwheel/Collective/MeetingOrbit.lean) gives
+the bijection between positions and a residue class
+modulo g together with a time modulo lcm(m,n). A tap
+stays within its class. [Layout](../../Pinwheel/Collective/MeetingLayout.lean)
+constructs a schedule meeting each pair once, also from
+nonzero starting phases and with directions exchanged.
+[Price](../../Pinwheel/Collective/MeetingPrice.lean)
+proves necessity by counting the slots in each class
+and proves the equivalence. In particular 59 taps cannot
+do 15 by 16 in four steps, and 60 cannot do it in three.
+A single tap at 4 by 6 fails for *every* duration.
+
+What if we need the answer only? For the direct rectangular
+product on every input, concentrate the relation on one
+missed pair and start just at its source. [Turn](../../Pinwheel/Collective/MeetingTurn.lean)
+proves necessity and sufficiency for this compiler. It
+also explains why switching directions needs no gap. The
+last source rotation is suppressed, leaving a zero bank.
+A destination's value is complete immediately after the
+last possible write, even when that write is disabled.
+[Read](../../Pinwheel/Collective/MeetingRead.lean) selects
+a fixed tap and step for each output using only the geometry.
+It can recover the vector before the next crossing destroys it.
+
+**Information.** [Control](../../Pinwheel/Collective/MeetingControl.lean)
+defines the two independent programs, their pointwise AND
+and the simultaneous rotation and bridge update.
+[Stack](../../Pinwheel/Collective/MeetingStack.lean)
+proves correctness under concatenation for any number of
+pairs of crossings. The next crossing carries the previous
+phase forward. In particular `fast` runs exactly the
+24-layer decision used in the communication lower bound.
+
+Only one direction is ever used at a time. Encode the OR
+of the two bridge permits in one bit per tap. Decode by
+AND with the public program for the all-allowed tables,
+including the orientation, padding and rotation controls.
+[Payload](../../Pinwheel/Collective/MeetingPayload.lean)
+proves this reconstruction exact, then proves that
+**each** owner needs at least 5,760 input-dependent bits
+in the worst case in any fixed-length program supplied
+ahead of time. Otherwise an ordinary sender could send
+just those bits, and a requester with its own input could
+simulate the board. This charges all variable side
+information, allows an arbitrary decoder and excludes
+any extra private channel. It applies to timing choices
+too if encoded in that message.
+
+The panel spends exactly 60×96 such bits per owner.
+This is a logical minimum. The two-direction hardware
+above still transmits inactive zeros, control and the
+blank. The Lean results here concern the synchronous
+update, permitting any implementation of it. A pin
+implementation must separately justify its clocks,
+state and observation windows.

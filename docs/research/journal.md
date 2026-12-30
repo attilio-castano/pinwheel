@@ -7955,3 +7955,13 @@ are kernel checked. The four declarations `Book.optimal`,
 standard axioms. These proofs compare ordinary serial
 conversations. No circuit correspondence is assumed
 in the lower bound.
+
+### Stationary tap and message costs, December 30
+
+`build/collective/meeting-proof-01` through `-08` built
+MeetingOrbit, Layout, Price, Turn, Read, Control, Stack
+and Payload under the Meeting prefix. `Layout.price`,
+`Covers.sample`, `Covers.correct`, `packed` and
+`price.received` print just the three usual axioms.
+[The schedule and two lower bounds](collective-relations.md#exact-cost-on-the-rings)
+concern independent preloads and simultaneous updates.
