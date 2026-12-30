@@ -7337,3 +7337,46 @@ all of them. `-17` explores calendar distances, `-18` applies all
 All returned the same result as that session, including both
 incorrect setups. The in-memory search scripts are unnecessary
 for the tracked proofs and reproductions.
+
+### One changed phase edge, December 30
+
+[The retry study](collective-retry.md) changes a mathematical rule only.
+`retry-proof-01` through `-06` built the raw clock, cell,
+negative controls, neighboring assignments, two choices and
+owner selection at `58a3f8b0` and `76a5ab57`. `-07` through
+`-09` built the index, numerical search and both checked witness
+tables, including the example of two independent choices.
+The last target was `PinwheelWitness.Retry` with one Lean thread.
+
+`retry-audit-01/results.log` under `build/collective/`, clean
+`04d39b2c`, ran the [compiler and six tests](collective-retry.md#why-shorter-libraries-fail).
+Words are concatenated in lexicographic order of the tuple
+of targets. Arrival bytes use row-major order, low target first.
+
+| Item | Size | SHA-256 |
+| --- | ---: | --- |
+| 23-bit words | 3,125 | `78681bfd6d39ebf12b0e186032897ddb46c9187c44cb448f3800fbf44911622e` |
+| 40-bit words | 3,125 | `6294aa35d5678a17c9781e7f1ba80e6eae2fb8bd8a39070a24f2f5d4db651229` |
+| Arrival times k=3 | 729 | `dfcfab5d2aca14219ffd7334eda26f4bb226ffe34f961729639378d3e21928ee` |
+| Arrival times k=4 | 65,536 | `86b3eb5f37763483f0bba2d41ddbcb16ddc84b45ba7006a5ebeaade9b3861231` |
+| Arrival times k=5 | 9,765,625 | `e6daab9396f39019f71c0c75608e35878d6a97fa67398b30d9a7e34a0865694a` |
+
+The maximum pre-padding arrivals were 21, 39 and 55. There is
+no optimality claim here for k=3 or 4. The two-program negative
+control peaked at 104,734 live pairs. All 3,125 maps were
+covered in each position in the separate full-word sample.
+
+Retain the local exploratory logs `retry-pilot-01` through `-23`.
+The first six cover raw cells, one-word searches, reversal and
+missing targets. The permutation-only search at k=7 did not
+finish. `-07` and `-08` miss maps with restricted placements.
+`-09` and `-10` restrict both choices to permutations. `-11`
+partitions the whole space. `-12` to `-16` compare partial
+searches with and without billing data. `-17` shadows the
+word with an integer and stops on a type error. `-18` corrects
+that pilot but still misses two maps at k=5. `-19` finds both
+with unrestricted words, `-20` keeps only positions inside the
+moving interval. `-21` and `-22` pilot the final checks. `-23`
+counts candidate cuts for a shorter impossibility test.
+The exploratory commands and their transient tables are unnecessary
+to reproduce the reported checks.

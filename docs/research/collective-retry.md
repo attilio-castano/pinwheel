@@ -98,3 +98,194 @@ respective blocks. Use bounded local partitions and compact
 receipts, with fresh tags for partial trials. Check original
 raw actions on the selected programs. No new simulations for
 the modified rule.
+
+### After a fixed bill
+
+The five-state search gives a second question at `04d39b2c`.
+Can the same controller change its price according to the state
+and the collective decision? Compare with the
+[crossed pair's law](collective-choice.md). Seek a theorem for
+all k ≥ 3, with one signed charge per start per alternative, up
+to one additive constant common to the entire pair of words.
+Try preserving all k distinctions, then letting just one map
+merge two states. Include a bound for any finite library with
+the same width and base price for every command.
+
+For distinguishable phases, follow the missing physical phase
+through a string of passes. Test whether a full turn of k+1
+passes is the only way to change the **total** charge relative
+to the regular rotation. For construction, try losing exactly
+one match at a prescribed state, then moving that loss to a
+different input according to the selected program. Try to
+factor a merge out of the target so that a later price affects
+only one alternative. Include exact and one-sided counterexamples,
+check emitted words at raw ticks, and prove the algebraic claims
+in Lean where possible. Keep the same size, host and simulator
+limits. These experiments still concern the proposed rule only.
+
+## A change in the set of possible computations
+
+At raw phase q=0 a pass spends one match and resets the phase to
+k. A miss stays at zero. Positive phases count down. The only
+departure from [the usual rule](collective-cycle.md) is at q=1
+on a miss. The proposed phase goes to two. Simply holding at one
+still cannot exchange adjacent states while keeping a third fixed.
+That hold can be simulated by first merging phase 1 into 2 with
+an ordinary word, then applying a normal miss. With the two-clock
+retry, a miss merges phases 1 and 3. Consequently a permutation
+of *all* k+1 phases can only use passes, so one spare is necessary.
+[RetryBoundary](../../Pinwheel/Collective/RetryBoundary.lean)
+checks both obstructions.
+
+A frame contains k−1 passes followed by its flag. Write P for
+flag 1 and R for flag 0. Columns below show (next phase, matches).
+
+| Before | R | P |
+| --- | --- | --- |
+| q < k−1 | (q+1, 1) | (q+1, 1) |
+| k−1 | (0, 0) | (k, 1) |
+| k | (2, 0) | (0, 0) |
+
+[Retry.framed and simulate](../../Pinwheel/Collective/Retry.lean)
+derive these from the raw clocks. Use phases 0 through k−1 as
+states. Consider three R flags. Every starting state rotates by
+three modulo k. Replacing the middle R by P **merges output
+1 into 2**. Replacing both leading R flags by P **exchanges
+outputs 1 and 2**. The charges on each of the original paths
+are identical across the three cases. Rotation before and after
+puts this cell at any adjacent pair i,i+1 without crossing
+the cut. Use k−2−i copies of R before and k−1+i after. The
+result takes exactly 2k flags and 2k−2 matches per start.
+[RetrySweep](../../Pinwheel/Collective/RetrySweep.lean) proves it
+for all k ≥ 3.
+
+Now compare the cells **000 ≤ 010 ≤ 110**, bit by bit.
+The upper word can merge or exchange while the lower does
+nothing. To change the lower alone, exchange in *both* words,
+then exchange again in the upper and either merge or do
+nothing in the lower. Merging the two just-exchanged states
+erases their order. Compose these operations to implement
+any two independent maps. [Adjacent](../../Pinwheel/Collective/Adjacent.lean)
+bounds the cost of assigning one input at a time.
+[Retry.program](../../Pinwheel/Collective/RetryOwners.lean)
+gives a common width of 12k²(k−1) flags and a common charge
+of 12k(k−1)². At k=5 that is 1,200 flags and 960 matches.
+Only the payload is counted. Both fields fit 16 bits through
+k=17 with room for one more match.
+
+Each sender needs one private answer to choose the whole word.
+The bits above mean **pass when 1**. On a physical active-low
+test, send the complement of the lower word for yes, the
+complement of the upper word for no. A wired AND produces
+the lower program on unanimous yes and the upper otherwise,
+after the receiver inverts the sampled level. All senders
+share the same pair. They need no knowledge of the current
+phase. No effect on any real chip is assumed here.
+
+## What five states actually cost
+
+Keep k=5, the same convention for the spare, and exactly one
+programmable bit per five raw ticks. Count only complete frames.
+The following are minimum **common widths** in that model.
+
+| Goal | Flags | Raw clocks | Matches per start |
+| --- | ---: | ---: | ---: |
+| One arbitrary map | 23 | 115 | Variable |
+| One arbitrary map at constant charge | 40 | 200 | 32 |
+| Any ordered pair at one constant charge | 55 | 275 | 44 |
+
+The Boolean question that selects the pair adds 15 flags to
+the second row. It also gives a different operation from the
+[crossed pair's 32-symbol option](collective-feedback.md).
+That one selects a map against the identity, with two guards
+and varying bills. It uses four guard ticks per symbol. In
+particular one device with a modified rule need not be faster.
+None of these numbers includes uploading a codebook, aligning
+the start, setting the initial phase or reading the final result.
+
+### Check a pair
+
+Choose reversal on unanimity and transpose 2 and 3 on a veto.
+The entire two-word payload, in pass polarity and first bit first,
+is
+
+```text
+1100001100001101100000000011000001100110110000110011000
+1100001100001101101101100011001101100110110000110011000
+```
+
+[examplePair](../../Pinwheel/Collective/RetryIndex.lean) checks
+both. In general encode phase q after t flags as u=q+6(t−h)
+where h counts matches. Every flag increments u by one.
+On R add another max(0,(u mod 6)−3). Thus separate evidence for
+position and credit can be carried in one integer.
+[The two single-map tables](../../PinwheelWitness/Retry.lean)
+are synthesized in Lean, with every proposed word checked
+against the transition rule by kernel reduction.
+
+### How to cover all pairs without listing ten million programs
+
+At time t let coordinate x stand for phase (t+x) mod k with
+⌊(t+x)/k⌋ misses. R is free to wait in these coordinates, though
+the clocks and matching credits are real. PR and PPR at the right
+offsets act as the one-way merge and exchange. Use the following
+menu in [the compiler](../../scripts/collective/retry_routes.py).
+
+| Start time mod k | Upper | Lower options |
+| --- | --- | --- |
+| k−1−j | 10 merges j into j+1 | 00, 10 |
+| k−2−j | 110 exchanges j with j+1 | 000, 010, 110, also 100 to merge j+1 into j+2 if available |
+
+Omit operations that cross the cut. An earlier arrival dominates
+a later one since the machine can wait for any phase. Once two
+inputs have the same image, every subsequent operation preserves
+their equality. Group by the two partitions of input equalities
+and process finer ones first. There are 52² groups of at most
+120² nodes each for k=5. Keep a byte for the earliest arrival
+and four bytes for one predecessor and its operation per target.
+Any remaining time up to 55 is filled with R.
+
+The verifier starts again from **raw ticks**, deriving the
+actions independently on every coordinate for every starting
+residue. Adding k to t preserves the starting phase and increases
+the incoming and outgoing misses by one. It checks each of
+9,765,624 non-root records against this table, requiring the
+parent's time to decrease strictly. At time zero the only root
+is the pair of identities. It also checks every padding length.
+Thus each full route is certified by induction. A separate sample
+replays complete words for every map in each position and every
+latest arrival. This is an exhaustive Python check of the graph,
+with a Lean checker for individual pairs. The search need only
+be complete enough to give an upper bound.
+
+### Why shorter libraries fail
+
+[The relaxed search](../../scripts/collective/retry.py) keeps
+every reachable tuple of phase images at each exact length.
+A discarded duplicate has identical continuations. At 22 it
+lacks just (3,4,3,1,2), and every earlier length misses at least
+one map.
+
+For the other two rows [the lower bound](../../scripts/collective/retry_bounds.py)
+tests all R/P continuations, including moves across the cut and
+intermediate visits to the spare. A path ending in a permutation
+has distinct phases after every prefix. Track all five phases
+**and** their accumulated misses. Of 982,799 such records over
+widths 0 to 54, the first balanced reversal appears at 40. Also
+mark every prefix capable of reaching a balanced reversal at
+some width up to 54, and separately mark those that can reach
+the middle exchange. The two backward sets have 8,847 and 40,970
+entries respectively. In the forward pass on pairs, try 00, 01
+and 11 at each step, retaining both marks. A solution must
+survive. At no width do both targets occur together with
+equal bills. This tests the original flags and makes no
+assumption about which words are built out of adjacent moves.
+
+Reproduce locally from the repository root. The last command
+includes the larger pair audit. The searches work in memory.
+
+```sh
+python3.12 -B -m unittest test.test_collective_retry
+PYTHONPATH=scripts python3.12 -B -m collective.retry_routes
+LEAN_NUM_THREADS=1 lake --no-cache build PinwheelWitness.Retry
+```
