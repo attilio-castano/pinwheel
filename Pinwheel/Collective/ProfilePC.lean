@@ -12,8 +12,8 @@ theorem running {s : State a} (ok : d.live s q n) : s.phase.busy = true := by
   unfold Profile.stage
   repeat' first | split | rfl
 
-theorem stays (ok : d.live (h.state t) q n) (pos : 0 < n)
-    (pc : (h.state t).pc = 1) : (h.state (t+1)).pc = 1 := by
+theorem stays {j : BitVec 7} (ok : d.live (h.state t) q n) (pos : 0 < n)
+    (pc : (h.state t).pc = j) : (h.state (t+1)).pc = j := by
   rw [ticking h (running ok)]
   obtain ⟨op,_,ph,rem,_,_⟩ := ok
   unfold Profile.stage at ph

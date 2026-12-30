@@ -14,20 +14,20 @@ abbrev Engine := Program.StreamingReady.State
 def Idle (p : Program) (v : Engine a) :=
   (v.phase = .completed ∨ v.phase = .free) ∧ v.pins = p.idle
 
-def Fetch (v : Engine a) := v.phase = .fetch ∧ v.pc = 2 ∧ v.pins = {}
+def Fetch (v : Engine a) (pc : BitVec 7 := 2) := v.phase = .fetch ∧ v.pc = pc ∧ v.pins = {}
 
-def Tracks (p : Program) (d : Profile) (v : Engine a) (q n : Nat) :=
-  if 0 < n ∨ d.lo.val+2 < q then d.live v q n ∧ v.pc = 1
-  else if q = d.lo.val+2 then Fetch v else Idle p v
+def Tracks (p : Program) (d : Profile) (v : Engine a) (q n : Nat) (j : BitVec 7 := 1) :=
+  if 0 < n ∨ d.lo.val+2 < q then d.live v q n ∧ v.pc = j
+  else if q = d.lo.val+2 then Fetch v (j+1) else Idle p v
 
 variable {a t q n : Nat} {p : Program} {h : Execution a p} {v : Engine a} {d : Profile}
 
 def Fell (h : Execution a p) (t : Nat) :=
   (h.state t).phase.busy ∧ (h.state (t+1)).phase = .completed
 
-theorem Fetch.done (cut : Fetch (h.state t)) (row : p.fetch 2 = some .halt) :
+theorem Fetch.done {j : BitVec 7} (cut : Fetch (h.state t) j) (row : p.fetch j.toNat = some .halt) :
     Fell h t ∧ Idle p (h.state (t+1)) := by
-  obtain ⟨pin,ph⟩ := Comparison.halts (h := h) (pc := 2) (t := t) ⟨cut.1,cut.2.1⟩ row
+  obtain ⟨pin,ph⟩ := Comparison.halts (h := h) (pc := j) (t := t) ⟨cut.1,cut.2.1⟩ row
   exact ⟨⟨by simp [cut.1,Phase.busy],ph⟩,Or.inl ph,pin⟩
 
 theorem Idle.staysIdle (off : Idle p (h.state t)) (no : (h.input t).command ≠ 3) :
@@ -53,9 +53,9 @@ theorem Tracks.pins {b : Bool} (ok : Tracks p d v q n) (idle : p.idle = drain b)
   simp only [Nat.zero_lt_succ, true_or, if_true] at ok
   exact ok.1.2.2.2.2.2
 
-private theorem lastEnter (live : d.live (h.state (t+2)) 0 1)
-    (pc : (h.state (t+2)).pc = 1) (mark : d.matchAt h t = true) :
-    Tracks p d (h.state (t+3)) (d.stride-1) 0 := by
+theorem lastEnter {j : BitVec 7} (live : d.live (h.state (t+2)) 0 1)
+    (pc : (h.state (t+2)).pc = j) (mark : d.matchAt h t = true) :
+    Tracks p d (h.state (t+3)) (d.stride-1) 0 j := by
   rw [ticking h (running live)]
   obtain ⟨op,_,ph,rem,_,pins⟩ := live
   unfold Profile.matchAt Profile.guard at mark
@@ -66,9 +66,9 @@ private theorem lastEnter (live : d.live (h.state (t+2)) 0 1)
     sampling,mark,State.enterHigh,State.captureData,Instruction.cell,Profile.guard] at rem ⊢
   grind
 
-private theorem lastHigh (live : d.live (h.state t) q 0)
-    (pc : (h.state t).pc = 1) (hi : d.lo.val+2 < q) :
-    Tracks p d (h.state (t+1)) (q-1) 0 := by
+theorem lastHigh {j : BitVec 7} (live : d.live (h.state t) q 0)
+    (pc : (h.state t).pc = j) (hi : d.lo.val+2 < q) :
+    Tracks p d (h.state (t+1)) (q-1) 0 j := by
   rw [ticking h (running live)]
   obtain ⟨op,lim,ph,rem,cd,pins⟩ := live
   rw [Profile.stage, if_neg (by omega), if_neg (by omega), if_neg (by omega)] at ph
