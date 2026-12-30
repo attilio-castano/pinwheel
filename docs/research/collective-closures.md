@@ -188,3 +188,7 @@ possible to charge for the union of needed taps, not
 just the largest active set. It is a correctness test
 and construction given the intermediate trace. It does
 not by itself find a shortest trace.
+
+A second test asks whether a new bit of storage can
+unlock a computation that even unlimited rounds cannot
+otherwise do. See the [one-hop ring](collective-rotation.md).

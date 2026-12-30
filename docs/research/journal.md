@@ -8042,3 +8042,12 @@ groups, each with a sorted reference hash, were
 Compared both owners' returned vectors in `-02`
 against all 24 outputs of each `relations-source-03`
 session. [Gate panel](collective-turnaround.md#timing-results-and-proposed-replay).
+
+### Simultaneous one-hop propagation, December 30
+
+`build/collective/rotation-proof-01` through `-09` built
+RotationModel, Time, Separate, Limit, One, Blocks, Sweep,
+Circuit and Law. `Rotation.lower`, `law`, `sparse` and
+`examples` printed only the standard three axioms.
+[Exact threshold](collective-rotation.md#exact-result)
+at the level of arbitrary closure trajectories.
