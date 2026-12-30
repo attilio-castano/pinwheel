@@ -8292,3 +8292,18 @@ Replies and Assignment. Axiom checks for both
 Wiring.assignment theorems, Skew.Wiring.result and
 Skew.Late.clock found only standard axioms.
 [Result and limits](collective-skew.md#the-assignment-under-changing-delays).
+
+### Cost of a question and of one observer, December 30
+
+Under `build/collective/`, `query-proof-01` through `-04`
+built the arbitrary-output quotient and probes at
+`ab1cd412`. `-05` through `-14` built the population,
+threshold, enumeration and [cost results](collective-queries.md)
+at `71686aa5`. `quota-proof-01` through `-05` built the
+[serial endpoint argument](collective-queries.md#exact-two-party-costs-for-the-512-window-family)
+at `7d5ea94b`. The single-guard observer built under
+`ordinal-proof-01` through `-03`.
+Only standard axioms in Query.quotient, canonical, canonical2,
+timed, Decodes.full, Quota.quota12, price, sameQuota, and
+both [listener results](collective-order-statistics.md#generic-listener)
+stamp and total. No pin result follows from these checks alone.
