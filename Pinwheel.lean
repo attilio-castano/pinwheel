@@ -228,6 +228,8 @@ import Pinwheel.Collective.ProductRecord
 import Pinwheel.Collective.Approval
 import Pinwheel.Collective.InteractionShared
 import Pinwheel.Collective.FilterChain
+import Pinwheel.Collective.RelativeChain
+import Pinwheel.Collective.RelativeSend
 import Pinwheel.Collective.OddCycle
 
 /-!
