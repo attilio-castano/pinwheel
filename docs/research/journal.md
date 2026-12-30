@@ -7419,3 +7419,17 @@ Lean modules through `Pinwheel.Collective.CoverageNoise` at
 `Drain.correct` were a subset of the three standard axioms.
 Store the JSON and build logs in the usual local
 `build/collective/` attempt directories.
+
+### Large networks on RTL, December 30
+
+At clean `b53aa727` the `--large` replay `large-01` passed
+12 suites with 18 sessions, 824 chip instances and 17,519,574
+chip edges. RTL results SHA-256
+`f9a416fecc906cf07bccaca409d0701f7b688c7169437db1e683852b15fff04d`
+and network SHA-256
+`43523693d6902b516cd659cfe5c72e446109d2ca032f8300ac9cbc4659da1d75`.
+All 18 individual trace digests matched earlier source probes,
+using `veto-source-02` for `veto-large` and `count-source-03`
+for `duration-all`. The earlier variants of those tests differ
+as expected. The `rtl/` directory retains the partition results.
+These large comparisons do not include functional gates.

@@ -295,3 +295,23 @@ two ticks of error the same report (1,34,46) can come from
 1100 at origin 0 or 1010 at origin 3. The guarantee concerns
 timestamp readings. It allows no skew in the underlying tests.
 Even exact readings can silently decode a wrong credit setting.
+
+## Repeating the pin comparisons
+
+At `919a6556` add five explicit suites to the integrated runner.
+Keep the default and large groups unchanged. Start with
+
+```sh
+python3.12 -B scripts/check-collective.py --source-only --tag NEW_TAG \
+  --suite calendars --suite calendar_controls --suite aliases \
+  --suite coverage --suite coverage_controls
+```
+
+Compare every source identity with `burst-source-03`,
+`burst-source-02` for aliases and `union-source-01`. Only
+then use a fresh tag without `--source-only` for RTL, adding
+the usual verified `--netlist` and `--models` for the gate
+comparison. Expect 247,402 previous and 146,614 new chip edges
+in each model. This stays within the existing readout and
+coverage allocations. Compare complete receipts between RTL
+and functional gates, stopping on any discrepancy.

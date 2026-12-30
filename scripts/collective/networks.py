@@ -7,9 +7,9 @@ from hashlib import sha256
 
 from streaming_wire_cases import require
 
-from . import (barrier_pins, compatibility_pins, count_pins, final_pins, matrix_pins,
+from . import (barrier_pins, compatibility_pins, count_pins, coverage_pins, final_pins, matrix_pins,
                ownership_pins, rank_pins, relative_pins, ring_pins, rule_pins, run_pins,
-               triangle_pins, vote_pins, window_pins)
+               triangle_pins, vote_pins, weighted_pins, window_pins)
 
 SHORT = (
     rank_pins.rank, rank_pins.rank_controls,
@@ -32,8 +32,13 @@ LARGE = (
     count_pins.count_large, triangle_pins.triangle_large, ownership_pins.ownership_large,
     ring_pins.ring_large, run_pins.run_large, relative_pins.relative_large,
 )
-SUITES = {f.__name__: f for f in (*SHORT, *LARGE)}
-require(len(SUITES) == len(SHORT)+len(LARGE), "Repeated network suite")
+# Select these explicitly with --suite to preserve the two baseline groups.
+TIMESTAMPS = (
+    weighted_pins.calendars, weighted_pins.calendar_controls, weighted_pins.aliases,
+    coverage_pins.coverage, coverage_pins.coverage_controls,
+)
+SUITES = {f.__name__: f for f in (*SHORT, *LARGE, *TIMESTAMPS)}
+require(len(SUITES) == len(SHORT)+len(LARGE)+len(TIMESTAMPS), "Repeated network suite")
 
 
 def summary(reports):
