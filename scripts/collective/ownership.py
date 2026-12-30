@@ -106,7 +106,17 @@ class Plan:
     n: int
     edges: tuple
     blocks: tuple
-    colors: tuple | None
+    cut: tuple
+
+    @property
+    def colors(self):
+        """A cut covering all shared variables, if one exists."""
+        return self.cut if certified(self.edges, self.cut) else None
+
+    @property
+    def lower(self):
+        """Flattening rank certified by this partition of the owners."""
+        return self.n**len(crossing(self.edges, self.cut))
 
     @property
     def positions(self):
@@ -137,15 +147,25 @@ class Plan:
         raise RuntimeError("Owner missing from block schedule")
 
 
+def crossing(edges, colors):
+    """Variables touched by both teams. No graph traversal required."""
+    require(colors is not None and len(colors) == len(edges) and not set(colors) - {0, 1},
+            "Invalid partition of owners")
+    sides = set(), set()
+    for (u, v), c in zip(edges, colors, strict=True):
+        sides[c].update((u, v))
+    return sides[0] & sides[1]
+
+
 def certified(edges, colors):
     """Check the lower-bound certificate without using the tour."""
     if colors is None or len(colors) != len(edges) or set(colors) - {0, 1}:
         return False
-    graph = defaultdict(list)
-    for (u, v), c in zip(edges, colors, strict=True):
-        graph[u].append(c)
-        graph[v].append(c)
-    return all(len(ids) == 1 or set(ids) == {0, 1} for ids in graph.values())
+    seen, shared = set(), set()
+    for edge in edges:
+        shared.update(seen.intersection(edge))
+        seen.update(edge)
+    return shared == crossing(edges, colors)
 
 
 def plan(n, edges):
@@ -170,10 +190,11 @@ def plan(n, edges):
         blocks.append(Component(tuple(sorted(graph)), tuple(owners), shared, tour, odd, length))
     require(sorted(i for b in blocks for i in b.owners) == list(range(len(edges))),
             "Some relations would not be tested exactly once")
-    if any(b.odd_cycle for b in blocks):
-        return Plan(n, edges, tuple(blocks), None)
-    require(certified(edges, colors), "Invalid cut")
-    return Plan(n, edges, tuple(blocks), tuple(colors))
+    result = Plan(n, edges, tuple(blocks), tuple(colors))
+    width = sum(len(b.shared)-int(b.odd_cycle) for b in blocks)
+    require(len(crossing(edges, colors)) == width and result.lower <= result.positions,
+            "Invalid bound from the tour")
+    return result
 
 
 @dataclass(frozen=True)

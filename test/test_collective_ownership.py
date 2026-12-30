@@ -8,7 +8,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 from collective.counting import common
-from collective.ownership import certified, cycle_terms, plan
+from collective.ownership import certified, crossing, cycle_terms, plan
 
 
 def cycle(k):
@@ -25,11 +25,11 @@ def direct(n, edges, tables):
     return total
 
 
-def possible(edges):
+def maximum_width(edges):
     """Brute force all edge colorings modulo global complement."""
     incidence = [[j for j, e in enumerate(edges) if v in e] for v in set(sum(edges, ()))]
     must_split = [sum(1 << j for j in js) for js in incidence if len(js) >= 2]
-    return any(all(0 < (bits & mask) < mask for mask in must_split)
+    return max(sum(0 < (bits & mask) < mask for mask in must_split)
                for bits in range(1 << (len(edges)-1)))
 
 
@@ -42,11 +42,17 @@ class Ownership(unittest.TestCase):
                 if not edges:
                     continue
                 p = plan(2, edges)
-                self.assertEqual(p.colors is not None, possible(edges), edges)
+                width = maximum_width(edges)
+                self.assertEqual(len(crossing(edges, p.cut)), width, edges)
+                self.assertEqual(p.lower, 2**width, edges)
+                self.assertEqual(p.colors is not None, p.lower == p.positions)
+                self.assertEqual(p.colors is not None, all(not b.odd_cycle for b in p.blocks))
                 self.assertEqual(certified(edges, p.colors), p.colors is not None)
                 leaf = any(len(b.shared) < len(b.vertices) for b in p.blocks)
                 self.assertEqual(p.positions < p.direct, leaf or p.colors is None)
         self.assertFalse(certified(cycle(4), (1, 1, 0, 0)))
+        with self.assertRaises(RuntimeError):
+            crossing(cycle(4), (1, 2, 1, 0))
 
     def test_odd_identity(self):
         # Evaluation on the independent one-hot bases certifies the

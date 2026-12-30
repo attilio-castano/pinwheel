@@ -226,7 +226,7 @@ import Pinwheel.Collective.VoteVerdict
 import Pinwheel.Collective.Barrier
 import Pinwheel.Collective.ProductRecord
 import Pinwheel.Collective.Approval
-import Pinwheel.Collective.InteractionGraph
+import Pinwheel.Collective.InteractionShared
 import Pinwheel.Collective.OddCycle
 
 /-!
