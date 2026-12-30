@@ -1,4 +1,4 @@
-"""Evaluate a lockstep network in Lean, then replay the public pins in partitions.
+"""Evaluate a clocked network in Lean, then replay the public pins in partitions.
 
 The only stimuli supplied to Lean are upload words, an idle mask, a list of
 connections and a fixed script on each quad host. The digital runs must
@@ -125,7 +125,7 @@ def reference(specs):
     return sha256(src).hexdigest(), result.stdout
 
 
-def split(specs, length, result):
+def split(specs, length, result, periods=None):
     """Keep the cold upload at the head of each continuous trace."""
     cursor = 0
     records = []
@@ -136,6 +136,15 @@ def split(specs, length, result):
         records.append(bytearray(result[cursor:cursor+size]))
         offsets.append(upload)
         cursor += size
+    if periods is not None:
+        require(len(result) == cursor+FIELDS*sum(length//p for p in periods), "Lean trace size")
+        for t in range(1, length+1):
+            for j, p in enumerate(periods):
+                if t % p == 0:
+                    records[j].extend(result[cursor:cursor+FIELDS])
+                    cursor += FIELDS
+        require(cursor == len(result), "Stray clock records")
+        return records, offsets
     width = FIELDS*len(specs)
     require(len(result) == cursor+width*length, "Lean trace size")
     for j, rec in enumerate(records):
@@ -179,28 +188,32 @@ class Trace:
         return [t for t in range(1, len(busy)) if busy[t-1] and not busy[t]]
 
 
-def connected(traces, wires):
+def connected(traces, wires, periods=None):
     """Allow propagation delays, inspect pre-edge drives, deny strong highs."""
     require(len(traces) == len(wires) > 0, "Network shape")
-    n = traces[0].length
+    periods = (1,)*len(traces) if periods is None else periods
+    require(len(periods) == len(traces), "Clock count")
+    n = traces[0].length * periods[0]
     drives = [tr.column(16, before=True) for tr in traces]
     for i, trace in enumerate(traces):
-        require(len(drives[i]) == n and trace.length == n, "Clock mismatch")
+        require(len(drives[i]) == trace.length and trace.length*periods[i] == n, "Clock mismatch")
         require(not any(a & b for a, b in zip(trace.column(15), trace.column(16), strict=True)),
                 "Strong high driver")
 
     def level(line, t):
         for d in line:
-            if t >= d.delay and (drives[d.chip][t-d.delay] >> d.pin) & 1:
+            # At time t a port of period p has taken floor(t/p) edges.
+            if t >= d.delay and (drives[d.chip][(t-d.delay)//periods[d.chip]] >> d.pin) & 1:
                 return 0
         return 1
 
     lines = {}
     for i, (tr, (x, y)) in enumerate(zip(traces, wires, strict=True)):
         require(all(d.chip < len(traces) for d in (*x, *y)), "Unknown chip")
-        key = tuple(x), tuple(y)
+        p = periods[i]
+        key = tuple(x), tuple(y), p
         if key not in lines:
-            lines[key] = bytes(level(x, t) | (level(y, t) << 1) for t in range(n))
+            lines[key] = bytes(level(x, t) | (level(y, t) << 1) for t in range(p-1, n, p))
         actual = tr.column(19)
         expected = lines[key]
         if actual != expected:
@@ -241,9 +254,17 @@ def replay(runner, name, images, scripts, traces, *, joined=False):
     return parts, measured
 
 
-def execute(runner, name, images, wires, scripts, length, *, refused=(), joined=False):
-    specs = [specification(im, pair, plan, length)
-             for im, pair, plan in zip(images, wires, scripts, strict=True)]
+def execute(runner, name, images, wires, scripts, length, *, refused=(), joined=False,
+            periods=None):
+    """Period p advances at ticks p-1, 2p-1, ... of the common timeline."""
+    clocks = (1,)*len(images) if periods is None else periods
+    require(all(type(p) is int and p > 0 and length % p == 0 for p in clocks),
+            "Every clock must have an edge at the end")
+    specs = [specification(im, pair, plan, length//p)
+             for im, pair, plan, p in zip(images, wires, scripts, clocks, strict=True)]
+    if periods is not None:
+        for spec, p in zip(specs, clocks, strict=True):
+            spec["period"] = p
     if joined:
         require(len({len(im.words) for im in images}) == 1, "Need equal cold lengths")
         for spec in specs:
@@ -251,7 +272,7 @@ def execute(runner, name, images, wires, scripts, length, *, refused=(), joined=
     before = sha256(SCRIPT.read_bytes()).hexdigest()
     inputs, result = reference(specs)
     require(before == sha256(SCRIPT.read_bytes()).hexdigest(), "Changed source driver")
-    records, offsets = split(specs, length, result)
+    records, offsets = split(specs, length, result, periods)
     traces = list(map(Trace, records, offsets))
     if joined:
         # Through the last COMMIT, require all sampled inputs high
@@ -260,11 +281,11 @@ def execute(runner, name, images, wires, scripts, length, *, refused=(), joined=
             end = tr.start*FIELDS
             require(not any(tr.records[16:end:FIELDS]) and
                     tr.records[19:end:FIELDS] == bytes([3])*tr.start, "Cold wiring")
-    connected(traces, wires)
+    connected(traces, wires, periods)
     parts = []
     if runner is not None:
         parts, traces = replay(runner, name, images, scripts, traces, joined=joined)
-        connected(traces, wires)
+        connected(traces, wires, periods)
     require(all(0 <= i < len(traces) for i, _ in refused), "Unknown reject port")
     replies = [tr.responses(p, [k for i, k in refused if i == j])
                for j, (tr, p) in enumerate(zip(traces, scripts, strict=True))]

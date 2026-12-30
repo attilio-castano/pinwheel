@@ -143,3 +143,25 @@ service, delivery to both owners and final drain need separate checks.
 ```sh
 lake --no-cache build Pinwheel.Collective.RingClock
 ```
+
+## Checking the two clocks
+
+Use `dc1e848f` for the proof baseline. Exercise the six commands
+from all 66 states, including a different bit from each owner in
+the shift commands. Check a tour in at most four launches and a
+short pilot. Bound this allocation at 7.5 million chip edges per
+model, reusing the existing RTL, digital clock ratio and pins.
+Run the long gate sample only if time permits. First replay in the
+Lean session model. Extend the simultaneous runner to let ports
+take edges at the end of each group of two fast ticks. Resolve all
+inputs against the states *before* the current edges. Check those
+inputs again from the recorded pin outputs, with each idle port
+holding its last outputs. Confirm a previous equal-clock reference
+digest before relying on the extension.
+
+A second question concerns the cost of compiling. Fixed frames keep
+the interfaces simple but are wasteful. Can we replace the uniform
+cost for a shift or exchange, or absorb it in the next operation?
+Measure the resulting range before claiming a transfer can realize
+every transformation. Start with small exhaustive comparisons and
+specific counterexamples, within the same allocation.

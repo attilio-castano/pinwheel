@@ -70,3 +70,28 @@ class Bank(unittest.TestCase):
         self.assertEqual(list(b.column(19)), [2, 4])
         with self.assertRaises(RuntimeError):
             bank.split(specs, 2, raw[:-1])
+
+    def test_held_pins(self):
+        a = fake([0, 1, 1, 0, 1, 1, 0], [3, 3, 2, 2, 3, 3])
+        b = fake([0, 1, 0, 1], [2, 3, 2])
+        wires = [((Tap(1, 0),), ()), ((Tap(0, 0),), ())]
+        bank.connected([a, b], wires, [1, 2])
+        with self.assertRaisesRegex(RuntimeError, "Clock mismatch"):
+            bank.connected([a, b], wires)
+        with self.assertRaisesRegex(RuntimeError, "Chip 0 clock 2"):
+            bank.connected([a, b], [((Tap(1, 0, 1),), ()), wires[1]], [1, 2])
+        b.records[FIELDS+19] ^= 1
+        with self.assertRaisesRegex(RuntimeError, "Chip 1 clock 0"):
+            bank.connected([a, b], wires, [1, 2])
+
+    def test_dividers(self):
+        specs = [dict(words=(0, 2))]*3
+        pre = bytes(FIELDS*(1+245*3))*3
+        raw = pre+b"".join(bytes([i])*FIELDS for i in range(11))
+        records, starts = bank.split(specs, 6, raw, [1, 2, 3])
+        a, b, c = map(Trace, records, starts)
+        self.assertEqual(list(a.column(19)), [0, 1, 3, 5, 7, 8])
+        self.assertEqual(list(b.column(19)), [2, 6, 9])
+        self.assertEqual(list(c.column(19)), [4, 10])
+        with self.assertRaises(RuntimeError):
+            bank.split(specs, 6, raw[:-1], [1, 2, 3])

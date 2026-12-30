@@ -1,9 +1,9 @@
 import Pinwheel.Collective.Bank
 import Lean.Data.Json
 
-/-! A whole lockstep network, before any RTL or gate replay.
+/-! A network with integral clock dividers, before any RTL or gate replay.
 Input contains words, wiring and host drives only. Emit cold uploads
-in port order, then interleave the running ports at each clock.
+in port order, then interleave the running ports that take an edge at each clock.
 Rows have the same 20-byte format as the public pin runner. -/
 open Pinwheel.Program.StreamingReady Pinwheel.Collective.Bank
 
@@ -20,6 +20,7 @@ private structure Spec where
   y : List Lead
   host : String
   joined? : Option Bool
+  period? : Option Nat
   deriving Lean.FromJson
 
 private def Spec.joined (s : Spec) := s.joined?.getD false
@@ -29,6 +30,7 @@ private structure UnitSpec where
   upload : List Session.Pins
   wires : Pair Nat
   host : ByteArray
+  period : Nat
 
 private def link (n : Nat) (d : Lead) : Except String (Tap Nat) := do
   if d.chip ≥ n then throw "No such driver"
@@ -67,6 +69,8 @@ private def unpack (n : Nat) : Except String Instruction := do
 
 private def prepare (n : Nat) (s : Spec) : Except String UnitSpec := do
   if s.idle ≥ 8 then throw "Invalid idle mask"
+  let period := s.period?.getD 1
+  unless period > 0 do throw "Clock divider must be positive"
   let source ← s.words.mapM unpack
   let idle : Pins := {enabled := BitVec.ofNat 3 s.idle}
   let image ← compile source idle
@@ -77,7 +81,7 @@ private def prepare (n : Nat) (s : Spec) : Except String UnitSpec := do
   let bytes := s.host.toUTF8
   for ch in bytes.data do
     unless ch ≥ 48 && ch < 112 do throw "Expected one host symbol per clock"
-  return ⟨image.program, upload, ⟨← s.x.mapM (link n), ← s.y.mapM (link n)⟩, bytes⟩
+  return ⟨image.program, upload, ⟨← s.x.mapM (link n), ← s.y.mapM (link n)⟩, bytes, period⟩
 
 private def record (bytes : ByteArray) (edge : Nat) (i : Session.Pins)
     (miso : BitVec 4) (ready : Bool) (core : State 1) : ByteArray := Id.run do
@@ -110,7 +114,7 @@ private def run (specs : List Spec) : IO Unit := do
   if specs.any (fun s => s.joined != first.joined ||
       (s.joined && s.words.length != first.words.length)) then
     throw (IO.userError "Joined boot needs a common length on every device")
-  let ticks := first.host.toUTF8.size
+  let ticks := first.host.toUTF8.size * first.period?.getD 1
   let devs ← IO.ofExcept (specs.mapM (prepare n))
   let some ref := devs.head? | throw (IO.userError "No wires")
   let shared := specs.all (fun s => s.x == first.x && s.y == first.y)
@@ -119,7 +123,7 @@ private def run (specs : List Spec) : IO Unit := do
   let mut offsets := #[]
   let mut window := 0
   for dev in devs do
-    unless dev.host.size == ticks do throw (IO.userError "Unequal host lengths")
+    unless dev.host.size * dev.period == ticks do throw (IO.userError "Unequal host lengths")
     for tap in dev.wires.x ++ dev.wires.y do
       window := max window tap.delay
     let (bytes, s) := boot first.joined dev.upload
@@ -135,8 +139,12 @@ private def run (specs : List Spec) : IO Unit := do
     -- Avoid quadratic work on a single line with hundreds of taps.
     let common := if shared then sample ref.wires get else 0
     for dev in devs, s in states, start in offsets do
+      if (t+1) % dev.period != 0 then
+        after := after.push s
+        continue
+      let localTick := t / dev.period
       let raw := if shared then common else sample dev.wires get
-      let pin := input dev.host[t]! raw
+      let pin := input dev.host[localTick]! raw
       let cmd := (s.command pin).runtime
       if cmd.initialize || cmd.command == 15 || cmd.command == 1 || cmd.command == 2 then
         throw (IO.userError "New install or reset at runtime")
@@ -144,7 +152,7 @@ private def run (specs : List Spec) : IO Unit := do
       let post := advance dev.program s pin raw
       let pad := post.core.pins
       if pad.levels &&& pad.enabled != 0 then throw (IO.userError "Strong high driver")
-      bytes := record bytes (start+t) pin miso post.host.ready post.core
+      bytes := record bytes (start+localTick) pin miso post.host.ready post.core
       after := after.push post
     states := after
     past := shots.take window
