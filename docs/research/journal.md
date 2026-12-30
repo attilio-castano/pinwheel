@@ -7872,3 +7872,12 @@ Sorted reference group hash as for alignment
 `f4280fd200f396edd6fb1db52eab70c41dd565d0b4581c584c85c486d1c91ff1`.
 The two alignment unit modules passed ten tests after
 sharing the TX enable generator.
+
+### Counting the history of a vertex, December 30
+
+At `a3f433a0` opened [remoteness](collective-remoteness.md).
+`build/collective/remoteness-proof-01` through `-05`
+built Remoteness, RemotenessCode, RemotenessRecover,
+RemotenessPlay and RemotenessStrategy. The [recovery bound](collective-remoteness.md#a-count-can-be-a-lossless-recording)
+applies to all order-reversing maps from zero. The game
+interpretation is specific to successor vetoes.
