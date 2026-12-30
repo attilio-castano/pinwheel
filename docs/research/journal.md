@@ -8210,3 +8210,12 @@ empty RX and TX histories at first reservation and
 `-27` rebuilt the full result. Only standard axioms
 for Show.onPin, Served.pristine and Wiring.report.
 [Decisions and remaining premises](collective-alternating.md#from-commands-and-connections).
+
+### Exported assignments, December 30
+
+`build/collective/alternate-proof-28` through `-33`
+built Export, Samples, Prefix, Timestamp, Votes and
+Assignment. Axiom checks on Served.exported,
+Wiring.index, Codes.votes and Wiring.assignment
+found only standard axioms.
+[Receiver result and assumptions](collective-alternating.md#at-the-receiver).

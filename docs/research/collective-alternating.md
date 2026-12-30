@@ -173,3 +173,53 @@ must still fit the physical pins. Nothing here claims
 a skew allowance. Next connect the synchronized RX
 samples to the exported FIFO bits of a drained transfer
 and verify the assignment decoder.
+
+## At the receiver
+
+[Wiring.assignment](../../Pinwheel/Collective/AlternateAssignment.lean)
+is the combined result. With two options, return the index
+and a plan using **only** a timestamp and the calling
+station's own exported bits. The conclusion `Solves`
+includes minimality, the exact failure sentinel N, and,
+on success, a waiver by some participant or unanimous
+approval of the returned choice at *each* requirement.
+The proof quantifies over every station. Ties and waived
+items use the same choice at each station by
+`Station.pick`.
+
+* [Export](../../Pinwheel/Collective/AlternateExport.lean)
+  takes any **successful** RELEASE after the last fetch.
+  The ledger just before that edge contains the popped
+  RX bits in order. Retention plus no restart rules out
+  losing the record to an earlier release. Both the
+  shifter and RX queue must be empty. The bits are
+  exactly the captured history at the last fetch.
+  [Samples](../../Pinwheel/Collective/AlternateSamples.lean)
+  identifies every bit from the raw input, including the
+  two sampler stages.
+* For the index alone, [Prefix](../../Pinwheel/Collective/AlternatePrefix.lean)
+  gives r+1 zeros and N−r ones on a low-length-five
+  receiver connected to the feedback net. The count of
+  zeros minus one is r, even for failure. These are the
+  raw **release** bits. The Python checker additionally
+  inverts its `live` copy to talk about pull-downs.
+* For the plan, observe the first BUSY fall starting
+  at t+8N+11, four ticks before the earliest possible
+  fall on an echo guard. [Timestamp](../../Pinwheel/Collective/AlternateTimestamp.lean)
+  shows the observation exists and is unique. Recover
+  r by subtracting t+8N+15 and dividing by four. Each
+  station listens on its slow transmitters to the
+  resolved approvals for option one. Low lengths 1,
+  3 and 5 read row j at t+8j+7, +1 and +3 respectively.
+  For length 1 **use bit j+1**, skipping the startup
+  sample. All the needed bits exist even on the last
+  row. [Votes](../../Pinwheel/Collective/AlternateVotes.lean)
+  also works for more options, recovering every
+  non-paired approval individually.
+
+This covers interleaved pushes and pops satisfying
+the ledger hypotheses. It does not certify a host
+driver, individual packet serialization, the actual
+external clock or a pad. The
+[experiment](collective-options.md#source-result-and-replay-choice)
+exercises specific host scripts separately.
