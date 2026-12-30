@@ -197,3 +197,36 @@ the boundary are feasible at a given finite length.
 ```sh
 LEAN_NUM_THREADS=1 lake --no-cache build Pinwheel.Collective.RateInterior PinwheelWitness.Rates
 ```
+
+## Which weights can a shared wire select?
+
+A one-bit request from any number of parties has a special form.
+Have each send a low word L for zero and a high word H for one.
+They have equal length. Require L to have a one only where H does
+too. Then the wire presents H exactly for unanimous one, and L in
+every other case. Reversing the roles of L and H is not free for
+more than one selector. Does this order constrain the programs,
+even when both are reversible?
+
+The local product searches `weight-pilot-18` through `-23` suggest
+that increasing the symbols may increase C but can never increase
+the sum of E over five possible starts if both commands permute
+the panel. A single run can behave differently. Check this on the
+full graph of *pairs* of possible panels. Look for the first failure
+with fewer alternatives. If there is such an obstruction, is it the
+only one? Try to realize arbitrary pairs of permutations, with every
+signed difference of C and E allowed by the bound, including unit
+differences. Keep absolute prices and finite-length costs separate.
+A common transformation or a common charge before or after the
+selection may help. Require constructive words for the generators
+and a proof they suffice under concatenation.
+
+For the next local mathematical checks use `21af34db` as baseline.
+Hold the four-tick machine, input locations and two guard profiles
+fixed. Examine programs before the drain, varying only the paired
+words and the set of possible inputs. Use the [same search budget](#the-cost-of-retaining-alternatives)
+with compact index graphs, one memory-intensive search at a time,
+and small checked witnesses. Preserve counterexamples even if they
+can be replaced by shorter ones. A second question is how the answer
+changes when a command intentionally loses a distinction. No extra
+simulator allocation here.
