@@ -291,3 +291,49 @@ full deterministic worst-case lengths, including prefix rounding,
 and test encoding and decoding without a table of 2ᵏ subsets.
 Use short integer tests and the same 31-party examples, locally
 and without further simulator time.
+
+### A serial construction within 56 bits
+
+[The integer implementation](../../scripts/collective/prefix.py)
+uses the public set of unresolved positions. When m speakers remain
+and u positions are unresolved, the next speaker reports its fresh
+supplies, a subset S of size c. Give this subset a codeword of length
+
+\[
+  Q(m,u)+e(m)-Q(m-1,u-c),\qquad Q(m,u)=\lceil\log_2 (m+1)^u\rceil,
+\]
+
+with e(m) = 0 for powers of two, 1 otherwise. Every subset with
+the same c gets the same length. The encoder orders subsets of that
+size by their binary words, with one first. The decoder knows m
+and u. It follows the canonical prefix code until a whole interval
+of that size is reached, then unpacks the chosen subset. Neither
+needs the other parties' inputs. There are only u+1 intervals.
+
+For Kraft's inequality, each term of the numerator of the sum
+is bounded by \(2^{Q(m-1,u-c)} \le 2^{e(m)}m^{u-c}\).
+Summing over subsets gives at most \(2^{e(m)}(1+m)^u\), which
+fits the denominator. Message lengths telescope. If positions
+remain at the end, ask each party to flag whether any of its
+needs is among them. All-neutral inputs attain every term.
+Unless the union is complete even the last speaker must take
+part in the veto phase of this particular code.
+
+For 31 parties the worst case costs 5k + 26 + 31 bits, versus
+a lower bound of 5k + 1 for **any** deterministic serial strategy.
+Both 4,096-item examples take the full 20,537 bits with this
+code. This bounds the unknown optimum for those dimensions
+within 56 bits. The union step follows the block-broadcast method
+cited above. The sender identities can disclose more than the
+single-wire waveform. We charge no time for local computation.
+
+```sh
+python3.12 -B -m unittest test.test_collective_prefix test.test_collective_final
+lake --no-cache build Pinwheel.Collective.Trit Pinwheel.Collective.FinalBudget
+```
+
+The tests check the two full examples, all subsets for widths
+1 through 8 at eight sender counts, and every ternary dataset
+for (parties, items) = (2,3), (3,2), (4,1) and (5,1).
+The prefix argument is on paper. The binary lower bounds and
+exact two-party encoders are checked in Lean.
