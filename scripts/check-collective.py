@@ -11,8 +11,8 @@ import subprocess
 import time
 
 from collective import experiments as exp
-from collective import (carry, clocked, correspondence, cycle, dynamic, equality, lanes, line, logic,
-                        order, parity, resident, sni, solo, table)
+from collective import (carry, clocked, correspondence, cycle, dynamic, equality, feedback_pins,
+                        lanes, line, logic, order, parity, resident, sni, solo, table)
 from collective.wires import instances
 from streaming_8x4_jane_street_behavior import DEPTH, PDK_MODELS, RTL, TOP, bridge_source, compile_model
 from streaming_8x4_tt_rehearsal import digest, file_record, require
@@ -31,7 +31,11 @@ SUITES = {f.__name__: f for f in (exp.intersection, exp.bus_controls, exp.xor, e
                                    line.line, line.line_controls, line.line_max, line.drift,
                                    carry.adder, carry.adder_controls, carry.adder_long,
                                    carry.adder_limit, carry.adder_cold, parity.parity,
-                                   parity.parity_controls, cycle.cycle, cycle.cycle_controls)}
+                                   parity.parity_controls, cycle.cycle, cycle.cycle_controls,
+                                   feedback_pins.feedback, feedback_pins.feedback_controls)}
+DEFAULTS = tuple(SUITES)
+# About 20 million edges per model. Request this traversal explicitly.
+SUITES["feedback_full"] = feedback_pins.feedback_full
 
 
 def tool(name):
@@ -119,7 +123,8 @@ def run(args, out):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--tag", required=True, help="fresh name under build/collective/")
-    parser.add_argument("--suite", action="append", choices=SUITES, help="repeat to select, defaults to all")
+    parser.add_argument("--suite", action="append", choices=SUITES,
+                        help="repeat to select, defaults to all except feedback_full")
     parser.add_argument("--netlist", type=Path, help="also simulate the guard-03 logical Verilog")
     parser.add_argument("--models", type=Path, help="directory with both IHP functional models")
     args = parser.parse_args()
@@ -129,7 +134,7 @@ def main():
         parser.error("Provide --netlist and --models together")
     if args.netlist:
         args.netlist, args.models = args.netlist.absolute(), args.models.absolute()
-    args.suite = args.suite or list(SUITES)
+    args.suite = args.suite or list(DEFAULTS)
     if len(set(args.suite)) != len(args.suite):
         parser.error("Select each suite once")
     out = ROOT / "build/collective" / args.tag

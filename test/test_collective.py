@@ -11,7 +11,7 @@ from collective.clocked import Port, data, receive, transaction
 from collective.correspondence import compare
 from collective.dynamic import labelled, predict, select
 from collective.equality import compare_bus, reference
-from collective import carry, carry_search, cycle, lanes, line, logic, parity, sni, solo, table
+from collective import carry, carry_search, cycle, feedback, feedback_pins, lanes, line, logic, parity, sni, solo, table
 from collective.order import CLOSE, CODES, FAST, prediction, programs, pulse_mask
 from collective.programs import (alice, binary, bob, complementary, composition, counter_image, intersection_image,
                                  compare_latch, compare_reader, compare_source, marker_image,
@@ -588,6 +588,65 @@ class Carry(unittest.TestCase):
             self.assertEqual(len(p.frames), (7*n+63)//64+2)
             self.assertEqual(len(c.frames), 2)
             self.assertEqual(len(d.frames), (n+31)//32+3)
+
+
+class Feedback(unittest.TestCase):
+    def test_exact_length(self):
+        self.assertEqual(len(feedback.graph()[0]), 36)
+        counts = []
+        for layer in feedback.layers("0"*24):
+            counts.append(len(layer))
+            if len(counts) == 23:
+                self.assertEqual(set(feedback.OPERATIONS)-set(layer), {(4, 0, 1, 2, 3)})
+        self.assertLess(max(counts[:-1]), 3125)
+        self.assertEqual(counts[-1], 3125)
+        for i, s in enumerate(feedback.PHASES):
+            self.assertEqual(feedback.symbol(s, 1), feedback.PHASES[(i+1) % 5])
+
+    def test_conditional_library(self):
+        first, _ = feedback.run(feedback.FIRST, feedback.PREFIX[1:])
+        self.assertEqual(first, feedback.PHASES[0])
+        book = feedback.library()
+        self.assertEqual(set(book), set(feedback.OPERATIONS))
+        self.assertEqual(book[feedback.IDENTITY], feedback.QUIET)
+        quiet = int(feedback.QUIET, 2)
+        for f, w in book.items():
+            self.assertEqual(len(w), 32)
+            self.assertEqual(int(w, 2) & quiet, quiet)
+            for i, s in enumerate(feedback.PHASES):
+                y, taps = feedback.run(s, w)
+                self.assertEqual(y, feedback.PHASES[f[i]])
+                self.assertEqual(taps[-4:], feedback.SIGNATURES[f[i]])
+
+    def test_tour(self):
+        seen = set()
+        for ops in feedback.batches():
+            send = feedback.offer(ops)
+            choose = feedback.choose([True]*len(ops))
+            n = len(send)
+            self.assertLessEqual(n, 65535)
+            budgets = tuple((4*n+p-1)//p+1 for p in (6, 11))
+            (_, u, _), _ = feedback_pins.predict(send, choose, budgets, None, 1)
+            expected = list(feedback.trace(ops, [True]*len(ops)))
+            self.assertEqual(feedback.decode(binary(u[:4*n:4])), expected)
+            seen.update(zip([0]+expected[:-1], ops, strict=True))
+        self.assertEqual(len(seen), 5**6)
+
+    def test_independent_hosts(self):
+        ops = list(feedback.OPERATIONS[::43])
+        for use in ([True]*len(ops), [False]*len(ops), [i % 3 == 0 for i in range(len(ops))]):
+            left, right = feedback.offer(ops), feedback.choose(use)
+            budgets = tuple((4*len(left)+p-1)//p+1 for p in (6, 11))
+            (_, u, _), _ = feedback_pins.predict(left, right, budgets, None, 1)
+            self.assertEqual(feedback.decode(binary(u[:4*len(left):4])), list(feedback.trace(ops, use)))
+
+    def test_frozen_configuration(self):
+        a, b, c, e = feedback_pins.programs()
+        self.assertEqual(a.words, b.words)
+        self.assertEqual([image.words for image in (a, c, e)],
+                         [(8847636830225, 2), (5629499534213124, 4615063718416351249, 2),
+                          (5629499534213124, 4624070917671106561, 2)])
+        self.assertEqual([p.idle_enabled for p in (a, b, c, e)], [1, 1, 0, 1])
 
 
 class Clocked(unittest.TestCase):
