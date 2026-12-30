@@ -495,3 +495,46 @@ compiler in all 3,549 additional tests.
 
 [The next question](collective-fronts.md) is how to use
 fewer phases when there are restrictions on the rule family.
+
+### Two more dates
+
+At odd k, origin 0 and n=k+1 dates, the even checkpoints
+give 5, 42 and 429 minimum placements for k=3,5,7. Test
+whether the programmable slots correspond to diagonals in
+a (k+2)-gon. Try unavailable slots as prescribed diagonals.
+Check whether the layout can be completed exactly when none
+of those diagonals cross. Extend to more missing positions,
+longer blocks and predeclared forbidden sets. Compare the cost
+of tolerating arbitrary predeclared erasures with those of the
+fixed shortest code and another redundant schedule. Record
+counterexamples off the chosen alignment. Check known results
+on sorting networks and subword complexes before attributing
+new mathematics. No recovery from a loss during transmission
+is assumed. Use the budgets above.
+
+### General repair budget
+
+In an adjacent sorting pass, a cut r changes the label set
+in the first r places only when it exchanges two labels.
+Test the minimum number of remaining copies of each cut
+**after** its last actual exchange as an upper bound for
+the number of arbitrary slots that can be declared unavailable
+before compilation. For an alternating list of adjacent cuts
+try matching that bound by deferring the remainder of the
+program by one occurrence at a failure. Nonadjacent cuts
+commute. Seek an exact robust duration at b=0 of
+
+```text
+k−1 + 2R − floor(R/m),    k=2m−1,
+```
+
+where R slots can be lost. Check all origins as competitors.
+Compare against an independent minimum-deletions calculation,
+including failure certificates. In the fully available
+alphabet try k−1+R dates. Treat the effect of extra waits
+as a mathematical change of alphabet.
+
+[The exact repair budget and placement count](collective-masks.md)
+describe the two results. Their proofs use the comparator
+criterion and, for the count and the polygon construction,
+known results on Grothendieck polynomials and subword complexes.

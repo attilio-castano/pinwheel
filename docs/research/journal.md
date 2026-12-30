@@ -7689,3 +7689,16 @@ successful layouts. The nine tests in `sort-unit-01` passed.
 dependencies between pairs of missing cuts through k=6.
 `front-pilot-01` compared the predicted slot costs of smaller
 [timetable layouts](collective-fronts.md).
+
+### Placement counts and losses, December 30
+
+`build/collective/sort-pilot-03` checked the size polynomial
+through eight labels. `-04` checked distinct probabilities and
+a vanishing factor. `-05` computed the even-phase counts for
+k=3,5,7. `-06` checked the reserve formula against shorter
+origins through 49 labels. `-07` checked the first polygon
+examples. `-08` tested the determinant with repeated weights
+and found that actual calendars distinguish dates.
+`sort-search-02` ran [the combined audit](collective-masks.md#reproduce)
+in 11.684 s. All twelve tests passed in `sort-unit-02`.
+The placement counts use public masks known before execution.
