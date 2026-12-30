@@ -255,3 +255,24 @@ independent raw checks of the words and rejection of an impossible
 request. A length below 65,535 is necessary, but any real session must
 also fit the header, credits and readout. Stay within the local graph
 and memory limits. No extra pins or simulator work for this step.
+
+### Equalizing a whole alphabet
+
+The first compiler at `40457122` uses one independent operation per
+branch when either merges. This can make the price corrections larger
+than the original words. The first trial took up to 10,111 symbols
+on just thirteen examples. Check a uniform worst-case guarantee before
+changing the construction. Incorporate the [slack padding](#programming-length-and-both-charges-exactly)
+so a stateful program can concatenate commands without exposing their
+duration or their base in the sum. First prove that any finite list
+of admissible pairs can be given one price and length. Then try for
+an explicit bound for binary prices using the executable compiler.
+
+For shorter words, look for elementary mergers which have similar
+or identical charges on both branches, then compose. Also try changing
+the unweighted codebook and spreading the necessary correction evenly
+among all missing states. Compare on the same panel, from every input,
+with the same targets and clock. Measure symbol counts and common
+padding separately. Use the graph budget above, bounded batches of
+local calls, a deterministic sample and a few exact small searches.
+Retain a direct control and recheck the words at raw resolution.

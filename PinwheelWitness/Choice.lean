@@ -1,4 +1,4 @@
-import Pinwheel.Collective.ChoiceLaw
+import Pinwheel.Collective.ChoiceAlphabet
 import Pinwheel.Collective.ChargeBudget
 import PinwheelWitness.Feedback
 import PinwheelWitness.OrderPrice
@@ -9,6 +9,10 @@ namespace Pinwheel.Collective.Feedback.Choice
 theorem law (f g : Op) (x y : Fee) :
     Offers f g x y ↔ (Function.Injective f → Function.Injective g → y.sum true ≤ x.sum true) :=
   characterization Index.all_maps OrderPrice.five
+
+theorem instructionSet (ops : List OpCode) :
+    (∃ n c e, ∀ a ∈ ops, HasCode a n c e) ↔ ∀ a ∈ ops, a.legal :=
+  uniform Index.all_maps OrderPrice.five ops
 
 theorem universal (f : Op) (d : Bool → Digit → Nat) (a b : Nat)
     (lo : ∀ q, d false q ≤ a) (hi : ∀ q, d true q ≤ b) :
