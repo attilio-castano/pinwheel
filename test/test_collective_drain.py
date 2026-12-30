@@ -36,6 +36,26 @@ def direct(s, left, right):
 
 
 class Drain(unittest.TestCase):
+    def test_fixed_schedule(self):
+        from collective.weighted_pins import common_setup
+        from collective.ring import Ring
+        budgets, words = common_setup()
+        self.assertEqual((budgets, len(set(words)), set(map(len, words))), ((29, 16), 36, {34}))
+        states, _ = f.graph()
+        seen = {}
+        for i, w in enumerate(words):
+            end, _, (c, e) = Ring(1).counted(w[1:], f.FIRST)
+            self.assertEqual(end, states[i])
+            l, r = budgets[0]-c, budgets[1]-e
+            key = d.ROWS[i].key
+            times = direct(end, l, r)
+            self.assertEqual(times, (59+key, 70+key))
+            seen.setdefault(times, set()).add(i)
+            self.assertEqual(d.decode(*times, (i,)), (i, l, r))
+        self.assertEqual(len(seen), 12)
+        self.assertEqual(sum(len(s)*(len(s)-1)//2 for s in seen.values()), 52)
+        self.assertTrue(all(len(s.intersection(d.FULL)) == 1 for s in seen.values()))
+
     def test_prefix_and_clocks(self):
         states = f.graph()[0]
         self.assertEqual(len(d.ROWS), len(states))
