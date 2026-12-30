@@ -218,7 +218,7 @@ import Pinwheel.Collective.Three
 import Pinwheel.Collective.TernaryCodes
 import Pinwheel.Collective.FeedbackMinimum
 import Pinwheel.Collective.RingClock
-import Pinwheel.Collective.RankInput
+import Pinwheel.Collective.RankBound
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.
