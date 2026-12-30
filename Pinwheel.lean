@@ -225,6 +225,7 @@ import Pinwheel.Collective.Trit
 import Pinwheel.Collective.VoteVerdict
 import Pinwheel.Collective.Barrier
 import Pinwheel.Collective.ProductRecord
+import Pinwheel.Collective.Approval
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.
