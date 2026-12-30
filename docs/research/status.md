@@ -26,10 +26,10 @@ demonstrate the [count](collective-intersection.md), the
 [window histogram](collective-runs.md), [ranked replies](collective-ranking.md)
 and the [group decision](collective-vote.md) on unchanged engines.
 Compare simultaneous source traces with RTL and selected functional
-gate replays. Keep delay failures visible. Next test whether a
-[feedback program](collective-weights.md) can accumulate two useful
-answers during the same traversal and deliver them at the pins. Compare
-with the simpler direct constructions and keep all host and timing costs.
+gate replays. Keep delay failures visible. [Two BUSY falls](collective-readout.md)
+already recover a program state and two totals. The next question is
+how efficiently we can encode the [commands](collective-choice.md)
+and which tasks benefit once loading and time measurement are charged.
 
 **Can a chip that chooses its next action from a device reply fit in the
 same 8×4 area?** The [entry’s I²C program](../jane-street-8x4-entry.md#the-architecture)

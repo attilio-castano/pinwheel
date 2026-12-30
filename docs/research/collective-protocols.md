@@ -99,16 +99,18 @@ mathematics changes with what one **does with its history**.
 | Cross two outputs back into tests | A programmable state | [Every map on five states](collective-feedback.md) in 24 symbols, [larger compilers](collective-scale.md) with explicit budgets |
 | Count matches along each path | Two additional integers | [The cost of preserving alternatives](collective-weights.md#a-price-for-keeping-four-alternatives) changes at four states |
 | Select an entire update by unanimous consent | A state transition and two signed contributions | [One inequality survives](collective-choice.md) when both choices preserve five states |
+| Finish with a low wire | Two stopping times | [Recover the final state and both totals](collective-readout.md), up to twelve phases with unrestricted positive balances |
 
 The fastest protocols found exploit a simple operation directly.
 For example, sum of products costs one raw TX bit per operand per
 position. Universality by feedback spends 24 symbols for one of the
-five-state library's transformations before state readout. The next
-test is whether *running the program* can also accumulate useful
-quantities for a terminal read, without exporting every state.
-Try to identify a small change to the single-guard rule sufficient
-to lift its order restriction. Keep this as a mathematical comparison
-with the unchanged chip.
+five-state library's transformations before state readout.
+[The calendar program](collective-readout.md#an-example-to-run)
+counts both slots and runs. Even the interval between its two
+stops answers a useful query. Next, seek a lower cost of programming
+and a small change to the single-guard rule sufficient to lift its
+order restriction. Keep this as a mathematical comparison with
+the unchanged chip.
 
 The [journal](journal.md#2026-12-30--simultaneous-interactions)
 records proof builds, source replays and controls separately.

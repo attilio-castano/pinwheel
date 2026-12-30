@@ -15,7 +15,9 @@ two states, and even this restriction disappears.
 The sum here is a test of *programmability*. Just one path actually
 runs. E can increase on that path while falling on another. The
 entries being programmed are matches relative to a fixed base.
-Hardware sees only nonnegative counts.
+Hardware sees only nonnegative counts. At the end of a program the
+reader can recover both signed totals and the final digit from
+[just two timestamps](collective-readout.md#connecting-the-program-to-the-pins).
 
 ## Exactly what a command means
 

@@ -34,6 +34,10 @@ recover their sum from a public event without reading the path?
    unexplained discrepancy. Keep the layout, interface, scripts
    and clock contract fixed across comparisons. No physical claims.
 
+[The low-tail study](collective-readout.md) gives the actual
+calendar program, an exact terminal read for both counters and
+the sharp limit of twelve distinguishable phases.
+
 ## First application to try
 
 Each contributor has a bitmap of usable times. Compute the total

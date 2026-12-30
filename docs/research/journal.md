@@ -7290,3 +7290,50 @@ and a first sample of compiled pairs. The source and tests
 retain the constructive words and counterexample. Discovery
 scripts were in-memory probes. Keep the exploratory logs local
 for chronology. They are unnecessary to check the proofs.
+
+## 2026-12-30 — The two stop times
+
+[The readout study](collective-readout.md) follows the binary choice
+budget at `205b12c3`. `f4a7060a` implements the nine-symbol calendar.
+`1207ff6e` proves the time curves, `2d8745f3` the exact twelve-class
+limit. `0daafcad` tracks the last charge through Ready halt.
+`de4bfd75` proves the program result and optimal credit allocation
+with independent choices. `0aeddf6b` gives one launch reaching all
+36 rows, `5a044027` tests it via TX. The calendar proofs at
+`f09ef871` shorten the deadline and `cbc4d39e` adds correction of
+one tick of timestamp error.
+
+The local directory `build/collective/` contains the one-thread
+build receipts `drain-proof-01` through `-21`. The checks of
+`Drain.fixedLimit`, `Drain.observation`, `Choice.Command.timestamps`,
+`Calendar.calendar` and `Calendar.Counts.inverse` used only the
+standard three axioms. The two Python test modules passed 13 tests.
+The source pilots used the network driver, with one JSON per session
+and [the short suite digest](collective-protocols.md#simultaneous-pin-experiments)
+in each row. No RTL or gate comparison is included in these rows.
+
+| Tag and subset | Sessions | Chip edges | Combined trace SHA-256 |
+| --- | ---: | ---: | --- |
+| `burst-source-01`, `-02` calendar in each | 8 | 59,542 | `95654d6fddce63365305cf2194a91ee1a68321877e0cb3ed0ca6f969b0f84d9a` |
+| `burst-source-02` alias | 36 | 188,136 | `a83ef23bbb6f1236894c43c5a43809999ef903a17aedb54a6d051a9876ef7e40` |
+| `burst-source-03` calendar | 8 | 59,266 | `078f17e252a7486a8194b65282c39c0bfe011c051644de6c1d4e6b6eb3da1ce2` |
+
+The last replay keeps the TX inputs, match counts, stops, command
+counts and answers, including both wrong-credit controls.
+Each run closes six guard ticks earlier. `alias-01` and `alias-17`
+have different C reserves, 10 and 11. Both give (65,76) at the
+same TX length and identical loads. All 36 words matched the
+corresponding Lean test numbers. No RX traffic was used.
+
+Keep the exploratory logs `burst-pilot-01` through `-18` local.
+The first two search for the two-state encoding. `-03` predicts
+a wrong C time. `-04` corrects it and `-05` drops the trailing zero.
+`-06` tries bad credits. `-07` through `-12` explore the turn,
+timing classes and offsets. `-13` indexes outside its sampled
+grid. `-14` checks the valid ranges. `-15` finds all 52 pairs
+of ambiguous states with matching setups, `-16` one setup for
+all of them. `-17` explores calendar distances, `-18` applies all
+27 reading perturbations to each of eight earlier source sessions.
+All returned the same result as that session, including both
+incorrect setups. The in-memory search scripts are unnecessary
+for the tracked proofs and reproductions.

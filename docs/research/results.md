@@ -65,6 +65,11 @@ update in 24 symbols at a common length, and no shorter common length
 works for those five states. [Larger programs](collective-scale.md)
 compose, with finite credit and readout costs. The [match budget](collective-weights.md)
 has a stricter bound when the program must retain four alternatives.
+[Unanimity](collective-choice.md) can select a weighted program on
+the same wire. [Two completion timestamps](collective-readout.md)
+recover the final state and both signed totals. In the calendar
+example their difference counts adjacent common slots without
+a start time.
 These are conditional digital results. Reopen the timing conclusions
 for other skew, load, host service or observation models.
 
