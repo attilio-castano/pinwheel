@@ -566,3 +566,22 @@ This is functional evidence on a discrete model.
 PYTHONPATH=scripts python3.12 -B -m collective.planar_search
 python3.12 -B -m unittest test.test_collective_planar
 ```
+
+### Checked strip lemmas
+
+[Existence](../../Pinwheel/Collective/PlanarExistence.lean)
+proves that the independent diagonal tests give a locally
+least family. It fills cells in order of i+j, which has all
+the necessary earlier cells available just as row order does.
+[Diagonal](../../Pinwheel/Collective/PlanarDiagonal.lean)
+supplies each candidate above the strict predecessors.
+[Minimum](../../Pinwheel/Collective/PlanarMinimum.lean)
+derives the pointwise least path from closure under minimum.
+[Order](../../Pinwheel/Collective/PlanarOrder.lean),
+[Meet](../../Pinwheel/Collective/PlanarMeet.lean) and
+[Gate](../../Pinwheel/Collective/PlanarGate.lean) prove
+the two implications for inverted pairs, existence of a
+same-source split, and the two uniqueness directions plus
+existence for every adjacent comparison. These statements
+allow arbitrary local subsets of the zero and one steps on
+the line. They use no external classification theorem.

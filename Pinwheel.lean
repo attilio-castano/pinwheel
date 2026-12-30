@@ -248,7 +248,7 @@ import Pinwheel.Collective.SynthesisBooking
 import Pinwheel.Collective.SynthesisPrune
 import Pinwheel.Collective.CatalanReport
 import Pinwheel.Collective.CatalanMasked
-import Pinwheel.Collective.FrontCaps
+import Pinwheel.Collective.PlanarExistence
 import Pinwheel.Collective.FrontPair
 
 /-!

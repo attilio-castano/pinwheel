@@ -7785,3 +7785,8 @@ three-position two-date encoders and passed in 13.782 s.
 `planar-unit-01` passed six tests. See [scope, counts and
 commands](collective-planar.md#implementation-and-evidence).
 No physical flow. Keep the local logs with collective evidence.
+
+`planar-proof-01` through `-07` built Planar, PlanarOrder,
+PlanarMeet, PlanarGate, PlanarMinimum, PlanarDiagonal and
+PlanarExistence. These [strip lemmas](collective-planar.md#checked-strip-lemmas)
+are independent of the Python implementation.
