@@ -8173,3 +8173,19 @@ and TransitAnswer with the [variable duration](collective-options.md#reuse-the-s
 Strobe word, active and waiting states now accept an
 optional duration with the old encoded three as default.
 No instruction or machine change.
+
+### Allocation by timed offers, December 30
+
+`build/collective/option-pilot-01` confirmed predicted
+events, RX and costs on the controls. `option-test-01`
+passed seven model tests. `option-source-01` passed
+23,796 edges, reference
+`423e71f6563b7a96354a9c9e27eaeb7691f5642443118817b28603d69eb57bbb`.
+`option-source-02` passed the remaining seven sessions,
+1,960,128 chip edges, sorted reference hash
+`0638d7cabca77767dd171f5aab3efac8ebac1c54197d5961308f70e1aa802566`.
+`option-pilot-02` checked frame times, costs, changed
+inputs and reply equality from those records. Added
+explicit packet, selection and displacement checks for
+replay. `option-test-02` passed 15 tests including
+the closure array. [Result and replay budget](collective-options.md#source-result-and-replay-choice).

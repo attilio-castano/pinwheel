@@ -208,3 +208,114 @@ The last hit drives only t+4. Check the tail including
 possible overlaps when the opposing population hits
 two clocks later. Use the same local proof and replay
 limits, without changing the Ready machine.
+
+## Source result and replay choice
+
+[Offer compiler](../../scripts/collective/options.py),
+[host scripts and wiring](../../scripts/collective/option_pins.py),
+[tests](../../test/test_collective_options.py).
+The eight selected sessions passed against the simultaneous
+source machine. Run the same `option_start`, `option_controls`,
+`option_sweep` and `option_plans` against RTL and frozen
+functional gates. Budget 2 million chip edges in each
+model, predict 1,983,924. Same resource limits, one run
+with up to four simulator processes. Require identical
+suite bytes and source records except replay metadata.
+Make the observed equality of all runtime reply packets
+in the two witness cases an assertion for the replay.
+
+### One edge selects a different plan
+
+Both parties can take any window **on their own**.
+Two private masks that each have a solution can still
+be incompatible. In a synthetic 512-window problem we
+arranged at least one conflict in every window. At
+347 the conflict on item 5 was {1} versus {0}.
+Turning on option zero on the first side (TX bit 694
+at chip 5) made 347 the sole solution. The first
+two rows below use RX alone to read the first success.
+
+In the last two rows change only the readout wiring.
+Use the same two-word programs. Each duplex transmitter
+now listens to its own option-one bus. The late case
+reuses every private word from the previous run.
+Then let the second owner waive item 2 at window 19.
+This changes two transmitted bits on that side and
+no other inputs. It also leaves every **joint**
+option-one grant unchanged. Both wins remain.
+
+| Session | Working windows | First index returned | BUSY fall | Choices returned |
+|---|---|---:|---:|---|
+| option-miss | none | 512 | 7,245 | — |
+| option-hit | 347 | 347 | 6,585 | — |
+| option-plan | 347 | 347 | 6,585 | 10101000 |
+| option-prior | 19, 347 | 19 | 5,273 | 10010001 |
+
+Times include the 736-clock boot and are zero-based.
+The recorded BUSY is the public post-edge signal on a
+feedback guard. There are three copies, all give the same
+time. Only one need be timed and shared. Decode r by
+subtracting 5,197 and dividing by four. Select row r
+from the eight duplex streams. A duration-one reader
+sees the previous row, so read one position further
+in that stream. The blank makes this possible on
+the last row too.
+
+In the two witness cases **all 702 runtime reply
+packets are identical**. This includes reads,
+acknowledgements and final releases. The first owner
+even sent the same inputs in both cases. The timing
+change of 1,312 ticks selects a different eight-bit
+assignment from the same local data. It is impossible
+for that owner to solve these two instances from its
+own input and the reply packets alone. Other pin
+observations can differ. We are not claiming the
+one measured fall is the only observable difference.
+
+### Physical and host costs
+
+Each large case uses 63 modeled chips. There are 16
+fast and 16 duplex sources, 16 option detectors,
+8 returning detectors, 3 copies of the feedback guard
+and 4 timed clamps. There are 26 ideal data and
+state nets (16 offers, 8 groups, common clock strobe
+and z). Also needed are clock and reset, independent
+quad host service, and a timed BUSY observation in
+the witness version. There are 24,576 data bits
+plus 48 blank bits across the sources and 8,208
+captured bits across the receivers.
+
+| Charge | Per large session |
+|---|---:|
+| Two writes and commit per chip | 189 requests |
+| Start and release per chip | 126 requests |
+| Bulk transactions | 576 requests |
+| Sum of host service clocks for the 891 transactions | 220,023 |
+| Last sampled RX time | 5,185 |
+| All final RX data replies complete by | 5,602 clocks |
+| All releases complete by | 7,495 clocks |
+| Model edges including boot | 472,185 |
+
+The cold wall time is less than 9,512 serial bit
+times if a bit and a model clock cost the same. It
+is **not** less aggregate communication. In particular,
+give the two parties 8 binary lanes in each direction
+and let each send a dense 9,511-bit index to the other
+simultaneously. At one bit per lane per tick the
+payload takes 1,189 ticks. At the eight-clock duplex
+period in this experiment the same payload would take
+9,512 clocks before framing. Give them 16 lanes each
+way and that last number drops to 4,760. Each would
+also have to encode, decode and compute locally.
+These are bandwidth calculations, not measurements
+of a competing implementation. A parallel gate
+array can of course do the Boolean test directly.
+
+The tiny controls identify a material sensitivity.
+One tick of lag on the follow-on offer in a waiver case
+worked. One tick of lag between the approval pulse and
+the group in a singleton test gave a false failure.
+The returning detector could already commit on the
+leading tick. Every transaction still succeeded.
+This protocol assumes aligned digital signals. The
+real sample and propagation budget is unmeasured.
