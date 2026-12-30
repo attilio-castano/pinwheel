@@ -138,3 +138,100 @@ representatives, provided every summary is attained and
 the summary of a pooled input is the meet of the
 individual summaries. Those obligations remain to be
 checked for a particular application.
+
+## Exact widths
+
+All four predicted widths hold. [PoolingLaw](../../Pinwheel/Collective/PoolingLaw.lean)
+and [Levels](../../Pinwheel/Collective/PoolingLevels.lean)
+prove both directions. Capacities can have unused slots.
+Assume N,m ≥ 1 and k ≥ 2. The column labelled 3 also
+applies to any larger finite number of levels.
+
+| Model for N=512, k=8, m=2 | 2 levels | 3 levels |
+|---|---:|---:|
+| Fixed code for each reduced summary | 1025·8^512 | 2^1546 |
+| Arbitrary observations, decoded | 12,288 | 8,192 |
+
+**Keeping redundant intermediate representations can
+make an exponential difference.** In particular, ordinary
+raw grants can still be pooled in another round. The expensive
+requirement is that whenever an all-waived window appears,
+the electrical result itself must be the *same codeword*,
+no matter what the other windows say. It is easy to enforce
+this after decoding. It is expensive to have it happen
+automatically when passive codes meet.
+
+[Plan](../../Pinwheel/Collective/PoolingPlan.lean) implements
+the reduction. Ignore approvals of a waived requirement.
+Collapse a whole table to bottom if even one window has no
+requirements. This respects the meet of two tables. The
+inclusion order looks at required items and approvals.
+[Separate](../../Pinwheel/Collective/PoolingSeparate.lean)
+proves no more states can be identified. To test a demand,
+let the opponent ask only that requirement in the given
+window, keep demands in all the other windows, and offer
+no approvals. To test an approval once demands agree, allow
+just that single approval on the same test. Either change
+is detectable.
+
+### Forcing the decoded rate
+
+There is a simpler proof than the counting proposal above.
+Use one test pair for each demand or approval bit u. The
+upper member of the test, D(u), is the largest table missing
+that bit. The lower member L(u) has that bit and hence cannot
+lie below D(u). They must be separated on some coordinate.
+For an approval, L has all demands and only that one
+approval. For a demand of b at i, make a minimal table.
+It asks b at i and all later windows. In earlier windows
+it asks a **different** requirement, chosen as a function
+of b. It grants nothing.
+
+* Two distinct demand tests cannot each ask the requirement
+  of the other. For i before j the earlier test would force
+  matching labels. The later one would then force a change.
+  Also no demand test grants anything, and one approval
+  test cannot grant another's bit. Consequently at least
+  one cross comparison L(u) ≤ D(v) or L(v) ≤ D(u) holds
+  for any two distinct tests. A binary coordinate can't
+  separate both. That forces Nk(m+1).
+* Between distinct approval tests **both** cross comparisons
+  hold, ruling out sharing even in an arbitrarily long
+  chain. This forces Nkm. Use three levels for the demand
+  and first approval. All other approvals still fit in
+  two levels. The order of the three levels is waiver,
+  required but unavailable, approved. This attains the bound.
+
+[Budget](../../Pinwheel/Collective/PoolingBudget.lean),
+[Probe](../../Pinwheel/Collective/PoolingProbe.lean)
+and [Limits](../../Pinwheel/Collective/PoolingLimits.lean)
+formalize the comparisons. The material assumption is that
+the same encoding handles arbitrary finite populations.
+The serial cost separately treats just two.
+
+### Forcing the canonical rate
+
+A path chooses one required item in each window. Start
+with the minimal table on this path, with no approvals.
+It must have a coordinate higher than bottom. For every
+possible single grant along it, the resulting table must
+have some coordinate strictly higher than that minimal
+table. [Path](../../Pinwheel/Collective/PoolingPath.lean)
+proves these tests also separate arbitrary ordered
+summaries. Every demand in a live table extends to at
+least one such path of demands.
+
+Two tables on different paths meet to bottom. Two
+different single-grant extensions on a given path meet
+to the minimal table. Thus a rise on one path cannot
+be used by another, and the single-grant rises within
+a path cannot be shared either. With only two levels
+the first rise also needs its own coordinate. With
+three it can fit below any one single-grant rise. Take
+one increasing test per minimal table and per extension,
+or pack each minimal table with one extension. These
+tests preserve meet because “does this table contain
+the given subtable?” commutes with taking intersections
+in the reduced order. [Forced](../../Pinwheel/Collective/PoolingForced.lean)
+and [Canonical](../../Pinwheel/Collective/PoolingCanonical.lean)
+prove the claims.

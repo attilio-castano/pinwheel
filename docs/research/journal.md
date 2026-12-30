@@ -8115,3 +8115,11 @@ passed 11 sessions with 1,887,816 chip edges, hash
 turnaround and relation regressions after allowing
 transmit-only sources in the shared guard checker.
 [Decision and replay panel](collective-closures.md#results-and-replay-choice).
+
+### Four exact widths, December 30
+
+`build/collective/pooling-proof-03` through `-12` built
+PoolingPlan, Separate, Budget, Probe, Limits, Levels, Path,
+Forced, Canonical and Law. `Pooling.reduced`, `decoded`,
+`canonical` and `exampleBounds` use only standard axioms.
+[Decision](collective-dimension.md#exact-widths).
