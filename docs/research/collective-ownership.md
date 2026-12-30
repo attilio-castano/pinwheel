@@ -43,3 +43,18 @@ guard-03 sources, fixed clock and [pin runner](collective-protocols.md#replay).
 Budget at most 200,000 more RTL chip edges and a short gate sample
 after the current simulation. Stop on unexplained disagreement or
 resource pressure. No new layout or changes to the candidate.
+
+## Let the host choose the duration decoder too
+
+Challenge the fixed decoder at the smallest obstruction before
+generalizing. Duplicate the owner of A in the two-by-two triangle,
+so an edge counts only if both approve. Allow any common function of
+duration. Try to prove a lower bound for two *different* invertible
+A inputs with singular difference. Can the same two B and C encoders
+give both bilinear pairings on five positions by changing the active
+mask? If five positions are impossible, each near-unanimous A (all
+but one edge approved) will need six. In a seven-position code that
+leaves at most a single deletion. Test the implications of that
+deletion on invertible B and C, including the possibility of a
+nonlinear decoder. Keep the [single-listener result](collective-triangles.md)
+separate. Stay within the allocation above.

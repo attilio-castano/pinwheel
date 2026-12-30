@@ -155,3 +155,54 @@ such products fit in one 32-bit read when four literal products would
 require two? Charge the last drain bit to both designs. Try a
 two-clock negative control. Use the existing [local budget](collective-intersection.md)
 and up to 60,000 of its remaining RTL chip edges.
+
+### Readback result
+
+[EchoCell](../../Pinwheel/Collective/EchoCell.lean) through
+[ProductRecord](../../Pinwheel/Collective/ProductRecord.lean) give
+a second protocol. All chips, including the listener, use
+`0x80c00000001` followed by halt. The listener always transmits
+ones. Preload the two queues, including a trailing one. At a
+boundary tick t the next two clocks drive the data, then the
+boundary at t+3 releases the output. The sample at t+1 sees raw
+tick t−1, the end of the **preceding** bit. Either driven clock
+gives the same result, so each path can independently vary between
+zero and one tick. Drop the first idle sample. The last release
+recovers the final data bit.
+
+`Record.multiplyAll` starts with synchronized boundaries, a loaded
+TX queue and shifter, RX space, ideal resolution and the initial
+idle sample. It proves completion without stalls and recovers
+each product from the exported prefix, RX queue and shifter. Seven
+XORs recover the four entries from each seven-bit record. Nine
+products exactly fill one 64-bit transfer including the drain.
+The proof does not derive those launch conditions from SPI packets.
+
+[Public pin tests](../../scripts/collective/matrix_pins.py) at
+`62f719d1` exercise the launch separately. In the simultaneous Lean
+source run `matrix-source-01`, all three parties gave correct
+answers to every one of the 16 later queries for every pair in the
+batches below. This includes a third chip without either operand.
+
+| Products | Packed raw end | Literal raw end | Packed warm clocks | Literal warm clocks |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 361 | 385 | 1,234 | 1,234 |
+| 4 | 424 | 529 | 1,234 | 1,234 |
+| 9 | 529 | 769 | 1,482 | 1,730 |
+
+The stronger literal baseline samples the current bit at stride six
+to give the same one-clock allowance. It needs no drain and places
+the last eight TX bits in the first receive request. Thus four products
+tie once the hosts are charged. Nine save a complete 248-clock exchange.
+Add 736 clocks once for cold installation with three parallel quad ports.
+The comparison fixes receipt of the product by all three parties.
+It does not establish a minimum for batching or for other interfaces.
+
+With a two-clock delay from both contributors to the listener,
+identity times identity gave the listener zero despite successful
+receipts (`product-late`). In preparation, the wrapper for
+`matrix-pilot-01` failed to assign a shell variable after writing its
+log. The direct decoder in `matrix-pilot-02` used the wrong index
+stride. The corrected adjacent-bit version passed all 256 input pairs
+and 16 later queries for both decoders in `matrix-pilot-03` and the
+unit test. The logs and source traces under `build/collective/` are local.
