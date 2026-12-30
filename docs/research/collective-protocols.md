@@ -502,3 +502,7 @@ survives composition.
 [Ranked replies](collective-ranking.md) test whether the time
 of the first reply can arbitrate later replies on the same wire.
 The target is a ranking with ties and no host sorting the scores.
+
+[One data wire](collective-rules.md) asks whether arriving one clock
+late can turn a wait into a logic gate and feed another such gate
+without exposing a separate control signal.
