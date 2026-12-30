@@ -253,6 +253,7 @@ import Pinwheel.Collective.PlanarTransfer
 import Pinwheel.Collective.AlignmentSuppliers
 import Pinwheel.Collective.TransitAnswer
 import Pinwheel.Collective.FoldProduct
+import Pinwheel.Collective.ConceptChain
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.

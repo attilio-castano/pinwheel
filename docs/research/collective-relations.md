@@ -552,3 +552,24 @@ each host, or quantify installed hardware cost. The
 [time-shared board](collective-turnaround.md) changes
 both pulse shapes and receiver offsets, so has its own
 proof obligations.
+
+## Replay decision
+
+All 17 sessions checked on the simultaneous source, then
+on the unchanged RTL and the frozen guard-03 functional
+gates. Each digital model matched all **2,844,068 chip
+edges** and all per-session reference hashes including
+the three out-of-envelope controls. The two 404-chip
+cases used 154 passive nets, 23,474 TX bits including
+the blank, 3,472 host frames and 2,779 clocks from reset
+through release. The input to the final RX is presented
+at zero-based cold clock 736+344+8·95+5 = 1,845.
+The [journal](journal.md#relation-network-replay-december-30)
+identifies the exact input and result digests.
+
+These are checks on partitioned zero-delay replays of
+one coupled digital solution with the specified integer
+delays. Independent ports and simultaneous launches are
+essential cost assumptions. No result here establishes
+board-level fanout, a line settling time, a physical
+clock rate, or an implementation with a shared host.

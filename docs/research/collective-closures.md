@@ -127,3 +127,64 @@ chip edges in the initial panel. Use the existing bank
 and digital replay runners and separate tags under
 `build/collective/`. Choose replays after source probes.
 Use one Lean worker in development. No hardware edits.
+
+## What the two passes buy
+
+[ConceptStep](../../Pinwheel/Collective/ConceptStep.lean)
+proves the pin equation above abstractly. Outward image
+and the test that all incident groups have been reached
+are adjoint under inclusion. In particular returning
+and sending again cannot change the already reached
+groups. A single round implements a closure. Conversely
+take a column per fixed set, incident precisely at the
+missing points. A missing conclusion is witnessed by
+the fixed set equal to the true closure of the input.
+That proves the converse, allowing arbitrary sets of
+columns.
+
+[Column](../../Pinwheel/Collective/ConceptColumn.lean)
+gives an exact reduction on a finite set. For each x keep
+the maximal closed sets omitting x. They are the same
+meet-irreducible sets as in the reference above. Every
+one must occur as a column in **any** equivalent context.
+Indeed each column is closed. If a maximal set omits x,
+some column must include that set and still omit x.
+Conversely any excluded x can be witnessed by extending
+the actual closure maximally while still omitting x.
+Duplicate columns may be deleted. This also minimizes
+the incident pairs for a single presentation since each
+essential column has a forced complement.
+
+### Interpolating a trace
+
+What if we know the desired intermediate results only
+on reachable inputs? Write P_i for the sets before a
+step and Q_i for the sets afterward, with repetitions
+allowed. [Layer](../../Pinwheel/Collective/ConceptLayer.lean)
+gives an exact local criterion.
+
+```text
+P_i ⊆ Q_i                                    for every i
+P_i ⊆ Q_j    implies    Q_i ⊆ Q_j           for every i,j
+```
+
+The second condition follows because each Q_j is fixed.
+Conversely take the Q_j themselves as columns (the
+physical incidence is their complement). This solves
+the interpolation problem in one step. With a restricted
+number of groups use a covering problem. A candidate
+column D is legal if P_i ⊆ D implies Q_i ⊆ D for every
+i. It covers a required omission (i,x), x outside Q_i,
+if it contains P_i but excludes x. Pick legal columns
+covering every omission. These conditions are equivalent
+to implementing all the examples.
+
+[Chain](../../Pinwheel/Collective/ConceptChain.lean)
+proves that they compose along a trajectory. Apply the
+tests to every successive pair, using the same group
+names across time. This gives an alternative to searching
+over operators on the entire powerset, and makes it
+possible to charge for the union of needed taps, not
+just the largest active set. It is a correctness test
+and construction given the intermediate trace. It does
+not by itself find a shortest trace.

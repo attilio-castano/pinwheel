@@ -7993,3 +7993,27 @@ Quot.sound, `Fold.product` also Classical.choice.
 [The phase change criterion](collective-turnaround.md#which-paths-does-the-phase-change-introduce)
 is exact on all starting sets. It has no electrical
 delay model.
+
+### Relation network replay, December 30
+
+`build/collective/relations-01` at clean
+`9b42aca2977f1d770101b6bd638dc6ca4cbfe041` finished in
+3,603.588 s. `paths`, `path_controls`, `crossings` and
+`crossing_large` matched all 17 source records above,
+2,844,068 chip edges per model. The sorted group
+reference hash was
+`c8e9a1fb65d0d23359214fb27a11d95495470b7741b636a0a2a47ddf8b05fbe0`.
+Identical RTL and guard-03 functional gate result hash
+`ab8f555622dffd017a1dbe2b64c5af453e658a3dfc8024129be23c6da143cb2b`.
+Compared the suite JSON bytes directly and checked every
+source field except partition metadata and source-only
+mode. [Decision and limits](collective-relations.md#replay-decision).
+
+### Closure and trajectory criteria, December 30
+
+`build/collective/concept-proof-01` through `-04` built
+ConceptStep, Column, Layer and Chain. `expressive`,
+`economical`, `exactCover` and `achievable` use only the
+three standard axioms. These are [incidence equations
+and composition results](collective-closures.md#what-the-two-passes-buy)
+without pin timing hypotheses.
