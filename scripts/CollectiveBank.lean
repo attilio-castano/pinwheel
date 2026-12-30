@@ -19,7 +19,10 @@ private structure Spec where
   x : List Lead
   y : List Lead
   host : String
+  joined? : Option Bool
   deriving Lean.FromJson
+
+private def Spec.joined (s : Spec) := s.joined?.getD false
 
 private structure UnitSpec where
   program : Program
@@ -68,7 +71,7 @@ private def prepare (n : Nat) (s : Spec) : Except String UnitSpec := do
   let idle : Pins := {enabled := BitVec.ofNat 3 s.idle}
   let image ← compile source idle
   unless image.words.map BitVec.toNat == s.words do throw "Different encoded words"
-  let upload := BootPins.compiled image 0
+  let upload := BootPins.compiled image (if s.joined then 3 else 0)
   unless Pinwheel.Program.Streaming.BootPins.check image.words idle
       BootPins.initialControl 0 false upload do throw "Upload check failed"
   let bytes := s.host.toUTF8
@@ -87,8 +90,9 @@ private def record (bytes : ByteArray) (edge : Nat) (i : Session.Pins)
     miso.toNat, ready.toNat, core.phase.busy.toNat, levels, enabled, wires, 255, raw]
   return fields.foldl (fun dst v => dst.push v.toUInt8) bytes
 
-private def boot (inputs : List Session.Pins) : ByteArray × Session.State 1 := Id.run do
-  let mut bytes := record ByteArray.empty 1 BootPins.coldPin 0 false {}
+private def boot (joined : Bool) (inputs : List Session.Pins) : ByteArray × Session.State 1 := Id.run do
+  let cold := {BootPins.coldPin with rawInputs := if joined then 3 else 0}
+  let mut bytes := record ByteArray.empty 1 cold 0 false {}
   let mut state := ({} : Loader.State)
   for pin in inputs do
     let miso := state.host.miso (pin.host (Loader.status state pin))
@@ -103,6 +107,9 @@ private def input (x : UInt8) (raw : BitVec 2) : Session.Pins :=
 private def run (specs : List Spec) : IO Unit := do
   let n := specs.length
   let some first := specs.head? | throw (IO.userError "No devices")
+  if specs.any (fun s => s.joined != first.joined ||
+      (s.joined && s.words.length != first.words.length)) then
+    throw (IO.userError "Joined boot needs a common length on every device")
   let ticks := first.host.toUTF8.size
   let devs ← IO.ofExcept (specs.mapM (prepare n))
   let out ← IO.getStdout
@@ -113,7 +120,7 @@ private def run (specs : List Spec) : IO Unit := do
     unless dev.host.size == ticks do throw (IO.userError "Unequal host lengths")
     for tap in dev.wires.x ++ dev.wires.y do
       window := max window tap.delay
-    let (bytes, s) := boot dev.upload
+    let (bytes, s) := boot first.joined dev.upload
     states := states.push s
     offsets := offsets.push (bytes.size/20+1)
     out.write bytes

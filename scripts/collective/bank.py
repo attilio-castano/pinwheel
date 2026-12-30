@@ -121,7 +121,7 @@ def reference(specs):
     require(build() == sha256(LIBRARY.read_bytes()).hexdigest(), "Bank source changed")
     src = json.dumps(specs, sort_keys=True, separators=(",", ":")).encode()
     result = subprocess.run(["lake", "--no-cache", "env", "lean", "--run", str(SCRIPT)],
-                            cwd=ROOT, env=ENV, input=src, stdout=subprocess.PIPE, timeout=300, check=True)
+                            cwd=ROOT, env=ENV, input=src, stdout=subprocess.PIPE, timeout=900, check=True)
     return sha256(src).hexdigest(), result.stdout
 
 
@@ -202,7 +202,15 @@ def connected(traces, wires):
             require(actual == expected, f"Chip {i} clock {t}: resolved {expected}, supplied {actual}")
 
 
-def replay(runner, name, images, scripts, traces):
+def boot_joined(chip, image):
+    """Apply the same cold installation while every connected input is high."""
+    class Joined:
+        def tick(self, *, drive, **other):
+            return chip.tick(drive=PadDrive(levels=3, enabled=3), **other)
+    return boot(Joined(), image)
+
+
+def replay(runner, name, images, scripts, traces, *, joined=False):
     """Re-execute using the assumed pre-edge inputs, up to four chips at a time."""
     parts = []
     measured = []
@@ -211,7 +219,7 @@ def replay(runner, name, images, scripts, traces):
         with runner(f"{name}-{k}", n, scripted=True) as (chips, _, report):
             paths = [Path(c.record_sink.stream.name) for c in chips]
             for i, chip in enumerate(chips, k):
-                first_seq = boot(chip, images[i])
+                first_seq = (boot_joined if joined else boot)(chip, images[i])
                 trace = traces[i]
                 require(chip.cycle == trace.start and first_seq == len(images[i].words)+1, "Upload")
                 host = encode(scripts[i], trace.length).encode("ascii")
@@ -227,18 +235,29 @@ def replay(runner, name, images, scripts, traces):
     return parts, measured
 
 
-def execute(runner, name, images, wires, scripts, length, *, refused=()):
+def execute(runner, name, images, wires, scripts, length, *, refused=(), joined=False):
     specs = [specification(im, pair, plan, length)
              for im, pair, plan in zip(images, wires, scripts, strict=True)]
+    if joined:
+        require(len({len(im.words) for im in images}) == 1, "Need equal cold lengths")
+        for spec in specs:
+            spec["joined"] = True
     before = sha256(SCRIPT.read_bytes()).hexdigest()
     inputs, result = reference(specs)
     require(before == sha256(SCRIPT.read_bytes()).hexdigest(), "Changed source driver")
     records, offsets = split(specs, length, result)
     traces = list(map(Trace, records, offsets))
+    if joined:
+        # Through the last COMMIT, require all sampled inputs high
+        # and every driver released, including the cold reset record.
+        for tr in traces:
+            end = tr.start*FIELDS
+            require(not any(tr.records[16:end:FIELDS]) and
+                    tr.records[19:end:FIELDS] == bytes([3])*tr.start, "Cold wiring")
     connected(traces, wires)
     parts = []
     if runner is not None:
-        parts, traces = replay(runner, name, images, scripts, traces)
+        parts, traces = replay(runner, name, images, scripts, traces, joined=joined)
         connected(traces, wires)
     require(all(0 <= i < len(traces) for i, _ in refused), "Unknown reject port")
     replies = [tr.responses(p, [k for i, k in refused if i == j])
