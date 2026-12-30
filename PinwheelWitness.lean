@@ -3,6 +3,7 @@ import PinwheelWitness.Comparison
 import PinwheelWitness.Five
 import PinwheelWitness.FeedbackMinimum
 import PinwheelWitness.Choice
+import PinwheelWitness.Drain
 import PinwheelWitness.Product
 import PinwheelWitness.I2CRead
 

@@ -220,6 +220,7 @@ import Pinwheel.Collective.FeedbackMinimum
 import Pinwheel.Collective.RateInterior
 import Pinwheel.Collective.ChoiceBudget
 import Pinwheel.Collective.WeightClock
+import Pinwheel.Collective.DrainRows
 import Pinwheel.Collective.RingClock
 import Pinwheel.Collective.RankBound
 import Pinwheel.Collective.Bank
