@@ -227,6 +227,7 @@ import Pinwheel.Collective.Barrier
 import Pinwheel.Collective.ProductRecord
 import Pinwheel.Collective.Approval
 import Pinwheel.Collective.InteractionGraph
+import Pinwheel.Collective.OddCycle
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.
