@@ -259,3 +259,119 @@ prove both prices and the transfer. If some rows never matter,
 one can first remove them, since restricting any other inputs
 cannot make them matter. Apply the result with just the
 essential rows, reindexing their inputs and output function.
+
+## Next tests on the serial price and small universes
+
+Hold the two owners, unrestricted offers and
+[deterministic conversation](collective-formulas.md)
+fixed. Consider *any* symmetric Boolean question with
+different answers on zero and N failures. Try taking
+first differences one row at a time, replacing the
+partner's row with universal waivers. At N a power of
+two, iterated differences over parity should leave just
+the two endpoints. This would let **either** set of
+answer leaves generate all the columns for unanimous
+failure. Compare the resulting bound with full indexing
+for N = 512 and k = 8 or 12. For arbitrary N separately
+look for the exact real rank of thresholds. Check which
+steps lose tightness. In particular the parity calculation
+can fail at other N.
+
+As a finite check after the active replay, enumerate all
+65,536 Boolean questions on four rows and independently
+all 32,768 candidate support families there. Compare every
+valid family, the composition rule and both width bounds.
+On smaller tables compare the compiler directly with
+indistinguishability against every other table. Include a
+constructive converse if possible. Do the support families
+describe exactly an established mathematical object?
+
+## Exact two-party costs for the 512-window family
+
+Write q(j) for any Boolean function of the number j of
+failed windows. Require q(0) ≠ q(N). The values in between
+can vary arbitrarily. For **each such function**, including
+every nontrivial quota, the deterministic worst-case prices
+are as follows. In the last column both parties learn one bit.
+
+| N | k | m | One requester | Both |
+|---:|---:|---:|---:|---:|
+| 512 | 8 | 2 | 9,511 | 9,512 |
+| 512 | 12 | 2 | 14,266 | 14,267 |
+
+This is a separate serial model. Parties can alternate
+speakers based on the entire transcript. Timing, silence
+and the identity of the next speaker do not convey free
+information. The result is for unrestricted private inputs.
+Some examples on the pins could individually be much easier.
+
+### Cancelling the middle
+
+1. A partner can force a selected row to succeed by waiving
+   every demand there. XOR a column using that choice with
+   one using the original input. The result vanishes if the
+   row would have succeeded. Otherwise it is the first
+   difference Δq(j) = q(j) XOR q(j+1) on the other rows.
+   [Columns](../../Pinwheel/Collective/QuotaColumns.lean)
+   iterates this identity under arbitrary masks, so the
+   column space contains the predicate of **unanimous failure**
+   multiplied by Δ^N q(0).
+2. Over parity, Δ²q(j) = q(j) XOR q(j+2). Repeated squaring
+   leaves just the endpoints for N a power of two. The
+   endpoint condition works for **either** answer colour.
+   [Difference](../../Pinwheel/Collective/QuotaDifference.lean)
+   proves this. For comparison, at N = 3 the threshold at
+   two has four values 0,0,1,1 whose third parity difference
+   vanishes.
+3. Use the [formula certificates](collective-formulas.md#why-one-way-indexing-is-optimal-in-this-family)
+   on unanimous failure. Each answer colour needs at least
+   (R−1)^N generators. One-sided decoding has at least this
+   many leaves and common decoding at least twice as many.
+   [Rank](../../Pinwheel/Collective/QuotaRank.lean) allows
+   arbitrary local decoders. [Offers](../../Pinwheel/Collective/QuotaOffers.lean)
+   sends the entire compressed table among R^N possibilities
+   plus, for a common answer, one reply bit.
+4. In this example both powers round up to the same bit
+   count. [Exact](../../Pinwheel/Collective/QuotaExact.lean)
+   checks the numbers in the kernel and relates a quota
+   to the number of feasible rows of the [same two private
+   sheets](../../Pinwheel/Collective/OptionsBridge.lean).
+   The endpoint condition is sufficient. It does not claim
+   all questions have this price.
+
+### Arbitrary N for thresholds, by ordinary rank
+
+For a cutoff r on failures, 1 ≤ r ≤ N, put
+
+    D = Σ_{s=r..N} binom(N,s) (R−1)^s.
+
+For this query C(T) is T at size at least r and empty
+otherwise, so there are D+1 private classes. Sending the
+class and optionally a single reply bit gives an upper bound.
+
+To see tightness, use the containment basis of one raw row.
+Each test is the indicator of containing a specified subrow.
+The square matrix of these columns is unit triangular after
+ordering by inclusion. A single requirement succeeds with
+matrix equal to the all-ones matrix minus the sum over the
+2^m masks A of (−1)^|A| times the outer square of the test
+“demand and grant at least A”. This is inclusion-exclusion
+on the options. Tensor k such formulas for success and
+subtract from the constant matrix. Row failure uses every
+nonconstant containment column with coefficient +1 or −1
+and no constant column.
+
+The multilinear expansion of [j ≥ r] on the failure indicators
+has coefficient zero on supports of size s < r. Otherwise
+the coefficient is (−1)^(s−r) binom(s−1,r−1), by alternating
+the binomial sum from r through s. Substitute the row formula.
+The answer matrix is diagonal in the resulting containment
+factorization, with exactly D nonzero entries. Its complement
+has one more. This uses real rank since some of the integers
+are even. Each transcript leaf contributes at most one rank
+to either answer. For common answers the two budgets add.
+Thus the exact prices are ceil(log₂(D+1)) for one requester
+and one more for both, since 2D+1 lies strictly above the
+previous power of two. This last argument is on paper.
+It is an instance of the [AND rank method](https://arxiv.org/pdf/2010.08994#page=13)
+on the reduced cell alphabet.

@@ -259,6 +259,7 @@ import Pinwheel.Collective.PairsLaw
 import Pinwheel.Collective.FormulaClasses
 import Pinwheel.Collective.SkewAssignment
 import Pinwheel.Collective.QueryLaw
+import Pinwheel.Collective.QuotaExact
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.
