@@ -488,3 +488,11 @@ The reader captures the sum by sampling a second wire once per
 position. Neither sender knows the other's digits. Lean follows the
 accepted input bits through the four engines to the RX queue. Two
 concrete runs start at reset and end at the public quad reply.
+
+## Programs whose state is time
+
+[One guard](collective-cycle.md) admits an exact characterization
+by cyclic order. It can compute successive parities and execute all
+24 allowable transformations of three states. [Two guards with
+feedback](collective-feedback.md) test whether that restriction
+survives composition.

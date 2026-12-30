@@ -7097,3 +7097,26 @@ arbitrary-power-up witnesses `Carry.Cold.examples` (same axioms).
 An independent Lean trace check preserved the earlier `five-trace-02`
 comparison and SNI bytes and matched the first 2,562 edges per
 chip of the `add-02` resident transfer in both digital models.
+
+## 2026-12-29 — storing a state in the time left to wait
+
+The [single-guard study](collective-cycle.md) uses `281a9ee2`
+for the classification and symbol compiler, `098f5e35` for the
+parity and three-state pin tests, and `53efaa81` for the optimal
+libraries and observation theorem. The `cycle-01` through `cycle-03`
+and `cycle-06`, `cycle-07` directories are local Lean builds.
+`cycle-04` was the RTL screen. With clean source at `098f5e35`,
+`cycle-05` checked 632,133 chip edges per model in 648.441 s.
+The RTL and functional guard-03 results both have SHA-256
+`9908cfe79d8fc3bf163bcc5184b1f08e2c009be33bb0efb780dbb598c6dd0722`.
+Suites in order were cold, sni, adder_cold, parity, parity_controls,
+cycle, cycle_controls, adder, adder_controls and adder_long. See
+`build/collective/cycle-05/passed.json` for input identities.
+
+The first [feedback](collective-feedback.md) probes `five-01` and
+`five-02` were in-memory RTL pilots with a separate reader. The first
+duplex schedule `five-03` passed an empty tail to a parser requiring
+nonempty bits. It failed before the transfer. `five-04` used zero
+data for the empty offer and checked the presence of the expected
+waveforms for a 313-symbol trial. These exploratory transcripts are
+local. Use the tracked runner for repeatable comparisons.
