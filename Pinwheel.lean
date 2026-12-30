@@ -221,6 +221,7 @@ import Pinwheel.Collective.RingClock
 import Pinwheel.Collective.RankBound
 import Pinwheel.Collective.Bank
 import Pinwheel.Collective.CoverProtocol
+import Pinwheel.Collective.RuleWire
 import Pinwheel.Collective.Trit
 import Pinwheel.Collective.VoteVerdict
 import Pinwheel.Collective.Barrier
