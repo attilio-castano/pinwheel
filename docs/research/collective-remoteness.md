@@ -174,3 +174,77 @@ by staying in that region or taking a win if offered.
 These are theorems about the synchronous recurrence.
 The physical implementation needs the additional timing,
 wiring and budget checks below.
+
+### Stress the timing and the topology
+
+The release window in phase coordinates gives exactly five
+ticks of sink on the measured outputs. Hence the veto from a
+data strobe should survive delays from zero to four clocks
+at the next strobe. Arm at the first strobe minus six for
+initially clear wires. For an initially set bit try the first
+strobe minus one. Both choices should work throughout this
+range. Try a five-clock delay on a self loop and a changed
+launch. Look for an accepted legal count representing a
+wrong outcome. Private offers presented on the strobe should
+have six clocks of slack on that wire. The common strobe
+itself is synchronous.
+
+At every step audit actual net sharing. If a pin appears
+on two sampled lines, require both lines to contain the
+same physical taps. Allow different delays at each reader.
+Keep the clock and local veto buses disjoint. When observing
+an internal bit through an extra receiver, allocate a spare
+output if one exists. Use a single level of NOR logic per
+step. A bare incidence table can hide the cost of copying
+a signal to more than three distinct receiving buses.
+
+## First circuit and comparison
+
+[Strobe](../../Pinwheel/Collective/Strobe.lean) and
+[Window](../../Pinwheel/Collective/StrobeWindow.lean)
+derive the five-tick pulse from the installed word and
+the Ready steps. [Clear](../../Pinwheel/Collective/StrobeClear.lean)
+checks the last fetch and return to idle.
+[Board](../../Pinwheel/Collective/StrobeBoard.lean) composes
+all vertices on an arbitrary changing rule. Its contract
+supplies initial launch, the sampled Boolean update on the
+wire values, a quiet interval between strobes, release for
+clearing, halt and no restart. It proves the phase invariant
+for every vertex then all completion times. The clearing
+proof handles guards still running at the same time as
+others are idle.
+
+[Retrograde analysis](../../scripts/collective/remoteness.py)
+agreed with the count decoder and the neighboring labels
+in 1,052,740 directed graph and permission pairs through
+four vertices. Only the mathematical algorithm runs in
+this exhaustive check. [The pulse model](../../scripts/collective/veto.py)
+predicts waveforms without a game solution, including the
+one-tick last fetch. [Pin cases](../../scripts/collective/veto_pins.py)
+then check every pre-edge drive, packet, clearing contact
+and timestamp.
+
+Replay `positions`, `position_controls` and `pulses`
+from 13 source cases on RTL and guard-03 functional gates.
+Budget 500,000 chip edges per model, one runner at a
+time and four simulator processes at most. Require identity
+on all 445,722 edges plus passive bus consistency, predictions
+and host releases. In particular check the following.
+
+* On 0→∅, 1→0, 2→{0,3}, 3→2 expect durations 0,1,1,2.
+  Withhold vertex 0 at just one supplier, keeping all
+  starts and clocks. Expect a new terminal and two draws.
+  Repeat with four clocks on vetoes and six on the owner
+  inputs. Check a 64-vertex path with all labels 0…63.
+* A deliberately hot start at the self-loop in a two-node
+  graph should give count 1 instead of 2. The command
+  change here is a **five-clock** shift. The node is first
+  eligible one tick before the strobe instead of six.
+  Expect plausible wrong counts with a five-clock veto
+  delay and a seven-clock owner delay too.
+* Test two nonzero initial states on a nine-node directed
+  ring over 18 strobes. Compare the RX recording against
+  the total-hit readout. Expect different histories but
+  identical counts of nine everywhere. Also vary local
+  permissions over 72 steps. There is no standing game
+  interpretation in that last case.

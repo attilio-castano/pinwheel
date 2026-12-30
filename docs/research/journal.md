@@ -7892,3 +7892,19 @@ edges. The result hash on both models was
 with 929.167 seconds combined runtime. Reference hashes
 also match all eight `serial-source-02` probes.
 [Measurements and comparison](collective-serial-alignment.md#digital-result).
+
+### Expiring vetoes, December 30
+
+At `89972fe3`, `build/collective/remoteness-pilot-01` found
+examples of hot start, stale owner and delayed veto errors.
+`remoteness-source-01` ran two seven-chip graphs totaling
+27,580 edges. `remoteness-search-01` exhausted all 1,052,740
+cases in 11.059 s. `remoteness-source-02` passed the
+13 [planned comparison cases](collective-remoteness.md#first-circuit-and-comparison),
+445,722 edges, reference group hash
+`1320f628f4c30cfc5497671294f8d488cd75561ca7f16201d5ef98c36133b079`.
+Six unit tests in `test_collective_veto` also passed.
+
+`strobe-proof-01` through `-04` built Strobe, StrobeWindow,
+StrobeClear and StrobeBoard. The `Board` theorem assumes
+the stated update function on each data strobe.
