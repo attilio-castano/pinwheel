@@ -506,3 +506,7 @@ The target is a ranking with ties and no host sorting the scores.
 [One data wire](collective-rules.md) asks whether arriving one clock
 late can turn a wait into a logic gate and feed another such gate
 without exposing a separate control signal.
+
+[Two-sided compatibility](collective-compatibility.md) tests a
+stronger conjecture. Can fewer simultaneous wire observations
+replace even an interactive binary conversation?
