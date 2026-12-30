@@ -14,13 +14,13 @@ BODY = 338
 
 
 @dataclass(frozen=True)
-class Profile:
+class Roles:
     items: tuple[str, ...]
 
     def __post_init__(self):
-        require(len(self.items) >= 2 and 1 <= self.width <= 62 and
+        require(len(self.items) >= 2 and 1 <= self.width <= 65535 and
                 all(len(s) == self.width and set(s) <= set("012") for s in self.items),
-                "Need at least two parties with 1..62 trits each")
+                "Need at least two parties with 1..65535 trits each")
 
     @property
     def width(self):
@@ -31,6 +31,13 @@ class Profile:
 
     def answer(self):
         return all("2" in col or "0" not in col for col in self.columns())
+
+
+@dataclass(frozen=True)
+class Profile(Roles):
+    def __post_init__(self):
+        super().__post_init__()
+        require(self.width <= 62, "Two extra RX positions needed")
 
     def transcript(self):
         """Logical OR observations through the veto. Later offers may be obscured."""
