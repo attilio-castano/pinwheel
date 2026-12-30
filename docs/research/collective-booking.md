@@ -492,3 +492,92 @@ simulation, and test the special case with no ties.
 blocks, tests lengths, chooses a representative with the fewest
 dates and emits an entire calendar. The [synthesis study](collective-synthesis.md)
 gives the argument, bounds and a transient counterexample.
+
+### Panel predictions at `1828d79f`
+
+Use the 22 dates above and the split after 11 dates. Here every
+source idles high before the first bit. The only launch bit needed
+is the last idle boundary just before the first data drive. With
+r=1 and s=4 put the first guard test at that boundary for stage
+zero. Move it earlier by four ticks for each higher stage. Check
+the pre-edge, including any interaction with TX reservation, before
+accepting a header-free panel.
+
+| Block | Expected progress for all starts |
+| --- | --- |
+| A, first eleven | 9 10 10 10 14 |
+| B, next eleven | 9 10 10 12 12 |
+| A′, remove the first checkpoint at date 1 | 5 10 10 10 10 |
+| B′, permit the last checkpoint on B's date 0 | 9 10 10 12 14 |
+| AB | 17 19 19 19 22 |
+| A′B | 14 19 19 19 19 |
+| BA′ | 15 15 15 20 20 |
+
+Require composition of the measured summaries to match direct
+transmission. B and B′ should differ only at the last start,
+showing why omitting it spoils AB. Also send an 18-date exact
+implementation and a three-date implementation with three turns
+removed. Include the two-date, nine-stage exception, then the
+same function plus one turn at lengths 11 and 23. Price all the
+clocks. The data supplied to the inverse compiler is public,
+including the whole desired function. These shorter programs
+preserve a progress transformation. They are unsuitable as an
+encoding of private approvals or as a way of replacing dated
+decisions. Include them only in the synthesis comparison.
+
+### Service-time test
+
+The panel source pilot shows an inversion. Every guard in the
+18-date exact program stops 116 clocks earlier than in the
+22-date program. Yet the cold run through every RELEASE takes
+2,519 clocks versus 2,506. The shorter run fits the first TX
+offer. The initial script then defers all RX reads to the end.
+The longer one overlaps the reads. Hold bits, programs, model,
+counter, timing and approvals fixed and try taking the reads
+as soon as a full chunk or the final tail can be promised,
+including in the short cases. Start from the established
+32-bit overlap cadence. Reuse the same panel budget. Preserve
+the comparison at source level, require identical schedules
+and every stop, and take the better script to replay.
+
+### Source results
+
+All twelve panel results matched the predicted transformations
+in the connected Lean model. Each provider uses one TX and one
+RX. Each guard sees the identical TX bus. Every provider
+listens to guard 0. The other summaries need the individual
+BUSY timestamps. For these programs the last idle boundary
+suffices for launch. The CPU combines summaries by divmod, a
+lookup, and adding back turns for each stage. No timed host
+implementation of this combination is assumed.
+
+| Program | Bits per provider | Guard stops from start of scripts | Commands | Cold before | Cold after |
+| --- | ---: | --- | ---: | ---: | ---: |
+| A | 36 | 663 659 659 659 643 | 43 | 2,351 | 2,242 |
+| B | 36 | 663 659 659 651 651 | 43 | 2,351 | 2,242 |
+| A′ | 36 | 679 659 659 659 659 | 43 | 2,351 | 2,242 |
+| B′ | 36 | 663 659 659 651 643 | 43 | 2,351 | 2,242 |
+| AB | 69 | 935 927 927 927 915 | 45 | 2,506 | 2,498 |
+| A′B | 69 | 947 927 927 927 927 | 45 | 2,506 | 2,498 |
+| BA′ | 69 | 943 943 943 923 923 | 45 | 2,506 | 2,498 |
+| Exact resynthesis | 57 | 819 811 811 811 799 | 43 | 2,519 | 2,242 |
+| Up to three turns | 12 | 459 451 451 451 439 | 41 | 1,970 | 1,970 |
+
+Cold time is measured in common clocks through the last RELEASE,
+with 736 clocks of installation in parallel on all seven chips.
+The revised script preserves every program, input, output, stop
+and command count. It moves reads earlier. The two 11-date panels
+can also run concurrently with fourteen chips, each group with
+its own X and G. Each uses 36 bits on X versus 69 for AB,
+so the parallel version incurs an additional return date across
+the two segments. The cost of composing and reporting results
+is additional. The second segment's captured decisions are only
+the stage-zero version. To recover actions at another start, tap
+the corresponding guard or run again. A panel reports **all**
+final progress values but a single captured action path.
+
+Changing just the very first finish permission of B makes B′.
+They agree on the first four inputs. AB starting at zero needs
+the fifth because A reaches 9. Using B gives 17 and B′ gives 19.
+A′B versus BA′ gives 14 versus 15, changing the number of
+completed jobs from two to three.

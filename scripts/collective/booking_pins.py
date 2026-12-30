@@ -30,23 +30,25 @@ def images(p, ratio, collect):
         Instruction("stream", guard, Guard(1, 1)), HALT])
 
 
-def script(host, word, interval, collect):
+def script(host, word, interval, collect, *, overlap=False):
     n = len(word)
-    if not collect or n <= 64:
+    if not collect or (n <= 64 and not overlap):
         bank.supply(host, TAG, 0, word, interval)
         bank.close(host, TAG, START+interval*n, n if collect else 0, offset=n)
         return
     host.add(245, Opcode.EXCHANGE64, tag=TAG, tx_offset=0, data=bits_left(bits(word[:64])))
     for i in range(0, n, 32):
         start = min(n, i+64)
-        host.add(START+interval*(i+32)-77, Opcode.EXCHANGE32 if start < n else Opcode.EXCHANGE0,
+        end = min(n, i+32) if overlap else i+32
+        read = max(host.end, START+interval*end-77)
+        host.add(read, Opcode.EXCHANGE32 if start < n else Opcode.EXCHANGE0,
                  tag=TAG, tx_offset=start, rx_ack=i,
                  data=bits_left(bits(word[start:start+32])) if start < n else 0)
     host.add(host.end, Opcode.EXCHANGE0, tag=TAG, tx_offset=n, rx_ack=n)
     host.add(host.end, Opcode.RELEASE, tag=TAG)
 
 
-def levels(p, ratio, words, forward, budget, length):
+def levels(p, ratio, words, forward, budget, length, *, eligible=None):
     """Construct X and G directly from the drive intervals and guard tests."""
     start = START*ratio
     x = bytearray([1])*length
@@ -55,7 +57,7 @@ def levels(p, ratio, words, forward, budget, length):
             if bit == "0":
                 t = start+j*p.symbol+delay
                 x[t:t+p.symbol-ratio] = bytes(p.symbol-ratio)
-    t = start+p.scale
+    t = start+p.scale if eligible is None else eligible
     tests = []
     while len(tests) < budget:
         t = x.index(1, t)
@@ -65,7 +67,7 @@ def levels(p, ratio, words, forward, budget, length):
     stop = tests[-1]+release
     require(stop < length, "Guard missed deadline")
     g = bytearray(length)
-    first = start+p.scale+2
+    first = start+p.scale+2 if eligible is None else eligible+2
     g[:first] = bytes([1])*first
     for t in tests[:-1]:
         g[t+release:t+release+p.scale] = bytes([1])*p.scale

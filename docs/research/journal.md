@@ -7520,3 +7520,14 @@ in `booking-search-01/trial.log` reproduced the counts, with at
 most 13,840 forced rows cached in any one survey.
 `booking-unit-01/test.log` reports nine passing tests, including
 three exhaustive calendar families at the raw event level.
+
+### Scheduling panel, December 30
+
+`booking-pilot-20` found the one-bit separation of B and B′.
+`booking-source-05` tested twelve panels with 229,902 chip
+edges. The timing inversion between 18 and 22 dates prompted
+`booking-source-06`, with 221,344 edges, network SHA-256
+`16b112d490937916d95b6734f9138734286ffb8f3fb8043f8fee577cec979e86`.
+`booking-pilot-21` checked the [controlled service comparison](collective-booking.md#source-results).
+`booking-source-07` reproduced all 15 non-panel source traces
+from `-04`. All attempts live under `build/collective/`.
