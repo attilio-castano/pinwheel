@@ -218,6 +218,7 @@ import Pinwheel.Collective.Three
 import Pinwheel.Collective.TernaryCodes
 import Pinwheel.Collective.FeedbackMinimum
 import Pinwheel.Collective.RateInterior
+import Pinwheel.Collective.OrderPrice
 import Pinwheel.Collective.RingClock
 import Pinwheel.Collective.RankBound
 import Pinwheel.Collective.Bank
