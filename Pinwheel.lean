@@ -250,6 +250,7 @@ import Pinwheel.Collective.CatalanReport
 import Pinwheel.Collective.CatalanMasked
 import Pinwheel.Collective.FrontPair
 import Pinwheel.Collective.PlanarTransfer
+import Pinwheel.Collective.AlignmentWords
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.

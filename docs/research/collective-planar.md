@@ -801,3 +801,9 @@ The proof of the diagnostic lower bound here is mathematical.
 The checked example theorem uses the canonical capped shifts.
 General run coverage and the isolated obstructions above are
 checked separately by the search.
+
+## A different use of a programmable schedule
+
+The [alignment investigation](collective-alignment.md) asks
+whether time can also carry the boundary state passed between
+**different** workers evaluating a two-dimensional problem.

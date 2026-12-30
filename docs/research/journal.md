@@ -7806,3 +7806,10 @@ on the largest admissible cap per run through h=7, including
 expansion to the even checkpoints. `planar-search-03` checked
 all smaller caps too, and all test lists at h≤3, in 3.141 s.
 `planar-unit-02` passed ten tests. [Conditions and reproduction](collective-planar.md#complete-characterization-of-effective-tests).
+
+### A stream of comparisons, December 30
+
+At `9d05f181` opened [alignment](collective-alignment.md).
+`build/collective/alignment-proof-01` and `-02` built
+Alignment and AlignmentWords. The LCS result is a theorem
+about the Boolean worker grid and its two output borders.
