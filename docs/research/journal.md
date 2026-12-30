@@ -7139,3 +7139,17 @@ audit with PinwheelWitness.Feedback counted 3,267 declarations
 and 1,657 theorems, with standard axioms only. `35c6abab` proves
 the sharp common duration (`feedback-proof-05`, `feedback-proof-06`).
 The witness builds took 43 and 13 seconds respectively.
+
+## 2026-12-30 — General feedback programs
+
+On `codex/collective-protocols` from `37b4ef8f`, the
+[feedback pair](collective-feedback.md) now has a proof against
+two Ready execution histories (`16c3b257`, local `pair-01`).
+[Scaling the orbit](collective-scale.md) uses `4d36b96c` for the
+two rotations, exchange and merge, `41d48d8d` for the compiler bound,
+and `cc00cbf7` for the exact fixed readout cost and composition.
+Local single-threaded Lake builds `ring-01` through `ring-08`
+under `build/collective/` culminated in
+`lake --no-cache build Pinwheel.Collective.RingClock` (41 jobs).
+The central theorems report only allowed axioms. This checks
+the logical contracts. The long five-state gate run is separate.

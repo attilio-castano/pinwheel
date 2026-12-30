@@ -496,3 +496,9 @@ by cyclic order. It can compute successive parities and execute all
 24 allowable transformations of three states. [Two guards with
 feedback](collective-feedback.md) test whether that restriction
 survives composition.
+
+## What should the interaction compute?
+
+[Ranked replies](collective-ranking.md) test whether the time
+of the first reply can arbitrate later replies on the same wire.
+The target is a ranking with ties and no host sorting the scores.
