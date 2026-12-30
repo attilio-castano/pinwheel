@@ -294,3 +294,72 @@ with an observable on adjacent symbols. Our calculation directly
 uses the guard graphs with their multiplicities, exact integer
 inequalities, returning to the represented phases and finite
 padding costs. It needs no transitivity assumption.
+
+## Reading the end of the stream
+
+`burst-pilot-02` found 75 ordered nine-symbol choices with
+independent window statistics, compared with none shorter in
+a search from the 36 reachable symbol states. Each word had to
+send both states to the bit it represents. Work from `205b12c3`
+with the following pair. The initial four-symbol header ends in
+phase 0, which represents 0. Represent 1 by the same state with
+E only six clocks from eligibility instead of ten.
+
+| Input | Word | Matches from 0 (C,E) | Matches from 1 (C,E) |
+| --- | --- | --- | --- |
+| 0 | `000001010` | 6,3 | 5,3 |
+| 1 | `001101010` | 5,2 | 5,3 |
+
+For k slots write N for common slots, R for runs, b for the last
+joint bit and m=N+R. The first raw prediction in `burst-pilot-03`
+missed a C match difference at the end of a run. With a trailing
+zero, the one-slot input 1 gave delays (17,33), compared with
+the predicted (11,33). C counts m instead of N. `-04` agrees
+with this correction. More surprisingly `-05` suggests dropping
+the zero encodes b too. Give the guards 3+6k and 3+3k logical
+credits. After the data they should have 1+m−b and 1+R left.
+Hold X low. Measure clocks to the two BUSY falls relative to
+the first such raw sample. Predict
+
+\[
+  d_C = 5+6m-5b,\qquad
+  d_E = 21+12R-5b+[N>R].
+\]
+
+The residue of C determines b. E's extra tick should test whether
+there is a pair of consecutive common slots.
+
+Try TX-only sources with the same eight-clock cadence. Resolve
+the waveform and check both observed completions from new digital
+sessions. Use the same [pin budget](#experiment), guard images
+and pulse scheduler as the five-state tour. Change the boundary,
+credit or release rule in controls and require a specified wrong
+measurement. Check all start and end bits, all-zero, isolated,
+adjacent and long runs, a refill boundary, and multiple parties.
+Explore both the pulse recurrence and the Ready step relation.
+Compare with the four-clock window chain. A successful read of
+this example alone would leave readout of arbitrary independent
+weights open.
+
+### An address and two integers from just two edges
+
+A stronger question is whether the ordinary low tail after a
+program already reveals **the final state and both independent
+reserves**, with no RX and no transmitted read operation. Use
+the same two guard profiles, idle levels and readout. For each
+of the five phases, vary both positive residual credits. Test
+whether the ordered pair of completion delays distinguishes every
+triple. Seek the shortest collision and the maximal subset of
+phases that needs no remedy. If necessary search for a single
+common suffix such that the five sets of possible times become
+disjoint. Compare with actively encoding a state tag in the low
+digits of accumulated charges, or a uniform reset when only
+totals are required.
+
+Start at `205b12c3` plus the calendar experiment. Work in the raw
+recurrence first. Follow the [same limits](#experiment) for digital
+checks. Use one finite graph or a small grid of counts at a time,
+direct phase-by-phase simulations, closed-form predictions and a
+proof if possible. Check the exact times of the last high, fetch
+and idle using the original Ready engine. Include the close,
+common header and guard credits in any length claim.
