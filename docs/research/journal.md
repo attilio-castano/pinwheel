@@ -7716,3 +7716,11 @@ with network trace SHA-256
 For both original eight-leg cases in `catalan-source-02`,
 the two new variants agreed on input services, provider-only
 arrivals, every leg result and all matching offers.
+
+### A library from one reference, December 30
+
+`build/collective/front-proof-01` through `-04` built
+`Front`, `FrontGroup`, `FrontIdentity` and `FrontTrace`.
+[One reference suffices](collective-fronts.md#why-one-reference-suffices)
+even for nonuniformly spaced labels. The equivalence for
+the arrival family uses the consecutive coordinate convention.

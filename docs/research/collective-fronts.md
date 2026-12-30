@@ -148,3 +148,74 @@ The guard still needs a complete stream and a separate return.
 On these sparse fixtures one can enumerate the services directly.
 The rapid change with a stronger public contract does not
 establish a general communication advantage.
+
+## Challenge the coordinate choice
+
+The consecutive-label interface is a restriction. Hold B
+and h fixed and use the h even positions as the labels on
+k=2h−1. Give each layer 2B dates. A trajectory waits for
+2(B+i−F(i)) at its own even position before running at full
+speed. Try keeping every odd-numbered date (zero-based)
+closed, even on paths that have already left. Check whether
+this uses a single variable bit per threshold. Seek a matching
+bound for repeated blocks with fixed or changing coordinates.
+Compare latency and total bits, especially for small B.
+
+More generally take any strictly ordered reference trajectories
+that stay distinct around the phase cycle. For ordered targets
+in the cone from that reference to maximal motion, try releasing
+each reference at the first date where even full speed could
+only just reach its requested final position. Determine when
+this one reference suffices to compile the entire interval of
+private maps. Charge both the width and the total transmission.
+Use the same proof, search and pin budgets.
+
+## Why one reference suffices
+
+[The construction](../../Pinwheel/Collective/Front.lean)
+works on any ordered family of reference trajectories p(t,i).
+They have to be distinct within a period at each t. They can
+move by zero or one, waiting only where permitted. Take any
+ordered target y with span at most k and
+
+```text
+p(n,i) ≤ y(i) ≤ p(0,i)+n.
+```
+
+Keep a denial at date t precisely if some reference waits
+there and p(t,i) > y(i)−n+t. The actual trajectory is
+
+```text
+max(p(t,i), y(i)−n+t).
+```
+
+While the reference is ahead of the second term it is followed
+exactly. Earlier and later references cannot intervene, since
+all reference positions are distinct modulo k. Once the
+second term catches up, move at full speed. A later active
+hold must lie strictly above this term by order of the targets,
+and less than one period away by order of the references.
+An earlier active hold is strictly below it by order of the
+references, and less than one period away by the span of the
+targets and the strict hold test. Thus no active hold can
+interfere even around the seam.
+
+[Group](../../Pinwheel/Collective/FrontGroup.lean) connects a
+pointwise best target to the Boolean calendars of a group
+whose members each form their own denials. In the specific
+[timetable family](../../Pinwheel/Collective/FrontIdentity.lean)
+the slowest arrival *in physical position* corresponds to
+zero logical delay. Its h reference trajectories wait B
+times each. Their first B+i−F(i) waits survive in the local
+encoding. A joint transmission takes the longest prefix,
+hence the earliest logical time.
+
+[Trace](../../Pinwheel/Collective/FrontTrace.lean) proves the
+converse for h ≤ k. Any code serving that family must serve
+the identity. In its program the reference starts cannot
+meet even modulo a period since their final phases differ.
+The order around the circle follows by applying the monotone
+periodic suffix to each pair. Thus existence of a program for
+identity is exactly the test for the entire family. The argument
+applies to any fixed alignment and length, without a restriction
+on the way that initial program was found.
