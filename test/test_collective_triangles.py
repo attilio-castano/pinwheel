@@ -8,6 +8,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 from collective.counting import common
+from collective.matrix_pins import ask, code, recover
 from collective.product_bound import capacity, search
 from collective.triangle_pins import graph, last_flip
 from collective.triangles import count, costs, cyclic, literal, orbit
@@ -18,6 +19,20 @@ def read(g, encoder):
 
 
 class Tripartite(unittest.TestCase):
+    def test_readback(self):
+        matrices = ["".join(y) for y in product("01", repeat=4)]
+        for direct in (True, False):
+            for b, c in product(matrices, repeat=2):
+                u, v = code([b], 1, direct), code([c], 2, direct)
+                record = "".join(str(int(x == y == "1")) for x, y in zip(u, v, strict=True))
+                bc = recover(record if direct else record[:-1], direct)
+                for a in matrices:
+                    self.assertEqual(ask(a, bc), count((a, b, c)) % 2)
+        self.assertEqual(len(code(matrices[:9], 1, False)), 64)
+        self.assertEqual(len(code(matrices[:9], 2, True)), 72)
+        with self.assertRaises(RuntimeError):
+            code(matrices[:10], 1, False)
+
     def test_single_listener(self):
         self.assertEqual(search(reduce=True),
                          dict(reduced=True, first=701, pairs=3521, nine_left=3,
