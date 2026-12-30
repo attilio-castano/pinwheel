@@ -8,6 +8,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 from collective.ranking import Contest, Group, Timing, check, expected, images, ranking, ticks
+from collective.rank_pins import vote
 
 
 KEYS = ("0000", "1011", "0011", "1111")
@@ -16,6 +17,17 @@ ORDER = Contest("1111", KEYS, IDS, 4)
 
 
 class Ranking(unittest.TestCase):
+    def test_single_bit_breaks_tie(self):
+        a, b = vote()
+        self.assertEqual((len(a.keys), len(a.query)), (64, 256))
+        self.assertEqual(images(a), images(b))
+        self.assertEqual(a.keys, b.keys)
+        self.assertEqual((int(a.query, 2) ^ int(b.query, 2)).bit_count(), 1)
+        self.assertEqual(ranking(a)[0], Group(64, (8, 27), "1"))
+        self.assertEqual(ranking(b)[0], Group(65, (27,), "0"))
+        self.assertEqual(check(a).samples, [1799])
+        self.assertEqual(check(b).samples, [1795])
+
     def test_programs(self):
         items = images(ORDER)
         self.assertEqual(len(items), 11)

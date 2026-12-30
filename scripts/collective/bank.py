@@ -15,7 +15,7 @@ import subprocess
 
 from pad_io import PadDrive
 from streaming_ready_compile import validate_image
-from streaming_transport import Opcode, bits_left
+from streaming_transport import Code, Opcode, StreamRejected, bits_left
 from streaming_wire_cases import require
 
 from .clocked import Port, boot, receive, transaction
@@ -73,7 +73,8 @@ def close(plan, tag, end, length=0):
 
 def receipt(log, tag, tx=0, rx=0):
     """Check all requests to a TX-only, RX-only or data-free participant."""
-    require(log and not (tx and rx) and all(q.tag == tag and q.valid for q in log), "Owner mismatch")
+    require(log and not (tx and rx) and all(q.tag == tag and q.valid and q.code == Code.ACCEPTED
+            for q in log), "Owner mismatch or command refused")
     require(log[0].busy and not log[-1].busy and not log[-1].retained, "Did not release")
     offers = (tx+63)//64
     exports = (rx+31)//32
@@ -155,11 +156,22 @@ class Trace:
     def length(self):
         return len(self.records)//FIELDS-self.start
 
-    def responses(self, plan):
+    def responses(self, plan, refused=()):
         def snapshot(t):
             i = (t+self.start)*FIELDS
             return {"miso": self.records[i+12], "ready": self.records[i+13]}
-        return [receive(req, [snapshot(t) for t in range(k, k+n)]) for k, req, n in plan.frames]
+        rows = []
+        for j, (k, req, n) in enumerate(plan.frames):
+            try:
+                rsp = receive(req, [snapshot(t) for t in range(k, k+n)])
+            except StreamRejected as exc:
+                rsp = exc.receipt
+                if j not in refused or rsp.code != Code.REJECTED:
+                    raise
+            rows.append(rsp)
+        require({i for i, q in enumerate(rows) if q.code == Code.REJECTED} == set(refused),
+                "Expected rejection missing")
+        return rows
 
     def stops(self):
         busy = self.column(14)
@@ -214,7 +226,7 @@ def replay(runner, name, images, scripts, traces):
     return parts, measured
 
 
-def execute(runner, name, images, wires, scripts, length):
+def execute(runner, name, images, wires, scripts, length, *, refused=()):
     specs = [specification(im, pair, plan, length)
              for im, pair, plan in zip(images, wires, scripts, strict=True)]
     before = sha256(SCRIPT.read_bytes()).hexdigest()
@@ -227,7 +239,9 @@ def execute(runner, name, images, wires, scripts, length):
     if runner is not None:
         parts, traces = replay(runner, name, images, scripts, traces)
         connected(traces, wires)
-    replies = [tr.responses(p) for tr, p in zip(traces, scripts, strict=True)]
+    require(all(0 <= i < len(traces) for i, _ in refused), "Unknown reject port")
+    replies = [tr.responses(p, [k for i, k in refused if i == j])
+               for j, (tr, p) in enumerate(zip(traces, scripts, strict=True))]
     report = dict(name=name, partitions=parts, source_only=runner is None, clocks=length,
                   programs=[im.words for im in images], boot=offsets,
                   stimulus_sha256=inputs, reference_sha256=sha256(result).hexdigest(),
