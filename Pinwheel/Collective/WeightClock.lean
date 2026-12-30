@@ -1,5 +1,5 @@
 import Pinwheel.Collective.ChoiceSequence
-import Pinwheel.Collective.PairClock
+import Pinwheel.Collective.ProfilePC
 
 /-! Exact two-stream accounting from a pair of Ready histories.
 Allow different positive reserves on the two guards. At a raw time
@@ -12,6 +12,8 @@ structure Balance {a : Nat} {p d : Program} (h : Pair a p d) (t : Nat) (s : Join
     (l r : Nat) : Prop where
   left : c.live (h.left.state (t+2)) s.qc l
   right : e.live (h.right.state (t+2)) s.qe r
+  pcC : (h.left.state (t+2)).pc = 1
+  pcE : (h.right.state (t+2)).pc = 1
   u : (h.left.state t).pins = drain s.u
   v : (h.right.state t).pins = drain s.v
   nextU : (h.left.state (t+1)).pins = drain s.nextU
@@ -33,7 +35,8 @@ theorem Balance.tick (ok : Balance h t s (hit false s x + l) (hit true s x + r))
     rw [Profile.matchAt, line.1, ok.v, resolve, left_test]
   have er : e.matchAt h.right t = (!x && s.u) := by
     rw [Profile.matchAt, line.2, ok.u, resolve, right_test]
-  refine ⟨?_,?_,ok.nextU,ok.nextV,ok.left.2.2.2.2.2,ok.right.2.2.2.2.2⟩
+  refine ⟨?_,?_,stays ok.left (by omega) ok.pcC, stays ok.right (by omega) ok.pcE,
+    ok.nextU,ok.nextV,ok.left.2.2.2.2.2,ok.right.2.2.2.2.2⟩
   · change c.live _ (Cycle.tick 6 s.qc (!x && !s.v)) l
     rw [← cl]
     apply Profile.advance pl
@@ -87,7 +90,7 @@ theorem startBalance (left : Armed c h.left t 0) (right : Armed e h.right t 0)
       (h.right.state (t+2)).remaining.toNat := by
   obtain ⟨u,nu,cl⟩ := launch left go.1
   obtain ⟨v,nv,er⟩ := launch right go.2
-  exact ⟨cl,er,u,v,nu,nv⟩
+  exact ⟨cl,er,startPC left go.1,startPC right go.2,u,v,nu,nv⟩
 
 open Choice.Command
 
