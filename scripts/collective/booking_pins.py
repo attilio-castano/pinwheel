@@ -165,26 +165,30 @@ def distribute(days, r):
 
 def bookings(runner):
     rows = distribute(EXAMPLE, 4)
-    yield trial(runner, "book-example", rows, back=(0, 1, 2, 3))
     change = (rows[0][:1]+("001",)+rows[0][2:], *rows[1:])
-    yield trial(runner, "book-cancel", change, back=(0, 1, 2, 3))
-    yield trial(runner, "book-empty", distribute(("00",)*7, 2))
-    yield trial(runner, "book-every", [("11",)*9]*2)
-    yield trial(runner, "book-fast", distribute(EXAMPLE*4, 3), s=2, collect=False)
-    yield trial(runner, "book-slow", distribute(EXAMPLE*3, 2), s=5, back=(4, 2))
-    yield trial(runner, "book-wide", distribute(("1"*33,)*68, 2), back=(3, 0))
-    yield trial(runner, "book-skew", rows, s=8, ratio=2,
-                forward=(0, 1, 0, 1), back=(0, 4, 5, 6))
-    yield trial(runner, "book-mixed", distribute(EXAMPLE*5, 3), s=8, ratio=2,
-                forward=(1, 0, 1), back=(3, 0, 6))
-    yield trial(runner, "book-deny", [("00",)*46]*2, s=8, ratio=2, forward=(0, 1), back=(6, 6))
-    yield trial(runner, "book-allow", [("11",)*48]*2, s=8, ratio=2, forward=(0, 1), back=(6, 6))
+    return [
+        trial(runner, "book-example", rows, back=(0, 1, 2, 3)),
+        trial(runner, "book-cancel", change, back=(0, 1, 2, 3)),
+        trial(runner, "book-empty", distribute(("00",)*7, 2)),
+        trial(runner, "book-every", [("11",)*9]*2),
+        trial(runner, "book-fast", distribute(EXAMPLE*4, 3), s=2, collect=False),
+        trial(runner, "book-slow", distribute(EXAMPLE*3, 2), s=5, back=(4, 2)),
+        trial(runner, "book-wide", distribute(("1"*33,)*68, 2), back=(3, 0)),
+        trial(runner, "book-skew", rows, s=8, ratio=2,
+              forward=(0, 1, 0, 1), back=(0, 4, 5, 6)),
+        trial(runner, "book-mixed", distribute(EXAMPLE*5, 3), s=8, ratio=2,
+              forward=(1, 0, 1), back=(3, 0, 6)),
+        trial(runner, "book-deny", [("00",)*46]*2, s=8, ratio=2, forward=(0, 1), back=(6, 6)),
+        trial(runner, "book-allow", [("11",)*48]*2, s=8, ratio=2, forward=(0, 1), back=(6, 6)),
+    ]
 
 
 def booking_controls(runner):
     rows = distribute(EXAMPLE, 2)
-    yield trial(runner, "book-low", rows, extra=-1, wrong=22)
-    yield trial(runner, "book-high", rows, extra=1, wrong=12)
-    yield trial(runner, "book-late", rows, back=(3, 4), corrupted=(1,))
-    yield trial(runner, "book-edge", rows, s=8, ratio=2, forward=(0, 1), back=(6, 7),
-                corrupted=(1,))
+    return [
+        trial(runner, "book-low", rows, extra=-1, wrong=22),
+        trial(runner, "book-high", rows, extra=1, wrong=12),
+        trial(runner, "book-late", rows, back=(3, 4), corrupted=(1,)),
+        trial(runner, "book-edge", rows, s=8, ratio=2, forward=(0, 1), back=(6, 7),
+              corrupted=(1,)),
+    ]

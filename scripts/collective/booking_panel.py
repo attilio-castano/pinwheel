@@ -74,6 +74,7 @@ def panel(runner, name, rows):
 
 
 def booking_panel(runner):
+    results = []
     panels = {}
 
     def send(name, rows):
@@ -86,22 +87,23 @@ def booking_panel(runner):
     permitted = ("001",)+b[1:]
     for name, days in (("a", a), ("b", b), ("cancel", cancelled), ("permit", permitted),
                        ("ab", a+b), ("early", cancelled+b), ("late", b+cancelled)):
-        yield send(name, distribute(days, 2))
+        results.append(send(name, distribute(days, 2)))
     f, g, z, w = (panels[n] for n in ("a", "b", "cancel", "permit"))
     require(f.then(g) == panels["ab"] and z.then(g) == panels["early"] and
             g.then(z) == panels["late"], "Block composition")
     require(z.then(g)(0) == 14 and g.then(z)(0) == 15, "Order witness")
     require(g.values[:-1] == w.values[:-1] and f.then(g)(0) != f.then(w)(0), "Missing stage")
     target = panels["ab"]
-    yield send("exact", distribute(tuple(target.compile()), 2))
-    yield send("short", distribute(tuple(target.shortest().compile()), 2))
+    results.append(send("exact", distribute(tuple(target.compile()), 2)))
+    results.append(send("short", distribute(tuple(target.shortest().compile()), 2)))
     require(panels["exact"] == panels["short"].shift(3) == target, "Compiler comparison")
     transient = Summary((2, 2, 4, 5, 6, 7, 8, 8, 8))
     for n in (2, 11, 23):
         target = transient if n == 2 else transient.shift(1)
         name = f"transient-{n}"
-        yield send(name, distribute(tuple(target.compile(n)), 2))
+        results.append(send(name, distribute(tuple(target.compile(n)), 2)))
         require(panels[name] == target, "Wrong end of length interval")
+    return results
 
 
 def timed_holds(runner):
@@ -115,16 +117,17 @@ def timed_holds(runner):
         record.update(vetoes=vetoes, days=original)
         return record
 
+    results = []
     target = summarize(EXAMPLE)
     record = send("pruned", 5, holds.prune(5, holds.vetoes(target.compile())))
     require(record["values"] == target.values and record["vetoes"] == 3, "Pruning")
-    yield record
+    results.append(record)
 
     hard = Summary((1, 1, 6, 6, 6))
     longer = hard.shift(1)
     record = send("turn", 5, holds.prune(5, holds.vetoes(longer.compile())))
     require(record["values"] == longer.values, "Missing turn")
-    yield record
+    results.append(record)
 
     for name, target, waits in (
         ("hard", hard.values, (0, 2, 4)),
@@ -138,8 +141,9 @@ def timed_holds(runner):
             require(program.decode(record["values"]) == target, "Phase translation")
             record.update(target=target, start_offset=program.start, output_offset=program.output,
                           holds=[(h.position, h.first, h.last) for h in program.holds])
-            yield record
+            results.append(record)
 
     record = send("split", 7, holds.vetoes(("0110", "1001", "0110")))
     require(record["values"] == (2, 3, 5, 5, 6, 7, 7), "Split holds")
-    yield record
+    results.append(record)
+    return results

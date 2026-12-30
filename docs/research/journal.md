@@ -7581,3 +7581,14 @@ result hashes matched [the planned subset identities](collective-scale.md#checki
 The long run overlapped work on independent studies. The runner
 verified the reference and model inputs at completion. The cited
 attempts are local evidence. No physical timing was modeled.
+
+### Scheduling runner interruption, December 30
+
+`build/collective/booking-01` at clean `f2a9dcd1` compiled RTL
+and opened an empty `rtl/bookings.json`. The suites returned
+generators, accepted by the per-record source pilots. The shared
+runner serializes a complete list, so JSON raised `TypeError`
+before any stimulus ran. Keep the directory. Return lists from
+all four suites and retry under a fresh tag. A local syntax
+check also caught a duplicated fixture assignment while making
+that conversion. Resolve it before retrying.
