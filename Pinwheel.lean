@@ -251,8 +251,7 @@ import Pinwheel.Collective.CatalanMasked
 import Pinwheel.Collective.FrontPair
 import Pinwheel.Collective.PlanarTransfer
 import Pinwheel.Collective.AlignmentSuppliers
-import Pinwheel.Collective.TransitRead
-import Pinwheel.Collective.MeetingPayload
+import Pinwheel.Collective.TransitAnswer
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.

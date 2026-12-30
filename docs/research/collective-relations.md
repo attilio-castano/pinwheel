@@ -517,3 +517,38 @@ does not allocate pins or prevent two different passive
 nets reusing the same driver. The executable layouts
 check disjointness independently, resolve all pre-edge
 outputs and replay the actual host packets.
+
+### From an owner's tables to a received bit
+
+[Link](../../Pinwheel/Collective/TransitLink.lean) names
+the rotation into each position and the two transfers
+per tap. Incoming e to outgoing f is a predecessor pair
+precisely when e ends at the position f reads.
+`Link.tick` derives the simultaneous update from the
+set of active transitions. `Link.run` folds this over
+any program and preserves the rails after each prefix.
+[Code](../../Pinwheel/Collective/TransitCode.lean)
+derives that program from the individual controls. The
+second owner supplies only bridge bits. The first and
+second compilations agree on every public rotation,
+including the exact step where one ring is erased.
+
+[Answer](../../Pinwheel/Collective/TransitAnswer.lean)
+then gives the main implication. For any covered layout
+with positive duration and a positive number of round trips,
+if each owner loads the prescribed bits into the indicated
+lanes and the circuit and monitor conditions above hold,
+the inverted ledger bit captured **during the blank**
+equals existence of a joint route. In particular `panel`
+identifies strobe index 95's reply (zero based) with the
+very decision whose common binary cost is 5,761 bits.
+It applies separately to each leader listening to the
+union. BUSY timing is unnecessary to recover that bit.
+
+This links the general synchronous program and the Ready
+semantics. It does not verify the Python compiler, assert
+existence of an execution satisfying all hypotheses for
+each host, or quantify installed hardware cost. The
+[time-shared board](collective-turnaround.md) changes
+both pulse shapes and receiver offsets, so has its own
+proof obligations.

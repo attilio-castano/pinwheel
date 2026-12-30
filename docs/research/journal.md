@@ -7975,3 +7975,12 @@ Clamp, Wires and Read. `Strobe.Wires.solves`,
 `Transit.Clamp.wave`, `Circuit.read` and `Circuit.count`
 print only the three standard axioms. See
 [the Ready assumptions](collective-relations.md#results-for-arbitrary-networks).
+
+### Route decision from a duplex reader, December 30
+
+`build/collective/transit-proof-07` through `-09` built
+TransitLink, Code and Answer. `Link.Lead.exec`,
+`Circuit.answer` and `panel` printed only the three
+standard axioms. See the [reduction to a particular
+RX bit](collective-relations.md#from-an-owners-tables-to-a-received-bit).
+It is for the simultaneous layout.
