@@ -11,7 +11,7 @@ private structure Lead where
   chip : Nat
   pin : Nat
   delay : Nat
-  deriving Lean.FromJson
+  deriving Lean.FromJson, BEq
 
 private structure Spec where
   words : List Nat
@@ -112,6 +112,8 @@ private def run (specs : List Spec) : IO Unit := do
     throw (IO.userError "Joined boot needs a common length on every device")
   let ticks := first.host.toUTF8.size
   let devs ← IO.ofExcept (specs.mapM (prepare n))
+  let some ref := devs.head? | throw (IO.userError "No wires")
+  let shared := specs.all (fun s => s.x == first.x && s.y == first.y)
   let out ← IO.getStdout
   let mut states : Array (Session.State 1) := #[]
   let mut offsets := #[]
@@ -130,8 +132,10 @@ private def run (specs : List Spec) : IO Unit := do
     let shots := states.map (fun s => s.core.pins) :: past
     let get := fun d j => ((shots.getD d #[]).getD j {})
     let mut after := #[]
+    -- Avoid quadratic work on a single line with hundreds of taps.
+    let common := if shared then sample ref.wires get else 0
     for dev in devs, s in states, start in offsets do
-      let raw := sample dev.wires get
+      let raw := if shared then common else sample dev.wires get
       let pin := input dev.host[t]! raw
       let cmd := (s.command pin).runtime
       if cmd.initialize || cmd.command == 15 || cmd.command == 1 || cmd.command == 2 then

@@ -195,11 +195,17 @@ def connected(traces, wires):
                 return 0
         return 1
 
+    lines = {}
     for i, (tr, (x, y)) in enumerate(zip(traces, wires, strict=True)):
         require(all(d.chip < len(traces) for d in (*x, *y)), "Unknown chip")
-        for t, actual in enumerate(tr.column(19)):
-            expected = level(x, t) | (level(y, t) << 1)
-            require(actual == expected, f"Chip {i} clock {t}: resolved {expected}, supplied {actual}")
+        key = tuple(x), tuple(y)
+        if key not in lines:
+            lines[key] = bytes(level(x, t) | (level(y, t) << 1) for t in range(n))
+        actual = tr.column(19)
+        expected = lines[key]
+        if actual != expected:
+            t = next(j for j in range(n) if expected[j] != actual[j])
+            raise RuntimeError(f"Chip {i} clock {t}: resolved {expected[t]}, supplied {actual[t]}")
 
 
 def boot_joined(chip, image):
