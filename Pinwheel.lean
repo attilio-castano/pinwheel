@@ -219,7 +219,7 @@ import Pinwheel.Collective.TernaryCodes
 import Pinwheel.Collective.FeedbackMinimum
 import Pinwheel.Collective.RateInterior
 import Pinwheel.Collective.ChargeBudget
-import Pinwheel.Collective.ChoiceDelta
+import Pinwheel.Collective.ChoiceLaw
 import Pinwheel.Collective.RingClock
 import Pinwheel.Collective.RankBound
 import Pinwheel.Collective.Bank
