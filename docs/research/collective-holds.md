@@ -83,6 +83,14 @@ lower bound and works across a period boundary. The sparse
 construction also attains it since each hold is used throughout
 by the last start in its group.
 
+The Lean proof uses [right boundaries](../../Pinwheel/Collective/SynthesisBoundary.lean),
+[the charge for one date](../../Pinwheel/Collective/SynthesisVeto.lean)
+and [pruning](../../Pinwheel/Collective/SynthesisPrune.lean).
+`lowerPrice` and `exactPrice` apply even when n is greater than
+the shortest duration, for any periodic choice of wait positions.
+`prune.same` and `prune.optimal` verify the construction on lists
+of periodic letters. They do not verify the Python code.
+
 ## Direct checks
 
 Run `PYTHONPATH=scripts python3.12 -B -m collective.hold_search`

@@ -7592,3 +7592,15 @@ before any stimulus ran. Keep the directory. Return lists from
 all four suites and retry under a fresh tag. A local syntax
 check also caught a duplicated fixture assignment while making
 that conversion. Resolve it before retrying.
+
+### Minimum denial count, December 30
+
+`build/collective/synth-proof-11` through `-13` built through
+`Pinwheel.Collective.SynthesisPrune`. [The proof](collective-holds.md#minimum-number-of-vetoes)
+counts waits at the right boundaries and proves that all other
+vetoes can be deleted from a fixed program at once. The existing
+calendar equivalence continues to use the same word-period lemma
+moved to `SynthesisCycle`.
+
+`synth-proof-14` rebuilt both pruning and booking equivalence
+after moving the word-period lemma. All 17 jobs succeeded.

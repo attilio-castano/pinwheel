@@ -245,6 +245,7 @@ import Pinwheel.Collective.RelativeSend
 import Pinwheel.Collective.OddCycle
 import Pinwheel.Collective.BookingNet
 import Pinwheel.Collective.SynthesisBooking
+import Pinwheel.Collective.SynthesisPrune
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.

@@ -69,14 +69,6 @@ theorem issue.best (m) (days : List Day) (j : Nat) :
   change run (ds.map (issue m)) (issue m day j) = _
   rw [issue.nat,ih]
 
-theorem run.period {ds : List Map} (valid : ∀ d ∈ ds, Date k w d) : Period k k (run ds) := by
-  induction ds
-  · exact fun _ => rfl
-  rename_i d ds ih
-  intro j
-  change run ds (d (j+k)) = run ds (d j)+k
-  rw [(valid d (by simp)).turn,ih (fun g h => valid g (List.mem_cons_of_mem _ h))]
-
 def Programs (m : Nat) (f : Map) (n : Nat) :=
   ∃ days : List Day, days.length = n ∧ ∀ i : Nat, i < width m → (Booking.best m days i : Int) = f i
 

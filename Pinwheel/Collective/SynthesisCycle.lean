@@ -149,4 +149,12 @@ theorem Distance.unique {e : Int} (h : Distance f d) (h' : Distance f e) : d = e
   have := h'.upper i
   omega
 
+theorem run.period {ds : List Map} (valid : ∀ d ∈ ds, Date k w d) : Period k k (run ds) := by
+  induction ds
+  · exact fun _ => rfl
+  rename_i d ds ih
+  intro j
+  change run ds (d (j+k)) = run ds (d j)+k
+  rw [(valid d (by simp)).turn,ih (fun g h => valid g (List.mem_cons_of_mem _ h))]
+
 end Pinwheel.Collective.Synthesis
