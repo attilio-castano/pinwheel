@@ -13,8 +13,8 @@ which some two accepted programs make different decisions.
 Count it once even if it duplicates another bit.
 
 **Result.** Whenever the family is feasible at a given duration
-and placements on the periodic wait alphabet, the minimum
-number of variable slots is
+and placements, even with a different public restriction
+at each slot, the minimum number of variable slots is
 
 ```text
 N = sum over i of (H(i)−i).
@@ -26,6 +26,15 @@ the wire and uses the original duration. The lower bound
 allows one sender, completely arbitrary encoding and any
 public pattern of fixed advances or holds. Even temporary use
 of spare phases in the middle cannot reduce it.
+
+[The direct construction](#a-direct-construction-without-weights)
+gives a feasibility test and a compiler for arbitrary masks.
+It also proves optimality. Freeze every slot on which a given
+single-sender implementation is constant. It remains feasible.
+Constructing N distinct gates in that restricted mask forces
+at least N originally variable slots. Equivalently there is
+an injection of the N comparisons into the variable slots of
+**any** successful implementation.
 
 This is about **programmability of the physical calendar**.
 The result requires the same word to work at every start and
@@ -87,8 +96,10 @@ family from identity.
 
 ## Why even one sender needs N
 
-This is a mathematical argument using results about planar
-networks. The lower bound here is outside the Lean development.
+Here is the original argument via planar network weights.
+It is independent of the later direct proof. The construction
+of the strip in step 1 is used in both. Steps 2 and 3 are
+outside the Lean development.
 
 ### 1. Cut the cylinder open
 
@@ -202,3 +213,356 @@ closure, and cannot vanish on an open set. Therefore V ≥ N.
 This use of real weights is only a counting argument. The
 hardware makes binary decisions. No analogue weights, random
 path choices or extra hardware are assumed.
+
+## When the public schedule has holes
+
+Keep P, Q and H, but allow a separate decision alphabet
+at every date and residue. A slot can be forced to advance,
+forced to wait, or programmable. Try checking just identity
+and the maximal contiguous runs of valid equal displacements
+along the staircase. For each run, demand vertex-disjoint
+paths from its starts to its targets. Investigate whether
+this decides the existence of a common private encoder, with
+no restriction to a previously chosen sorting layout.
+
+Try lifting the rank argument to path costs with unique
+shortest paths. The aim is to obtain one path per source and
+target pair, ordered routes disjoint, with each target choosing
+a consistent direction at a shared vertex. Use the resulting
+paths as a finite certificate. Test against direct actions,
+all partial linkages and independent small encoders. Also ask
+whether the N-slot lower bound remains attainable inside
+each feasible mask. The [study limits](collective-fronts.md#work-and-evidence-limits)
+continue to apply.
+
+### A path criterion
+
+The following conditions are equivalent for any such schedule.
+
+1. One sender can realize each F, including every starting label.
+2. There is a program for identity. For every positive d and
+   every maximal consecutive run of indices i satisfying
+   i+d ≤ H(i), there are disjoint paths from those P(i) to
+   the corresponding Q(i+d) in the strip.
+3. There is a common distributed compiler using only constants
+   and gates of the form F(a) ≥ b. Each provider sends its own
+   calendar. The joint word realizes their pointwise minimum.
+
+Any disjoint identity program can supply the strip. In (2)
+choose a single run at a time. For a uniform B this checks h
+paths for identity, h−1 for shift one, down to h−B paths
+for shift B. It asks for no simultaneous disjointness between
+different shifts.
+
+Clearly 3 implies 1. For 1 implies 2 use the extension and
+clipping from the lower bound. A run is just an increasing
+partial assignment. For 2 implies 3 we first obtain the same
+open set of boundary matrices in the closure, and then use
+a different consequence of that inclusion.
+
+#### Why the runs suffice
+
+For cyclic interval ranks it suffices to consider the following
+cases in the boundary chart above. Intervals in one side have
+full column rank. Intervals containing a whole side have rank
+h. An interval meeting one seam uses either prefixes of
+both sets of labels or suffixes of both, because B is reversed.
+
+For a prefix of A and a prefix of B, eliminate the A columns.
+The remaining rectangle in U uses a suffix of the rows and
+a prefix of the columns. Its rank is the size of the overlap
+by upper triangularity and positive diagonal. Identity gives
+at least this rank in M.
+
+For a suffix of each, eliminate A and write the remaining
+rectangle as rows [0,r) and columns [s,h). Suppose its rank
+in U is t > 0. A matching of size t exists. In order, its
+row indices are at most r−t+l and its column indices are at
+least s+l for l=0,…,t−1. Then H(r−t+l) ≥ s+l. Also
+t ≥ r−s by the diagonal. Thus the pairs
+
+```text
+r−t+l  →  s+l
+```
+
+lie on a single legal diagonal, with displacement s−r+t.
+Their paths are supplied by identity or by a subrun of
+one of the tests. This gives rank at least t in M. All
+cyclic ranks suffice by the same closure theorem.
+
+#### Converting path sums into decisions
+
+Choose ε sufficiently small in the staircase matrix U. By
+closure, positive edge weights exist with the matrix of path
+sums as close to U as desired. For each allowed pair (i,j)
+choose a maximum-product path G(i,j). A generic arbitrarily
+small perturbation can make these choices unique. Two distinct
+paths have distinct edge monomials, so finitely many equality
+conditions can be avoided. Every subpath is optimal between
+its endpoints, and two chosen paths that split cannot meet
+again. Otherwise an optimal subpath could be substituted,
+contradicting uniqueness.
+
+For i < r and j < s the paths G(i,j) and G(r,s) cannot meet.
+If they did, swapping tails at a common vertex would give
+paths to the exchanged destinations of the same product.
+With C an upper bound on the finite number of paths per
+pair, this would require
+
+```text
+M(i,s) M(r,j) ≥ M(i,j) M(r,s) / C².
+```
+
+At U the ratio of crossed to ordered products is either zero
+or ε^(2(r−i)(s−j)). Take it strictly below 1/C² for every
+pair before approximating and perturbing. This contradiction
+establishes disjointness.
+
+Now collect the chosen paths using each vertex. If all agree
+on an exit, fix that decision. Otherwise all movers finish at
+strictly higher destinations than all waiters. They separate
+right here and cannot meet again. Every mover also has a
+weakly smaller source index than every waiter, by the
+disjointness just proved. Set
+
+```text
+a = largest source index among movers
+b = smallest destination index among movers.
+```
+
+The slot releases when F(a) ≥ b. For a moving cell (i,j)
+with F(i)=j, we have F(a) ≥ F(i) ≥ b. For a waiting cell
+with F(i)=j, we have F(a) ≤ F(i) < b. So every start i
+follows G(i,F(i)). Each gate distributes over the minimum.
+A decision unused by any path can be set to any allowed
+value. The single-turn strip prevents conflicting copies of
+the same physical slot.
+
+This also gives a second proof of the variable-slot bound.
+The paths with source i form a tree with H(i)−i+1 leaves,
+hence H(i)−i binary branches. Trees for different sources
+cannot branch at the same vertex. Otherwise the waiter of
+the lower source and mover of the higher source would be
+strictly ordered paths meeting. There might also be splits
+involving only paths from different sources. This argument
+alone does not exclude extra variable slots.
+
+## A direct construction without weights
+
+There is a shorter constructive proof. It also shows that
+inside **every** feasible mask we can program exactly N slots.
+The argument below supersedes the need for Grassmannian
+results or search in the compiler.
+
+### Least paths
+
+Allow arbitrary subsets of the two step choices at each vertex
+inside the identity strip. Pointwise minima and maxima of paths
+are paths. Wherever two paths agree, either continuation can
+follow either prefix. Both assertions use the unit step size.
+
+Write c=(i,j) for a cell, meaning i ≤ j ≤ H(i). Say c ≺ b if
+both coordinates are strictly smaller. Seek paths G(c) from
+P(i) to Q(j), requiring G(c) < G(b) at every date for c ≺ b.
+
+Process the cells in row order. Choose the pointwise least
+path strictly above the paths for all strict predecessors.
+There are finitely many paths and the minimum operation preserves
+all the constraints. Later choices cannot require an earlier
+path to be higher. In particular the result is **locally least**.
+Any path for a cell strictly above all its strict predecessors
+lies above the chosen path.
+
+If c is weakly below b in both indices, then G(c) ≤ G(b)
+pointwise. Otherwise taking their minimum lowers c while
+preserving its endpoints and strict predecessors.
+This reasoning already applies when the two cells have been
+processed and b is not yet followed by other cells.
+
+### Why the run tests suffice, directly
+
+We need to know that no greedy choice fails. Assume the
+tests passed and work up to the first candidate failure (i,j).
+Trace its displacement d=j−i backwards along the diagonal to
+the first consecutive permitted cell (r,r+d). Use the
+disjoint test paths D for that segment of the run.
+
+For d=0, identity itself supplies an upper bound for each
+greedy choice by induction. Otherwise all cells (a,a+d−1)
+for r ≤ a ≤ i have already been processed. Take the pointwise
+maximum of each Dₐ with G(a,a+d−1). These paths still have
+the required endpoints and are strictly ordered. Every strict
+predecessor of (r,r+d) has second coordinate ≤ r+d−2.
+Indeed, for r>0 maximality of the run gives H(r−1)<r+d−1.
+So the first maximum clears all previous constraints.
+
+For each subsequent cell, the preceding cell of the run
+weakly dominates all of its strict predecessors. The previous
+maximum dominates that preceding cell's greedy path. Thus the
+current maximum is a candidate above every required path.
+This proves existence through (i,j), contradicting failure.
+
+Equivalently, if every chain for ≺ has disjoint paths, take
+the minimum disjoint family for each chain and then the maximum
+over chains ending at each cell. Extending a chain can only
+raise its minimum paths. This gives another existence proof.
+
+### The order of two paths can change only once
+
+Take A=G(i,j) and B=G(r,s) with i ≤ r and j ≥ s.
+For dates t ≤ u we claim both implications
+
+```text
+A(t) ≥ B(t)  implies  A(u) ≥ B(u)
+A(t) > B(t)  implies  A(u) > B(u).
+```
+
+Induct on i+r. The only smaller pairs needed have a strict
+predecessor in place of one of the two cells.
+
+First suppose A(t) ≥ B(t). On the suffix from t onwards
+replace B by min(A,B). This preserves its endpoints and
+matches its prefix at t. A strict predecessor C=G(v,w) of B
+satisfies C(t) < A(t). If v<i then C<A everywhere by
+strict order. If v≥i then A is from a weakly earlier input
+to a higher target, and the strict implication for i+v<i+r
+gives A>C on the suffix. Local minimality of B proves the
+first implication.
+
+For the strict implication, suppose A(u) ≤ B(u). On the
+prefix through u replace A by min(A,B). The endpoints again
+match. Any strict predecessor C=G(v,w) of A has C(u) < B(u).
+If w<s, strict order gives C<B everywhere. Otherwise use
+the contrapositive of the weak implication for v+r<i+r to
+obtain C<B on the prefix. Minimality of A gives A(t) ≤ B(t)
+as claimed.
+
+Thus paths meeting at a vertex and taking different exits
+must have higher targets for the movers than for the waiters.
+For ordered sources, strict coordinate order precludes a
+higher target at a higher source. In the remaining case, if
+the earlier source were to wait while its target was at least
+the later mover's target, the first implication would fail.
+This proves exactly the gate inequalities used above.
+
+### Why no extra comparator is needed
+
+Fix a split vertex at position x on date t. Take a mover
+A=G(i,j) and a waiter B=G(r,s) minimizing (r−i)+(j−s).
+We know i ≤ r and s < j. Suppose i < r.
+
+The cell (r,j) exists because H is nondecreasing. Its path
+is at least x at t by weak order. Among (r,j) and its
+**strict** predecessors at position ≥ x at t, choose a cell C
+minimizing the sum of its indices. Every strict predecessor E of C is
+below x at t. Then E is below B on the whole prefix through t
+and below A on the whole suffix from t. These are exactly
+the predecessor comparisons of the preceding proof, since E's
+indices are strictly below r and j.
+
+Consequently min(C,max(A,B)) is an admissible replacement
+for C. It has C's endpoints since max(A,B) starts at P(r)
+and ends at Q(j). Minimality forces C(t)=x. If C is a strict
+predecessor of (r,j), it has first
+index ≥ i and second index ≥ s by strict order with A and B.
+If it moves, pairing it with B shrinks the chosen sum since
+its target is < j. If it waits, pairing it with A shrinks
+the sum since its source is < r. Otherwise C=(r,j) itself. It must move because it cannot
+wait with target j while A moves. Pairing it with B shrinks
+the sum by r−i. In all cases there is a contradiction.
+
+Therefore each split is a branch of the paths for a **single
+source**. For that source paths remain together up to their
+first divergence and never meet again, by the strict implication.
+Their outputs are consecutive and ordered. Each branch separates
+exactly one pair of adjacent targets and each adjacent pair
+splits once. Two different source trees cannot both branch at
+the same site. Hence there are exactly N variable slots and
+each threshold appears once, even with forced choices of
+both kinds.
+
+## Seven switches lose to three
+
+Number the five physical positions 0 through 4. Odd positions
+always advance. Let P=(2,3,4), Q=(2,4,5) and H=(2,2,2).
+A question mark gives a programmable decision, 0 forces a
+wait and 1 forces progress. Each row below is one date.
+
+| Date | Seven free | Three free | Meaning of the free bit in column three |
+|---:|:---:|:---:|---|
+| 0 | `?1?1?` | `01?11` | F(0) ≥ 2 |
+| 1 | `?1010` | `01?10` | F(0) ≥ 1 |
+| 2 | `?1?1?` | `0101?` | F(1) ≥ 2 |
+
+The seven-switch mask realizes identity and H. It can also
+take P(0) to Q(1), and P(1) to Q(2), individually. It cannot
+do both at once. For P(0) to reach 4 it must advance on day
+zero. Otherwise the compulsory wait on day one strands it at
+2 or 3. Advancing means reaching 4 on day one, where the path
+from P(1) has to wait. They coalesce and can no longer reach
+distinct outputs. The displacement-one test fails.
+
+Making just the middle decision at position 2 programmable
+repairs this failure. The table also fixes five redundant
+decisions. For instance, a sender offering (1,1,2) and a
+sender offering (0,2,2) send 010 and 001 respectively on
+the three free sites. Their resolved word is 000. Neither
+sender offered the resulting identity profile. Every start
+is served by the same word.
+
+## Implementation and evidence
+
+[Compiler and certificate verifier](../../scripts/collective/planar.py)
+use lifted coordinates, including turns. For a path above a
+known floor, propagate a viable interval backwards from the
+singleton destination. Interior sites can always stay in the
+next interval or step into it. Only the two boundary tests
+and the floor matter. Return by the lowest viable edge at
+each date. Monotonicity of unit steps makes this the pointwise
+least path.
+
+For identity, start the first lower bound at P(0) and solve
+all h paths in sequence with unit gaps. Raise the first bound
+if the last path impinges on it from the previous turn. Every
+solution bounds this iteration above. A strict update raises
+at least one integer and no solution can ever exceed P(0)+t
+on the first path. Thus the iteration terminates, including
+infeasible instances. After identity, each cell costs O(n+1)
+time. Only the preceding row's largest strict predecessor is
+needed. An existing solution can be clipped to the strip, so
+testing the unbounded least path against the top suffices.
+A certificate stores (h+N)(n+1) lifted positions. The verifier
+checks endpoints, edges, local direction implications and
+exact coverage of the threshold set. It can accept other
+sound certificates without trusting greedy search.
+
+[Independent search](../../scripts/collective/planar_search.py)
+compares actual switch play, partial disjoint assignments,
+the run test and the compiler. The seven exhaustive partitions
+enumerate both forced polarities and the free choice everywhere
+listed, including every ordered identity image and every cap.
+Only even positions vary in the last partition.
+
+| k | P | Dates | Masks |
+|---:|---|---:|---:|
+| 2 | 0,1 | 2 | 81 |
+| 3 | 0,1,2 | 2 | 729 |
+| 3 | 0,1 or 0,2 or 0,1,2 | 3 | 59,049 |
+| 4 | 0,1,3 | 2 | 6,561 |
+| 5 | 0,2,4 | 3 | 19,683 |
+
+Across 86,103 masks and 1,118,464 settings, 34,592 masks had
+no possible identity image. Of 352,419 families at the remaining
+endpoints, 154,607 passed and 197,812 failed. The search checked
+1,265,491 partial assignments, stopping at first failure, then
+replayed 209,491 profiles and 348,557 pairs. It tried 264,816
+explicit threshold or constant assignments in the first two
+partitions. All decisions and costs agreed. Seed 1313 also
+tested 1,579 random cases through six labels, including 189
+feasible instances. It skipped 1,421 with over 18 free slots.
+This is functional evidence on a discrete model.
+
+```sh
+PYTHONPATH=scripts python3.12 -B -m collective.planar_search
+python3.12 -B -m unittest test.test_collective_planar
+```

@@ -7768,3 +7768,20 @@ first partition. `-03` expanded to the
 in 42.930 s. Seven tests passed in `front-unit-02`. The
 [planar lower bound](collective-planar.md#why-even-one-sender-needs-n)
 uses a mathematical argument outside Lean.
+
+### Arbitrary per-date restrictions, December 30
+
+`build/collective/front-pilot-13` through `-16` tried a more
+general routing search on sparse and alternating examples
+and on varied and planted masks. They needed only the greedy
+first choice. `-17` stopped on an uninitialized counter.
+`-18` checked 25,000 masks after simplification, including
+5,285 accepted. These exploratory outputs led to the
+[direct construction](collective-planar.md#a-direct-construction-without-weights).
+
+`planar-search-01` passed six partitions. `-02` added all
+three-position two-date encoders and passed in 13.782 s.
+`planar-pilot-01` found failures of the two-extreme test.
+`planar-unit-01` passed six tests. See [scope, counts and
+commands](collective-planar.md#implementation-and-evidence).
+No physical flow. Keep the local logs with collective evidence.

@@ -512,3 +512,8 @@ all switch settings and, on small cases, all assignments of
 thresholds and constants. A failure could separate individual
 programming from simultaneous private computation. Keep the
 same per-partition limits.
+
+[All three tests agree](collective-planar.md#when-the-public-schedule-has-holes).
+Checking the shifted runs suffices and the same optimum N
+is attainable in any feasible set of fixed positions. Even
+seven free decisions can be worth [less than three](collective-planar.md#seven-switches-lose-to-three).
