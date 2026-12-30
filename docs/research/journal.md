@@ -8372,3 +8372,13 @@ the same sorted reference digest
 Local outputs and [dependencies](collective-protocols.md#replay)
 only. Preserve the out-of-budget control and receipt.
 No timing or board acceptance.
+
+### One bit and its future states, December 30
+
+`build/collective/future-proof-01` through `-14` built
+the [finite lattice](collective-lattices.md#how-much-can-one-bit-remember)
+modules. Only standard axioms for Future.criterion, paint.unique,
+optimal, monotone, Separates.canonical, universal, displays and
+Separates.restrict. Enumeration, chain packing and decoder
+results are logical existence theorems. Local logs reproducible
+from source. No protocol timing claim.

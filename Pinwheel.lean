@@ -261,6 +261,7 @@ import Pinwheel.Collective.SkewAssignment
 import Pinwheel.Collective.QueryLaw
 import Pinwheel.Collective.QuotaExact
 import Pinwheel.Collective.OrdinalAnswer
+import Pinwheel.Collective.FutureDecoder
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.
