@@ -7637,3 +7637,24 @@ network trace SHA-256
 `-02` preserved all seven and added a missing leg and a tie,
 432,724 edges in all with SHA-256
 `645d78c1b70c6e02748084cff22633ed808561fac2fde1601724787115b72c9f`.
+
+### Private functions on the frozen gates, December 30
+
+At clean `f3bafc5c`, `build/collective/catalan-01` ran
+[`rules_series` and `itineraries`](collective-catalan.md#replay)
+in 499.715 s. The 41,370 and 391,354 edges give 432,724 per model.
+The two file pairs were byte-identical. Both results hashed to
+`828128c2fa59dacbcccd3ace98e0bbf0c8e7603e5ef07a8d4d3d83abf17a9ab9`.
+All nine source trace digests matched `catalan-source-02`, with
+combined trace SHA-256
+`645d78c1b70c6e02748084cff22633ed808561fac2fde1601724787115b72c9f`.
+This is replay on zero-delay models, including a mixed-rate case.
+
+### Catalan frames, December 30
+
+`build/collective/catalan-proof-01` through `-06` built the
+frame, trajectory, placement, bit, alignment and series proofs.
+[The alignment and duration results](collective-catalan.md#exact-alignment-test)
+quantify over all programs with the given input and output
+origins. [The threshold proof](collective-catalan.md#one-bit-for-each-threshold)
+also establishes the position permutation at arbitrary widths.

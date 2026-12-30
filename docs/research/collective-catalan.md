@@ -195,3 +195,89 @@ python3.12 -B scripts/check-collective.py --tag "$NEW_TAG" \
 Use [the same tool setup](collective-booking.md#repeating-the-pin-comparisons).
 Expect 432,724 chip edges per model. Compare the nine full
 trace hashes with `catalan-source-02`.
+
+## Why it works
+
+The [functional gate comparison](journal.md#private-functions-on-the-frozen-gates-december-30)
+passed for all nine cases, with byte-identical RTL and gate results
+and the same trace hashes as the simultaneous source model.
+The following proofs address arbitrary frame sizes at the
+mathematical level.
+
+### How a clamp acts
+
+[Frame](../../Pinwheel/Collective/Catalan.lean) places each
+threshold (i,j) at a legal wait p in [b+i,b+n+j]. If both
+indices strictly increase, so must p. Under this condition
+[the trajectory proof](../../Pinwheel/Collective/CatalanTrack.lean)
+gives exactly b+n+A(i) from b+i.
+
+At date t the trajectory from r is in [b+t,b+t+r].
+Every active hold lies in [b+t+1,b+t+k−1]. A match of residues
+is therefore a match of integer positions. For a lower bound
+consider a hold (i,j) with j < A(r). Its selection requires
+A(i) ≤ j, hence i < r. The trajectory from r passes it at
+full speed. Anything that could stop r while still moving at
+full speed would have to refer to an input at least r, hence
+a level strictly greater than j. Its position would have
+to be strictly farther away. No selected hold can push the
+trajectory below the moving level b+t+A(r).
+
+For the other bound take the hold (r,A(r)), if A(r) < r.
+The trajectory can never get beyond the greater of its
+position p and b+t+A(r). At p it is stopped as long as this
+would matter. At the last date the latter term is at least p.
+For A(r)=r the speed limit already suffices.
+
+### Exact alignment test
+
+In the notation of [the duration study](collective-synthesis.md#how-much-is-a-wait-position-worth)
+the common origin b works **iff** the interval
+[b+k−1−q,b+n+q] contains q+1 waits or more for *every*
+q from 0 to k−2. All sizes must work at this same center.
+[Placement](../../Pinwheel/Collective/CatalanPlace.lean) proves
+sufficiency with the rank W(b+i−j)+j. The position p is the
+wait with exactly this cumulative count before it. Increasing
+both arguments strictly increases this rank. Necessity applies
+to any implementation with the same aligned interface, using
+the rule r ↦ max(0,r−(k−1−q)) if the test fails at q.
+
+At the [even checkpoints](../../Pinwheel/Collective/CatalanAlignment.lean)
+for odd k ≥ 3, any alignment works with n ≥ k. Length k−1
+works exactly at b modulo k equal to 0 or 1. These are the
+two sides of the seam. Nothing shorter works. For example,
+the constant rule must cover a displacement spread of k−1.
+
+For a continuous chain of d independently complete frames
+with the next input origin equal to the preceding output origin,
+the least number of dates is
+
+```text
+d k − min(2,d).
+```
+
+[Series](../../Pinwheel/Collective/CatalanSeries.lean) proves
+the bound even if some blocks take more than k dates. Start at
+1−k and use up to two short frames and ordinary frames thereafter.
+For a lower bound assign a credit of 2 at residue 1, 1 at residue
+0 and 0 elsewhere. Every short frame spends one credit. A length
+increase above k can replenish at most that many credits.
+
+### One bit for each threshold
+
+Let a=i−j. Use **only** the last date of the interval for
+(i,j) if b+a−1 permits waiting, and its first date otherwise.
+The slot at that date and position p modulo k carries the single
+test A(i)>j. Unassigned slots stay open.
+
+[Cells](../../Pinwheel/Collective/CatalanCells.lean) proves this
+gives exactly the same wire image as using every date of every
+selected clamp. If a covered date is not the assigned one,
+replace j by j+1 in the first case or i by i−1 in the second.
+The waiting rank stays the same. The shorter interval is still
+selected by monotonicity and covers this date. Repeat. At a
+given slot the assigned threshold has the smallest i and the
+greatest j among all covering intervals, so it is unique.
+Each test is variable since the identity passes it and the
+constant zero rule fails it. This explains why there are
+k(k−1)/2 variable positions despite all the overlapping holds.
