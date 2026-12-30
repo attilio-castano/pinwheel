@@ -8307,3 +8307,19 @@ Only standard axioms in Query.quotient, canonical, canonical2,
 timed, Decodes.full, Quota.quota12, price, sameQuota, and
 both [listener results](collective-order-statistics.md#generic-listener)
 stamp and total. No pin result follows from these checks alone.
+
+### Bounded-lag feedback replay, December 30
+
+`build/collective/aperture-01/passed.json` from clean
+`31f00abf`, 3,352.83 s. [12 sessions](collective-skew.md#digital-replay),
+3,753,174 edges per implementation. RTL and guard-03 functional
+gates suite digest
+`39312d20cc86580bea148bbcb0a18c7c3bd737af9e2eefb44207d6999799e00b`.
+Checked suite byte identity and all source fields except
+partition/source-only metadata against `aperture-source-03`
+(controls), `-02` (large) and `-01` (four small cases).
+Sorted reference trace digest
+`4be1bcecdfdff23b416e22f13a266ed38f7413c28c26fec6084dcc7073261882`.
+Preserve the earlier two-delay control separately. Local
+generated outputs and [replay dependencies](collective-protocols.md#replay)
+only. No physical qualification.

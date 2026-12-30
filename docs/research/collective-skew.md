@@ -297,3 +297,17 @@ by the finite layouts. Wiring in the theorem constrains
 executions. It does not create a feasible layout for
 arbitrary parameters or prove that every host script is
 accepted.
+
+## Digital replay
+
+At `31f00abf`, `aperture-01` reproduced all 12 source
+cases on RTL and frozen guard-03 gates. Per implementation,
+95,184 control edges, 99,150 small-case edges, 2,385,180
+eight-column edges and 1,173,660 twelve-column edges,
+**3,753,174 chip edges** altogether. Suite reports agree
+byte for byte. All fields except partition and source-only
+bookkeeping agree with the original source cases. The
+702-packet positive pair and 41-packet delay control above
+both survive. These are functional digital models replaying
+the indicated input histories. The result does not assign
+a physical duration to a tick or bound a real path delay.
