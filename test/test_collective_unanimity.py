@@ -75,6 +75,44 @@ class Choice(unittest.TestCase):
             stream = stream.then(step)
         stream.check()
 
+    def test_binary_bound(self):
+        # Include extreme totals of both signs, mergers on either side,
+        # and a negative baseline before padding an empty effect.
+        all_one = Effect(ID).add(1, 1)
+        merger = Effect((0, 0, 4, 2, 1))
+        cycle = Effect((1, 3, 4, 2, 0))
+        for lo, hi in ((all_one, all_one), (merger, all_one),
+                       (Effect(ID), merger.add(1, 1)), (merger, merger.add(0, 1)),
+                       (all_one, cycle), (cycle.add(0, 1), Effect(ID).add(1, 0))):
+            block = u.binary(lo, hi)
+            self.assertEqual(block.baseline(lo, hi), u.BINARY)
+            block.check()
+        with self.assertRaisesRegex(RuntimeError, "binary"):
+            u.binary(Effect(ID), merger.add(2, 0))
+        with self.assertRaisesRegex(RuntimeError, "cannot increase"):
+            u.binary(Effect(ID), all_one)
+
+    def test_core_estimates(self):
+        def spread(x):
+            return max(x)-min(x)
+
+        for code in u.REPRESENTATIVES:
+            pair = u.literal(code)
+            self.assertLessEqual(len(pair.low), 72)
+            for a, b in zip(pair.left[1:], pair.right[1:], strict=True):
+                self.assertLessEqual(spread(a), 2)
+                self.assertLessEqual(max(map(abs, u.difference(a, b))), 2)
+        for token, limit in ((u.PLUS, (3, 2)), (u.MINUS, (3, 2)), (u.LOSE, (2, 1))):
+            pair = u.literal(token)
+            for a, b, k in zip(pair.left[1:], pair.right[1:], limit, strict=True):
+                self.assertLessEqual(spread(a), k)
+                self.assertLessEqual(max(map(abs, u.difference(a, b))), 1)
+        t = u.turn()
+        self.assertEqual(t.left, Effect(ID).add(42, 23))
+        self.assertEqual(t.right, Effect((3, 4, 0, 1, 2), (42, 41, 42, 43, 42), (22, 22, 24, 24, 23)))
+        self.assertEqual(measure("1"*25), Effect(ID).add(10, 5))
+        self.assertEqual(measure(u.feedback.QUIET), Effect(ID, (19, 19, 19, 18, 19), (10, 10, 10, 9, 10)))
+
     def test_tight(self):
         with self.assertRaisesRegex(RuntimeError, "cannot increase"):
             u.compile_pair(Effect(ID), Effect((3, 4, 0, 2, 1), e=(1, 0, 0, 0, 0)))

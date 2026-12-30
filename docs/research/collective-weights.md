@@ -276,3 +276,21 @@ with the same targets and clock. Measure symbol counts and common
 padding separately. Use the graph budget above, bounded batches of
 local calls, a deterministic sample and a few exact small searches.
 Retain a direct control and recheck the words at raw resolution.
+
+## Decision on the charge language
+
+[One exact order restriction](collective-choice.md) remains when
+both programs preserve the five states. Just one merge removes it.
+Keep the common instruction budget and composition rule from
+that study. The baseline compiler fits two arbitrary binary-price
+selections. A direct implementation of the slot and run counter
+should be much shorter. Test that before judging feedback by
+its general compilation cost.
+
+For mathematical context, [Ziemian's rotation sets for subshifts
+of finite type](https://www.impan.pl/en/publishing-house/journals-and-series/fundamenta-mathematicae/all/en/publishing-house/journals-and-series/fundamenta-mathematicae/all/146/2/108781/rotation-sets-for-subshifts-of-finite-type)
+(1995) give a general polyhedral description for a transitive system
+with an observable on adjacent symbols. Our calculation directly
+uses the guard graphs with their multiplicities, exact integer
+inequalities, returning to the represented phases and finite
+padding costs. It needs no transitivity assumption.

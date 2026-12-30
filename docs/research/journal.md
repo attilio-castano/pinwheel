@@ -7258,3 +7258,35 @@ file SHA-256 and LF, is
 `ce1014bfe3c4125ec0d737d4d24b653ddea043250816453a4f50acc5cfad5f56`.
 Keep both models' traces and provenance local. Timing and physical
 operation were not checked.
+
+## 2026-12-30 — Programs selected by unanimity
+
+For [the choice study](collective-choice.md), `09905041` proves
+necessity, `760c58e5` and `fcad8e52` supply the common charges
+and single-word compiler. `a66479cf` gives the three generators
+of differences, `13bb5162` sufficiency and the exact theorem.
+`40457122` is the executable comparison. `0da146c7` proves
+the shared alphabet result. `532d0a17` gives concatenation
+and exact reserves through the U read. The fixed-budget step
+uses the same core at `40457122`. Local Lean build logs in
+`build/collective/` are `order-price-01` through `-03`,
+`fee-proof-01` through `-04` and `choice-proof-01` through `-10`.
+The direct checks of `Choice.law`, `Choice.instructionSet`,
+`Weight.program` and `Choice.Estimate.align` use only the three
+allowed axioms. The two Python test modules together passed
+15 tests in 4.374 s. An earlier test of cycle integration used
+the reverse sign when checking the result. Correcting the test
+gave the recurrence in the study.
+
+Local `weight-pilot-01` through `-15` explored charges and identity
+words. `-16` and `-17` tried ordering with a fixed lower word.
+`-18` through `-23` explored the graph of pairs and the two
+aggregate costs. `-24`, `-25` and `-32` found generator pairs,
+`-26` and `-27` explored the reduction to 83 labels, and
+`-28` contains the smaller-panel counterexample. `-29` through
+`-31` sought economical common charges and closing bounds.
+`-33` through `-36` explored cycle representatives, payment ranges
+and a first sample of compiled pairs. The source and tests
+retain the constructive words and counterexample. Discovery
+scripts were in-memory probes. Keep the exploratory logs local
+for chronology. They are unnecessary to check the proofs.

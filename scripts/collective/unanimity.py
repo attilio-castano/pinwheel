@@ -230,6 +230,29 @@ def cover(triples):
     return 3*e+u, 2*e-w, e
 
 
+def pad(block, lo, hi, envelope):
+    """Add identity symbols after either result to reach a shared budget."""
+    n, a, b = difference(envelope, block.baseline(lo, hi))
+    w = charges.fill(n, a, b)
+    cost = Effect(ID).add(a, b)
+    output = block.then(Block(w, w, cost, cost))
+    require(output.baseline(lo, hi) == envelope, "Unequal program cost")
+    return output
+
+
+# One envelope for *every* admissible pair of maps with binary charges.
+# See docs/research/collective-choice.md and ChoiceBudget.lean.
+BINARY = (26500, 15480, 8180)
+
+
+def binary(lo, hi):
+    """Compile one instruction even before knowing its neighbors."""
+    for spec in (lo, hi):
+        spec.check()
+        require(set(spec.c) | set(spec.e) <= {0, 1}, "Expected binary charges")
+    return pad(compile_pair(lo, hi), lo, hi, BINARY)
+
+
 def align(specs):
     """Pad a finite library to common length and bills. For every
     chosen request, one participant sending L is enough to select L.
@@ -237,12 +260,4 @@ def align(specs):
     rows = [(compile_pair(lo, hi), lo, hi) for lo, hi in specs]
     triples = [block.baseline(lo, hi) for block, lo, hi in rows]
     envelope = cover(triples)
-    outputs = []
-    for (block, lo, hi), triple in zip(rows, triples, strict=True):
-        n, a, b = difference(envelope, triple)
-        w = charges.fill(n, a, b)
-        cost = Effect(ID).add(a, b)
-        output = block.then(Block(w, w, cost, cost))
-        require(output.baseline(lo, hi) == envelope, "Unequal program cost")
-        outputs.append(output)
-    return envelope, tuple(outputs)
+    return envelope, tuple(pad(*row, envelope) for row in rows)

@@ -98,6 +98,7 @@ mathematics changes with what one **does with its history**.
 | Keep the next eligible sample time | A phase | [One guard](collective-cycle.md) preserves cyclic order, even with spare states |
 | Cross two outputs back into tests | A programmable state | [Every map on five states](collective-feedback.md) in 24 symbols, [larger compilers](collective-scale.md) with explicit budgets |
 | Count matches along each path | Two additional integers | [The cost of preserving alternatives](collective-weights.md#a-price-for-keeping-four-alternatives) changes at four states |
+| Select an entire update by unanimous consent | A state transition and two signed contributions | [One inequality survives](collective-choice.md) when both choices preserve five states |
 
 The fastest protocols found exploit a simple operation directly.
 For example, sum of products costs one raw TX bit per operand per
