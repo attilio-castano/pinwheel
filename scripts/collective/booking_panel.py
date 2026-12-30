@@ -2,7 +2,7 @@
 from streaming_transport import Code
 from streaming_wire_cases import require
 
-from . import bank, booking
+from . import bank, booking, holds
 from .booking_maps import Summary, summarize
 from .booking_pins import EXAMPLE, distribute, images, levels, script
 from .feedback_pins import START, export
@@ -102,3 +102,44 @@ def booking_panel(runner):
         name = f"transient-{n}"
         yield send(name, distribute(tuple(target.compile(n)), 2))
         require(panels[name] == target, "Wrong end of length interval")
+
+
+def timed_holds(runner):
+    """Compare exact denial pruning with public input and output offsets."""
+
+    def send(name, k, word):
+        original = tuple(holds.days(k, word))
+        record = panel(runner, "holds-"+name, distribute(original, 2))
+        vetoes = sum(day.count("0") for day in original)
+        require(vetoes == holds.price(record["values"], len(original)), "Extra denial")
+        record.update(vetoes=vetoes, days=original)
+        return record
+
+    target = summarize(EXAMPLE)
+    record = send("pruned", 5, holds.prune(5, holds.vetoes(target.compile())))
+    require(record["values"] == target.values and record["vetoes"] == 3, "Pruning")
+    yield record
+
+    hard = Summary((1, 1, 6, 6, 6))
+    longer = hard.shift(1)
+    record = send("turn", 5, holds.prune(5, holds.vetoes(longer.compile())))
+    require(record["values"] == longer.values, "Missing turn")
+    yield record
+
+    for name, target, waits in (
+        ("hard", hard.values, (0, 2, 4)),
+        ("sparse", (17, 17, 18, 19, 20), (0,)),
+        ("regular", (17, 17, 18, 19, 20), (0, 2, 4)),
+    ):
+        wheel = holds.Wheel(5, waits)
+        for kind, n in zip(("start", "both"), wheel.durations(), strict=True):
+            program = wheel.build(target, n, both=kind == "both")
+            record = send(name+"-"+kind, 5, program.word())
+            require(program.decode(record["values"]) == target, "Phase translation")
+            record.update(target=target, start_offset=program.start, output_offset=program.output,
+                          holds=[(h.position, h.first, h.last) for h in program.holds])
+            yield record
+
+    record = send("split", 7, holds.vetoes(("0110", "1001", "0110")))
+    require(record["values"] == (2, 3, 5, 5, 6, 7, 7), "Split holds")
+    yield record

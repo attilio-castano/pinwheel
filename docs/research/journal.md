@@ -7552,3 +7552,15 @@ words on five stages with a single permitted wait. Each target
 had a unique word. Both confirmed separate pauses. The local
 logs are research observations. The tracked theorems concern
 lengths, with no restriction on the number of pauses.
+
+### Timed holds, December 30
+
+`build/collective/synth-pilot-03` exercised single holds and
+pruning. `synth-search-01` checked both universal durations,
+41,875 prices and 61,072 sparse programs, including the larger
+even-position surveys. `synth-unit-01` passed 15 tests.
+`booking-source-08` ran nine more
+[panels](collective-holds.md#connected-source-comparison),
+133,818 source edges, trace SHA-256
+`cc44111c80dd44ec2bc1773f0d41de47865b7fcb31c04cb90a78f79ebd97da6a`.
+Network sources are tracked. These logs and source traces are local.

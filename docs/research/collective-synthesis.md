@@ -310,3 +310,27 @@ Use small-period words under the same search budget. Include
 programs at both translation bounds in the connected scheduling
 panel, priced as normal calendars and with the offsets visible.
 Keep the existing digital booking budget.
+
+### Price of a veto
+
+Fix the complete progress function and duration. Charge one per
+checkpoint bit actually held at zero in the **joint** calendar.
+A minimal calendar in this sense might still send every bit and
+need several vetoing senders. Clocks, wire transitions and joules
+are separate costs. Compare the existing compiler, pruning unused
+denials and a direct interval constructor. Use the same direct
+search limits and include the exceptional split wait. Keep earlier
+panels unchanged for comparison.
+
+Test a proposed exact cost. Keep only the rightmost input from
+each equal-output class on the integer cover, i.e. every i where
+F(i)<F(i+1), one period's worth. For a word of length n, sum
+n+i−F(i) over those inputs. Can deleting every denial that none
+of them uses ever change the resulting map? Can counting their
+occupancy of all permitted waiting positions, even on dates they
+move, explain the long-run speed threshold?
+
+The [timed holds study](collective-holds.md) gives the construction,
+the split-pause counterexamples, the minimum denial argument and
+the connected comparison. It also checks the universal durations
+over every nonempty wait subset through five positions.
