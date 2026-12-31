@@ -8855,3 +8855,12 @@ reversibleLaw, twoPrices, onC and onE have only the
 standard axioms. The count contracts concern one
 execution on the four-tick model without stream limits.
 Build logs can be regenerated.
+
+### Four inputs, one kind of merge, December 31
+
+`build/collective/five-proof-28` to `-34` built
+Rank, Split, Unmerge, Reserve, Layers, Four and
+the concrete [FiveFour](collective-five.md#one-reserved-input)
+witness. allFour and exactMerges have only the standard
+axioms. These are recurrence results. Regenerable
+local proof logs.

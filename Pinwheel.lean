@@ -232,7 +232,7 @@ import Pinwheel.Collective.ColorsLaw
 import Pinwheel.Collective.ColorsGray
 import Pinwheel.Collective.ColorsLatch
 import Pinwheel.Collective.FiveMasked
-import Pinwheel.Collective.FiveMeter
+import Pinwheel.Collective.FiveFour
 import Pinwheel.Collective.RankBound
 import Pinwheel.Collective.Bank
 import Pinwheel.Collective.CoverProtocol

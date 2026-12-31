@@ -498,3 +498,59 @@ request items. Even one ordered choice can cost many
 symbols. No claim of efficient evaluation for arbitrary
 tables follows, nor does a match total by itself
 supply a public readout.
+
+## One reserved input
+
+[allFour](../../PinwheelWitness/FiveFour.lean)
+proves that **every** table on the first four starting
+states can be compiled. There is no restriction on the
+integer C or E charges on any of them. The output can
+be any of the five states. There are two common natural
+offsets for the charges. Even deciding any two of
+three roles on E, forbidden on all five with reversible
+outputs, can be done while preserving four.
+
+This use of a spare input needs no change to a guard.
+When the row must preserve the four logical starts,
+extend its update to a permutation on all five. Pay
+the negative of the sum of the four relative fees on
+the fifth input. The total E charge is now balanced,
+so [the row compiler](../../Pinwheel/Collective/FiveRows.lean)
+applies. The fifth input must really be unused.
+For sequential use, keep the four outputs inside the
+next command's input set or explicitly route them there.
+
+### Exact number of elementary merges
+
+[exactMerges](../../PinwheelWitness/FiveFour.lean)
+also characterizes the number of interventions needed
+when rows need to identify states. Keep the reversible
+tables programmable, but allow only the same single
+merge 4 → 0 between them. If X indexes rows, put
+
+```text
+rank(X) = number of distinct outputs on the four inputs
+least merges = max over X of (4 − rank(X)).
+```
+
+A permutation preserves this [rank](../../Pinwheel/Collective/FiveRank.lean).
+One merge can reduce it by at most one. For the
+converse, start from the requested maps. On a row
+with a duplicate, [split one input](../../Pinwheel/Collective/FiveSplit.lean)
+off onto an unused output. The number of different
+outputs increases by one. A row already at full rank
+can use an unoccupied position for the extra input.
+[Rename the pair](../../Pinwheel/Collective/FiveUnmerge.lean)
+so the next fixed 4 → 0 does the required work.
+The inverse naming is applied after the merge.
+Repeat independently on every row at once. The
+[composition](../../Pinwheel/Collective/FiveLayers.lean)
+loads all relative prices at the first table, then
+pays constant bills. It needs m+1 reversible tables
+and m merges. Any budget above the minimum works.
+
+The bound is exact for this operation set. Unrestricted
+singular instructions could discard several distinctions
+at once. It is a count of prescribed state updates,
+separate from symbol length, raw clock cost, match
+credit and the cost of a particular implementation.
