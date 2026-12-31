@@ -244,3 +244,15 @@ source fields except mode and partitioning. Use the
 These are discrete pre-edge tests. Physical pull-ups,
 clock distribution, host synchronization, slew, power
 and board behavior are outside this check.
+
+### Outcome
+
+All **18** sessions including the one-tick timing error
+matched the [source measurements](#source-measurements)
+on RTL and on guard-03 functional cells, with 4,666,780
+chip edges per model. The RTL and gate reports were
+byte identical. Every pilot field matched after excluding
+the run mode and partition sizes. See the [local receipts](journal.md#an-answer-addresses-another-vote-december-31).
+The gates used zero delays. Neither the delay injected
+at a tap nor the phase assumptions constitute an
+electrical model.

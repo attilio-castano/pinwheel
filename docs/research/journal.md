@@ -8969,3 +8969,32 @@ the [exact lengths](collective-colors.md#exact-lengths).
 leastWidth and relativeIff depend only on standard Lean
 axioms. Logs are regenerable locally. No device change
 or shortening of the unrestricted table compiler.
+
+### An answer addresses another vote, December 31
+
+`build/collective/address-01/passed.json` at clean
+`e4bc970b` confirms [18 cases](collective-addressing.md#outcome)
+and 4,666,780 edges per model, including the silent
+error. The trace digest matches the pilots above.
+RTL and guard-03 functional gate reports are byte identical
+with result digest
+`c3ff8e88e53b33ef52b7b0abdfb87dc1c3f707d24ed590d15e64367ce6c9a020`.
+Separately compared every source field except execution
+mode and partitioning. Elapsed 4,152.692 s. Protect inputs,
+receipts, pilot results, logs and digests locally. Partition
+binaries and traces are derived from the same inputs.
+No package, electrical or board conclusion.
+
+### First overlap tests, December 31
+
+`build/collective/overlap-test-01` passed eight host
+checks. `overlap-source-01` saved eleven cases, then failed
+in `overlap_pins.paired`, after both panel models had run.
+`frame_body(p, REQUEST_BITS)` raised
+`StreamProtocolError: Streaming frame CRC mismatch`.
+That checker takes a 160-bit logical width. The argument
+was 176, including the CRC. It also would have extracted
+the opcode at the wrong position. Both panel cases had
+already passed the actual chip response checks. No panel
+JSON saved. Use the transport's own request decoder in
+the pair check and repeat the panel under a fresh name.
