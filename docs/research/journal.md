@@ -8683,3 +8683,12 @@ from every log. The proof builds can be regenerated.
 Axiom checks on gather, route, assign and law used at
 most the standard three. Proof logs are local and
 regenerable. Counterfactual single-guard model only.
+
+### Exact cost of selective loss with three starts, December 31
+
+`build/collective/colors-proof-06` through `-11` checked
+[Parity through Gray](collective-colors.md#three-usable-states-require-exactly-2m-flags).
+Only the standard axioms in power, exponential and
+grayOptimal. Local, regenerable logs. The lower bound
+allows arbitrary masks at every flag. Neither direction
+requires a uniform bill.

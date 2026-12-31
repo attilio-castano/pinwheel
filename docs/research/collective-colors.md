@@ -168,3 +168,73 @@ needs far fewer slots. The point of the construction
 is to isolate the invariant and to make structured
 special cases worth seeking. It cannot be used as
 a finite-buffer example without a different budget.
+
+## A coverage decision with a reversible fallback
+
+There is an exponential difference between two tiny panels.
+The task is precise. Preserve every starting alternative on
+each proper subset of m requests. If all m are represented,
+identify at least two alternatives. No further demand on the
+image or the number of matches. All m ≥ 1. Both designs
+below have a single spare physical phase.
+
+### Three usable states require exactly 2^m flags
+
+At k=3 look at the word when all requests are present.
+Every R is fixed. Examine the runs of P terminated by these
+fixed R flags. An even run and its terminator permute
+the three states. A final unterminated run only rotates
+the four physical phases, never losing information. Thus
+a collision requires an odd run ending at R. In that very
+window every proper subset must have an even number of P
+flags, since every returning tile has even pass count.
+The fixed R restores the panel on those rows so a
+collision cannot be hidden by moving a distinction
+temporarily into the spare.
+[Loss](../../Pinwheel/Collective/ColorsLoss.lean) and
+[Four](../../Pinwheel/Collective/ColorsFour.lean) justify
+cutting out this window.
+
+Here is why even overlapping masks cannot save a flag.
+For any string whose pass parity singles out full coverage,
+in either polarity, separate the flags into two lists.
+
+* A turns on when the first request arrives by itself
+  and is off with no requests.
+* B is unaffected by that request. This includes constants.
+
+Remove the first request from every mask. With that request
+present the result still singles out full coverage of the
+remaining m−1 requests, using B and a constant. Comparing
+the answer with and without it, A does too, with a constant
+equal to its own length modulo two. For m ≥ 2, the empty
+set of remaining requests makes the difference zero. All A
+masks are off there, so **A has even length**. Each list
+needs at least 2^(m−1)−1 by induction. Round A up to 2^(m−1)
+and add. The base case of one request needs one nonconstant
+flag. Include the fixed terminating R for a total of 2^m.
+[Parity](../../Pinwheel/Collective/ColorsParity.lean) and
+[Exponential](../../Pinwheel/Collective/ColorsExponential.lean)
+check the argument including the two polarities.
+
+Use every nonempty mask once in reflected Gray order.
+For three requests a, b, c the program is
+
+```text
+a   a∨b   b   b∨c   a∨b∨c   a∨c   c   R
+```
+
+At the next size, copy the old list without R. Then copy
+it backwards adding the new request to each mask. Append
+the new request alone and then R. If the new request
+is missing, the old waveform runs forwards and backwards.
+Every old gap survives. The central run is doubled. Even
+if every old request is present this makes all runs even.
+If the new request is present, it appends a full even
+block of passes for sizes at least two. For a proper set
+the old list already has even runs. Only the full set
+produces the single odd run. The last R collides two
+starts and leaves the results on the represented panel.
+[grayOptimal](../../Pinwheel/Collective/ColorsGray.lean)
+checks correctness, width and optimality for all m.
+A flag takes three raw ticks on this panel.
