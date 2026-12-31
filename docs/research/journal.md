@@ -9186,3 +9186,13 @@ a whole batch, the surviving neighbor and the
 only the standard axioms. These are regenerable
 local proof checks of an abstract communication
 model.
+
+### Partial-word bound, December 31
+
+`build/collective/rounds-proof-07` through `-11`
+checked the path count, probing, monotone transcripts
+and [4,429-position bound](collective-rounds.md#4429-positions-for-one-bit).
+`Rounds.staircase`, `bandCost` and `twoWords` report
+only the standard axioms. Keep the regenerable
+local build logs. This bound only applies to a fixed
+one-shot OR encoder at each party.

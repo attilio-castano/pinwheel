@@ -168,3 +168,60 @@ participants. Seek a checked proof and price when
 stronger comparison including all startup, TX,
 parameter, drain and readout clocks. Use the same
 mathematical scope and comparison limits as above.
+
+## 4,429 positions for one bit
+
+Both bounds hold. The proof uses the very same L in
+two ways. L(p,n) is the [number of weakly increasing
+sequences](../../Pinwheel/Collective/RoundsPath.lean)
+of length p from n levels. For p,n positive,
+strip the first zero from sequences beginning with
+zero, or subtract one throughout the sequences
+beginning at a positive value. This gives the same
+addition rule and boundary values. For counting,
+an injection from L(p,n) choices suffices.
+
+Fix the first p parties, in the same order for every
+column. Consider any two [partial words](../../Pinwheel/Collective/RoundsPartial.lean)
+up through i with different maxima x<y at j. Fill
+**all** later parties with y−1 at j and n−1 elsewhere.
+[Exactly one unit](../../Pinwheel/Collective/RoundsProbe.lean)
+now separates the sums. So equal partial words require
+equal maxima, even though those words need never be
+observed during the run.
+
+Each bit of the first p partial words is a sequence
+of zeros followed by ones. The number of zeros is
+a digit from 0 to p. There are (p+1)^B possible
+sequences of partial observations. On increasing
+columns they recover every coordinate by the last
+argument. [Rounds.staircase](../../Pinwheel/Collective/RoundsChain.lean)
+proves L(p,n)^m ≤ (p+1)^B. The disjoint-band version
+`bandCost` works for any w with 0<w and wp≤n. The
+lower bound then only needs w^(pm).
+
+For two 48-bit offers per party, 512 parties and
+one answer equal to the XOR of the two winning low
+bits, choose p=511 and w=2^39. This gives
+
+    39 · 511 · 2 ≤ 9 B,     B ≥ 4,429.
+
+[The numerical theorem](../../Pinwheel/Collective/RoundsChain.lean)
+uses just those two powers. The predicate is defined
+on **all** pairs of unsigned 48-bit numbers. The bit
+can change when the winner changes even if the
+same number of parties have each low bit.
+
+Compare this to one public return wire in the
+[repeated arbitration test](collective-arbitration.md).
+There all signals from this wire are free to change
+future contributions. Additional common strobes
+must be input independent. A time-dependent one-shot
+scheme with just the one binary waveform and no
+feedback still pays B if the whole timed wave
+counts as B observations. A private clock, any
+number of extra silent local devices and an arbitrary
+decoding algorithm are already free in that bound.
+A second public data line, private side information,
+unpriced timing, a promise on the data or a host
+taking part in the calculation can change the result.

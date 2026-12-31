@@ -362,6 +362,11 @@ import Pinwheel.Collective.RoundsMove
 import Pinwheel.Collective.RoundsObserve
 import Pinwheel.Collective.RoundsAdjacent
 import Pinwheel.Collective.RoundsTree
+import Pinwheel.Collective.RoundsPath
+import Pinwheel.Collective.RoundsProbe
+import Pinwheel.Collective.RoundsPartial
+import Pinwheel.Collective.RoundsDigits
+import Pinwheel.Collective.RoundsChain
 import Pinwheel.Collective.CadencePulse
 import Pinwheel.Collective.CadenceTimer
 
