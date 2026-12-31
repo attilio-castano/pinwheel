@@ -341,3 +341,79 @@ has been checked on the full six-bit range. Try
 512 batches of 153 rows with at most 90,000 rows
 generated and the earlier single proof thread.
 Expect 78,125 rows and zero forbidden returns.
+
+### Getting the price on one run
+
+Here are two ways to get a real measurement out of
+the five hypothetical starts. Test both. First, if
+an E total profile is available at all, can it be
+spent on any chosen starting phase? Can the other
+four updates, all C charges and the distribution of
+E on each row be specified independently up to
+the single total per row and global offsets? Use
+the [two-way compiler](collective-choice.md)
+on outside tests in descending order of set size.
+An adjustment then touches only smaller rows still
+to be programmed. The test is active low. Check the
+polarity and transport of charges through permutations.
+
+Second, make all four output permutations in the
+37-symbol example into five-cycles. Repeat the same
+request five times. If successful the inputs see
+the same total on a single execution from **every**
+start, and the start is restored for free. Can this
+also equalize C, so that the two bills together
+contain exactly the answer? Test the five-cycle
+condition on the word before correction, consider
+a single common suffix and then allow the three
+nonconstant masks. A correction on one mask can
+equalize E, alter C and change permutation parity.
+Search ordered pairs of returning panels with tied
+E at every step in the suffix-potential sense. Try
+a common relabeling after these corrections. Look for
+shorter programs by inspecting alternative shortest
+cores and varying the alignment. Compare the complete
+per-pair cost with the direct [coverage fold](collective-union.md),
+two sampled bits and a receiver with one local bit,
+and the general compiler. Require all five outputs,
+both prices, every input combination and raw tick
+agreement. Keep the two-million-record
+search cap per partition (stop at 1,950,000),
+bounded single-thread runs and fresh tags. No claim
+of shortest width beyond a stated search space.
+
+### How many times must we discard a distinction?
+
+Fix four logical inputs and keep all five possible
+outputs. Use two kinds of layers. A reversible layer
+must permute all five physical states on every request
+set. A merge layer is one fixed identification of two
+states. Conjecture that for arbitrary tables of maps
+and integer prices the **exact** number of merge
+layers is the maximum over rows of four minus the
+number of distinct outputs. Try using only one kind
+of merge in the whole compiler. A row can skip it by
+routing the unused input to the discarded position.
+In a row that needs to lose one distinction, first
+split two inputs by assigning one to an unused output.
+All other rows remain independently configurable.
+Pay the balancing charge on the unused input of
+the first reversible layer. This counts an abstract
+library operation. A raw symbol or an arbitrary
+singular map can have a different loss of rank.
+
+Test all 625 four-to-five maps at each feasible
+layer count. On at least one common table require
+every rank from one through four and both positive
+and negative relative fees, including unequal E
+totals. Check the compiled example on raw clocks
+for all four starts and the full table. Reject a
+missing fee or fifth logical input, wrong order
+and incompatible totals on a reversible layer.
+Limit the examples to at most three million
+four-tick symbols per table, all charges small and
+all scripts in memory. Include one compositional
+test with overlapping participant requests. This
+is the ideal recurrence. Check the packet limits
+separately and specify another budget before any
+public-pin run.
