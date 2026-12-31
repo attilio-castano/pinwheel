@@ -142,3 +142,105 @@ For odd parity the exact count is ⌊(p+2)/2⌋ solid drivers,
 six at p=10. A single periodic driver suffices. This
 distinction is about waveform cost. It makes no statement
 about the cost of a software parity operation.
+
+## An address nobody sends
+
+[The executable network](../../scripts/collective/address_pins.py)
+keeps the two original outputs. Each participant in the table
+uses only its local program and launch time. The additional
+receiver exports **one data bit**. Nobody needs to read the
+two earlier BUSY times to choose its input. In this test
+a host with a clock can still observe them. This protocol
+does not hide the selected address from such a host.
+
+### Source measurements
+
+Use the [same 480 volunteers](collective-teams.md)
+on ten plans with 24 roles each, two volunteers per role.
+All directed taps have the one-tick lag. Add one receiver
+and one periodic source testing odd parity. Keep their
+programs and fixed service dates through both trials.
+Times are indexed from cold reset except the START offsets
+relative to the end of the 736-tick upload.
+
+| Observation | Original | One more volunteer |
+| --- | ---: | ---: |
+| Chip 50 START offset | 98 | 176 |
+| First complete plan, zero-based | 9 | 0 |
+| BUSY fall of first-plan reader | 2,330 | 1,016 |
+| Complete plans | 1 | 2 |
+| BUSY fall of counter | 2,477 | 2,553 |
+| Selected raw sample | 2,479 | 2,555 |
+| BUSY fall of table reader | 2,483 | 2,559 |
+| Exported RX data | 1 | 0 |
+| End including fixed service | 4,212 | 4,212 |
+
+Both runs need 486 chips, six passive nets, 485 directed
+taps, 2,432 commands including installation, 974 run-time
+replies and 595,846 aggregate host transaction clocks.
+No TX payload. The one changed launch is the only
+difference among all host stimulus dates and frames.
+Only the read reply of chip 484 differs, in its data bit
+and consequent checksum. The 76-tick difference in
+arrival chose a different phase of the periodic source.
+This costs two chips and two passive nets over the
+[plain counter](collective-teams.md), including an
+independently scheduled host for each extra device.
+A host with both a counter timestamp and a local parity
+instruction could skip those extra devices. It would
+need access to more information for a private table.
+
+### Controls and costs of private rules
+
+* With four plans and count two, approving tier two
+  changes the bit. Approving tier three as well does
+  nothing. Keep only tier two approved and staff a
+  third plan instead. The bit is now zero. This checks
+  both directions of the selection.
+* With seven plans, four complete, the network reads
+  the conjunction of count ≥ 4, count < 6, and count
+  congruent to 1 modulo 3. One owner at a time can
+  move its limit to 5, its ceiling to 4 or its
+  remainder to 0 and individually veto the answer.
+  All four tests use 22 chips, the same 112 command
+  frames and 2,031 wall ticks.
+* On that same count, the odd predicate returns false
+  using either one periodic driver, four solid runs or
+  eight private slots. Total chips are 20, 23 and 27.
+  The periodic schedule takes 1,972 wall ticks against
+  1,951 in the other two runs. Fewer drivers need not
+  finish earlier.
+* The last safe delay samples a rejected tier at
+  915. Move only the tap from F's pin 1 from one tick
+  to two. At 916 the receiver silently reads approval.
+  The count and winner agree. This demonstrates the
+  necessity of the sampling margin for this table.
+
+[The unit tests](../../test/test_collective_address.py)
+include all 128 fixed delay assignments on the seven
+taps of the one-plan private board, both offers and
+both nonconstant tables. Each combination of offer and
+table sees all three possible sample times. They also
+compare solid and private implementations of every
+Boolean table through five plans at every address and
+both common lags. The receiver prediction checks all
+three dates at **every** entry, including entries
+the particular run skips.
+
+### Replay decision
+
+Source-only passed all 18 cases, including the deliberate
+incorrect answer. Compare with RTL and guard-03 functional
+cells, one replay at a time and at most four simulators.
+Allow 4.7 million edges per model. Require byte equality
+between replay reports and equality against all stored
+source fields except mode and partitioning. Use the
+[standard runner](collective-protocols.md#replay) with
+
+```text
+--suite address_controls --suite address_private --suite address_rules --suite address_scale
+```
+
+These are discrete pre-edge tests. Physical pull-ups,
+clock distribution, host synchronization, slew, power
+and board behavior are outside this check.

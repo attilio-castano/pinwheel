@@ -8727,3 +8727,23 @@ does not preserve the exploratory script.
 Only the standard three axioms in cellChoice, balanced
 and fixedPrice. Theorems and logs can be regenerated.
 This is still the proposed countdown change.
+
+### Team count as an address, December 31
+
+`build/collective/address-estimate-01` counted 4,666,780
+edges. In `address-test-01` the combined test fixture
+reassigned the tap list while the counter prediction
+still used its initial delays. The last possible sample
+at 146 never appeared. Keep that failure. Reassign
+the counter too and guard against inconsistent wiring.
+`address-test-02` passed six tests (4,532 predictions).
+The two test runs and 18 additional predictions used
+under 10,000 of the 100,000 allowed.
+`address-source-01` checked controls, private tables
+and rules, 572,716 chip edges. `-02` checked the
+[large example](collective-addressing.md#an-address-nobody-sends)
+with 4,094,064 more. Combined trace SHA-256
+`4690f1e49126325d49e6675375eac191c407bc30b58ebb3b32dcb79c09519264`.
+Retain the JSON for model comparison. Earlier estimates
+and pulse checks are locally reproducible from the
+suite construction and tests.
