@@ -360,3 +360,21 @@ hypotheses include the input contract, initial stream
 states, adequate lead, stable guard pins, wired taps,
 receiver request and delivery of the table. The Tap
 model says nothing about analog edges or metastability.
+
+### Separate encoding costs
+
+Compare two sponsor back ends. Use four-tick cells
+with three-tick vetoes on every residue class needed.
+At g=2, two-tick windows can be consecutive for shortage
+one. An isolated rejection between approvals then
+cannot fit a three-tick pulse. Try three **short**
+streams at stride three, each served from one refill,
+for just this part. For the other rows try extending
+the two-tick veto outward by one tick away from any
+touching neighbor. Compare the resulting lane and
+bit costs. Count any RX clock dependencies.
+
+Also test [programmable strobes](collective-strobes.md)
+as a way to lift the distinct-rate hypothesis, with
+the same decision and a shorter offer code. That
+version needs its own clock sources.
