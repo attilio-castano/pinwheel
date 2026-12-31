@@ -8,21 +8,26 @@ open Classical Program.StreamingReady Pipeline Skew Strobe
 open Allocation (quietPin together)
 variable {bus f t i j k m n q r s d a b e : Nat}
 variable {p : Program} {h : Execution bus p}
+variable {base : BitVec 3}
 variable {u : Fin 256} {v : Fin 3} {lag : Lag} {x y z : Line}
 
 def stride (u : Fin 256) := u.val+4
 def period (u : Fin 256) := 2*u.val+2
 def probe (u : Fin 256) (t : Nat) := t+u.val+3
 
-structure Begin (h : Execution bus p) (u : Fin 256) (t n : Nat) : Prop where
-  atTick : ∃ f, f+u.val+3 = t ∧ p.fetch 0 = some (veto.word u) ∧
+/-- A second output can stay enabled while the event pin opens. -/
+def outputMode (base : BitVec 3) : Shape := ⟨veto.pulse,{enabled := base},true⟩
+
+structure Begin (h : Execution bus p) (u : Fin 256) (t n : Nat)
+    (base : BitVec 3 := 0) : Prop where
+  atTick : ∃ f, f+u.val+3 = t ∧ p.fetch 0 = some ((outputMode base).word u) ∧
     (h.input f).command = 3 ∧ (h.state f).canStart (h.input f) ∧
     (h.input f).startCount.toNat = n+1
   last : Alignment.Final h t
 
 theorem lowTrain (size : k < 256)
-    (go : Active veto (h.state t) .low n veto.pulse (BitVec.ofNat 8 k) u) :
-    Active veto (h.state (t+k+1)) .waiting n veto.rest 0 u ∧
+    (go : Active (outputMode base) (h.state t) .low n veto.pulse (BitVec.ofNat 8 k) u) :
+    Active (outputMode base) (h.state (t+k+1)) .waiting n (outputMode base).rest 0 u ∧
     ∀ i, t ≤ i → i ≤ t+k → (h.state i).pins = veto.pulse := by
   induction k generalizing t
   · exact ⟨go.back,fun i lo hi => by rw [show i = t by omega]; exact go.2.2.2.2.2⟩
@@ -42,8 +47,8 @@ theorem lowTrain (size : k < 256)
   · exact go.2.2.2.2.2
   exact pins i gt hi
 
-theorem train (go : Active veto (h.state t) .boundary n veto.pulse 0 u) :
-    Active veto (h.state (t+u.val+2)) .waiting n veto.rest 0 u ∧
+theorem train (go : Active (outputMode base) (h.state t) .boundary n veto.pulse 0 u) :
+    Active (outputMode base) (h.state (t+u.val+2)) .waiting n (outputMode base).rest 0 u ∧
     ∀ i, t ≤ i → i < t+u.val+2 → (h.state i).pins = veto.pulse := by
   obtain ⟨wait,pins⟩ := lowTrain u.isLt go.reserve
   rw [show t+1+u.val+1 = t+u.val+2 by omega] at wait
@@ -53,15 +58,15 @@ theorem train (go : Active veto (h.state t) .boundary n veto.pulse 0 u) :
   · exact go.2.2.2.2.2
   exact pins i gt (by omega)
 
-theorem Begin.wait (start : Begin h u t n) : Waiting veto h (t-1) (n+1) u := by
+theorem Begin.wait (start : Begin h u t n base) : Waiting (outputMode base) h (t-1) (n+1) u := by
   obtain ⟨f,eq,word,cmd,ok,count⟩ := start.atTick
-  have ready := (train (command word cmd ok count)).1
+  have ready := (train (base := base) (command (g := outputMode base) word cmd ok count)).1
   unfold Waiting
   rw [show t-1+2 = f+2+u.val+2 by omega]
   exact ready
 
-theorem fire (ready : Waiting veto h t (n+2) u) (event : contact h t) :
-    Waiting veto h (t+stride u) (n+1) u ∧
+theorem fire (ready : Waiting (outputMode base) h t (n+2) u) (event : contact h t) :
+    Waiting (outputMode base) h (t+stride u) (n+1) u ∧
     ∀ i, t+4 ≤ i → i ≤ t+u.val+5 → (h.state i).pins = veto.pulse := by
   obtain ⟨wait,pins⟩ := train (ready.enter event).next
   unfold Waiting stride

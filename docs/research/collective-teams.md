@@ -236,6 +236,7 @@ Stay within the original search and pulse limits.
 
 ## Can the count address another party's information?
 
+[The addressed read](collective-addressing.md) follows this experiment.
 Use a second variant of F. On an unused output pin keep
 the low enable active in **both** phases. If this provides
 an unbroken veto until just after completion, connect that

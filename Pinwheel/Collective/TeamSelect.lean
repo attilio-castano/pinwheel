@@ -9,16 +9,17 @@ open Strobe hiding hits
 open Allocation (quietPin together)
 variable {bus f t i j k m n q r s d a b e : Nat}
 variable {p : Program} {h : Execution bus p}
+variable {base : BitVec 3}
 variable {u : Fin 256} {v : Fin 3} {lag : Lag} {x y z : Line}
 open Options (hits)
 variable {ok : Prop}
 variable {vote : Volunteer} {vs : List Volunteer}
 variable {p' : Program} {out : Execution bus p'}
 
-theorem Reader.ready (reader : Reader h out t u n) (go : Scan h u t n z)
+theorem Reader.ready (reader : Reader h out t u n base) (go : Scan h u t n z base)
     (fit : j ≤ n) (bad : ∀ i, i < j → ¬ z i) :
     Waiting Allocation.copy out (checkpoint t u j) 1 := by
-  obtain ⟨v,lag,x,link,clock⟩ := reader.pins
+  obtain ⟨v,lag,x,clear,link,clock⟩ := reader.pins
   induction j
   · obtain ⟨f,launch,eq⟩ := reader.command
     unfold checkpoint
@@ -38,10 +39,10 @@ theorem Reader.ready (reader : Reader h out t u n) (go : Scan h u t n z)
   obtain ⟨a,b⟩ := (link.contact (by omega)).mp event
   by_cases early : i < checkpoint t u j+3
   · rw [point] at early lo
-    exact bad j (Nat.lt_succ_self _) (((go.marks fit).check v lag _ lo early).mp a)
+    exact bad j (Nat.lt_succ_self _) (((go.marks fit).check v lag clear _ lo early).mp a)
   exact clock.low j fit i (by unfold checkpoint at early; omega) hi b
 
-theorem Reader.select (reader : Reader h out t u n) (go : Scan h u t n z)
+theorem Reader.select (reader : Reader h out t u n base) (go : Scan h u t n z base)
     (flush : Flush h u (atPlan t u n)) (pick : First z n j) :
     Selection out t u j := by
   have prior := reader.ready go pick.fit pick.earlier
@@ -70,9 +71,9 @@ theorem Selection.read (answer : Selection out t u j)
     Nat.div_eq_of_lt fit,Nat.mod_eq_of_lt fit,Nat.zero_add]
   exact ⟨rfl,small⟩
 
-theorem Network.response (board : Network h t u n q vs) (reader : Reader h out t u n) :
+theorem Network.response (board : Network h t u n q vs base) (reader : Reader h out t u n base) :
     Answer h t (atPlan t u n) u (hits (Full vs q) n) ∧
-    (∀ i, i < n → Mark h u (atPlan t u i) (Full vs q i)) ∧
+    (∀ i, i < n → Mark h u (atPlan t u i) (Full vs q i) base) ∧
     ∃ j, First (Full vs q) n j ∧ Selection out t u j := by
   obtain ⟨j,first⟩ := choose (Full vs q) n
   exact ⟨board.count,fun _ lt => board.scan.marks lt,

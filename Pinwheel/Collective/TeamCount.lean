@@ -9,6 +9,7 @@ open Strobe hiding hits
 open Allocation (quietPin together)
 variable {bus f t i j k m n q r s d a b e : Nat}
 variable {p : Program} {h : Execution bus p}
+variable {base : BitVec 3}
 variable {u : Fin 256} {v : Fin 3} {lag : Lag} {x y z : Line}
 open Options (hits)
 variable {ok : Prop}
@@ -20,9 +21,9 @@ def Answer (h : Execution bus p) (t e : Nat) (u : Fin 256) (k : Nat) :=
 
 def read (u : Fin 256) (e i : Nat) := (i-(e+4))/stride u
 
-theorem finalHit (flush : Flush h u e) (ready : Waiting veto h (e+d) (k+1) u)
+theorem finalHit (flush : Flush h u e) (ready : Waiting (outputMode base) h (e+d) (k+1) u)
     (first : contact h (e+d)) :
-    Waiting veto h (after u e k+d) 1 u ∧ contact h (after u e k+d) := by
+    Waiting (outputMode base) h (after u e k+d) 1 u ∧ contact h (after u e k+d) := by
   induction k generalizing d
   · simpa [after] using And.intro ready first
   rename_i k ih
@@ -33,7 +34,7 @@ theorem finalHit (flush : Flush h u e) (ready : Waiting veto h (e+d) (k+1) u)
   rw [Nat.mul_succ,show e+(stride u*k+stride u)+d = e+stride u*k+(d+stride u) by omega]
   exact next
 
-theorem Scan.count (go : Scan h u t n z) (flush : Flush h u (atPlan t u n)) :
+theorem Scan.count (go : Scan h u t n z base) (flush : Flush h u (atPlan t u n)) :
     Answer h t (atPlan t u n) u (hits z n) := by
   obtain ⟨d,small,wait,first⟩ := flush.prepare go.remaining
   obtain ⟨ready,live⟩ := finalHit flush wait first

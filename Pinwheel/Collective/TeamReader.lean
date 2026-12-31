@@ -9,6 +9,7 @@ open Strobe hiding hits
 open Allocation (quietPin together)
 variable {bus f t i j k m n q r s d a b e : Nat}
 variable {p : Program} {h : Execution bus p}
+variable {base : BitVec 3}
 variable {u : Fin 256} {v : Fin 3} {lag : Lag} {x y z : Line}
 open Options (hits)
 variable {ok : Prop}
@@ -26,10 +27,11 @@ def Selection (out : Execution bus p') (t : Nat) (u : Fin 256) (j : Nat) :=
   ∃ d, d < 2 ∧ Alternate.Edge out (probe u t) (checkpoint t u j+4+d)
 
 structure Reader (h : Execution bus p) (out : Execution bus p')
-    (t : Nat) (u : Fin 256) (n : Nat) : Prop where
+    (t : Nat) (u : Fin 256) (n : Nat) (base : BitVec 3 := 0) : Prop where
   command : ∃ f, Launch Allocation.copy out f 0 ∧ f+6 = probe u t
   last : Alignment.Final out (probe u t)
-  pins : ∃ v lag x, Linked out (quietPin h v lag) x (probe u t) ∧
+  pins : ∃ v : Fin 3, ∃ lag x, base[v.val] = false ∧
+    Linked out (quietPin h v lag) x (probe u t) ∧
     Gate x (probe u t) (period u) 2 n
 
 theorem choose (z : Line) (n : Nat) : ∃ j, First z n j := by
@@ -49,7 +51,7 @@ theorem point : checkpoint t u j = probe u (atPlan t u j) := by
   unfold checkpoint probe atPlan
   omega
 
-theorem sentinel (go : Scan h u t n z) (flush : Flush h u (atPlan t u n))
+theorem sentinel (go : Scan h u t n z base) (flush : Flush h u (atPlan t u n))
     (miss : First z n n) (v : Fin 3) (lag : Lag) :
     quietPin h v lag (checkpoint t u n+1) := by
   have ready := go.remaining
@@ -62,16 +64,16 @@ theorem sentinel (go : Scan h u t n z) (flush : Flush h u (atPlan t u n))
   unfold probe at *
   simp [quietPin,Lag.sees,output,idle (lag.tick (atPlan t u n + u.val + 3 + 1)) (by omega)]
 
-theorem Reader.found (reader : Reader h out t u n) (go : Scan h u t n z)
+theorem Reader.found (reader : Reader h out t u n base) (go : Scan h u t n z base)
     (flush : Flush h u (atPlan t u n)) (pick : First z n j) :
     contact out (checkpoint t u j+1) := by
-  obtain ⟨v,lag,x,link,clock⟩ := reader.pins
+  obtain ⟨v,lag,x,clear,link,clock⟩ := reader.pins
   apply (link.contact (by unfold checkpoint; omega)).mpr
   refine ⟨?_,clock.high _ pick.fit _ (Nat.le_refl _) (by unfold checkpoint; omega)⟩
   rcases Nat.eq_or_lt_of_le pick.fit with eq|lt
   · subst j
     exact sentinel go flush pick v lag
   rw [point]
-  exact ((go.marks lt).check v lag _ (by omega) (by omega)).mpr (pick.yes lt)
+  exact ((go.marks lt).check v lag clear _ (by omega) (by omega)).mpr (pick.yes lt)
 
 end Pinwheel.Collective.Team

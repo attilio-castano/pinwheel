@@ -33,6 +33,8 @@ def High (s : Sensor) (st : State a) (j : BitVec 7) :=
     st.pins = sink s.top ∧ st.countdown = 0
 
 structure Result (s : Sensor) (h : Execution a p) (j : BitVec 7) (f t : Nat) : Prop where
+  holds : ∀ i, f ≤ i → i ≤ t → s.Waiting (h.state (i+2)) j
+  active : s.High (h.state (t+3)) j
   before : ∀ i, f+2 ≤ i → i < t+4 → (h.state i).pins = sink s.top
   fetch : Fetch (h.state (t+4)) (j+1)
   marker : (h.state (t+4)).pins = sink s.marker
@@ -104,7 +106,7 @@ theorem run (cut : s.Waiting (h.state (f+2)) j) (safe : s.guard.limit = .unbound
   have endAt := holds t le (Nat.le_refl _)
   have active := hit endAt yes
   obtain ⟨done, pins⟩ := finish active
-  refine ⟨?_, done, pins, ?_⟩
+  refine ⟨holds, active, ?_, done, pins, ?_⟩
   · intro i lower upper
     by_cases eq : i = t+3
     · rw [eq]
@@ -128,7 +130,7 @@ theorem prepare (cut : Fetch (h.state t) j)
     Program.Streaming.Cell.basePins, sink]
   exact keep
 
-private theorem reserve (untimed : s.transmit = false) (short : s.lead = 0)
+theorem reserve (untimed : s.transmit = false) (short : s.lead = 0)
     (ph : (h.state t).phase = .boundary) (pc : (h.state t).pc = j)
     (op : (h.state t).current = s.read) (n : (h.state t).remaining = 1)
     (e : Comparison.Empty (h.state t)) :

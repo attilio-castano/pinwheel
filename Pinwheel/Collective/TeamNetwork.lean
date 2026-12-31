@@ -9,20 +9,21 @@ open Strobe hiding hits
 open Allocation (quietPin together)
 variable {bus f t i j k m n q r s d a b e : Nat}
 variable {p : Program} {h : Execution bus p}
+variable {base : BitVec 3}
 variable {u : Fin 256} {v : Fin 3} {lag : Lag} {x y z : Line}
 open Options (hits)
 variable {ok : Prop}
 variable {vote : Volunteer} {vs : List Volunteer}
 
 structure Network (h : Execution bus p) (t : Nat) (u : Fin 256) (n q : Nat)
-    (vs : List Volunteer) : Prop where
-  live : Begin h u t n
+    (vs : List Volunteer) (base : BitVec 3 := 0) : Prop where
+  live : Begin h u t n base
   size : 3 ≤ u.val
   grid : u.val = 3*q
   pins : ∃ x y, Linked h x y t ∧ Bus t u n q vs x ∧ Gate y t (period u) (u.val-1) n
 
-theorem Network.scan (board : Network h t u n q vs) :
-    Scan h u t n (Full vs q) := by
+theorem Network.scan (board : Network h t u n q vs base) :
+    Scan h u t n (Full vs q) base := by
   obtain ⟨x,y,link,line,clock⟩ := board.pins
   have fit := board.size
   have dim := board.grid
@@ -54,7 +55,7 @@ theorem Network.scan (board : Network h t u n q vs) :
     omega
   exact ⟨fun yes => line.complete dim yes lo bound a,bound⟩
 
-theorem Network.flush (board : Network h t u n q vs) : Flush h u (atPlan t u n) := by
+theorem Network.flush (board : Network h t u n q vs base) : Flush h u (atPlan t u n) := by
   obtain ⟨x,y,link,line,clock⟩ := board.pins
   have fit := board.size
   have high : t ≤ atPlan t u n := Nat.le_add_right _ _
@@ -68,7 +69,7 @@ theorem Network.flush (board : Network h t u n q vs) : Flush h u (atPlan t u n) 
   unfold atPlan stride at lo
   omega
 
-theorem Network.count (board : Network h t u n q vs) :
+theorem Network.count (board : Network h t u n q vs base) :
     Answer h t (atPlan t u n) u (hits (Full vs q) n) := by
   exact board.scan.count board.flush
 

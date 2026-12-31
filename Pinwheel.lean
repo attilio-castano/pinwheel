@@ -268,6 +268,7 @@ import Pinwheel.Collective.MirrorSchedule
 import Pinwheel.Collective.TimedReader
 import Pinwheel.Collective.TimedSection
 import Pinwheel.Collective.TeamSelect
+import Pinwheel.Collective.AddressLookup
 import Pinwheel.Collective.PassiveCount
 import Pinwheel.Collective.PassiveSorted
 import Pinwheel.Collective.PassiveRegion

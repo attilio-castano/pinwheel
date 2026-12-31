@@ -8622,3 +8622,15 @@ Only standard axioms in Allowed.expense, settleBoth,
 Solves.bind, borderMixed, partner, positive, frontier and
 scaleTime. All local build logs regenerable. Conditional
 on the test model. No hardware or clock rate implied.
+
+### Using the spare output as an address, December 31
+
+[Address.simultaneous](collective-addressing.md) combines
+three answers. The table is still an assumption here.
+`build/collective/address-proof-01` inferred the default
+output mask in the command lemma. Gave it explicitly.
+`-02` had a binder syntax error in Reader. Corrected it
+and rebuilt through PassiveFrontier in `-03`. Logs
+`-04` to `-10` cover hold, sensor, exact export and
+lookup. Standard axioms only in opening, report and
+simultaneous. Regenerable local proof outputs.
