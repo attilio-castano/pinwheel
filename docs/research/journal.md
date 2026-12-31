@@ -8413,3 +8413,19 @@ and their arbitrary-depth composition. Only standard axioms in
 Allocation.system, count, tight, Timed.beat, Beat.tail,
 Receives.award, Alarm.read and Stage.result. Rebuildable
 proof logs. Conditional on the documented digital contracts.
+
+### Allocation replay, December 31
+
+`build/collective/alloc-01/passed.json`, clean `805666ea`,
+2,675.677 s. Recovered the complete receipt after the
+session interruption. [13 sessions](collective-allocation.md#digital-replay)
+and 3,133,086 chip edges per model. Compared all four
+suite files byte for byte. Combined result for RTL and
+functional gates alike
+`be35523c044fbc041b55a6e653a60be051f399fa32bc314a244942f9b639b6e1`.
+Checked against `alloc-source-01` and `-02`, excluding
+partitions and source mode. Same sorted trace digest
+`706978416eb5ad3c73450410161bd7f3e9241ab60e0af032463ca62bb1f92aca`.
+Preserve the receipt, failed-aperture control and the
+[local dependencies](collective-protocols.md#replay).
+No physical qualification.

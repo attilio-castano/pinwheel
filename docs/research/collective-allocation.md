@@ -269,3 +269,19 @@ read from one to two ticks of delay. It changes 1000 to
 identical*. The extra award violates the one-place limit.
 The local decoder rejects it. This is one detectable fault,
 not a general integrity check.
+
+## Digital replay
+
+At clean `805666ea`, `alloc-01` passed all 13 sessions,
+3,133,086 chip edges per implementation. RTL and guard-03
+functional cells gave byte-identical suite JSON. The source
+records agreed in all common fields excluding source mode
+and replay partitions. The delay control failed in the
+expected direction in both implementations. This exercises
+the [allocation programs](../../scripts/collective/allocation_pins.py)
+and their timing contracts in digital models. It leaves the
+electrical aperture and physical fanout open.
+
+[The next study](collective-hall.md) asks whether two
+times traveling back along this chain can tell every
+requester how a change in its quota affects maximum service.
