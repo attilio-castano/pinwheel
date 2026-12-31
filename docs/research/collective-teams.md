@@ -328,3 +328,96 @@ on. This predicts an exact (q+1)ᵖ−1 for conjunctions.
 For k positive hits the path bound should strengthen
 to Σ_{j≤k} binom(T,j) ≥ (q+1)ᵖ including the empty
 path. Check it for adaptive decision trees.
+
+## The exact price of waiting for one match
+
+[Passive.samePrice](../../Pinwheel/Collective/PassiveSorted.lean)
+proves both directions. Give a passive receiver any sequence
+of conjunctions of private literals of either sign. The
+**minimum** number of tests for count or for parity is
+
+```text
+(q+1)^p − 1.
+```
+
+For 10 plans of 24 roles this is 95,367,431,640,624.
+The restriction to conjunctions concerns the shape of the
+test, not the polarity with which a volunteer can encode
+a bit. An input comparing the resolved line itself with
+zero is stronger. That case still has the 24¹⁰ bound.
+
+A [witness](../../Pinwheel/Collective/PassiveWitness.lean)
+picks no role in a plan, or picks one role claimed to
+lack volunteers. A single high-level test can verify all
+claims at once by testing the absence of every volunteer
+at those roles. Try the witnesses in increasing order of
+the number of plans with no claim. The first one to pass
+reports the exact number of complete plans. The final
+witness is free as a default. This is an abstract list.
+No one has to materialize its trillions of instructions
+for the proof. The upper bound works with any number of
+volunteers. The lower bound uses two independent bits
+per role.
+
+To see the lower bound, include the all-on option
+in the [local packing](../../Pinwheel/Collective/PassiveExtra.lean).
+Add a fictitious first role and fix its coin to false.
+Choosing that role to be live is equivalent to leaving
+every real representative on. Since the fictitious role
+has no literal, reserve it for the default in the code
+and erase its unchanging coin. Every conjunction can
+therefore be responsible for at most (2ᵠ)ᵖ of the
+((q+1)·2ᵠ)ᵖ restrictions. Include the receiver's default
+as a final empty conjunction. Each restriction must have
+some surviving test, even one with no choice left.
+
+### How much does an event buy?
+
+[Passive.history](../../Pinwheel/Collective/PassiveHistory.lean)
+allows an arbitrary decision tree. Count time T in tests
+and budget k positive matches on each actual input. The
+questions, their signs and the number of tests can all
+depend on previous results. Every conjunction is allowed.
+For either answer we obtain
+
+```text
+Σ binom(T,j)  ≥  (q+1)^p        over 0 ≤ j ≤ k.
+```
+
+On a restriction follow the [first possible path](../../Pinwheel/Collective/PassivePath.lean),
+preferring matches to misses. Every miss was inevitable
+given the earlier matches. Hence all completions meeting
+just the positive tests on that path reach the same leaf.
+Those tests together are one conjunction. The same packing
+applies at that leaf. Account for branching by keeping
+the pairs (remaining tests, remaining hits). A hit spends
+both, a miss only one test. The recurrence in
+[quota](../../Pinwheel/Collective/PassiveTree.lean) with
+unit leaf cost is precisely the count of subsets of at
+most k positions, by whether they contain the first one.
+
+Split into k groups of plans, sizes ⌊p/k⌋ and ⌈p/k⌉.
+Use one list per group. After a hit continue to the
+next group. With a group of b plans, the last answer is
+known even after (q+1)ᵇ−1 misses. Store the running sum
+or its parity. The worst-case test count is the sum of
+these list lengths. For k=p it is pq. This comparison
+gives all question selection and accumulation for free.
+The hardware stores a credit balance and the time of its
+next poll. It does not implement an arbitrary adaptive
+decision tree. Its clocks include digital guard timing
+and host service.
+
+### Extra inverted inputs
+
+Can we sharpen the bound when either line can be inverted
+at each node? A path with j hits has at most 2j additional
+disjunctions after merging all its conjunctions. A loose
+estimate assigns each row one of the disjunctions, allowing
+one of (2j)ᵖ codes per restriction before using the local
+packing. But at a matched point a given disjunction can
+be broken by flipping **at most one** plan's free bit.
+Try accounting for each extra disjunction using one plan
+or none. When 2j < p, a path made entirely of inverted
+inputs cannot account for all p flips. Look for a
+(p+1)^(2j−2) bound instead.

@@ -8553,3 +8553,12 @@ between RTL and guard-03 functional cells, result digest
 Checked all source fields except replay partitioning and
 mode. Keep these local records and the skew control. No
 physical acceptance.
+
+### Exact price and adaptation, December 31
+
+`build/collective/passive-proof-09` through `-16` built
+[the augmented packing, adaptive paths and matching list](collective-teams.md#the-exact-price-of-waiting-for-one-match).
+Checked standard axioms in index.exact, few, paths,
+history, direct, misses.exists, compile and samePrice.
+Symbolic test counts, no materialization of huge lists.
+Local build logs can be regenerated.
