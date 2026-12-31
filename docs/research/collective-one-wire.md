@@ -316,3 +316,9 @@ a change from (0,1,2,0) to (2,1,0,0) with dates
 (28,16) becoming (20,16), still exactly on grid.
 This case tests the semantic effect of a timing
 error with the same individual bits.
+
+The general [common tick theorem](collective-blocks.md#the-exact-test)
+now holds for any logical stride. Applying it to
+staggered TX requires an argument that the actual
+line supplies these blocks, and handling the carry
+into the final drain.

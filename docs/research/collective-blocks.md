@@ -110,3 +110,58 @@ on the source engine after recording specific controls.
 Record the outcome and budget before any RTL or gate
 checks. Keep proofs, simulations and physical hypotheses
 separate. No new clocks, ports or instructions on the chip.
+
+## The exact test
+
+The prediction holds, including the sharp length.
+[First.pay](../../Pinwheel/Collective/BlocksFirst.lean)
+gives the exit time for an arbitrary single block.
+[Shape.single](../../Pinwheel/Collective/BlocksLift.lean)
+works for **every** symbolic stride d ≥ 1.
+A word is a list of logical bits. Substitute one raw
+block for each bit, independently, all with the same
+valid sampling tick j < p. Starting with phase pq+r
+where 0 ≤ r ≤ j, we have
+
+    raw hits at stride pd = logical hits at stride d
+    raw exit phase = p × logical exit phase + final residue.
+
+Thus the same predicate can be shared by several
+observers, even with different strides. Only one
+sample is needed somewhere in each true block at a
+known tick. Additional matching samples need not be
+contiguous or even predictable. A false block must
+be dark. The induction keeps the carry, so the
+interface includes the timing state for further work.
+
+[Packed.lift and Correct.stack](../../Pinwheel/Collective/BlocksCompose.lean)
+give two different ways to build a larger program.
+Serial concatenation passes logical phase and residue
+to the next piece. Refining the clock again multiplies
+the length and stride and leaves the bill unchanged.
+For widths k then p, an input phase p(kq+r)+s exits at
+
+    p(k q′ + F(q,r)) + G(kq+r,s),
+
+where q′ is the logical result. The premises check
+the two digit ranges separately. A bound on the total
+phase alone would admit forbidden low digits.
+
+Conversely, fix any family of possible true blocks
+of width p and any d ≥ 1. [exactTest](../../Pinwheel/Collective/BlocksConverse.lean)
+only has to examine the hits with one independently
+chosen true block per stride, followed by d−1 dark blocks.
+If the common tick is absent, exclude the present
+eligible tick on every successive choice. Either a
+match is lost or the residue grows strictly. At most
+p choices are needed. This gives a finite test length,
+even though the positive result holds on unbounded traces.
+
+[exactLength](../../Pinwheel/Collective/BlocksSharp.lean)
+proves optimality. Take all shapes without two consecutive
+holes, including each shape with one hole. There is no
+common tick. Each test moves the residue by at most
+one until the last position, so all shorter series pass.
+The converse assumes independent choices of shapes.
+When choices are constrained by history this criterion
+can be conservative.

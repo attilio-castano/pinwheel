@@ -312,6 +312,7 @@ import Pinwheel.Collective.HistogramPhase
 import Pinwheel.Collective.TallyTriangle
 import Pinwheel.Collective.TallyScan
 import Pinwheel.Collective.TallyBoard
+import Pinwheel.Collective.BlocksSharp
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.
