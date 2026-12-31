@@ -492,3 +492,90 @@ These lower bounds count the room available in histories.
 At the bottom, different histories can still have many
 untested volunteers. That is the motivation for the
 second argument about settling roles.
+
+## Team experiments on pins
+
+[The program generator and oracle](../../scripts/collective/team_pins.py)
+executed all 26 cases on the simultaneous source model.
+Host pulse tests checked every assignment and every
+static zero or one delay per tap on (1,2,2), (2,1,2),
+(2,2,1) and (2,3,1), totalling 38,912 runs. A first
+boundary test tried 43 roles. The two-tick strobe needs
+a low field of 6q−1 = 257, just too large. The two-answer
+program accepts **42** roles per plan. The credit limit
+is 65,534 plans. These are field bounds. The two limits
+together are far beyond the devices simulated here.
+
+### Two clocks and two detectors
+
+Fixed wiring across each pair. Gaps and trigger offsets
+are in core clocks. Results and finish times count from
+cold reset. START offsets below are relative to the end
+of the 736-tick installation. Every program has two
+words, with no TX or RX data. Each chip has a host.
+Commands include installation. Summed service times
+are transaction clocks across the dedicated host ports.
+
+| | 8 × 4 × 4 | 10 × 24 × 2 |
+|---|---:|---:|
+| Chips including senders | 132 | 484 |
+| Passive nets, directed taps | 4, 131 | 4, 483 |
+| Plan width, repeat gap, recovery | 12, 26, 16 | 72, 146, 76 |
+| First plan reference | 876 | 936 |
+| Changed chip and START | 16, 38 to 56 | 50, 98 to 176 |
+| First complete plan before and after (0-based) | 7 to 0 | 9 to 0 |
+| Corresponding BUSY falls | 1,077 to 895 | 2,330 to 1,016 |
+| Count before and after | 1 to 2 | 1 to 2 |
+| Corresponding BUSY falls | 1,104 to 1,120 | 2,477 to 2,553 |
+| Fixed finish for each pair | 1,622 | 3,566 |
+| Commands and runtime replies | 660, 264 | 2,420, 968 |
+| Aggregate host transaction clocks | 161,700 | 592,900 |
+
+At scale the count guard polls a single line with 480
+drivers, enabled by a plan mask. On the original run
+the first failed plan spends a credit at tick 270 after
+installation. It repeats at intervals of 146 until
+1,438. The last plan works. F spends the last two
+credits at 1,661 and 1,737 in the tail. When one more
+person joins, the hit at 270 disappears and everything
+through 1,737 remains aligned. F now has one more
+credit, spent at 1,813. The new bit has changed both
+results while leaving every program, packet payload
+and reply unchanged.
+
+These paired inputs and delays are the same as in
+[the general compiler](collective-timed-formulas.md#one-changed-start)
+at scale. Its 494 chips gave the first plan at 2,798
+or 2,834, and finished at 3,229. The specialization
+saves ten chips, ten passive nets and 16 directed taps,
+finds the winner earlier in this pair and supplies the
+count. The general compiler finishes **337 clocks sooner**
+under the fixed service policies. Both pay for a long
+initial wait, dedicated clocks and independent placement
+of sender launches. Neither cost is a direct processor
+benchmark. The smaller pair uses different wiring with
+independently drawn mixed delays.
+
+### An error in either direction
+
+The lag controls move only the first volunteer's tap
+from one to two. If the plan mask opens early, this
+can expose an empty tick in a full plan. With a later
+mask the delayed pulse can instead hide a genuine
+vacancy next door. The two pairs of predicted responses
+are (2,0) to (1,1) and (1,1) to (2,0). Both occurred
+with all replies unchanged. Merely validating the
+timestamp format would accept the wrong answers.
+
+### Replay decision
+
+Include every case. Select four suites on a fresh
+[runner tag](collective-protocols.md#replay) with
+up to 4.6 million edges each on RTL and functional
+cells and at most four workers. Compare all source
+fields except mode and partitioning and require
+byte-identical suite reports across implementations.
+
+```text
+--suite team_controls --suite team_small --suite team_plans --suite team_scale
+```

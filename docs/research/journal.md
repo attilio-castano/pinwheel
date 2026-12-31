@@ -8592,3 +8592,15 @@ and the weaker plan-by-plan mixed history count.
 and truth-table tests before and after the improvement.
 Smallest and largest checks retained. Regenerable local
 logs, no hardware runs.
+
+### Reusing a single credit counter, December 31
+
+`build/collective/team-test-01` hit the [43-role limit](collective-teams.md#team-experiments-on-pins).
+`team-test-02` checked rejection and the 42-role case,
+passing all four host tests. `team-source-01` and `-02`
+include both directions of the skew error, all 26
+sessions and 4,578,524 simultaneous source edges. Sorted
+trace digest
+`a36c5fcfdacb750dee6d3f6ba13f9d66a2b49a317991c0490c5d507dea810f18`.
+Protect the boundary failure and both source batches
+through replay.
