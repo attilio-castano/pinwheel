@@ -9112,3 +9112,13 @@ and unit specialization. Both final theorems report
 only the standard axioms. Regenerable build logs stay
 local. This step concerns all finite slot lists in the
 mathematical model.
+
+### From prices to deadlines, December 31
+
+`build/collective/packing-proof-01` through `-08` cover
+the bills, two-bin lemma, prefix invariant, lower bound,
+emitted words, general CRT basis and [deadline
+equivalence](collective-packing.md#every-packing-gives-an-optimum).
+`Packing.packing` and `Packing.Basis.sufficient` report
+only the standard axioms. Logs are local and the builds
+are repeatable. The bound counts abstract input slots.

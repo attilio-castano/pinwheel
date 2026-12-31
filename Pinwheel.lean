@@ -335,6 +335,9 @@ import Pinwheel.Collective.PackingBins
 import Pinwheel.Collective.PackingResidues
 import Pinwheel.Collective.PackingLedger
 import Pinwheel.Collective.PackingNecessity
+import Pinwheel.Collective.PackingEmit
+import Pinwheel.Collective.PackingCoprime
+import Pinwheel.Collective.PackingDuration
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.

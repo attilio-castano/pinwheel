@@ -123,3 +123,33 @@ Otherwise insert one label into the lighter of two bins.
 Failure would require total price at least 3L/2 and the
 strict inequality precludes that. No ordering assumption
 is needed. At the target price U must be empty.
+
+## Every packing gives an optimum
+
+[The equivalence](../../Pinwheel/Collective/PackingDuration.lean)
+holds for an arbitrary deadline, even one falling inside
+a frame. [The basis](../../Pinwheel/Collective/PackingCoprime.lean)
+exists for any list of at least two nonunit pairwise coprime
+periods. No external arithmetic oracle supplies the CRT
+coefficients. The proof uses Bézout on each period d and
+the product of all the others. The resulting weight e is
+a positive multiple of that product and one modulo d.
+Thus e ≥ 3 and d e ≥ L.
+
+For a bin of size s < L, the [emitted frame](../../Pinwheel/Collective/PackingEmit.lean)
+has just its last s positions open. An observer loses s
+modulo its period. This residue is exactly its multiplicity
+in the bin, since d copies would cost at least L. The joint
+observer loses s. Every observer ends aligned, so the
+accounting adds across bins. In particular separated items
+always realize the upper bound. Each attaining calendar
+produced this way has the minimum possible number of grants.
+
+Try periods 2,3,5 with one loss apiece. Weights 15,10,6.
+All three fail to fit a bin by **two** units. Pack 15 and
+10 together. Using the frames with 25 and 6 openings
+takes 60 positions, down from 90. Expect 31 openings
+lost jointly. Compare with 3,4,5 whose weights 40,45,36
+require three frames even though two smaller weights can
+share a frame in the first case. Such a comparison changes
+the periods. The 60 versus 90 calculation holds them fixed.
