@@ -325,3 +325,38 @@ instruction-level timing statement conditional on the
 chosen fields, start and data contract. Actual credit
 count, TX widths, release dates and command service
 still have to fit.
+
+## A timed table read
+
+[Deadline.consult](../../Pinwheel/Collective/DeadlineBoard.lean)
+connects the matching proof to the individual streams, the
+first low on the shared wire, the one-bit RX and its result
+ledger. Here t is the first nominal data clock and Q uses
+raw clocks. With n options, x=t+4Wn+Q, a score s selects
+one of the dates
+
+    x + 1 − s,    x + 2 − s,    x + 3 − s.
+
+The first marker already carries the decision address.
+There can be ties. The minimum sender lag δ is common to
+the scores, and each return tap can read the current or
+the previous clock, independently even from tick to tick.
+For δ=0 the third date disappears. The theorem uses the
+analogous margin condition δ+2≤g.
+
+The [table contract](../../Pinwheel/Collective/DeadlinePolicy.lean)
+assigns a value to every such address, including possible
+ties at zero. Every count policy fits under Gaps. With
+Labeled, every joint policy on the count and latest
+positive bottleneck fits as well. At zero use label zero.
+Pointwise conjunction implements any family of sponsor
+tables. The proof up to here allows arbitrary raw data
+lines satisfying that contract. Realizing those lines
+by actual senders is a separate constraint.
+
+[chooseMeter](../../Pinwheel/Collective/DeadlineMeter.lean)
+also checks a sufficient 16-bit credit bound. Other
+hypotheses include the input contract, initial stream
+states, adequate lead, stable guard pins, wired taps,
+receiver request and delivery of the table. The Tap
+model says nothing about analog edges or metastability.

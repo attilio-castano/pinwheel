@@ -9136,3 +9136,14 @@ shifted witnesses and [profile bounds](collective-deadlines.md#an-upper-limit-wi
 Standard-axiom checks passed on Wins.minimum, holds31At121,
 holds23At127, counts32At128 and labels23At128. Keep local
 logs. All are regenerable. No board or gate conclusion.
+
+### From drops to a captured bit, December 31
+
+`build/collective/cycle.profile-proof-01`, `cadence-proof-15`
+through `-19`, `spectrum-proof-05` and `-06` and
+`deadline-proof-11` through `-16` checked the timed tail,
+[rate clocks and shared read](collective-deadlines.md#a-timed-table-read).
+Cadence.pulseTail, Spectrum.alarmTail, Deadline.chooseMeter
+and Deadline.consult report only the standard axioms.
+These are local regenerable checks under explicit
+release, line and table contracts.
