@@ -109,3 +109,114 @@ Use fresh attempt names in `build/collective/`. Log any
 discrepancy before revising a test. Record the exact selection,
 bound and any additional costs before RTL or gate runs.
 No board or fabrication claim.
+
+## A stronger target before the first tests
+
+A *short* overlap could nearly double the distinguishable
+population at a given match budget. Try two axes of strengths
+m and n. Keep A alone at (m,0), B alone at (0,n), neither
+at (0,0), but change both to (m−j,n−j). Take p=4, and use
+
+    l = 4(m−j)−2,  r = 4(n−j)−2,  overlap = 4j
+    P = l + overlap + r + 1,   1 ≤ j < min(m,n).
+
+The caps should tolerate the same one-clock delay as before.
+Calibrate at m=33, n=32, j=1. The predicted charge collision
+has difference (mn, −m(n−1), −n(m−1), mn−m−n).
+Check the first lost histogram at **2,047** even though
+the simple residue decoder wraps at 1,056. The ready
+interface's credit limits intervene earlier, at g=1,986.
+
+Test a converse allowing **any four pairs of nonnegative
+integer charges** with the charge for a slot depending
+only on its bin, not its position, neighbours, sender
+identity or current machine state. Only the two sums and
+known parameters reach the decoder. At g≥1,986 a repeated
+bin can spend at most 32 per counter, even allowing all
+65,535 matches. Form the four signed triangle determinants.
+They give an integer relation preserving both sums and g.
+Try to bound its positive mass by 1,985 after removing
+common factors. The sum of two entries can reach 2×32²,
+but getting close to that maximum should force an axis
+to be binary with an avoidable common factor of 32.
+Treat zero rank and collinearity separately. If correct,
+this would bound any four points in the square for this
+application, irrespective of how the charges are realized.
+The exclusion would not cover extra final phase information,
+history-dependent charges, adaptive tests or extra outputs.
+
+## Exact capacity of two additive charges
+
+**1,985 positions** is the largest population for which any
+such pair of 16-bit counters can recover every four-bin
+histogram. Here the counters sum fixed nonnegative costs
+of the four outcomes. The result allows a different table
+for each public g and any final decoding computation. This
+is a theorem about the information at readout. The circuit
+has additional obligations, including getting from the
+wire levels to the charges and actually reporting them.
+
+### The general square
+
+For k ≥ 3 the exact criterion for a successful assignment
+from the integer square [0,k]² is
+
+    g < k² + (k−1)².
+
+1. The [kernel criterion](../../Pinwheel/Collective/HistogramKernel.lean)
+   uses all integer differences v that preserve g and both
+   sums. The positive entries of any nonzero v and the
+   magnitudes of its negative entries make indistinguishable
+   histograms. Pad both equally to any larger size. Conversely
+   a collision at g yields such a v of positive mass at most g.
+2. If either coordinate only ever takes values 0 and k,
+   relabel them 1 and 2. This [normalization](../../Pinwheel/Collective/HistogramSquare.lean)
+   preserves decodability since g is known. Now each axis
+   has at least one point with an interior coordinate.
+3. Take the three rows of the four-column matrix to be
+   ones, C and E. Its four signed 3-by-3 minors give a
+   [relation](../../Pinwheel/Collective/HistogramCofactor.lean).
+   The positive mass equals the largest subset sum.
+   Each single entry is a signed double area of a triangle,
+   of magnitude at most k². Each sum of two entries is a
+   determinant of two **disjoint** point differences.
+   Each axis puts at least one of the two differences at
+   most k−1 in magnitude. Thus the two products together
+   are bounded by the larger of 2k(k−1) and k²+(k−1)².
+   The [area proof](../../Pinwheel/Collective/HistogramArea.lean)
+   also bounds the negative sums, covering the triples.
+4. If all four minors vanish, replace first one axis and
+   then the other by (1,0,0,0). Either new relation also
+   preserves both original sums, by alternating the rows
+   of the determinant. If these too vanish, B alone and
+   A alone have identical bills.
+5. The bound is [attained](../../Pinwheel/Collective/HistogramCapacity.lean).
+   In bin order (h,b,a,z) take C = (k,0,k−1,0) and
+   E = (k−1,k,0,0). Any indistinguishable difference has
+   h+z = (k²+(k−1)²)(z−h). Below threshold this forces
+   h=z=0 and then a=b=0. This extremal example concerns
+   abstract prices. It may spend more C on both than on
+   A alone.
+
+### The transfer bound
+
+At g=1,986 or above, even one bin priced at 33 could cost
+65,538 or more. Thus k≤32 suffices for the exclusion. The
+square law already forces a collision at 32²+31² = 1,985
+for any such table.
+
+Use the slightly larger maximum 33 at **g=1,985**. The
+[exclusive construction](../../Pinwheel/Collective/HistogramOverlap.lean)
+with n=32, m=n+1 and j=1 satisfies the budget even with
+one credit left over on each guard. More generally it has
+
+    C = n h + (n+1)a
+    E = (n−1)h + n b.
+
+The theorem `overlapExact` gives the strict limit
+g < 2n²−1. For n=32 the first charge alias occurs at 2,047.
+The histograms (1,056,0,0,991) and (0,1,023,1,024,0)
+are indistinguishable. Neither the algebraic alias nor
+the proof that no larger population fits requires an
+over-budget hardware run. See `single` for necessity
+and sufficiency with both 16-bit limits.
