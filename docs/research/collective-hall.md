@@ -383,3 +383,140 @@ and an [executable construction](../../scripts/collective/hall_cost.py).
   recomputing both complete schedules with the probe in place.
 
 Run `PYTHONPATH=scripts python3.12 -B -m collective.hall_search`.
+
+## Test plan for the two returns
+
+Use the original budget, including a three-mask pilot of
+4,452 source edges. Reserve both local masks even for
+empty vetoes, placing a harmless one-period signal before
+the first strobe. Share one force and one deadline mask
+between the two return paths on disjoint pins. For the
+primary examples keep every rank guard so that even all
+individual award times can be read. Include an option for
+just the two extreme ranks. Test all-early, all-late and
+mixed delays, one order violation and an isolated two-tick
+return fault. Compare complete programs, packet contents
+and schedules for these paired changes.
+
+1. D unit jobs [i,i+2), N = D+2. Move a one-slot closure
+   between D and D+1. The schedule, supply and shortage
+   should stay fixed while **every** upper mark flips.
+   Aim for a single difference in when a command starts.
+2. Give the same chain a last, short job and close the
+   last two windows. Vary the last release so that the
+   short job can or cannot use the last allocated window.
+   Seek a flip in **every earlier lower mark** at constant
+   schedule, supply and shortage.
+3. Include disjoint overloaded regions and a longer horizon
+   up to 512, with varied quantities and independent vetoes.
+   Check every unit prediction against fresh solves. Record
+   the price in ports, input timing, commands and clocks.
+
+The replies of interest are BUSY edge times. The independent
+pulse model may predict the waveform but does not supply any
+trigger times to the host scripts. Use the simultaneous
+source runner and re-resolve every input from the observed
+pins. Decide on downstream replay only after this check.
+
+### A failed propagation hypothesis
+
+In `hall-pilot-05` the second experiment changed the lower
+mask only from 1024 to 1536. The last job reached the last
+award but that job's own window began at that award. It
+could not extend the union further left. This is an informative
+asymmetry. Forward-overlapping windows [i,i+2) propagate the
+question about adding demand. For the reduction question,
+turn the overlap around. Give each earlier job
+[max(0,i−1),i+1). Its award stays i. Once selected it
+reaches the previous award. Keep D = 12 in the first pair
+and use D = 10 plus the final short job for this second
+pair. The pulse model in `hall-pilot-06` now reaches all ten
+earlier rows. The corrected experiment changes two START
+commands. Only the first pair claims a pure time shift.
+
+## Decision to replay
+
+All 15 [programs](../../scripts/collective/hall_pins.py)
+gave the predicted outcomes on the simultaneous Lean model,
+including both negative controls. 4,390,072 chip edges plus
+4,452 and 30,248 for the two source pilots fit the original
+budget. Replay `hall_controls`, `hall_small`, `hall_chain` and
+`hall_panel` with [the runner](collective-protocols.md#replay)
+on RTL and the unchanged guard-03 functional cell model.
+Budget 4.4 million chip edges per model, four workers at most.
+Compare the entire suite JSON and source fields excluding
+partitions and source mode.
+
+### Two chain reactions at a fixed allocation
+
+All numbers here are from digital source simulation. Times
+include 736 initial cold clocks and start at zero. Each chip
+has a dedicated host port and one two-word program. There is
+no TX or RX payload. The transaction costs are substantial.
+
+| | Add one request | Remove one request | Panel |
+|---|---:|---:|---:|
+| Requests, slots | 12, 14 | 11, 12 | 6, 512 |
+| Unavailable ranges | 1 | 1 | 7 |
+| Chips including strobes | 188 | 172 | 112 |
+| Guards, strobe generators | 133, 6 | 122, 5 | 77, 4 |
+| Passive nets | 111 | 102 | 57 |
+| One-tick paths / total taps | 192 / 420 | 181 / 385 | 137 / 274 |
+| Commands including installation | 940 | 860 | 560 |
+| Aggregate command clocks | 230,300 | 210,700 | 137,200 |
+| Last rank needed for awards | 1,356 | 1,356 | 7,309 |
+| Shortage available | 1,404 | 1,380 | 7,345 |
+| Last return edge | 1,543 or 1,711 | 1,639 | 13,519 |
+| Cold clocks to finish | 2,153 | 2,057 | 19,937 |
+
+In the first pair, only the START time at chip 181 changes,
+from 414 to 402 after installation. All 940 commands have
+identical contents. All 376 runtime replies match. All
+12 jobs still receive slot i. Supply remains 13, shortage
+zero. **Every** U bit flips. With the gap at 13 the 12 jobs
+can each, separately, ask for one more unit without costing
+service elsewhere. With the gap at 12 they have no way to
+reach the one remaining slot. The spare is in the wrong
+place. In the second pair changing the last window changes
+only two START packets and the timing of one. Every one of
+344 runtime replies matches. All ten earlier awards stay
+where they were and the last job remains entirely unserved.
+Yet **all ten** earlier L bits flip. Any one of those ten
+concessions can now admit the last job by reassignment.
+
+### A decision at 512 slots
+
+With release, exclusive deadline and quantity as private
+inputs, the response looks like this.
+
+| Job | Input | Awards | L, U dates | Quantity change affecting shortage |
+|---:|---|---|---|---|
+| 0 | 0, 3, 1 | 0 | 512, 512 | Both |
+| 1 | 0, 60, 4 | 58, 59 | 512, 512 | Both |
+| 2 | 60, 136, 3 | 60, 61, 135 | 27, 452 | Increase only |
+| 3 | 138, 248, 2 | 138, 139 | 27, 27 | Neither |
+| 4 | 485, 504, 4 | 501, 502, 503 | 27, 27 | Both |
+| 5 | 501, 512, 2 | 510, 511 | 0, 11 | Increase only |
+
+The 224 openings and 16 requested units would suggest easy
+placement if we knew only totals. The actual shortage is 3.
+L = {0,1,4} demands 9 units on just 6 usable windows.
+U = {0,1,2,4,5} demands 14 on 11. Together with the 13
+distinct actual awards either certifies the optimum.
+The checker takes unions of the marked input windows to
+identify the 73 blocked slots worth opening and 11 open
+slots whose removal would cost service. It checks all 524
+separate changes by fresh augmenting paths. This last union
+and the independent solves take place in the test harness.
+
+### Controls
+
+In `hall-case-0`, interests 11 and 10 violate the ordering.
+The chain gives one award while a feasible swap gives two.
+In `hall-beyond` push one delay on the lower return from
+one tick to two. The first sample escapes a veto. The lower
+date changes from 4 to 0 and the one L bit is lost, even
+though the award, shortage, U bit and all transaction
+responses are correct. A comparison of just the two marks
+would still allow L ⊆ U. A tightness check with the original
+inputs catches the problem.

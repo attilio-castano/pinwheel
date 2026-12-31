@@ -8446,3 +8446,25 @@ through length 13 (11.066 s), `hall-test-01` four tests.
 Independent solver, all small perturbations, signature
 enumeration and two-job examples. Rebuildable local outputs.
 No chip edges or gate evidence in this step.
+
+### Deadline panel and return timing, December 31
+
+Under `build/collective/`, `hall-pilot-02` checked three
+mask edges (4,452 chip edges). `-03` and `-04` checked
+polarities and the pulse control with a 30,248-edge
+prototype. `-05` and `-06` record a failed and corrected
+[reachability prediction](collective-hall.md#a-failed-propagation-hypothesis).
+`hall-test-02` passed 16 host tests. `hall-source-01`
+covers controls and small cases. `-02` covers the two
+chains and the 512 panel. 15 sessions, 4,390,072 edges,
+sorted trace digest
+`912c07cce337ff7462eb528e776508f84ef2f0236f7537a5334051266d25c690`.
+Source model only. Preserve negative controls and paired
+trajectories.
+
+`mirror-proof-01` to `-05` include the generalized sensing
+rule, an intermediate rewrite failure at `-02` resolved
+by explicit sense equalities at `-03`, the same-phase
+completion observation and idle after masks. Rechecked
+HallProbe after changing the shared proof. The guard-03
+circuit is unchanged.
