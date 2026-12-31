@@ -265,7 +265,7 @@ import Pinwheel.Collective.FutureDecoder
 import Pinwheel.Collective.AllocationSystem
 import Pinwheel.Collective.HallSeries
 import Pinwheel.Collective.MirrorSchedule
-import Pinwheel.Collective.TimedPlan
+import Pinwheel.Collective.TimedExecute
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.

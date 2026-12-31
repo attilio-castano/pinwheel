@@ -8504,3 +8504,12 @@ built the [strobe and first-free chain](collective-timed-formulas.md#the-five-cl
 Only standard axioms in clock, Beat.share, Listen.fire,
 frontier, operate and Linked.observe. Local regenerable
 proof logs, no physical runs.
+
+### A compiler with a timing contract, December 31
+
+`build/collective/timed-proof-07` to `-12` built the
+[formula compiler](collective-timed-formulas.md#the-compiler).
+Only standard axioms in Runs.splice, Correct.both,
+Correct.either, Formula.cost, Formula.correct and
+Formula.execute. Conditional transition proof, no new
+simulations, rebuildable local outputs.

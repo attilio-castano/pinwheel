@@ -179,3 +179,58 @@ launches, signal windows and final-command conditions.
 It handles delays varying even between ticks. It does
 not include rise times, fanout, unsynchronized clocks
 or a proof of host software.
+
+## The compiler
+
+[Formula.emit](../../Pinwheel/Collective/TimedFormula.lean)
+takes a formula and three dates. In a subprogram these are
+
+* lo, the earliest possible entry and leftmost veto start,
+* base, the latest possible entry,
+* hi, the certificate of success.
+
+Write w for the number of binary AND nodes. For any
+lo ≤ base and base+w < hi, the [contract](../../Pinwheel/Collective/TimedContract.lean)
+accepts *every* entry in [lo,base]. On success the reply
+is hi. On failure the reply is at most base+w. All
+intervals lie in [lo,hi). Entries below lo or at least hi
+pass through unchanged. This last condition is essential
+when joining components.
+
+**AND.** Reserve the date base+w(left)+1 for the first
+success. Start the second program there. Failure of the
+first never enters the second. On success the first has
+no veto left, even if the second moves further. Therefore
+the last guard of the first and first guard of the second
+[can be fused](../../Pinwheel/Collective/TimedProduct.lean).
+
+**OR.** Both programs span [lo,hi). Give the second an
+entry allowance of base+w(left). A success of the first
+skips every interval of the second. A failure lies within
+its entry allowance. When one program has no AND it is
+either completely open or takes the date directly to hi.
+In both cases we can [share a guard](../../Pinwheel/Collective/TimedShortcut.lean).
+A shared group may otherwise change the answer because it
+can activate an earlier sender a second time. The proof
+of [Runs.splice](../../Pinwheel/Collective/TimedSplice.lean)
+checks the required condition.
+
+The top-level call uses (0,0,w+1). Formula.cost gives both
+the number of guards (depth+1) and the original list of
+leaf owners, including multiplicity and order, directly
+from the emitted plan. The proof permits repeated labels
+at the cost of repeated senders. None of these placements
+depend on valuation. [Formula.execute](../../Pinwheel/Collective/TimedExecute.lean)
+takes a linked implementation of **this emitted plan**,
+and proves a unique date recoverable from the last guard's
+edge, reaching w+1 iff the formula is true.
+
+### Why identifying the winner needs separate analysis
+
+Try the two rules A∧B, then C. A single guard with A on
+[0,1), B on [1,3), C on [0,2) finds whether any rule
+succeeds (decode ≥ 2). But B and C without A produce the
+same 3 as a true first rule. C reopens a path to B.
+The priority variant needs to account for this interaction.
+Test a stronger price of one additional guard for a final
+rule consisting entirely of shortcuts.
