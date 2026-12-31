@@ -8881,3 +8881,26 @@ use only standard axioms. The second result is a
 lower bound on aggregate variation on the proper
 supplies, with every k-state starting position
 covered. Local proof logs can be regenerated.
+
+### Three roles, December 31
+
+`build/collective/colors-proof-26` through `-45` built
+the [classification and constructions](collective-colors.md#a-construction-at-every-allowed-gap).
+binary, twoOrThree, triangleCost, tripleCost, dualRule
+and doubleRule were checked for dependencies. All use
+only the standard axioms. Regenerable proof logs.
+This is a proposed frame rule, separate from the
+actual crossed guards.
+
+### Team replay, December 31
+
+At `2d49117c`, [all 26 cases](collective-teams.md#team-experiments-on-pins)
+passed the RTL and functional gate replay at 4,578,524
+chip edges per model. The sorted source trace digest
+above agrees and the suite reports were byte-identical.
+Result SHA-256
+`29fb16ff8e6a6c921c03616680748aa8e4b30aba17a4186fab85b080d93a0452`.
+Retain local `build/collective/team-01` with inputs and
+control logs. Runner elapsed 5,396.818 s including source
+and partition checks. No timing annotation, pad or board
+evidence.

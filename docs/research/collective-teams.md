@@ -496,6 +496,18 @@ second argument about settling roles.
 
 ## Team experiments on pins
 
+All four suites passed on source, RTL and guard-03
+functional cells at `2d49117c`. The reports for
+`team-01` agree byte for byte between RTL and gates.
+All original source fields agree apart from mode
+and partitioning. The 26 sessions each way include
+**4,578,524 chip edges** in total and the two wrong
+answers caused by the extra lag. Sorted trace digest
+`a36c5fcfdacb750dee6d3f6ba13f9d66a2b49a317991c0490c5d507dea810f18`.
+These are digital, pre-edge tests. Oversubscribed
+drivers, pull-up and loading, clock alignment, board
+timing and real hosts remain open.
+
 [The program generator and oracle](../../scripts/collective/team_pins.py)
 executed all 26 cases on the simultaneous source model.
 Host pulse tests checked every assignment and every
