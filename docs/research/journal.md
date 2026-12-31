@@ -8904,3 +8904,17 @@ Retain local `build/collective/team-01` with inputs and
 control logs. Runner elapsed 5,396.818 s including source
 and partition checks. No timing annotation, pad or board
 evidence.
+
+### Register compiler and single-execution premium, December 31
+
+`build/collective/register-test-01` passed five tests.
+`register-size-01` recorded the two [compiled tables](collective-five.md#compiling-a-register-and-both-bills)
+and rank counts. `five-sweep-01` had no successful tour.
+It allowed 64 symbols per C and sign repair. `-02`
+diagnosed the ten shortest cores, all requiring a +5
+correction at even parity which was still missing at
+128. `-03` succeeded with 256 allowed (127,660 states,
+211 repairs), giving a first 355-symbol tour. Keep the
+failed template bound and successful replay, local logs.
+This is symbolic programming checked against raw ticks,
+without public interface evidence.

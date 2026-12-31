@@ -554,3 +554,56 @@ singular instructions could discard several distinctions
 at once. It is a count of prescribed state updates,
 separate from symbol length, raw clock cost, match
 credit and the cost of a particular implementation.
+
+## Compiling a register and both bills
+
+The [host compiler](../../scripts/collective/register.py)
+and its [raw-clock checks](../../test/test_collective_register.py)
+give the following costs. Signed fees in the source
+are relative to the common C and E offsets shown.
+
+| Inputs | Requested operation | Merges | C | E | Symbols | Raw clocks |
+|---:|---|---:|---:|---:|---:|---:|
+| 4 | Four rows spanning ranks 1 to 4 | 3 | 5,514 | 2,928 | 9,556 | 38,224 |
+| 5 | Preserve all, put the extra E on start 3 only | 0 | 2,809 | 1,491 | 4,872 | 19,488 |
+
+The four ranks have 5, 140, 360 and 120 maps from four
+inputs to five. The tests check every one at each of
+the four merge budgets and the two complete programs
+at each input. The five-start request has two roles.
+A participant supplies any subset. The extra match is
+paid exactly on a hit in both roles. This handles the
+full transition and fee contract but is expensive.
+These are recurrences without launches or finite
+stream and credit accounting.
+
+### Shortening the repeated measurement
+
+Appending separate C and sign corrections to a
+shortest premium word gives a five-cycle on all
+four rows in 355 symbols. Five repetitions cost
+1,775 symbols, 7,100 clocks, C=1,034 and E=568
+plus one on success. This measures the answer
+from any starting phase. It has the same E fee
+on **all** inputs of the register, unlike the
+chosen-phase test above.
+
+Try directly searching for a single tour. Keep
+all five states reachable on return, equal C sums,
+E premium one and every row a five-cycle. First
+solve the relaxation with just the relative signs
+of the permutations. Track the four unordered
+panels and the three differences of each price.
+Build the graph with E only, trim against the goal,
+then search for C and sign balance. Use projected
+bounds on subpaths if needed. To lift a witness test
+whole words and all 120 common closing permutations
+or retain all shortest paths reaching a relaxed
+optimum. If that fails, continue at longer lengths.
+Check direct four-tick execution, compare with the
+earlier construction and identify what the minimum
+covers. Use the same cap of 1,950,000 live records
+per search partition and one search at a time.
+Limit host search time for this investigation to
+20 minutes. Any demonstration on public pins will
+need its own feasibility and validation decision.
