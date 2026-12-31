@@ -8998,3 +8998,27 @@ the opcode at the wrong position. Both panel cases had
 already passed the actual chip response checks. No panel
 JSON saved. Use the transport's own request decoder in
 the pair check and repeat the panel under a fresh name.
+
+The corrected request check passed in
+`build/collective/overlap-source-02` (527,844 panel edges)
+and `-03` (8,158,188 on the long pair). Including the
+79,986 edges in eleven saved cases in `-01`, this gives
+8,766,018 for [replay](collective-overlap.md#replay-decision).
+`overlap-test-02` passed all nine, now including
+changed-control negatives. Keep JSON, failures, logs
+and digests locally. Source-only traces can be regenerated.
+
+### Joint histogram proofs, December 31
+
+`build/collective/histogram-proof-01` through `-36`
+cover the [square law](collective-overlap.md#the-general-square),
+the [start-to-halt proof](collective-overlap.md#starting-from-private-calendars),
+the interval packing bound and the [label extension](collective-phase-offers.md).
+During composition the first horizon module reused
+`recover` and `Fits` from other modules outside its own
+dependencies. The combined import check failed. Renamed
+to `fitPair` and `FitsTime`. Combined imports passed, and
+`Board.full`, `labelledSquare` and `phasePrices` report
+only the permitted standard axioms. Use the foundation
+gate for the full module graph. Proof-build logs are
+local and regenerable.

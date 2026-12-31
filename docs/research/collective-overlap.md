@@ -472,3 +472,94 @@ the range and the pass grow as g to the 3/2 power,
 matching the exponent required by two dates. The
 growth comparison allows wider counters and durations.
 It is not a speed comparison with packet collection.
+
+## Timing measurements at the public pins
+
+[The executable test](../../scripts/collective/overlap_pins.py)
+uses the shared simultaneous Lean driver. It reconstructs
+all nets and compares the complete raw inputs and observer
+pin traces with a [separate clock model](../../scripts/collective/overlap.py).
+The latter builds both wires from the private bits and
+applies the refractory period to successive matches.
+Only the two BUSY times, public parameters and time origin
+are used for decoding. The check against the private
+calendars happens separately.
+
+| Source measurement | Panel 0 | Panel 1 | Scale 0 | Scale 1 |
+| --- | ---: | ---: | ---: | ---: |
+| Slots | 66 | 66 | 1,985 | 1,985 |
+| Members of A and B | 16+16 | 16+16 | 1+1 | 1+1 |
+| Votes accepted in total | 2,112 | 2,112 | 3,970 | 3,970 |
+| End of nominal slots | 3,308 | 3,308 | 502,543 | 502,543 |
+| C BUSY fall | 4,305 | 4,281 | 633,623 | 633,623 |
+| E BUSY fall | 5,150 | 5,130 | 760,860 | 760,864 |
+| Reader halt | 5,154 | 5,134 | 760,864 | 760,868 |
+| Both, B, A, neither | 17 17 16 16 | 18 16 16 16 | 1023 0 0 962 | 0 991 992 2 |
+| Wall ticks through release | 8,238 | 8,238 | 1,020,141 | 1,020,141 |
+
+Dates are relative to the common origin **after** independent
+cold uploads. The wall totals include the longest of those
+uploads (1,226 ticks). Every board uses two extra devices
+beyond the members, two data lines and two marker returns.
+Each member uses a two-word image except the reader, which
+uses four. Each observer uses two. One host port per chip,
+64 EXCHANGE64 commands per case in this table, no RX.
+
+* Panel, n=6. Every second voter launches a clock late.
+  Chip 0 changes just the last data bit in its second
+  TX packet at 3,121, withdrawing the sole veto in A.
+  All 132 runtime replies match. 236 host commands
+  including installation, 58,012 aggregate transaction
+  ticks. Joint slots increase by one. The first fall
+  moves 24 clocks earlier and the second only 20, as
+  the extra joint slot costs E one less match.
+* Scale, n=32. The two cases in the [stress test](#stress-cases-for-the-first-replay)
+  change 1,983 payload bits in 32 packets. No other
+  request fields except checksums change. Dates and
+  programs stay fixed. All 72 runtime replies match.
+  86 host commands including installation, 21,262
+  aggregate transaction ticks. The same first fall
+  and four clocks of separation at the second were
+  sufficient to distinguish **1,023 common slots from
+  none**.
+
+[The tests](../../test/test_collective_overlap.py) also
+include one cell at each joint outcome, all two-slot
+ballots for two members on each side at all 16 fixed
+skews under each of two layouts, both algebraic
+alias thresholds for small instances, all encodable
+n of the tested families and checks of the packet
+comparison. The public pilots exercise the initial
+long overlap at both strides and the short one at
+stride four.
+
+### Two silent errors
+
+With three slots and n=2, a B slot followed by two A
+slots gives the pair of dates (17,42) after nominal
+end. Delay A by one tick as before, but move the
+reader function from B to A. The clocks become
+(17,38). The extra B credit makes all three slots
+look common. Conversely put a three-tick delay on
+the return of C when all three really are common.
+The result from (16,40) remains correct. Add only
+one more tick, obtaining (16,41), and the output is
+now zero common, one B and two A. All commands
+succeed in both comparisons.
+
+### Replay decision
+
+After the [first checker failure](journal.md#first-overlap-tests-december-31)
+and correction, select all 15 cases. The source digest
+is `9759438fc1d7439f8111bfdabc9f0f1680a41b685ccddc0a1deed49671af7c33`.
+Allow 8.8 million chip edges per RTL and guard-03
+functional model plus the two source generations
+needed by this runner. Run the gate cases only following
+success on RTL. One active simulation, up to four
+simulator processes, following the [usual rules](collective-protocols.md#replay).
+Require agreement with the individual pilot reports
+except partitioning and run mode. Replay with
+
+```text
+--suite overlap_small --suite overlap_controls --suite overlap_panel --suite overlap_scale
+```
