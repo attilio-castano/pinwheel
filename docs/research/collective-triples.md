@@ -188,3 +188,12 @@ hit each. This uses T=2p−m and k=p+m. Theorem
 from p through ⌊4p/3⌋. For p=3 the lower bound of five
 tests holds even with unlimited hits. This theorem
 does not prove the two-plan impossibility above.
+
+### Even numbers of plans
+
+[The last cross between untouched triples](collective-even.md)
+forces one additional test above the elementary bound
+for **every** positive even p. In particular the
+construction above also settles p=4 and 6 even with
+unlimited hits. The stronger lower bound is a written
+proof. It uses no solver results.
