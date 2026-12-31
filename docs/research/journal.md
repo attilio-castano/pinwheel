@@ -8833,3 +8833,15 @@ table, including all six-bit label pairs. On the same
 seconds with the bit sets, `-06` used 1.85 with nine
 fixed tests too. `-07` tried four proof batches. Single
 samples, no wall time speed claim. Retain local logs.
+
+### Five-state obstruction closed, December 31
+
+At `42f9a1d7` with the new witness files,
+`build/collective/five-proof-19` generated 78,125
+records in 48 s. The host denied the priority adjustment
+and continued on one ordinary thread. `-20` built
+the 512 closure batches in 263 s, `-21` closed the
+[classification](collective-five.md#checking-several-columns-at-once).
+Both noTriangle and twoMasksOnly use only propext,
+Classical.choice and Quot.sound. No native decision
+axiom. The build logs and Lean objects are regenerable.

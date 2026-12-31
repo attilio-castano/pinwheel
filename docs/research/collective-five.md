@@ -317,11 +317,11 @@ proves that a closed set of records containing
 the start and avoiding the bad return suffices.
 Successors may be given up to simultaneous permutation
 of the three singletons and their complementary pairs.
-These lemmas still need concrete data. Try checking
-them on the 59-label machine and 78,125 records
-obtained with S alone. Measure the cost separately in
-the witness build. If necessary optimize the format or
-reduce the set of checks with a proved stronger invariant.
+[FiveMachine](../../PinwheelWitness/FiveMachine.lean)
+checks the concrete labels and potential against the
+185-panel atlas, including all edges usable in a
+return. The proof needs a cover, so it never assumes
+the generator enumerated just the reachable states.
 
 ### Checking several columns at once
 
@@ -337,10 +337,22 @@ conditions. [Masked](../../Pinwheel/Collective/FiveMasked.lean)
 proves that checking the remaining columns and their
 links suffices to meet the original requirement.
 [The table](../../PinwheelWitness/FiveFilter.lean)
-has been checked on the full six-bit range. Try
-512 batches of 153 rows with at most 90,000 rows
-generated and the earlier single proof thread.
-Expect 78,125 rows and zero forbidden returns.
+has been checked on the full six-bit range.
+
+[Closure](../../PinwheelWitness/FiveClosure.lean)
+checked 78,125 rows in 512 batches of up to 153.
+The slight change of count from the original host
+search reflects storing the strict-increase bit
+relative to S alone. [Five.twoMasksOnly](../../PinwheelWitness/FiveClassification.lean)
+discharges both remaining assumptions. The Lean
+kernel checks the table, all links and all arithmetic.
+There is no trust in the word search or a native
+decision oracle. The bound on **minimum width** for
+the two-item program is still a host search result.
+
+```sh
+LEAN_NUM_THREADS=1 lake --no-cache build PinwheelWitness.FiveClassification
+```
 
 ### Getting the price on one run
 

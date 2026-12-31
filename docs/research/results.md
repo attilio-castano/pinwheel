@@ -70,6 +70,15 @@ the same wire. [Two completion timestamps](collective-readout.md)
 recover the final state and both signed totals. In the calendar
 example their difference counts adjacent common slots without
 a start time.
+
+[Five preserved states](collective-five.md#exactly-two-masks)
+give an exact restriction on the **total** number of E matches
+across the possible starts. If there are two values, the higher
+one occurs when both of two masks have a volunteer. This
+characterization holds at every positive gap. Any two of three
+roles is impossible in this interface. Lean checks the
+obstruction at arbitrary length, including the finite table.
+
 These are conditional digital results. Reopen the timing conclusions
 for other skew, load, host service or observation models.
 
