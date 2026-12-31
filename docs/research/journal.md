@@ -8541,3 +8541,15 @@ regenerable build outputs. No change to silicon.
 Only standard axioms in mark.exact, half, packed, sparse,
 Allowed.small, length, adjacent and scale. Rebuildable
 logs, no simulation of the large set of passive listeners.
+
+### All allocation returns on pins, December 31
+
+`build/collective/hall-01` at `763b3064` passed
+[all 15 sessions](collective-hall.md#checking-the-full-replay)
+in 5,123.745 seconds. The sorted trace digest matches
+`hall-source-01` and `-02`. Full suite JSON matched
+between RTL and guard-03 functional cells, result digest
+`211096acd17b588daa94c3665fe6bd66915b1be4c8858cee970324c0b10c76c8`.
+Checked all source fields except replay partitioning and
+mode. Keep these local records and the skew control. No
+physical acceptance.

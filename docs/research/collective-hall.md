@@ -449,8 +449,10 @@ partitions and source mode.
 
 ### Two chain reactions at a fixed allocation
 
-All numbers here are from digital source simulation. Times
-include 736 initial cold clocks and start at zero. Each chip
+All numbers here are from digital source simulation.
+The RTL and functional-cell [replays](#checking-the-full-replay)
+agree on every tested edge. Times include 736 initial
+cold clocks and start at zero. Each chip
 has a dedicated host port and one two-word program. There is
 no TX or RX payload. The transaction costs are substantial.
 
@@ -520,3 +522,21 @@ though the award, shortage, U bit and all transaction
 responses are correct. A comparison of just the two marks
 would still allow L ⊆ U. A tightness check with the original
 inputs catches the problem.
+
+### Checking the full replay
+
+At `763b3064`, run the study [runner](collective-protocols.md#replay)
+with a fresh tag and these four explicit suites.
+
+```text
+--suite hall_controls --suite hall_small --suite hall_chain --suite hall_panel
+```
+
+The retained `build/collective/hall-01/passed.json`
+reports 15 sessions. Both implementations reproduced all
+4,390,072 chip edges and the two sets of suite JSON
+were byte-identical. Apart from the two fields for
+partition layout and source-only mode each case matched
+the earlier two source batches. This includes the wrong
+answer with the added delay. Functional-cell replay
+has no routed wire, board clock or electrical timing.
