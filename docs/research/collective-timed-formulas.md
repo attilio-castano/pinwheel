@@ -234,3 +234,187 @@ same 3 as a true first rule. C reopens a path to B.
 The priority variant needs to account for this interaction.
 Test a stronger price of one additional guard for a final
 rule consisting entirely of shortcuts.
+
+## One date for a priority decision
+
+Give r independent positive formulas in descending priority,
+using disjoint variables. The output is the **first** true
+formula, or none. Allow *any* fixed decoder of the last
+date. Start at 0. Each independent true bit activates one
+interval on one stage. False means omission. No other test
+or local memory. Let W be the total binary AND count,
+and Bᵢ the guard price of formula i above.
+
+Then the simultaneous optima are
+
+    K = W + r
+    B = sum of Bᵢ for rules containing an AND
+        + 1 if the final rule contains no AND.
+
+For r = 1 this includes the ordinary Boolean problem.
+The final shortcut charge is real. Moving it to the
+previous guard caused the A∧B versus C ambiguity.
+
+[Menu.emit](../../Pinwheel/Collective/TimedMenu.lean)
+gives each formula the same low endpoint 0, increasing base
+by its internal width each time. Successful dates, from
+highest priority down, are W+r, W+r−1, …, W+1. A success
+is beyond every later veto. A failure fits within the next
+allowance. Use disjoint blocks for rules containing an AND.
+All intervening simple OR rules can share the **first**
+guard of the next such block. A win there is at least
+as late as every lower-priority date, and losing shortcuts
+contribute nothing. A trailing run of simple OR rules
+shares one guard. The [proof](../../Pinwheel/Collective/TimedWinner.lean)
+allows repeated labels for this construction. The same
+aperture result [gives the score](../../Pinwheel/Collective/TimedReader.lean)
+by subtracting W with saturation at zero.
+
+### Decoder freedom
+
+[There is a canonical chain of inputs](../../Pinwheel/Collective/TimedSection.lean).
+For date j, turn on precisely the intervals ending by j.
+The reply is the largest reachable date ≤ j. To see this,
+start with any run reaching i ≤ j. Removing all active
+intervals ending later than i leaves the answer unchanged.
+If one of them were needed at a stage, it would also block
+the date at which that stage actually finished. Add every
+other interval ending by j. Insertion can only increase
+the date. Nobody can block j, so it never goes above j.
+This proves both claims, including idempotence on the
+reachable dates.
+
+Consequently **every decoder computing a monotone
+quantity must be monotone on reachable dates**. Just
+evaluate it on those nested inputs. It suffices that all
+occurrences of the same input end together to get this
+conclusion. The one-interval lower bounds below need a
+single occurrence. In particular the score, assigning
+zero to failure and r to the highest priority, is
+monotone. It really does put every success date above
+every failure date, even if a lookup table is allowed.
+
+### Why fewer dates cannot work
+
+The following are mathematical lower bounds. The Lean
+results above prove the upper bounds and the decoder
+lemma. For terminology compare the minterms of
+[read-once formulas](https://www.math.ias.edu/~avi/PUBLICATIONS/MYPAPERS/KLNSW93/paper.pdf#page=1).
+
+Take the OR of the rules and flatten adjacent like gates.
+A minterm is an inclusion-minimal set of true inputs
+making this tree true. At AND it uses a minterm in every
+child, at OR one in just one child. Every leaf occurs in
+a minterm. Any minterm of a subtree can be extended with
+a **fixed** set of outside leaves. Choose one minterm
+in every sibling at an ancestor AND, nothing at ancestor
+ORs. Under that exterior the whole success bit is the
+subtree's bit.
+
+Follow an accepting run on a minterm. At each stage,
+while blocked, jump to the end of any interval blocking
+the current date. This cannot jump over the first free
+date. It gives a path of strictly increasing dates, with
+nondecreasing stage numbers. Every enabled leaf must be
+used. Otherwise the same jumps are possible without it,
+contradicting minimality. In particular, two leaves that
+can occur together have different right endpoints. A
+partial sequence of jumps also certifies a lower bound
+on the final date. Extra delays cannot prevent the path
+from reaching at least its last date. This remains true
+when two jumps share a stage.
+
+In a subtree call a date internal if it ends a leaf which
+is followed by a later leaf of the **same subtree** in
+some minterm. Its largest leaf endpoint is never internal.
+We count distinct internal dates by induction.
+
+1. At AND all child endpoint sets are disjoint, since all
+   cross pairs can occur together. Take a minterm in each
+   child using a leaf of maximal endpoint. All but one of
+   these maxima are now internal. A node with h children
+   contributes at least h−1 new dates.
+2. At OR, internal dates of distinct children are disjoint.
+   Otherwise pick two minterms with the same outside
+   leaves as above. At the common date, take the path
+   through the earlier of the two stages, then resume
+   the other path **after** that date. This uses a proper
+   child prefix and a proper child suffix, hence no
+   successful child. Yet it reaches at least the other
+   minterm's success date, contradicting decoder order.
+
+This gives W internal dates at the root. Each is positive
+and a failure date. Take just its proper jump prefix. No
+enabled interval ends any later, so the reply is exactly
+that date. Add r distinct dates for the r possible
+successes and also the idle 0. Thus K ≥ W+r.
+
+### Why fewer guards cannot work
+
+A stage boundary partitions the inputs into earlier and
+later variables. With an earlier assignment fixed, look
+at the residual Boolean function of the later variables.
+For the whole success bit these functions form a chain
+under pointwise implication. Only the date crosses the
+boundary and the suffix acts monotonically on it. Decoder
+order applies. This argument also holds after restricting
+the outside variables of any subtree.
+
+Call a boundary **live** for a subtree if it admits two
+distinct residuals neither identically zero. It must be
+strictly inside the subtree's stage range. A live boundary
+of a child is live in its parent. Set the other children
+to their neutral values.
+
+* At AND, no boundary can be live in two children. Choose
+  a smaller and larger nonzero residual of each. Combine
+  the larger of one with the smaller of the other, then
+  reverse the choices. The two products are incomparable.
+  For each direction, make the larger factor true and its
+  smaller alternative false, with the other smaller factor
+  true. Disjoint variables make that possible.
+* At OR, consider the children rooted at AND. Their
+  **closed stage ranges are pairwise disjoint**. Indeed
+  at any stage in a child's range we can cut a minterm
+  path into a proper child prefix and proper child suffix,
+  with prefix stages at most that stage and suffix stages
+  at least that stage. If the stage contains a child
+  variable, choose a minterm containing it and cut just
+  before or after it. Every such minterm has at least two
+  child leaves. If the stage lies in a gap, choose a
+  leaf on each side in different AND factors. Such a pair
+  exists since otherwise all factors but one would be
+  empty. Extend using the same fixed exterior.
+  At a shared stage compare the two prefix dates, including
+  intervening outside jumps. The larger prefix can continue
+  the other suffix. The resulting false success is exactly
+  the contradiction at OR above.
+* Thus the live boundaries within those child ranges
+  are disjoint. Between successive ranges there is at
+  least one **additional** live boundary. One can complete
+  the earlier child or leave it false, with the later
+  child still available. Fix any other children low to
+  see the two distinct nonzero residuals.
+
+Induction gives at least B−1 live boundaries for the
+ordinary Boolean price. For several rules take their OR.
+Every rule containing an AND contributes its whole price
+as a separate summand, by flattening any root OR. If all
+rules are simple, one guard is necessary. Otherwise it
+remains to prove the extra guard for a simple final rule.
+
+Take a leaf x of that last rule. Alone it wins, so it
+starts at zero. Take a minterm of any earlier AND-rooted
+alternative. Its proper prefix before the last jump
+ends strictly before x's endpoint by decoder order. If
+x's stage were at or before that last jump, just x and
+the last leaf could reach at least the higher-priority
+winning date. They cannot win that rule. So x is strictly
+after the last jump of each such minterm, hence after
+**every** nontrivial alternative. This costs one further
+guard beyond their disjoint ranges.
+
+These arguments price positive, independent, single-use
+intervals, with one final observation. Neither letting
+absence activate a veto nor observing several different
+guards is covered by the lower bounds.

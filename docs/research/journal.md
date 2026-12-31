@@ -8513,3 +8513,12 @@ Only standard axioms in Runs.splice, Correct.both,
 Correct.either, Formula.cost, Formula.correct and
 Formula.execute. Conditional transition proof, no new
 simulations, rebuildable local outputs.
+
+### Dates, decoder order and priority rules, December 31
+
+`build/collective/timed-proof-13` through `-17`
+built the [canonical chain and menu](collective-timed-formulas.md#one-date-for-a-priority-decision).
+Checked standard axioms in Runs.trimmed, sectionOf, order,
+floor, Menu.cost, Menu.correct and Menu.execute. The general
+price lower bounds are written arguments. Regenerable local
+builds.
