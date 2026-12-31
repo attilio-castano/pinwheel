@@ -290,3 +290,87 @@ all small assignments and boundary cases with the same
 local limits, up to two million records per partition.
 Seek the best constant number of flags per request for
 a repeatable cell as well as the asymptotic separation.
+
+### Fixed-price candidate before search
+
+With k=4 try PPPP followed by the request flag. The
+leading passes take initial q to q−1 modulo 5. For a
+pass the last step restores q. For R expect exactly
+0→2 and everything else fixed, spending four matches
+on every input either way. Hold 2 as a fallback.
+Require logical starts and ends 0,1,2 with identity
+on a miss and 0→1 otherwise. Search the shortest
+constant entrance and exit around any number of these
+cells, testing the total price on all six logical paths.
+Allow intermediate phases anywhere. Compare with
+independent relabeling by fixed-price permutations.
+Check through 12 flags separately at each end and
+test whether a repeatable cell on four usable phases
+returning the same labels for all-present can improve
+on five. No new physical simulation.
+
+## Same three logical inputs, constant bill
+
+One extra physical phase gives a stronger separation.
+Take 0,1,2 as both input and output labels. On full
+coverage send 0 to 1. Otherwise leave everything
+unchanged. Also leave 1 and 2 unchanged on success.
+
+* Four physical phases need at least 2^m flags, even
+  allowing arbitrary proper-subset permutations and
+  different prices. This is the previous lower bound.
+* Five physical phases suffice in **5m+15 flags**, each
+  four ticks. Every path spends exactly **4m+11**.
+  For m=12 the raw clocks are at least 12,288 versus
+  exactly 300 in this program. The second program spends
+  59 matches. The two examples have the same initial
+  labels and query interface. There is no claim of
+  optimal length for the second program.
+
+Here are all the flags, from left to right. Each ? is
+a single request. A participant who can cover request
+i supplies a passing sample at that position.
+
+```text
+0100    1111?   1111?   ...   1111?    00010110000
+```
+
+| Input | After setup | After every test passes | After any test fails |
+| ---: | ---: | ---: | ---: |
+| 0 | 0 | 0 | 2 |
+| 1 | 1 | 1 | 1 |
+| 2 | 3 | 3 | 3 |
+
+Setup costs three matches. The final eleven flags send
+0,1,2,3 to 1,1,0,2 with eight matches. Phase 2 in the
+middle records a failed attempt to commit the change.
+It is an extra represented state, distinct from the
+spare physical phase 4. There is no separate flag
+register. The middle word also tests **any conjunction
+of OR clauses** by replacing each ? with a mask.
+Multiple requests per participant and repeated items
+are allowed. This is a useful conditional substitution,
+not yet a general evaluator for formulas of every shape.
+
+Why so short? On k+1 physical phases, k passing flags
+move q to q−1 modulo k+1. For q=0 the last step
+from k either restores 0 or sends it to 2, both
+free. For every other represented q the last step
+from q−1 simply restores q, at cost one. All starts
+pay exactly k. The substitution is idempotent.
+[Reserve](../../Pinwheel/Collective/ColorsReserve.lean)
+proves that for every k ≥ 3.
+[Latch](../../Pinwheel/Collective/ColorsLatch.lean)
+checks the individual control words at k=4 and
+the exact contract for any number of tests.
+
+Timing here excludes wiring, startup, reading out the
+logical label and the sender's work to generate its
+flags. A 300-clock word needs 75 program flags, 12 of
+them variable. With a template the sender needs only
+its local request bits. Per-frame testing by a real
+receiver would require the **changed transition**,
+suitable launch and enough credits. A simple external
+receiver can compute ordinary coverage in 12 slots
+with a Boolean register. The gain is over preserving
+state in this particular clocked primitive.

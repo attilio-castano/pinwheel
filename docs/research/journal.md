@@ -8714,3 +8714,16 @@ result SHA-256 on both models
 `c4d1b5d45faa42e69f51eb3d145f975682451372aaa3d6db787014c7d19afe46`.
 Retain the local receipt, reports and model inputs.
 No physical measurements.
+
+### Fixed-price coverage on three logical inputs, December 31
+
+`build/collective/colors-cell-01` explored the two ends
+of 1111? by raw clock replay, constant widths 0 through
+12 on each end, no other templates. The shortest
+combined length found was 15. The console log alone
+does not preserve the exploratory script.
+`colors-proof-13` and `-14` check
+[the construction](collective-colors.md#same-three-logical-inputs-constant-bill).
+Only the standard three axioms in cellChoice, balanced
+and fixedPrice. Theorems and logs can be regenerated.
+This is still the proposed countdown change.
