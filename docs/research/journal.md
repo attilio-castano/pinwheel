@@ -8692,3 +8692,10 @@ Only the standard axioms in power, exponential and
 grayOptimal. Local, regenerable logs. The lower bound
 allows arbitrary masks at every flag. Neither direction
 requires a uniform bill.
+
+### Linear selective loss with one extra phase, December 31
+
+`build/collective/colors-proof-12` built
+[Linear](collective-colors.md#four-or-more-usable-states-suffice-in-linear-length).
+Only the standard three axioms in linear. Regenerable.
+The rows have different match totals.

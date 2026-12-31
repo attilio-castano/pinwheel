@@ -238,3 +238,55 @@ starts and leaves the results on the represented panel.
 [grayOptimal](../../Pinwheel/Collective/ColorsGray.lean)
 checks correctness, width and optimality for all m.
 A flag takes three raw ticks on this panel.
+
+### Four or more usable states suffice in linear length
+
+Use k ≥ 4. Begin with two passes. Send one block of K
+flags per request. A present request produces all passes.
+A missing request produces all misses. End with PPR.
+This is exactly **(k+1)m+5** flags.
+
+Up to the first missing request the complete pass blocks
+are whole turns. That request's first R therefore safely
+closes the leading PP. The remaining misses, every later
+block and the final PPR all permute the represented
+states. With everyone present the word acts just like
+four passes followed by R. Starts k−4 and k−2 reach k
+and 1 before R and collide at 2. This is precisely where
+k=3 fails. For k=3 four passes already make a whole
+turn. [linear](../../Pinwheel/Collective/ColorsLinear.lean)
+checks both cases of coverage for every k ≥ 4.
+
+| Requests | 3 starts, 4 physical | 4 starts, 5 physical |
+| ---: | ---: | ---: |
+| 4 | 16 flags, 48 ticks | 25 flags, 100 ticks |
+| 8 | 256 flags, 768 ticks | 45 flags, 180 ticks |
+| 12 | 4,096 flags, 12,288 ticks | 65 flags, 260 ticks |
+| 24 | 16,777,216 flags, 50,331,648 ticks | 125 flags, 500 ticks |
+
+The left column is optimal. The right is one construction.
+Every request needs at least one flag distinguishing the
+full set from that set minus just this request. One flag
+cannot do that for two requests. Their two smaller sets
+have union the full set. At least one fixed R is needed
+as well. Thus the right column has the right order of
+growth for fixed k. This separation concerns a task
+with a reversible fallback on the whole panel. A receiver
+that can discard the initial state can simply scan m bits.
+Neither construction guarantees a common bill on all rows.
+
+### Holding the logical panel fixed
+
+For the next comparison promise only three distinct
+inputs. Try keeping the fourth usable phase as a memory
+of a missing request. Require literally the identity on
+every failure and a specified collapse on success, with
+a fixed match bill on every row and input. Compare four
+versus five **physical** phases. Check if conditional
+adjacent merges supply a short program. Try to remove
+the repeated rotations by changing which phases represent
+the logical inputs. Check exact widths, per-input charges,
+all small assignments and boundary cases with the same
+local limits, up to two million records per partition.
+Seek the best constant number of flags per request for
+a repeatable cell as well as the asymptotic separation.
