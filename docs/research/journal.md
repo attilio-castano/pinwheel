@@ -8477,3 +8477,12 @@ Checked standard axioms of guide, Guide.priority, Guide.fixed,
 Closer.antisym, Guide.mono, image, Guide.project, Series.priority
 and Series.uniform. Rebuildable local logs. Assignment and
 date calculus only.
+
+### Two phases and reversal, December 31
+
+`build/collective/mirror-proof-06` to `-11` built the
+[guard lemmas](collective-preferences.md#a-return-stage-from-actual-guards).
+Only standard axioms in Solid.line, Blocked.long,
+Blocked.short, reflect, vetoWindow, waitFree, Bank.select
+and Bank.read. Regenerable local builds. Conditional on
+wiring and launch, with no new simulations.

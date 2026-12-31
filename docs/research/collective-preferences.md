@@ -102,3 +102,43 @@ and [Series.priority](../../Pinwheel/Collective/HallSeries.lean).
 The latter is about compositions of dates under the rank
 and hold laws. It does not take receipt of a host command
 or a physical propagation time as an axiom.
+
+## A return stage from actual guards
+
+A convenient way to see the two uses of a counter is to
+read a copy guard at two phases. Six ticks after the beat,
+its high level passes a hit on to another counter. At the
+beat itself the output stays low until the whole count
+finishes. The two observations have [distinct proofs](../../Pinwheel/Collective/MirrorSample.lean).
+The circuit uses different counters for the supply and
+the chosen rank, since the counts and inputs differ.
+
+1. A [local rank bank](../../Pinwheel/Collective/MirrorRanks.lean)
+   can be as small as one counter at c or c+1. Compare
+   BUSY fall times for ranks 1 through c with N if a full
+   list of awards is wanted. The local c counter can serve
+   both purposes. The bank listens in parallel with the
+   forward booking circuit.
+2. If the chosen rank occurs at j, the counter has finished
+   by the following beat. Give its signal a second veto
+   starting at N+1 and use the **inverted** first-input
+   test for a timer with k+1 credits (k ≥ N). It counts
+   min(j,N)+1 beats up front, then enough forced hits to
+   finish at k+(N−j), with truncated subtraction. Read
+   on the grid whose origin R is k+1 periods from the
+   original start. [The first high date is N−j](../../Pinwheel/Collective/MirrorTimer.lean),
+   even for a rank in the dummy tail.
+3. This high signal and one more [timed veto](../../Pinwheel/Collective/MirrorMask.lean)
+   drive a counter that blocks just [N−j,N−release)
+   among return dates 0 to N. It spends its remaining
+   credits after N. Half a period after R, a final guard
+   [waits for both](../../Pinwheel/Collective/MirrorHold.lean)
+   the incoming date s and the absence of this block.
+   It computes hold(N−j,N−release,s). Twelve clocks later
+   its own signal has exactly the form required by the
+   adjacent stage.
+
+These statements use the Ready transition semantics with
+explicit launch and final-command conditions, clock and data
+apertures, raw pin contacts and zero or one tick per tap.
+They don't infer a physical margin from a nominal clock rate.
