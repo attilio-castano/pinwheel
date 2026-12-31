@@ -330,6 +330,11 @@ import Pinwheel.Collective.RepairClosed
 import Pinwheel.Collective.RepairPair
 import Pinwheel.Collective.RepairParts
 import Pinwheel.Collective.RepairSharp
+import Pinwheel.Collective.PackingItems
+import Pinwheel.Collective.PackingBins
+import Pinwheel.Collective.PackingResidues
+import Pinwheel.Collective.PackingLedger
+import Pinwheel.Collective.PackingNecessity
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.

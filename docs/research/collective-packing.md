@@ -86,3 +86,40 @@ bounds and selected triples. Check one three-period
 case in which the best packing mixes prices. Log the
 worst partition and preserve any counterexample before
 revising. This allocation is for host work only.
+
+## Every optimum gives a packing
+
+[Basis.necessary](../../Pinwheel/Collective/PackingNecessity.lean)
+checks an upper bound and a lower bound together for any
+finite list with [certificates](../../Pinwheel/Collective/PackingItems.lean)
+of the LCM and CRT weights. Repeat a period label in a
+list once per unit of allowance. A label costs e_i. For
+any word under the individual caps, the joint loss is
+at most the total bill. At equality the individual losses
+must meet the allowances exactly and there is a packing
+of the bill with L times its bin count at most the word
+length. The bins need not appear literally in that word.
+
+An [invariant](../../Pinwheel/Collective/PackingLedger.lean)
+avoids having to extract the free openings first. Retain
+a partial packing P plus a list U of new labels. The joint
+loss is at most price(P)+length(U). New labels come from
+the [failed tests](../../Pinwheel/Collective/PackingResidues.lean)
+on an opening. An opening with no failures has
+L | v+price(P)+price(U), for preceding veto count v.
+On these openings, move U into P. The same upper bound
+shifted by L takes over if the joint price ever falls
+a lap behind. Until then
+
+    price(U) < L+length(U).
+
+When U is nonempty, v+price(P) strictly exceeds L times
+the number of bins. This pays for one more bin at the
+next free opening. If price(U) ≥ L it pays for two.
+[Two suffice](../../Pinwheel/Collective/PackingBins.lean).
+If a label costs at least L/2, all the others combined
+cost less than L, using the minimum label size of three.
+Otherwise insert one label into the lighter of two bins.
+Failure would require total price at least 3L/2 and the
+strict inequality precludes that. No ordering assumption
+is needed. At the target price U must be empty.
