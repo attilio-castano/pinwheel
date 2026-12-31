@@ -246,3 +246,140 @@ small markets and all short words, counting only real slots,
 under the same source and search budgets. The bounds would
 apply to this interface. They leave open the cost of the
 forward pass and of providing the common information.
+
+## Exactly what crosses the cut
+
+The proposed signatures are exact for the interface above.
+A useful middle ground emerges. The stages can use two dates,
+with one date on each of two wires. A single date on the same
+scale provably cannot do their joint job in the worst case
+for N ≥ 3.
+
+### Two threshold probes suffice
+
+In decreasing time order, the state of a suffix is a pair
+0 ≤ sL ≤ sU ≤ N. In release order write rL = N−sL and
+rU = N−sU. The order follows by L ⊆ U and taking minimum
+releases with N as default.
+
+* To mark L, compare the last award against rL. A missing
+  award selects unconditionally. Every actual last award is
+  a zero of X.
+* To mark U, compare the **first unserved opportunity**
+  against rU. Its absence selects unconditionally. A real
+  denial j is open in X. Since demand is positive and this
+  is an interval, its preceding slot has either already
+  been taken or was unavailable. Thus j is a 01 in X. An
+  opening at index 0 has no predecessor and cannot count.
+* On selection, lower the corresponding release to the minimum
+  of the old release and this job's start. Otherwise keep it.
+  Reading the new release against the local start gives the
+  same bit. This is the hold rule in reversed coordinates.
+  The rule can be applied without knowing the other date.
+
+Why do longer prefixes reveal nothing more? A zero before the
+job remains a zero after it. A 01 before the job either remains
+a 01 after it or the job used its right position j. In this
+last case the updated U comparison at j is just the job's
+U membership. If selected the new frontier covers j. If
+skipped the first unserved opportunity is later than j and
+even that opportunity lies before rU. Thus the restricted
+comparisons propagate through an arbitrary prefix.
+
+Conversely a common earlier job can expose any differing
+comparison. For L, add one available window at the chosen
+zero and request that one. For U, add availability at the
+zero of the chosen 01 and request one unit starting there.
+The first denial is precisely the one. Both experiments leave
+**exactly X** for the suffix. The job can stop at the end of
+the test or have deadline N.
+
+### Count and realize every message
+
+Write Z for the zeros and Y for the right positions of
+01, b = |Y|. A signature is a pair of suffixes of Z and
+Y. Choose z as the first selected zero, or N if none. We
+can take rL = z by moving the frontier to the right until
+it meets that zero. This preserves the first suffix and
+makes **every** feasible second suffix possible. It must
+include all y ≥ z, and may start at any y < z. This gives
+
+    messages(X) = (1+b) + Σ_{z ∈ Z} (1 + |{y ∈ Y : y < z}|).
+
+Here is a two-job realization of every signature, at
+deadline N. H is the number of ones in X. Assume H < N.
+Let v be the first selected member of Y, or N if none.
+Give the first job release z. If v < z, give the second
+job release v and exactly as many units as there are ones
+in [v,z). Otherwise give it release N and one unit. Give
+the first job the rest of the fixed total H+2. Each
+quantity is in [1,N]. The first job is always short and
+uses every opportunity from z onward. The second either
+contributes nothing earlier or is exactly full with no
+remaining opportunity. In the latter case it joins U
+alone and advances rU to v. The empty second window in
+the former case is short, changing neither effective
+frontier. When H = N there is only one signature.
+
+For fixed b each reopening uses a distinct preceding zero.
+The k-th reopening can precede at most |Z|−k zeros, counting
+k from one. The sum is maximized by the word (01)ᵇ followed
+by zeros. Since |Z| ≤ N−b this gives precisely
+
+    (N−b+1)(b+1) − b(b+1)/2.
+
+The forward difference in b is N−2−3b. Take b = ⌊(N+1)/3⌋,
+which fits even for N = 1, 2. Substituting by residue modulo
+3 gives the worst-case alphabet ⌊(2N+5)²/24⌋.
+
+| N | Worst alphabet | Fixed bits | Dates on one wire | Ordered pairs of dates |
+|---:|---:|---:|---:|---:|
+| 3 | 5 | 3 | 4 | 10 |
+| 8 | 18 | 5 | 9 | 45 |
+| 32 | 198 | 8 | 33 | 561 |
+| 512 | 44,118 | 16 | 513 | 131,841 |
+
+This is a bound on symbols for **one deterministic return
+message**, with X known on both sides and assignments already
+done. It applies even if both sides know the total suffix
+request and depth. It does not price additional observations,
+interactive replies or different time resolution. At N = 512 coding all ordered pairs uses
+18 bits. Two independent date fields use 20 bits. Both
+figures describe binary descriptions of the times. The
+circuit spends clocks to represent them.
+
+### Evidence
+
+The two threshold laws are proved in `HallFrontier` and
+`HallReturn`. See `Return.decode`. The observable positions,
+propagation, composition with the suffix and the two converse
+probes are proved in `HallVisible`, `HallInterface` and
+`HallProbe`. In particular `exactTests` concerns the abstraction
+with an arbitrary frontier supplied at the cut. The two-job
+realization, counting and maximization above are pencil proofs.
+The [enumeration](../../scripts/collective/hall_search.py)
+uses [independent matching and subset calculations](../../scripts/collective/hall.py)
+and an [executable construction](../../scripts/collective/hall_cost.py).
+
+* Every three-by-three interest table, supply and demand from
+  0 to 3, 262,144 solves. Exactly 330 of 512 tables passed
+  universally. Checked all 1,393,920 valid unit changes for
+  the 330 against fresh augmenting-path solves. At four slots
+  with 0 or 1 demand, 1,888 of 4,096 tables passed universally
+  in 524,288 solves. Both sets are exactly the Γ-free tables.
+  Necessity for all sizes follows by keeping just the two
+  columns in a forbidden pattern and giving just those two
+  requesters unit demand. Greedy serves one, swapping serves
+  two. This argument uses permission to set other demands
+  to zero.
+* 75,600 three-job schedules on three windows with deadlines
+  in order. Checked both certificates independently.
+* 1,549,938 one-row transitions through N = 7 on all ordered
+  date pairs. Checked that equal input signatures give equal
+  answers and equal outgoing signatures.
+* Counted and realized 274,431 signatures over all words of
+  lengths 1 to 13. Distinguished all 135,488 pairs of
+  different signatures for the same X through length 10 by
+  recomputing both complete schedules with the probe in place.
+
+Run `PYTHONPATH=scripts python3.12 -B -m collective.hall_search`.

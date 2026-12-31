@@ -8429,3 +8429,20 @@ partitions and source mode. Same sorted trace digest
 Preserve the receipt, failed-aperture control and the
 [local dependencies](collective-protocols.md#replay).
 No physical qualification.
+
+### Hall deficiency, sensitivities and return alphabet, December 31
+
+`build/collective/hall-proof-01` through `-16` built the
+[assignment and interface proofs](collective-hall.md#evidence).
+Only standard axioms in Ordered.maximum, Checked.maximum,
+Sweep.tight, least, greatest, raise, lower, offer, withdraw,
+Paid.service, Return.decode, Same.pull, Prefix.compose and
+exactTests. Rechecked the import of HallVisible after its
+build completed. No return circuit is assumed by these
+interface proofs.
+
+`hall-pilot-01` through length 8, `hall-search-01/run.log`
+through length 13 (11.066 s), `hall-test-01` four tests.
+Independent solver, all small perturbations, signature
+enumeration and two-job examples. Rebuildable local outputs.
+No chip edges or gate evidence in this step.
