@@ -306,3 +306,13 @@ of zero- and one-clock offsets. Check the existing
 strict-grid decoder and a decoder using integer floors.
 At two clocks late the signal can cross a symbol boundary.
 Look for a silent error there as well.
+
+For a concrete negative control take n=3 and W=7.
+Give one sender BAA and a second B--. Delay only
+the second. At two clocks of delay each of the
+two B pulses should merge into five low clocks.
+Predict two extra C hits, no extra Y hits, and
+a change from (0,1,2,0) to (2,1,0,0) with dates
+(28,16) becoming (20,16), still exactly on grid.
+This case tests the semantic effect of a timing
+error with the same individual bits.
