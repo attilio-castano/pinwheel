@@ -197,3 +197,41 @@ phase, high/low timing, the last fetch and the
 conditions under which feedback has gone away.
 A proof for a sequence of actions without a source
 that can emit them would leave the question open.
+
+## Minimum charge vector in the frame model
+
+[Problem.compile](../../Pinwheel/Collective/SelfClockCompile.lean)
+proves the induction above for all finite lists of distinct
+positions, including lists that already contain zero.
+[Maps.lower](../../Pinwheel/Collective/SelfClockFrame.lean)
+proves the converse for **any** program, using the actual
+transition including a return from ⊥. Thus on positive phases
+1 through N in K=N+1, a word of at most 2N frames realizes any
+function to these phases with the vector of missed hits
+exactly [f(i)<i]. This is pointwise least over the entire
+space of programs. A frame does not see the input label.
+Every starting phase runs against the **same** masks.
+
+The elementary reductions are in
+[Move](../../Pinwheel/Collective/SelfClockMove.lean),
+[Fiber](../../Pinwheel/Collective/SelfClockFiber.lean)
+and [Cycle](../../Pinwheel/Collective/SelfClockCycle.lean).
+Single-thread checks `selfclock-proof-01..05`. The theorem
+counts missed **events**. It still needs the physical tick
+invariant and evidence that ordinary TX programs can supply
+the masks.
+
+### A sharper target for equal bills
+
+If the final answers are distinct, every prefix preserves
+all labels. At most one can be at ⊥ after each frame and
+none after the last. Therefore the sum of the misses plus
+one is a lower bound on nonempty length. For an identity
+with prescribed charges, send each indebted label off in
+increasing order. On the frame that forces the previous
+one back, shut the next larger one. This would attain
+the bound. Try to establish how close permutations can
+come. In particular at one miss per label the width of a
+byte implies a minimum of 257 frames, already two beyond
+the 16-bit transfer limit at K=257. Compare exact charges,
+equal schedules and simply computing a value.
