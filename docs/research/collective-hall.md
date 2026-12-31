@@ -205,3 +205,44 @@ fit the chronology of the existing allocation.
 
 This proof is at the assignment level. It does not yet say
 that a return wire carries these sets.
+
+### A cost question from the reverse calculation
+
+For fixed N, let X be the real supply **at a cut** (the
+unused supply after a prefix). Assume this supply is common
+side information at that cut. The suffix gets X, not the
+private prefix. How many distinguishable messages are needed
+from the suffix for the prefix to know **all its own** L
+and U membership bits? Charge one deterministic message, all
+positive capacities, public N, and all choices of prefix and
+suffix in deadline order. Allow arbitrary initial supply and
+a common suffix depth fixed in advance for lower bounds.
+This formulation does not give the decoder the suffix's
+outgoing stream, shortage or schedule.
+
+For X a binary word, let a be its number of zeros, b the
+number of occurrences of 01, and Z and Y their slot sets
+(the right index in 01). Test the following conjectures.
+
+* Only the comparisons of the L frontier at Z and the U
+  frontier at Y matter. Can a local induction propagate
+  this equivalence back through any prefix? Check especially
+  first openings at index 0 and past an unmarked row.
+* With frontiers in release order rU ≤ rL, count the
+  different pairs of signatures. For a fixed X try to get
+  exactly 1+b plus the sum over z ∈ Z of
+  (1 + number of y ∈ Y strictly before z). Try to attain
+  **every** signature by two jobs at deadline N with a
+  fixed positive-demand range and no change in total
+  demand. Try distinguishing any two by one prefix job.
+* Vary X. Check b ≤ floor(N/2) and whether packing 01 as
+  early as possible gives the worst-case count
+  (N−b+1)(b+1) − b(b+1)/2. Compare the required alphabets
+  with two actual times on N+1 dates. Count bits and time
+  separately.
+
+Use Lean for structural arguments. Independently enumerate
+small markets and all short words, counting only real slots,
+under the same source and search budgets. The bounds would
+apply to this interface. They leave open the cost of the
+forward pass and of providing the common information.
