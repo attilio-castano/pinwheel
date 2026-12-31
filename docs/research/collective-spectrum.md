@@ -87,3 +87,32 @@ of the receivers. In [matching by deadlines](collective-deadlines.md)
 each hit count then already answers a cumulative query.
 Try connecting the timing results directly to a second
 vote without inverting the transform.
+
+## A compositional cost
+
+Use a list of blackout lengths g. A frame has W slots.
+Assume 0<d and g+d≤W for every g. The bill at period d
+is the sum of ceil(g/d) over the list. [The frame
+laws](../../Pinwheel/Collective/SpectrumFrames.lean)
+give exactly this hit count, additivity on concatenation
+and the effect of increasing any single g, including
+zero. [Pooling](../../Pinwheel/Collective/SpectrumPool.lean)
+commutes with taking pointwise maxima of local lengths.
+
+For a nonempty list with Wn slots, exact taps on the data
+wire and a [ballot](../../Pinwheel/Collective/SampleLineBank.lean)
+with first data at t and minimum sender skew δ, allow
+M **strictly greater** than the bill H. Under the
+observer's accepted start, early eligibility and duty
+hypotheses, its terminal marker [fetch](../../Pinwheel/Collective/SpectrumStop.lean)
+is at
+
+    t + 4Wn + 4d(M−H) + δ − encoded_LOW.
+
+This only needs one spare hit. The older sufficient
+condition Wn ≤ dM can waste credits on a sparse input.
+The [same guard proof](../../Pinwheel/Collective/CadenceDrain.lean)
+now uses the exact inequality. The [whole-duration
+interface](../../Pinwheel/Collective/CadenceTogether.lean)
+remains a corollary. START acceptance, no interference
+and the TX timing model are still assumptions.

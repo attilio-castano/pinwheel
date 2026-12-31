@@ -338,6 +338,9 @@ import Pinwheel.Collective.PackingNecessity
 import Pinwheel.Collective.PackingEmit
 import Pinwheel.Collective.PackingCoprime
 import Pinwheel.Collective.PackingDuration
+import Pinwheel.Collective.SpectrumFrames
+import Pinwheel.Collective.SpectrumPool
+import Pinwheel.Collective.SpectrumStop
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.

@@ -31,7 +31,7 @@ theorem settle (now : d.Live h t 0 (n+1))
   split <;> simp [held]
 
 theorem measured (cfg : Meter.Start d h f n) (lo : f+d.gap ≤ t)
-    (pos : 0 < k) (rate : d.stride = 4*k) (spare : hits k 0 w < n) (duration : w.length ≤ k*n)
+    (pos : 0 < k) (rate : d.stride = 4*k) (spare : hits k 0 w < n)
     (before : ∀ i, f+d.gap ≤ i → i < t → d.matchAt h i = false)
     (zero : act k w 0 = 0) (trace : Meter.Reads d h t u) (size : u.length = 4*w.length)
     (bill : hits d.stride 0 u = hits k 0 w) (clear : act d.stride u 0 = 0)
@@ -47,12 +47,12 @@ theorem measured (cfg : Meter.Start d h f n) (lo : f+d.gap ≤ t)
   rw [size] at off
   have done := settle now quiet all cfg.halt
   rw [rate,Nat.mul_assoc] at done
-  have end' := endDate pos duration t
-  unfold Meter.date at end'
+  have eq' := balance pos w
+  rw [zero] at eq'
+  have le := Nat.mul_le_mul_left k (Nat.le_of_lt spare)
   rw [show r+1 = n-hits k 0 w by unfold r; omega] at done
-  rw [zero] at end'
   rw [date,show t+4*(k*n)+4*served k 0 w+δ-d.lo.val =
-      t+4*w.length+δ+4*(k*(n-hits k 0 w))-d.lo.val by omega]
+      t+4*w.length+δ+4*(k*(n-hits k 0 w))-d.lo.val by rw [Nat.mul_sub]; omega]
   exact ⟨done.stop,off.join done.before,done.rest⟩
 
 end Pinwheel.Collective.Cadence
