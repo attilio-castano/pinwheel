@@ -168,3 +168,103 @@ and qualification of fabricated hardware lie outside the
 proof. The interval bounds have to fit the fields. With
 a single two-tick probe cell, G−3 low cycles must fit in
 256 and the first detector and plan gate also have to fit.
+
+## Can one bit of the count be harder than existence?
+
+Before the full checks, try this stronger prediction. Even
+learning **parity** of the number of complete teams costs
+at least qᵖ first-match tests with both polarities allowed,
+p ≥ 3 and r ≥ 2. Compare 24¹⁰ = 63,403,380,965,376 with
+a list having at most 25¹⁰−1 tests. The same lower bound
+would hold for the count, without asking for first.
+
+Set all but two volunteers in each role to zero. A local
+restriction chooses a representative of each role by a
+fair coin. All others are zero. Turn the representatives
+on except for one uniformly chosen role whose representative
+remains a free bit. Put independently chosen local restrictions
+on every plan. Every free bit flips parity.
+
+Consider the first test accepting any assignment of the
+remaining bits. The test must fix parity on all its accepted
+completions. In particular at any accepted point flipping
+**any one** free bit must make the test fail. Two inverted
+lines have at most two witnesses whose preservation keeps
+the test true. That cannot work for p ≥ 3. Otherwise write
+the test as C and not B for two signed conjunctions. Within
+each plan either C separates its two possible inputs, or C
+is true at both and B separates them. Try to show that for
+any such C,B at most one in q local restrictions can do this.
+
+* If a conjunction forbids both volunteers in one role
+  it can hold only by choosing that role to be free.
+* With no such role, try for 1/(2q) per conjunction.
+  Prescribing m nonempty roles costs 2⁻ᵐ to match their
+  chosen representatives. For m positive requirements
+  there are at most m ways to separate. If m is zero,
+  there must be exactly one forbidden representative.
+  Changing the coin of one mentioned role precludes
+  exactly one on both choices.
+* Check the exceptional case where B forbids a whole
+  role by allowing one additional free position after
+  matching C. For a fixed choice of representatives, any
+  forbidden representative in C already dictates the
+  only possible free role.
+
+Also compare a listener that remembers at most k hits
+over T tests and can choose any new test after every
+observation. When every positive test is a conjunction,
+taking the first possible path (hits before misses) should
+leave just **one** conjunction, of its positive tests.
+This suggests Σ_{j≤k} binom(T,j) ≥ qᵖ. Compare by testing
+groups of roughly p/k plans and counting one hit per
+group. Try to include both polarities with an explicit
+weaker bound. This space of histories counts information
+available to the decoder. Distinguish it from the number
+of bits in the receiver's implementation.
+
+Check every pair of local signed conjunctions through
+three roles (with contradictions), and larger directed
+cases or independent finite counts if useful. Test the
+existence estimate with one inverted input more sharply.
+For a plan with no forced negative that can rely on an
+extra negative disjunction, several possible missing
+roles might help. Check whether their advantage is
+cancelled by other choices of representatives. Try both
+six and seven live roles per plan in the large case.
+Stay within the original search and pulse limits.
+
+## Can the count address another party's information?
+
+Use a second variant of F. On an unused output pin keep
+the low enable active in **both** phases. If this provides
+an unbroken veto until just after completion, connect that
+pin to the wait input of a one-bit receiver. On the receiver's
+data input give a different answer for each possible count
+using just the passive net and ordinary devices. Try two
+answers.
+
+* A single periodic stream alternates low and high every
+  R ticks. Return the parity of the number of complete
+  plans through RX, without timestamp arithmetic.
+* Provide a different private decision per count, by
+  giving each of p+1 additional participants one slot.
+  The receiver should get just the bit indexed by the
+  actual number of complete plans. A useful example is
+  whether the corresponding price tier has any objector.
+  Try to reuse the date index as an input to further logic.
+
+Check for a gap at any cell boundary or poll. Predict a
+first open tick from E+R·count+5 to E+R·count+7 including
+both path uncertainties. Place data with setup and hold
+around this entire interval. Include a change of label
+without changing the count, a change of count with no
+change to the labels, the constant and alternating tables,
+and a skew violation. Compare clock, pin, message and
+service costs with external timestamp decoding. Budget
+this variant separately, up to five million additional
+simultaneous source edges including pilots and 100,000
+pulse predictions, single-thread proof development, same
+runner and digital boundary. Select replay after checking
+source. Preserve the ability to recover first on the
+other output if useful.
