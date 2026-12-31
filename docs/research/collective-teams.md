@@ -466,3 +466,29 @@ Look for matching strategies. Start each plan by checking
 for single empty roles, then check for filled pairs in
 the opposite polarity. Test the odd q case separately.
 Keep the same counting, public waveform and search budgets.
+
+## How much does asking less save?
+
+The [existence calculation](collective-existence.md)
+gives a separate lower bound of 461,608 tests when
+just one complete plan would suffice. It uses the
+permitted two polarities and improves on the proposed
+262,144. This is a written restriction argument with
+finite checks. The exact price and adaptive path bounds
+for parity above are Lean theorems. Here are the
+[computed prices](../../scripts/collective/team_passive.py)
+from those history bounds for 10 × 24 × 2.
+
+| Maximum hits | Lower bound either polarity | Lower bound conjunctions | Grouping upper bound |
+|---:|---:|---:|---:|
+| 1 | 63,403,380,965,376 | 95,367,431,640,624 | 95,367,431,640,624 |
+| 2 | 1,023,715 | 13,810,679 | 19,531,248 |
+| 3 | 2,963 | 83,021 | 421,872 |
+| 4 | 173 | 6,918 | 32,496 |
+| 5 | 23 | 1,630 | 3,120 |
+| 10 | 8 | 117 | 240 |
+
+These lower bounds count the room available in histories.
+At the bottom, different histories can still have many
+untested volunteers. That is the motivation for the
+second argument about settling roles.

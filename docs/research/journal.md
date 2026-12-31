@@ -8581,3 +8581,14 @@ comparison. The search log can be regenerated.
 Only standard axioms in firstClause, choices, region.price,
 missing.width, Record.estimate and polarities. Rebuildable
 logs.
+
+### A single-bit question, December 31
+
+`build/collective/passive-search-01` tested local signed
+truth tables, the [existence estimate](collective-existence.md)
+and the weaker plan-by-plan mixed history count.
+`passive-search-02` uses the proved polarity charge.
+`passive-test-01` and `-02` passed the three arithmetic
+and truth-table tests before and after the improvement.
+Smallest and largest checks retained. Regenerable local
+logs, no hardware runs.
