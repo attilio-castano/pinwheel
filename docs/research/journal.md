@@ -8943,3 +8943,21 @@ raw clocks. Keep positive and negative logs locally,
 including the invalid development probes for diagnosis.
 Only the final searches are needed to regenerate
 the minimum results.
+
+### Blending two charges into a histogram, December 31
+
+`build/collective/hist-pilot-01` through `-03` found
+the common-cost launch and explored one representative
+per price difference and permutation sign. Checked
+one 330-symbol candidate by raw ticks. `-04` and
+`-05` counted paths and found no nonzero scalar
+offset with identical phase update versus all ones
+through 31 symbols. `-06` estimated two halves.
+`-07` to `-09` explored phase corrections at length
+through 56, then combined them with the tours. `-10`
+and `-11` also allowed a nontrivial high word. The
+best capacities in the mixed sample did not change.
+`-12` checked the charges of the [two mixed candidates](collective-histogram.md#first-candidates)
+from raw ticks for each offer and start. Protect these
+local design probes until the tracked replay. No pin
+claim or complete frontier.

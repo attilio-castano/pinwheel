@@ -49,3 +49,74 @@ claim. Use the existing local [limits](collective-protocols.md#initial-allocatio
    under 100 million raw guard ticks. Register public experiments
    separately before launching them. Keep all attempts local in
    fresh directories.
+
+## Can one pass replace five?
+
+One candidate uses three complete tours, one for
+A, one for B, one for either. Its per-position cost is
+330 symbols and its first alias is at 233. Try to
+remove the repetition. A released input (all ones)
+acts by advancing the phase. Five such symbols
+always pay C=2, E=1. Define the two functions V on
+phases by summing the first r single-symbol charges
+starting at phase zero, multiplying by five and
+subtracting r times (2,1). The all-ones program has
+the invariant
+
+    5 × fee + V(input) − V(output) = length × (2,1).
+
+Search single fixed words on a hit that also have
+a constant adjusted charge across the five starts.
+Check if a rotation is forced. Compare matching the
+phase advance of the released case and allowing
+another rotation. Meet at an interior cut on the
+ordered panel and the four pairs of differences of
+the adjusted charges. First try up to 56 symbols,
+stream one side if necessary under the same record
+cap. Include a negative control when a shift breaks
+the naive additive rule for observable charges.
+
+## First candidates
+
+Let X and Y be the number of positions where A and B
+are present and Z the number with either role present.
+For fixed g, the four bins are
+
+    (X+Y−Z, Z−X, Z−Y, g−Z).
+
+Subtract the cost of an empty batch of the same length.
+The two adjusted charges are integer linear combinations
+of X, Y and Z. For two independent equations take the
+cross product of the coefficient rows, divide out the
+common factor and apply the displayed change of variables
+at g=0. Call the resulting primitive integer relation v.
+Then **the first possible ambiguity is the sum of the
+positive entries of v**. Its positive and negative parts
+give two histograms at that size. Every integer difference
+between indistinguishable histograms is a multiple of v.
+A nonzero multiple needs at least that many positions.
+
+Raw checks of the four words at the five starts give
+the following candidates. Charges shown are five times
+the actual fees plus the starting potential minus the
+ending one. Keep g fixed and account for any headers
+separately. All use the same five physical phases
+of the crossed guards.
+
+| Symbols per position | A | B | Either | First alias | Phase |
+|---:|---|---|---|---:|---|
+| 330 | (80,45) | (65,10) | (60,35) | 233 | Identity |
+| 307 | (80,45) | (65,10) | (40,25) | 211 | Fixed rotation by two |
+| 209 | (44,27) | (25,5) | (55,30) | 310 | Depends on supply |
+
+The 307-symbol program should recover the incoming phase
+by subtracting 2g modulo five from the phase at the end.
+Thus the scan can be placed after another computation
+with known bills but an unknown result. In the
+209-symbol case, use a **known** input phase because
+the final phase is part of the answer. These are
+candidates for further checks, with no claim of
+global optimality. The remaining questions include
+the decoder, how to push the boundary, how to
+preserve the register more economically, and
+public-pin and closure tests.
