@@ -86,3 +86,30 @@ cases, check larger pairs constructively and price the
 realized calendar length. Use at most 60 million raw
 ticks. Public pin tests, if pursued, fall under the
 cadence allocation.
+
+### More than two observers
+
+Extend the residue method. For pairwise coprime periods
+d_i > 1 write L for their product. Let e_i in [1,L)
+be 1 mod d_i and 0 modulo every other period. Predict
+the maximum joint loss at separate bounds a_i is
+**Σ e_i a_i**. The weighted sum tracks all relevant
+residues. For a construction try a frame of length L
+opening just its last e_i slots. The joint guard might
+reject them all. The d_i guard should lose just the
+first and every other individual guard should use
+them all. Try the three periods 3,4,5 with e_i=40,45,36.
+One lost slot each might hide **121** simultaneous
+losses in 180 positions. Compare to open positions 1
+and 60 through 179.
+
+For general periods and budgets keep the largest
+joint loss at each exact vector of separate losses.
+The update in the joint loss should be nondecreasing
+for a fixed residue. When all separate prices stay
+put, the free repetitions at that vector can continue
+only up to the next solution of the simultaneous
+congruences. Seek a terminating optimum algorithm,
+a realizing calendar, and an independent finite check.
+Keep within the host limits above. This also suggests
+the question of [independent programming](collective-spectrum.md).
