@@ -8747,3 +8747,23 @@ with 4,094,064 more. Combined trace SHA-256
 Retain the JSON for model comparison. Earlier estimates
 and pulse checks are locally reproducible from the
 suite construction and tests.
+
+### Two-line adaptive trees, December 31
+
+`build/collective/tree-test-01` and `-02` pass. First before
+adding the miss subproblem. In `tree-search-01` Z3 4.15.5
+decoded a two-role witness without errors on 256 rosters.
+In `-02` it timed out after 240 s on 729 rosters, 25,873
+variables and 194,643 clauses. In `-03` the
+[opening miss](collective-triples.md#independent-check-of-the-unresolved-branch)
+on 144 rosters was UNSAT (0.19 s), input SHA-256
+`ab7cd536147edee1e73a001e86caa775e30213d5c0ec6b37054496465aef14ad`.
+No proof trace checked. Retain the local DIMACS inputs,
+solver diagnostics and decoding record.
+
+`tree-search-04` timed out at 180 s using Yices 2.7.0
+on the unrestricted tree with 400 rosters (14,358
+variables and 106,800 clauses). Retain this DIMACS file
+and diagnostics too. Total solver time below 421 s of
+the 20 minutes allocated. No solver timeout supports
+the negative claim.

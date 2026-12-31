@@ -197,3 +197,56 @@ for **every** positive even p. In particular the
 construction above also settles p=4 and 6 even with
 unlimited hits. The stronger lower bound is a written
 proof. It uses no solver results.
+
+## Independent check of the unresolved branch
+
+[The DIMACS encoder](../../scripts/collective/team_tree.py)
+gives each node a free choice of every signed literal
+on both lines, and one polarity per input. It even
+allows contradictory literals and arbitrary leaf
+answers. For each roster, Boolean variables collect
+literal violations, resolve each input, then take
+their conjunction. For each path, either a decision
+diverts from the path or the reached leaf has the
+required parity. Internal nodes are independent, so
+a nonuniform adaptive strategy can be padded out to
+full depth without changing its result.
+
+The two-role control at depth two had 3,946 variables
+and 23,296 clauses. Z3 returned a tree. Its decoded
+questions computed the right answer on all 256 inputs.
+[The unit tests](../../test/test_collective_tree.py)
+also encode the independently written two- and
+five-role examples and check the complete clauses,
+model recovery and deliberate leaf errors.
+
+For three roles the unrestricted 729-roster query
+timed out at 240 seconds. Use the proved opening
+pair from two different plans. Consider just its
+miss branch. There are 20 states per plan with at
+most one vacancy, including four where the designated
+opening role is vacant. Thus 20²−16² = 144 rosters
+in this branch. With two tests left and arbitrary
+leaves this gives 2,314 variables and 16,560 clauses.
+Z3 reported **unsatisfiable**. This check uses the
+opening argument. It does not on its own prove an
+unconditional lower bound over 144 rosters. The full
+mathematical argument above is independent of Z3.
+
+From the repository root choose an unused DIMACS
+path and a local solver, for example
+
+```sh
+PYTHONPATH=scripts python3.12 -B -m collective.team_tree "$path" --holes 1 --miss
+z3 -T:90 -dimacs -st "$path"
+```
+
+For the satisfiable control use `--width 2 --all`
+with a fresh path. Save the solver output, then
+repeat the encoder command with `--z3-model "$log"`
+to replay the tree.
+
+A second unrestricted check used Yices 2.7.0 on
+all 400 rosters with up to one missing role per plan.
+It reached the 180-second cutoff. Neither timeout
+answers a mathematical question.
