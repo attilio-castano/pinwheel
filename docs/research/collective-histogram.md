@@ -120,3 +120,48 @@ global optimality. The remaining questions include
 the decoder, how to push the boundary, how to
 preserve the register more economically, and
 public-pin and closure tests.
+
+## Two comparisons without a phase register
+
+A histogram at size g has (g+1)(g+2)(g+3)/6 possible
+values. Two timestamps at ticks zero through T have at
+most (T+1)² values. Thus even a protocol using arbitrary
+hardware and all the input bits for free, with only those
+two final observations and a fixed time origin, must take
+time of order at least g to the power 3/2. Recovering an
+independent phase as well multiplies the number of required
+results by five.
+
+To seek a matching construction, compare two further cases.
+Register both before testing them.
+
+1. With [two wires and two pools](collective-overlap.md)
+   use the *width of a release* to account for many
+   votes per transmitted bit. Estimate the gain in
+   host service. Charge the extra timing assumptions.
+2. Keep a single wide open-drain line. Use four-clock TX
+   symbols with three conditional low clocks and a released
+   boundary. Two guards test the same wire for low. Give
+   one stride four, the other stride eight. Try resetting
+   the latter once per position with at least one final
+   blank. Then C counts all low symbols and E counts
+   half the length of every run of lows rounded up.
+   Try a pattern of 2n symbols per position, with the
+   following masks to sink the line. Let U mean either role.
+
+       (U A) repeated n−2 times, then U U B blank
+
+   The pair (C−E, 2E−C) should count pairs and odd runs.
+   Predict (n−1,1), (1,n−1), (n−1,0), (0,0) for the
+   four respective answers. Test an alias at n²−n−1.
+   Seek an upper bound using the triangle containing
+   all possible pairs. Compare lengths and estimates
+   of the best feasible g with the two-wire design.
+   Charge clock and readout overhead separately.
+
+Keep the arithmetic and host checks of the latter case in
+the budget already specified in this study. Any public-pin
+tests of this case need separate registration. Start with
+the mathematical models. For the phase-preserving design
+also seek a general construction using coprime weights
+rather than a search targeting only one START length.
