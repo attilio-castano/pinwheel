@@ -607,3 +607,111 @@ per search partition and one search at a time.
 Limit host search time for this investigation to
 20 minutes. Any demonstration on public pins will
 need its own feasibility and validation decision.
+
+### Is balancing both counters the expensive part?
+
+The direct search reached a complete tour of 323 symbols
+in the stronger contract. Next remove equality of the
+four C sums. Keep the threshold on E, the five-cycles
+and the four input rows. Compare the shortest possible
+lengths and the C charges paid on each. This relaxes
+the information available via C. Do not infer any
+privacy on a public wire even when both charges agree.
+
+As an alternative, run one program per role test, use
+only **the first** repetition to earn a premium, and
+set the other four controls to a constant. This costs
+more control and may be unable to give the same total
+on every start. In fact a unit aggregate E difference
+is too small to give a unit difference on every input.
+A more promising design is to drive a few different
+permutations in succession whose net action is identity,
+with the unit difference concentrated on one **known**
+start. Compare with the five repetitions and with the
+4,872-symbol register implementation, holding the
+register update fixed and disclosing which inputs have
+price contracts. Stay with the existing search budget
+and direct clock checks. No shortest claim for these
+other templates without a lower bound.
+
+## Minimum lengths for one repeated tour
+
+Fix the four possible joint offers AB, B, A and empty,
+in that order. Each column is a constant, an A or B
+test, or a test for either. Require a five-cycle for
+every offer. The **same** offer and word are used five
+times. The starting phase is arbitrary. The five starts
+each visit all five phases and return to their original
+phase. Thus the charge on one run equals the sum over
+starts on one copy. This gives one extra E match iff
+both roles are present. No preparation for the starting
+phase or final decoding is included.
+
+| C contract | Minimum symbols per tour | Raw clocks for five | C on the four offers | E |
+|---|---:|---:|---|---|
+| Arbitrary | 68 | 1,360 | 205, 200, 204, 197 | 108, 107, 107, 107 |
+| Equal | 323 | 6,460 | 943 throughout | 520, 519, 519, 519 |
+
+The [first answer](../../scripts/collective/tours.py) is
+also the start of [another protocol](collective-histogram.md).
+The extra information in C may be useful. Both are long
+relative to the 24 symbols per two-skill group, less
+three once, in the [coverage fold](collective-union.md).
+That one counts runs too. It has its own two-state
+input and update, and does not preserve an independent
+five-state computation. Sampling two group bits in a
+receiver with local logic is simpler again.
+
+### What was exhausted
+
+The [host search](../../scripts/collective/tour_search.py)
+establishes a minimum **only under this repeated-tour
+contract**. This is a computational lower bound. There
+is no Lean proof of this enumeration. Starting from
+a stored length limit, the search uses no letters of
+the candidate. Reproduce with
+
+```sh
+PYTHONPATH=scripts python3.12 -B -m collective.five_sweep
+PYTHONPATH=scripts python3.12 -B -m collective.tour_search
+python3.12 -B -m unittest test.test_collective_register test.test_collective_tours
+```
+
+* Track each offer's unordered reachable panel and
+  E difference from the empty offer. Reject only a
+  lost return or a comparison whose required E
+  difference is below the minimum over ordered
+  suffixes. Of 23,448 records, 14,926 have a path
+  to the target. Keep the 18,022 edges.
+* Each edge carries three relative C charges and
+  three relative permutation signs. The latter use
+  sorted state indices as the ordering at both
+  ends. All five-cycles are even. The resulting
+  relaxed search requires equal signs and, when
+  requested, C differences zero.
+* For that case assign each edge cost 1 plus a linear
+  combination of its C differences. The combination
+  must sum to zero on every successful path. Verify
+  a potential at the goal is zero and that at the
+  source of each edge it is bounded by edge cost
+  plus the next potential. Then **prefix length plus
+  the combination already spent plus the current
+  potential** bounds final length from below. The
+  coefficients affect pruning only.
+* Forward and backward distances give necessary
+  remaining lengths. Restore all possible **ordered**
+  states for each row, layer by layer, up to the length
+  limit. Only identical charges relative to empty
+  where required, panels, signs and ordered images
+  can share continuations at one length. Revisits at
+  different lengths remain distinct. Test all four
+  permutations. Check the winners with raw clocks.
+
+| Contract | Relaxed minimum | Last length without a tour | Ordered final records there | Records at minimum | Four five-cycles |
+|---|---:|---:|---:|---:|---:|
+| E alone | 58 | 67 | 664 | 1,076 | 18 |
+| C and E | 320 | 322 | 76,337 | 241,046 | 1,434 |
+
+Counts are retained final records, not numbers of words.
+For example 100,800 shortest sign-balanced words at
+320 collapse to 3,771 final records. None works.

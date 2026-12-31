@@ -8918,3 +8918,28 @@ correction at even parity which was still missing at
 failed template bound and successful replay, local logs.
 This is symbolic programming checked against raw ticks,
 without public interface evidence.
+
+### Exhausting the repeated-tour contract, December 31
+
+In `build/collective/`, `five-direct-01` built the E
+graph and `-02` stopped on its record budget. `-03`
+tested potentials. **Discard the conclusions of -04
+and -06**. Their exploratory lower bound used the wrong
+sign on already spent C. `-05` explored weights and
+`-07` corrected the sign. `-08` reached a relaxed
+solution at 320 and found a common suffix. `-09` through
+`-11` checked the 100,800 shortest paths, none with
+four cycles, and a 327-symbol construction. `-12`
+continued through 322 and `-13` lifted all lengths
+through 323. `five-cheap-01` and `-02` relaxed C.
+The final runner in `five-direct-14` independently
+rechecks the original-edge inequalities with the
+correct sign and repeats both [searches](collective-five.md#what-was-exhausted).
+705,964 prefix records, 36,984 after the backward
+check and at most 494,387 ordered records across two
+layers in the larger replay. Elapsed 33.532 s on
+this host. `tours-test-01` passed four checks including
+raw clocks. Keep positive and negative logs locally,
+including the invalid development probes for diagnosis.
+Only the final searches are needed to regenerate
+the minimum results.
