@@ -8522,3 +8522,14 @@ Checked standard axioms in Runs.trimmed, sectionOf, order,
 floor, Menu.cost, Menu.correct and Menu.execute. The general
 price lower bounds are written arguments. Regenerable local
 builds.
+
+### The blind interval as a computation, December 31
+
+`build/collective/team-proof-01` through `-11` built the
+[two readings](collective-teams.md#the-invariant).
+`-08` includes the corrected permitted high interval
+and rebuild through the shared bus. Checked standard
+axioms in Sends.drive, Window.pay, Scan.remaining, gate,
+Network.count, Reader.select, Answer.decode, Selection.read
+and Network.response. Conditional Ready proofs and local
+regenerable build outputs. No change to silicon.

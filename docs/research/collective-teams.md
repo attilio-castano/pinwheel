@@ -111,3 +111,60 @@ Retain all attempts under fresh `build/collective/` tags.
 Use the existing five million source allocation for the
 formula compiler, substituting the (10,24,2) pair for
 a second (16,4,4) example if the estimates fit.
+
+## The invariant
+
+[Network.response](../../Pinwheel/Collective/TeamSelect.lean)
+proves both answers for an arbitrary list of participants.
+The only global choices are a role grid, a reference time,
+plan count and two periods. Participation is local. The
+proof allows duplicate offers for a role, absent roles
+and different zero or one tick delays at every tick.
+Decode the first index starting at 0. Use p for none.
+
+* [Sends.drive](../../Pinwheel/Collective/TeamVote.lean)
+  uses a one-low one-high stream with both levels driving
+  low. The final tick remains low. [The shared input](../../Pinwheel/Collective/TeamLine.lean)
+  is blocked across a filled role and open at the central
+  sample of every missing one.
+* [One generator](../../Pinwheel/Collective/TeamGate.lean)
+  spends u+3 ticks low and u−1 ticks high in every period G.
+  A late final high can last through u−1. Our first
+  proposed condition, that **all** contacts occur by u−2,
+  was too strong. It suffices that a failure exposes
+  **some** contact by u−2 and any contact occurs before
+  u. This allows both path delays to vary independently.
+* [An ordinary hit](../../Pinwheel/Collective/TeamRecovery.lean)
+  at time t means no further poll before t+u+4. Its veto
+  includes t+4 through t+u+5. Consequently
+  [every failed plan](../../Pinwheel/Collective/TeamWindow.lean)
+  costs exactly one credit, independent of the number
+  and position of its missing roles. Every success leaves
+  the checkpoint open.
+* [After j plans](../../Pinwheel/Collective/TeamScan.lean),
+  F has one spare credit, p−j for remaining plans, and
+  one more for every success so far. In the tail the
+  plan mask runs high once more. Its final low tick has
+  disappeared by the next poll. The [counter edge](../../Pinwheel/Collective/TeamCount.lean)
+  is exactly E+4+R·successes+δ with δ in {0,1}. There is
+  no per-credit accumulation of error.
+* The other generator opens for two ticks starting at
+  each checkpoint. An [ordinary waiting guard](../../Pinwheel/Collective/TeamReader.lean)
+  sees the first success. If there is none F is down to
+  the spare credit at E. Its terminal veto lasts a single
+  tick and is gone by the extra checkpoint. The reader
+  finishes at T+u+3+G·first+4+δ. Both readings reject
+  offsets outside 0 and 1.
+
+[Network](../../Pinwheel/Collective/TeamNetwork.lean)
+takes raw contacts, launches and final-command conditions,
+a passive bus from the senders and a clock contract.
+Reader takes the corresponding guard and probe clock.
+The periodic cell and private stream lemmas discharge
+the waveform conditions given the matching command and
+program obligations. Existence of arbitrary physical
+fanout, synchronous clocks, rise times, host implementation
+and qualification of fabricated hardware lie outside the
+proof. The interval bounds have to fit the fields. With
+a single two-tick probe cell, G−3 low cycles must fit in
+256 and the first detector and plan gate also have to fit.
