@@ -219,3 +219,28 @@ divide by four, flooring. The first should report
 the number of **available** task-date pairs directly
 since mandatory vetoes cancel their own credits.
 Cap the second at k to get the longest feasible prefix.
+
+## What the phase optimizes
+
+[Uniform.optimal](../../Pinwheel/Collective/StagesBooking.lean)
+characterizes every feasible prefix, including with
+an initial phase q. Here q means that the tasks
+numbered below q have already been booked. A frame
+books the entire open run starting at q. The resulting
+first unbooked task r vetoes this frame, unless r=k.
+For any solution going further, task r must therefore
+use a later frame, and so must every successor. Drop
+the first frame and proceed by induction. Conversely
+the greedy choices give a witness.
+
+[Uniform.all](../../Pinwheel/Collective/StagesDates.lean)
+starts from an arbitrary availability predicate on
+the full rectangular calendar. Every strictly increasing
+assignment of **all** k tasks to dates in [0,F+k−1)
+satisfies i ≤ date(i) < i+F. Subtract i to obtain a
+nondecreasing sequence in [0,F). The inverse adds i
+back. Thus the triangular corners removed from the
+calendar never affect full success. The prefix score
+and available count only concern the retained band.
+Recovering a **witness** on a device is a separate
+task from hearing the score.
