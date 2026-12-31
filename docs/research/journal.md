@@ -8645,3 +8645,11 @@ successor notation. `-14` through `-16` completed the
 Axiom checks for all, single, band, limits, parity,
 batch, lower, costed, optimal and oddCost used at most
 the standard three. Local, regenerable logs.
+
+### Pooling an unresolved pair with a third plan, December 31
+
+[Five tests and four hits](collective-triples.md)
+in `build/collective/passive-proof-30`. Standard axioms
+only in triple and threeRoles. The two-plan lower bound
+is a separate mathematical argument. The proof log can
+be regenerated.

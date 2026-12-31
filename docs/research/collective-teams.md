@@ -696,3 +696,7 @@ or Boolean constraints per instance, one study at a
 time. Reserve 20 minutes solver time across attempts.
 Keep inputs and diagnostics for every run in the
 study's generated output directory.
+
+[Two plans need four, three need five](collective-triples.md).
+The third plan makes it possible to share the cost of
+distinguishing the survivors of a failed joint test.
