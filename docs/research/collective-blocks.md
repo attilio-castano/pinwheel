@@ -244,3 +244,34 @@ calendar never affect full success. The prefix score
 and available count only concern the retained band.
 Recovering a **witness** on a device is a separate
 task from hearing the score.
+
+## A possible stronger interpretation
+
+The [receipt lemma](../../Pinwheel/Collective/StagesScore.lean)
+shows the score is exact for both formats, with
+or without a mandatory match. With padding, every
+frame matches once. Without it, a miss guarantees
+a score of k after capping. But what exactly have
+we thrown away with the cap?
+
+Consider a repeating job with k steps, served in
+order by slots numbered 0,…,k−1 in each frame. Slots
+are either open or vetoed, never consumed twice.
+Only the slot's step may use it. A new job after
+step k−1 starts at step 0 in a later frame. Predict
+that the **uncapped** number M from the slow fall
+is the longest prefix of 0,1,…,k−1,0,1,… that can
+be served by *any* increasing subsequence of the
+open slots. Thus M/k is completed jobs and M mod k
+is progress on the next job. The fast observer counts
+capacity C, so C−M would measure exactly how much
+capacity this ordering constraint costs.
+
+Try arbitrary lengths, starting phases and strides.
+Test against a separate dynamic program allowing
+voluntary skips at every open slot. Seek a family
+where C stays fixed and M varies across many jobs,
+and a characterization of when two strides give
+ordered answers on every input. Check possible
+composition or compression. Use the same host budget
+above. No extra engine or gate runs implied.
