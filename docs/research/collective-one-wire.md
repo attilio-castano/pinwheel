@@ -296,3 +296,13 @@ active run and fresh directories. Select cases for
 replay only after checking the independent result and
 recording a cost. Retain all earlier failures and limit
 claims to the layer actually checked.
+
+### Refined skew prediction
+
+Before the pilot, the charge calculation suggests
+a stronger conclusion. [A common tick](collective-blocks.md)
+may protect both bills against arbitrary combinations
+of zero- and one-clock offsets. Check the existing
+strict-grid decoder and a decoder using integer floors.
+At two clocks late the signal can cross a symbol boundary.
+Look for a silent error there as well.
