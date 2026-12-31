@@ -101,3 +101,57 @@ Until a public experiment
 is separately registered, seek mathematical proofs,
 raw guard tests and small exhaustive controls only.
 The source and netlist of the device stay fixed.
+
+## The triangle is sharp
+
+[Least.triangle](../../Pinwheel/Collective/TallyTriangle.lean)
+proves the full odd-width *numerical* prediction.
+For **every** n ≥ 3 and every g ≥ 0,
+
+    ∃ four integer prices (x,y) with x,y ≥ 0 and x+y ≤ n
+        that distinguish every histogram of size g
+    ↔ g < n² − d.
+
+Allow the designer to pick all four prices independently.
+For the candidate bills take x = X and y = n−Y.
+Both this reflection and replacing X by C = X+Y
+preserve equality of bills at a known total.
+[Least](../../Pinwheel/Collective/TallyLeast.lean)
+exists, is prime, misses n and proves every smaller
+prime divides n. For the modular inverse in
+[longRead](../../Pinwheel/Collective/TallyRead.lean)
+one also needs n−d coprime to n−1. Any common divisor
+≥ 2 would be coprime to n and divide d−1.
+
+Here is the obstruction.
+
+1. A table that succeeds at g ≥ n(n−1) needs a nonzero
+   [primitive cofactor vector](../../Pinwheel/Collective/TallyPrimitive.lean).
+   Its positive mass is at most n². Dividing by even two
+   would give a collision. A separate argument handles rank loss.
+2. In barycentric coordinates (x,y,n−x−y), if every
+   coordinate difference of an edge is below n in magnitude,
+   its [determinant](../../Pinwheel/Collective/TallyEdges.lean)
+   against any other edge has magnitude at most n(n−1).
+   Three prices with no short edge must all be corners,
+   forcing divisibility by n of the four signed areas.
+   This [bounds each area](../../Pinwheel/Collective/TallyFaces.lean).
+3. For [disjoint edges](../../Pinwheel/Collective/TallyDisjoint.lean)
+   spanning n along the same coordinate, n divides every
+   price in that coordinate. Otherwise orient the two
+   axes to give (n,0) to (0,r) and (0,n) to (s,0).
+   The determinant is n²−rs. Each distance is positive
+   and coprime to n by primitivity. If both equal one,
+   the third coordinate is (0,n−1,0,n−1), also impossible.
+   Thus [rs ≥ d](../../Pinwheel/Collective/TallyCorner.lean).
+4. Positive mass is bounded by the largest absolute singleton
+   or pair sum, since all four sum to zero. Pair sums
+   are exactly the disjoint determinants up to sign.
+   This proves the upper bound. The proposed longer prices
+   attain it by a direct decoder. At fixed n all inverses
+   can be computed before seeing any input.
+
+This theorem concerns additive prices. It does not assume
+a word generator, transmitter implementation or sampling margin.
+The connection to masks and the stronger even-width converse
+are separate obligations.
