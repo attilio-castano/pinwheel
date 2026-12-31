@@ -263,7 +263,7 @@ import Pinwheel.Collective.QuotaExact
 import Pinwheel.Collective.OrdinalAnswer
 import Pinwheel.Collective.FutureDecoder
 import Pinwheel.Collective.AllocationSystem
-import Pinwheel.Collective.HallProbe
+import Pinwheel.Collective.HallSeries
 import Pinwheel.Collective.MirrorSample
 
 /-!

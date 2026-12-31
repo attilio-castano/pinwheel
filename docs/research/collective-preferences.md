@@ -55,3 +55,50 @@ commands, clocks, public timing and all auxiliary masks.
 Decide on any RTL and functional cell replay separately
 after the source results. Keep the guard-03 release and
 candidate files fixed. No physical or external actions.
+
+## A projection onto all optimal certificates
+
+For Γ-free requests use the actual awards, starting at the
+last row. Maintain the union of wishes of the selected
+suffix. A zero preference chooses inclusion only when
+forced. A one preference chooses inclusion whenever legal.
+The [two tests](collective-hall.md#proof-and-construction)
+are exactly what we need. A short row or a row with an
+award in the union must belong. A row may belong iff *all*
+of its unclaimed opportunities are in the union.
+
+Every eligible suffix extends, because the forced condition
+implies the allowed one. If a preference conflicts with the
+answer, no tight set with that **same suffix** could honor
+it. The result therefore agrees with the preference word
+at the last position where it differs from any other
+feasible choice. It is uniquely closest in the order that
+gives the last job first say, then the previous job and so on.
+
+Three useful consequences follow.
+
+1. Every tight set is available. Supply its membership bits
+   and get them back. Running the projection twice always
+   gives the result of the first run.
+2. Changing any preference from 0 to 1 can only add members.
+   Both tests are monotone in the suffix union. This gives a
+   monotone retraction, with the two old extremes as its
+   values on the all-zero and all-one words.
+3. This does **not** minimize the number of disagreements.
+   Give d unit jobs the same d open windows. Only the empty
+   set and all d jobs are tight. A final one after d−1 zeros
+   selects all jobs, with d−1 disagreements against just
+   one for the other feasible choice. The ratio is unbounded.
+
+In the interval case, each row simply chooses whether to
+time opportunity c or c+1. The rest of that row's return
+circuit is independent of the bit. In particular, all the
+awards are independent of these choices.
+
+See [existence](../../Pinwheel/Collective/HallGuide.lean),
+[priority](../../Pinwheel/Collective/HallPriority.lean),
+[monotonicity and image](../../Pinwheel/Collective/HallRetraction.lean)
+and [Series.priority](../../Pinwheel/Collective/HallSeries.lean).
+The latter is about compositions of dates under the rank
+and hold laws. It does not take receipt of a host command
+or a physical propagation time as an axiom.

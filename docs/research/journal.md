@@ -8468,3 +8468,12 @@ by explicit sense equalities at `-03`, the same-phase
 completion observation and idle after masks. Rechecked
 HallProbe after changing the shared proof. The guard-03
 circuit is unchanged.
+
+### All optimal certificates by local choice, December 31
+
+`build/collective/preference-proof-01` through `-04`
+built the [private-preference rules](collective-preferences.md#a-projection-onto-all-optimal-certificates).
+Checked standard axioms of guide, Guide.priority, Guide.fixed,
+Closer.antisym, Guide.mono, image, Guide.project, Series.priority
+and Series.uniform. Rebuildable local logs. Assignment and
+date calculus only.
