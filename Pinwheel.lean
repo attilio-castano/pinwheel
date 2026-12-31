@@ -271,6 +271,7 @@ import Pinwheel.Collective.TeamSelect
 import Pinwheel.Collective.PassiveCount
 import Pinwheel.Collective.PassiveSorted
 import Pinwheel.Collective.PassiveRegion
+import Pinwheel.Collective.PassiveFrontier
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.

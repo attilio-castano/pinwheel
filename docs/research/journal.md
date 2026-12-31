@@ -8613,3 +8613,12 @@ or trace was created. The original timed equality
 control already owns `timed_controls`. Rename just the
 new suite to `timed_margin`, preserving the individual
 case names and stimuli, and use a fresh tag.
+
+### The exact time of adaptive polling, December 31
+
+`build/collective/passive-proof-22` to `-29` built
+[the role adversary and achieving programs](collective-teams.md#exact-time-after-one-hit-per-plan).
+Only standard axioms in Allowed.expense, settleBoth,
+Solves.bind, borderMixed, partner, positive, frontier and
+scaleTime. All local build logs regenerable. Conditional
+on the test model. No hardware or clock rate implied.

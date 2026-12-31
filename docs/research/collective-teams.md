@@ -579,3 +579,119 @@ byte-identical suite reports across implementations.
 ```text
 --suite team_controls --suite team_small --suite team_plans --suite team_scale
 ```
+
+## Exact time after one hit per plan
+
+The [adaptive comparison](../../Pinwheel/Collective/PassiveFrontier.lean)
+is now sharp for an important regime. Suppose k ≥ p.
+For q even and positive, or q odd and at least five,
+the **exact** worst-case number of tests for count or
+for parity, allowing both polarities, is
+
+```text
+max(ceil(pq/2), pq−k).
+```
+
+For conjunctions alone the answer is pq for every q.
+At q = 3 and k = p the mixed optimum is 2p. Finite-width clocked hardware is a
+separate question. Here each adaptive test can be
+chosen after any answer. The decoder may retain a
+whole path. One input bit per volunteer is essential.
+
+At 10 × 24 × 2, [scaleTime](../../Pinwheel/Collective/PassiveFrontier.lean)
+gives 230 tests with ten hits, 180 with 60 and 120
+with 120 or more. With positive tests alone, ten hits
+and 240 tests are simultaneously possible. The count
+guard F has ten opportunities to spend a credit in
+the plans, and a separate timed discharge at the end.
+It implements the positive scan by repeated waits
+and a fixed recovery interval. It needs spacing and
+service clocks that are free in the mathematical model.
+This comparison says why **ten** meaningful matches can
+be so much more powerful than one.
+
+### Charging a probe
+
+[Leave roles unsettled](../../Pinwheel/Collective/PassivePosition.lean).
+Fix a settled role to have exactly one volunteer. If a
+conjunction can be false, pick a violating literal. By
+settling at most one further role we can make that literal
+false permanently. The input can be either zero or one
+since its counterpart can be set to the other value.
+
+* Test a positive conjunction this way. It either already
+  holds or can be forced false at cost at most one role.
+* For mixed polarity resolve the positive conjunction
+  first. If it always holds, resolve the remaining one.
+* For two inverted lines, force a failure of the first
+  underlying conjunction if possible, then do the same
+  for the second. If the second is invariably true now,
+  the test has missed at cost at most one. Only a hit can
+  require settling two new roles.
+
+These [responses](../../Pinwheel/Collective/PassiveProbe.lean)
+leave all unsettled bits independent. At a leaf even one
+free role would allow a single-switch change in the answer.
+Thus [T + min(T,k) ≥ pq](../../Pinwheel/Collective/PassiveSettle.lean)
+with both polarities and T ≥ pq with high tests alone.
+This is a worst-case lower bound. Particular inputs can
+be settled much sooner.
+
+### Matching programs
+
+An [algebra of adaptive tests](../../Pinwheel/Collective/PassiveProgram.lean)
+adds time and hit budgets for sequential composition, even
+with a continuation chosen by the earlier result. For
+branching use the larger budgets, subtracting the
+positive test from the allowance of the hit branch.
+
+1. Give a plan d hits for 1 ≤ d ≤ ⌊q/2⌋.
+   [Ask for an empty role](../../Pinwheel/Collective/PassiveRoles.lean)
+   at each of the first q−2d roles. A hit fails the whole
+   plan immediately. Then test the remaining d pairs
+   for **both** roles filled, by inverting the two inputs.
+   Stop the plan at any miss. Time q−d, at most d hits.
+   If only positive tests are allowed, check every role
+   singly until one fails. Use one hit.
+2. [Sum the answers](../../Pinwheel/Collective/PassiveTally.lean)
+   across plans. This realizes every budget from p to
+   p⌊q/2⌋. That suffices for even q.
+3. When q = 2m+1 and m ≥ 2, take any
+   [two plans](../../Pinwheel/Collective/PassiveOdd.lean).
+   Ask whether their two first roles are both filled.
+   If so check the m remaining pairs of each. If either
+   is missing, check whether the first plan's first
+   role is empty. When it is, drop that plan and spend
+   at most m+1 more tests on the second. Otherwise drop
+   the second and check just m pairs in the first.
+   This costs at most max(1+2m,2+m+1) = q tests and
+   at most q hits for both answers together. Each pair
+   of plans trades one extra hit for a saved test.
+   There are enough disjoint pairs to reach ⌊pq/2⌋ hits.
+
+The cross-plan branch matters. Asking all roles of one
+plan before looking at the next costs an extra test per
+pair at these odd widths. At width three the arithmetic
+in the miss branch fails. This example illustrates why
+the best composition can mix tasks even when the final
+answer is just a sum.
+
+### The first unresolved odd case
+
+Can two plans of three roles with two volunteers per
+role be counted in three adaptive two-line tests?
+Check even parity. Try a decision tree with any
+signed literals driving the two passive inputs at
+each node, either polarity, arbitrary Boolean answers
+at the leaves. Permit input-independent true and
+false tests. If negative, look for a small finite set
+of rosters witnessing the failure. Verify against an
+independent encoding or by a direct argument. If
+positive, exhaust all 4,096 rosters on the witness.
+Check the five-role and two-role constructions as
+controls. Use the existing local tool paths with a
+single solver, at most two million live assignments
+or Boolean constraints per instance, one study at a
+time. Reserve 20 minutes solver time across attempts.
+Keep inputs and diagnostics for every run in the
+study's generated output directory.
