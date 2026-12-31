@@ -336,3 +336,58 @@ data tick. This proof uses the [joint phase and count
 readout](collective-blocks.md#the-observer-returns-both-states).
 It does not assume that every late edge was seen, or
 that all repetitions had identical observed durations.
+
+## Results from the engine
+
+`build/collective/tally-test-01` passed nine host
+tests. `tally-source-01` ran all 15 sessions from reset
+using the Lean network driver. 4,629,586 chip edges,
+trace digest
+`78acf9de4172d1040a46682d96a82b0e587e5cc559463dabe225372fa8823aa5`.
+[The cases](../../scripts/collective/tally_pins.py)
+include both the exact alias and the two-clock error
+above. The former gives (52,32) for **both** calendars
+and the decoder rejects the population size.
+The latter returns exactly the predicted wrong answer
+(2,1,0,0), with all replies identical to the successful
+zero- and one-tick runs.
+
+* With n=9 and 66 slots the split panel has 16
+  participants plus two observers. One member adds
+  A just at the last slot. Eleven TX bits change in
+  one request at 5,105. The bins go from (17,17,16,16)
+  to (18,16,16,16). The two falls go from (7,638,6,650)
+  to (7,598,6,642). All 356 runtime replies agree.
+  410 host commands including installation. The
+  wall is 11,099 clocks including setup.
+* With n=32 and 1,008 slots each of two participants
+  sends 65,520 bits. The input change flips 52,235
+  payload bits in 1,615 requests. **Only four clocks**
+  separate the first falls, 405,526 versus 405,530.
+  The second fall is 310,298 both times. The readout
+  recovers the two extreme histograms above. All 2,056
+  runtime replies match. All four images have two
+  instructions. Setup 736 clocks. Release at 520,478.
+  Wall 521,459 including setup and final replies.
+
+All fall and request dates start after independent
+uploads, measured as zero-based ticks on the common
+schedule. Both observers use BUSY. A controller must
+time those falls. No RX is needed for this measurement.
+
+### Matched baseline before replay
+
+To compare the two designs on **identical inputs**
+use the same pair of 1,008-bit A and B records
+before expansion. With one participant per role the
+one-line presence and the two-line unanimity questions
+coincide. Run [the existing short overlap](collective-overlap.md)
+at n=23, the smallest fitting short parameter. Its
+first alias is 1,057. Expect 181 ticks per slot
+instead of 260 and 32 refill requests instead of
+2,048. Predicted later falls relative to first data
+are 287,449 and 293,149 clocks. Allow 3 million
+additional source edges for the matched pair. Keep
+the same unilateral checks before selecting replay.
+This compares two existing designs. It is not a
+claim of optimal time across protocols.

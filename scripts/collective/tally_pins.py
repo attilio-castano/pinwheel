@@ -3,7 +3,8 @@ from dataclasses import asdict
 
 from streaming_wire_cases import require
 
-from . import sample_line_pins as pins
+from . import overlap_pins, sample_line_pins as pins
+from .overlap import Layout
 from .tally import Tally, census, expand
 
 
@@ -93,3 +94,19 @@ def tally_scale(runner):
     c, e = pair[0]["relative"]
     require(pair[1]["relative"] == (c+4, e), "Expected only one C credit")
     return pair
+
+
+def tally_baseline(runner):
+    """Short two-line cell. Same private presence bits, with one sender in each pool."""
+    cases = []
+    for j, rows in enumerate(opposite()):
+        a, b = rows
+        require(set(a) <= set("A-") and set(b) <= set("B-"), "Check role assignment")
+        left = "".join("1" if x == "A" else "0" for x in a)
+        right = "".join("1" if x == "B" else "0" for x in b)
+        record = overlap_pins.trial(runner, f"tally-baseline-{j}", Layout(23),
+                                    (left,), (right,))
+        require(record["answer"] == census(rows), "Different calendar semantics")
+        cases.append(record)
+    overlap_pins.paired(*cases)
+    return cases

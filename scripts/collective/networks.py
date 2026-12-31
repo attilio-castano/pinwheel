@@ -10,8 +10,8 @@ from streaming_wire_cases import require
 from . import (address_pins, alignment_pins, allocation_pins, barrier_pins, booking_panel, booking_pins, catalan_pins,
                compatibility_pins, context_pins, count_pins, coverage_pins, crossings, final_pins, front_pins, hall_pins,
                matrix_pins, option_pins, overlap_pins, ownership_pins, rank_pins, relation_pins, relative_pins,
-               ring_pins, rule_pins, run_pins,
-               serial_alignment_pins, skew_pins, statistic_pins, team_pins, timed_pins,
+               ring_pins, rule_pins, run_pins, serial_alignment_pins, skew_pins,
+               stages_pins, statistic_pins, tally_pins, team_pins, timed_pins,
                triangle_pins, turn_pins, veto_pins, vote_pins,
                weighted_pins, window_pins)
 
@@ -68,9 +68,13 @@ ADDRESS = (address_pins.address_controls, address_pins.address_private,
            address_pins.address_rules, address_pins.address_scale)
 OVERLAP = (overlap_pins.overlap_small, overlap_pins.overlap_controls,
            overlap_pins.overlap_panel, overlap_pins.overlap_scale)
+TALLY = (tally_pins.tally_small, tally_pins.tally_controls, tally_pins.tally_panel,
+         tally_pins.tally_scale, tally_pins.tally_baseline)
+STAGES = (stages_pins.stages_small, stages_pins.stages_controls, stages_pins.stages_panel,
+          stages_pins.stages_scale)
 ALL = (SHORT + LARGE + TIMESTAMPS + BOOKING + CATALAN + FRONTS + ALIGNMENTS
        + VETO + RELATIONS + TURNS + CONTEXTS + OPTIONS + SKEW + STATISTICS + ALLOCATION + HALL
-       + TIMED + TEAM + ADDRESS + OVERLAP)
+       + TIMED + TEAM + ADDRESS + OVERLAP + TALLY + STAGES)
 SUITES = {f.__name__: f for f in ALL}
 require(len(SUITES) == len(ALL), "Repeated network suite")
 
