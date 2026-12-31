@@ -95,3 +95,95 @@ Thus U may be arbitrary, while V on two levels still obeys
 the [two-mask law](collective-five.md). A common fee of
 (c,e) shifts (U,V) by (c−2e,5e), preserving the programmed
 phase. This existence argument gives no short implementation.
+
+## Which five-cycles carry an extra register?
+
+Take a program G that cycles through all five phases. Let
+S be its two total fees summed over the five starts. Write
+F for any signed operation that commutes with G. The following
+classification makes no assumption that F is initially a
+permutation.
+
+1. Write F as G taken i times followed by a uniform charge d,
+   for a unique i from zero to four and a unique pair of signed
+   integers d. Indeed, on any one start we can match F's phase
+   by choosing i and match both charges by adding d. The other
+   four entries are forced by commuting around the cycle.
+   All these operations commute with each other.
+2. Five copies of G pay S on *every* start and restore the
+   phase. When adding i and j, carry S into the two charges
+   if i+j reaches five. This is the only relation needed.
+3. Equivalently, index F by its rotation i and aggregate
+   charges T. The exact condition is
+
+       T ≡ i S   (mod 5)   on both coordinates.
+
+   Given such a pair, d = (T − i S)/5. Composition adds T
+   over the integers and i modulo five.
+4. If either entry of S is nonzero modulo five, T determines
+   i. The group is a lattice of index five in the integer
+   plane. For instance, if the E entry is nonzero, take T_E
+   freely, then T_C = λ T_E + 5u for an arbitrary integer u,
+   where λ S_E = S_C modulo five. Otherwise interchange
+   the coordinates.
+5. If both entries are zero modulo five, choose T/5 freely
+   and i independently. The group is **two integers and a
+   separate register modulo five**. The register is visible
+   even with the aggregate charges held fixed.
+
+The [proof of the normal form](../../Pinwheel/Collective/ArithmeticCommuting.lean)
+shows that one observation from a known input phase determines
+the whole transformation. This assumes accurate phase and
+both actual bills, as in the
+[terminal decoder](collective-readout.md). The
+[residue proof](../../Pinwheel/Collective/ArithmeticTotals.lean)
+checks the compatibility law, uniqueness, addition and the
+exact criterion for losing the independent register. In all
+cases the action is on signed tables. To build it with
+nonnegative execution costs, include the price of compilation.
+
+### Why start with one cycle?
+
+Take any family of pairwise commuting operations that acts
+transitively. This means that for each pair of phases the
+family contains an operation taking the first to the second.
+One can include all sequences of generators when checking
+this hypothesis. Pick a member A that moves zero to one.
+Its image is invariant under the family, hence is the whole
+set and A is bijective. If it fixed a phase it would fix
+all of them. If A squared fixed a phase it would fix them
+all too, leaving an involution without a fixed point on an
+odd set. Thus each phase, its successor and its second
+successor are distinct. Three forward positions from any
+start meet the three backward positions from any target.
+A therefore cycles through the whole set. See
+[ArithmeticOrbit](../../Pinwheel/Collective/ArithmeticOrbit.lean).
+
+Consequently every such family fits the classification.
+Requiring just the *phase* maps to commute would lose the
+fee equations that made it work. Dropping transitivity also
+matters. For example, five independent pairs of phase-dependent
+fees with identity destinations all commute. A single execution
+can see only its own pair.
+
+### Programming a table
+
+In [ArithmeticProgram](../../Pinwheel/Collective/ArithmeticProgram.lean)
+the theorem `program`, given the same 24-symbol library, checks
+one further condition. A table of (i,T) selected by arbitrary
+unions is programmable up to common fees exactly when
+
+* every row fits the congruence, and
+* T_E as a function of supply is possible as an aggregate
+  E price up to translation.
+
+For a concrete comparison keep exactly the same rotation by
+one. The released symbol has S = (2,1). For a bare rotation
+take S = (0,0) with zero *relative* prices everywhere. In
+the latter case the two fees d are independent of the
+starting phase, and the output phase is the input plus i.
+Thus one may prescribe an arbitrary update i and C bill as
+functions of the union, together with **any** E bill whose
+fivefold multiple passes the profile test. No extra masks
+or consistency checks link those choices in the existence
+theorem. The number of symbols may still be large.
