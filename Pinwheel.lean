@@ -263,6 +263,7 @@ import Pinwheel.Collective.QuotaExact
 import Pinwheel.Collective.OrdinalAnswer
 import Pinwheel.Collective.FutureDecoder
 import Pinwheel.Collective.AllocationSystem
+import Pinwheel.Collective.HallInterval
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.
