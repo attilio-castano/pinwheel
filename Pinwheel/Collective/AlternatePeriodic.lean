@@ -60,9 +60,10 @@ theorem Pattern.chain (u : Pattern c q out) (l : Ledger h)
   rw [Nat.mul_succ,Nat.add_comm (q*j),←Nat.add_assoc]
   exact tail j (by omega)
 
-theorem Timed.wave (go : Timed h c t n) (u : Pattern c q out) :
+theorem Timed.completed (go : Timed h c t n) (u : Pattern c q out) :
     (∀ i, i < t → (h.state i).pins = {}) ∧ (h.state t).pins = c.lowPins ∧
-    (∀ j, j ≤ n → Trace h (t+q*j) q out) ∧ Fell h (t+q*(n+1)) := by
+    (∀ j, j ≤ n → Trace h (t+q*j) q out) ∧ Fell h (t+q*(n+1)) ∧
+    Resting h (t+q*(n+1)+1) := by
   obtain ⟨f,rfl,start,quiet⟩ := go.cmd
   obtain ⟨phase,pc,left⟩ := start.fetch
   obtain ⟨ready,pins⟩ := Span.prime (h := h) (row := 0)
@@ -79,6 +80,16 @@ theorem Timed.wave (go : Timed h c t n) (u : Pattern c q out) :
     rw [show i = f+1 by omega,h.transition]
     simp [Program.StreamingReady.step,(h.runtime f).1,start.cmd,start.ok,State.start,go.last.openPin]
   · exact pins.trans (u.entry _)
-  exact ⟨by simp [halt.1,Phase.busy],(halts (h := h) (t := f+2+q*(n+1)) halt go.last.last).2⟩
+  obtain ⟨idle,off⟩ := halts (h := h) (t := f+2+q*(n+1)) halt go.last.last
+  refine ⟨⟨by simp [halt.1,Phase.busy],off⟩,?_⟩
+  intro i le
+  exact (idleAfter (h := h) (t := f+2+q*(n+1)+1) (Or.inl off) idle
+    (fun j lo _ => go.last.quiet j (by omega)) le).1.trans go.last.openPin
+
+theorem Timed.wave (go : Timed h c t n) (u : Pattern c q out) :
+    (∀ i, i < t → (h.state i).pins = {}) ∧ (h.state t).pins = c.lowPins ∧
+    (∀ j, j ≤ n → Trace h (t+q*j) q out) ∧ Fell h (t+q*(n+1)) := by
+  obtain ⟨before,pin,wave,fall,_⟩ := go.completed u
+  exact ⟨before,pin,wave,fall⟩
 
 end Pinwheel.Collective.Alternate

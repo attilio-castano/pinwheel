@@ -26,7 +26,7 @@ structure Beat (x : Line) (t m : Nat) : Prop where
 structure Clocked (g : Shape) (h : Execution bus p) (x : Line) (t m c : Nat) : Prop where
   launch : ∃ f, Launch g h f c ∧ f+12 = t
   last : Alignment.Final h t
-  inputs : ∃ a, Beat a t m ∧ ∀ i, t ≤ i+7 → (contact h i ↔ a i ∧ x i)
+  inputs : ∃ a, Beat a t m ∧ ∀ i, t ≤ i+7 → (contact h i g.sense ↔ a i ∧ x i)
 
 theorem Carries.and (one : Carries x t m z) (two : Carries y t m w) :
     Carries (together x y) t m (fun j => z j ∧ w j) := by
@@ -43,18 +43,17 @@ theorem Emits.next (wire : Emits h t m z) (v : Fin 3) (lag : Lag) :
   rw [show t+6+12*j = t+12*j+6 by omega]
   exact wire _ _ _ lt
 
-theorem Clocked.run (sense : g.sense = true) (go : Clocked g h x t m c)
+theorem Clocked.run (go : Clocked g h x t m c)
     (line : Carries x t m z) : Running g h t m c z := by
   obtain ⟨f,start,rfl⟩ := go.launch
   obtain ⟨a,clock,eq⟩ := go.inputs
-  refine ⟨⟨?_,?_,?_⟩,sense,?_,go.last⟩
+  refine ⟨⟨?_,?_,?_⟩,?_,go.last⟩
   · exact fun j lt yes => (eq _ (by omega)).mpr ⟨clock.pulse j lt,(line j lt).core yes⟩
   · intro j lt no i lo hi
     exact Bool.eq_false_iff.mpr (fun hit => (line j lt).block no i lo hi ((eq i (by omega)).mp hit).2)
   · intro j lt i lo hi
     exact Bool.eq_false_iff.mpr (fun hit => clock.gap j lt i lo hi ((eq i (by omega)).mp hit).1)
   apply start.begin.1.silent (by omega)
-  rw [sense]
   intro i lo hi
   exact Bool.eq_false_iff.mpr (fun hit => clock.pre i (by omega) hi ((eq i (by omega)).mp hit).1)
 

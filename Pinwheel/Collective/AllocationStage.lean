@@ -64,7 +64,7 @@ theorem Stage.carry (s : Stage node input bid t n m) :
   obtain ⟨clock,time,pins⟩ := s.left
   refine ⟨s.A.launch,s.A.last,clock,time,?_⟩
   intro i lo
-  rw [packed (pins i lo)]
+  rw [show copy.sense = true from rfl,packed (pins i lo)]
   simp
 
 theorem Stage.claim (s : Stage node input bid t n m) :
@@ -72,7 +72,7 @@ theorem Stage.claim (s : Stage node input bid t n m) :
   obtain ⟨clock,time,pins⟩ := s.right
   refine ⟨s.V.launch,s.V.last,clock,time,?_⟩
   intro i lo
-  rw [packed (pins i lo)]
+  rw [show veto.sense = true from rfl,packed (pins i lo)]
   simp [together,and_assoc]
 
 theorem Stage.forward (s : Stage node input bid t n m) :
@@ -80,7 +80,7 @@ theorem Stage.forward (s : Stage node input bid t n m) :
   obtain ⟨clock,time,pins⟩ := s.back
   refine ⟨s.B.launch,s.B.last,clock,time,?_⟩
   intro i lo
-  rw [packed (pins i lo)]
+  rw [show copy.sense = true from rfl,packed (pins i lo)]
   simp [and_comm]
 
 end Pinwheel.Collective.Allocation

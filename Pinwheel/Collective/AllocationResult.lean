@@ -38,9 +38,9 @@ theorem Stage.result (s : Stage node input bid t n m) (data : Holds input t m z)
     (tail : Tail n g z) (room : endRow z n g + bid.cap < m) :
     Result node bid z t n m g := by
   have wants := s.sends.tail
-  have A : Running copy node.carry.run t m n z := s.carry.run rfl (data false)
+  have A : Running copy node.carry.run t m n z := s.carry.run (data false)
   have V : Running veto node.claim.run t m bid.cap (bid.ask z) :=
-    s.claim.run rfl ((data true).and (s.sends.line _))
+    s.claim.run ((data true).and (s.sends.line _))
   have a : Found z m (n+1) (endRow z n g) := ⟨by omega,tail.terminal⟩
   obtain ⟨u,le,yes⟩ := tail.credit wants
   have v : Found (bid.ask z) m (bid.cap+1) u := ⟨by omega,yes⟩
@@ -48,7 +48,7 @@ theorem Stage.result (s : Stage node input bid t n m) (data : Holds input t m z)
   have claimed := V.vetoing v
   have wire : Carries node.control (t+6) m (bid.out z) :=
     (eligible.next _ _).and (claimed.next _ _)
-  have B := s.forward.run rfl wire
+  have B := s.forward.run wire
   have next := tail.pass wants
   have b : Found (bid.out z) m (n+1) (endRow z n g + bid.cap) := by
     rw [← conservation]
