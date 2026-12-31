@@ -8845,3 +8845,13 @@ the 512 closure batches in 263 s, `-21` closed the
 Both noTriangle and twoMasksOnly use only propext,
 Classical.choice and Quot.sound. No native decision
 axiom. The build logs and Lean objects are regenerable.
+
+### Turning the price into one measurement, December 31
+
+`build/collective/five-proof-22` through `-27`
+built Program, Rows, Returns, Totals, Meter and
+its concrete [witnesses](collective-five.md#two-different-counters-on-a-single-execution).
+reversibleLaw, twoPrices, onC and onE have only the
+standard axioms. The count contracts concern one
+execution on the four-tick model without stream limits.
+Build logs can be regenerated.

@@ -429,3 +429,72 @@ test with overlapping participant requests. This
 is the ideal recurrence. Check the packet limits
 separately and specify another budget before any
 public-pin run.
+
+## Two different counters on a single execution
+
+One can preserve all five alternatives, update the state
+by any requested permutation, hold the other counter
+constant and get the same answer on **every starting
+state**. The choice of counter matters.
+
+* **C can count any function** from request sets to
+  natural numbers, including any two of three roles.
+* **E can count a two-valued decision with any positive
+  step exactly for a conjunction of two masks.** In
+  particular it cannot count any two of three roles.
+  That impossibility still holds if C is allowed to vary.
+
+The same nonnegative base is added to the answer on
+every request and every start. The input roles may be
+supplied by overlapping groups of participants. Their
+union selects the row. [onC and onE](../../PinwheelWitness/FiveMeter.lean)
+use the exact [Count](../../Pinwheel/Collective/FiveMeter.lean)
+contract on the indexed guards. To require the premium
+on every start, the E sum must rise by five times the
+step. If the sum rises by just one, one can instead
+put that whole increment on a **chosen** start, with
+all other charges unchanged.
+
+### Redistributing charges and changing the state update
+
+[reversibleLaw](../../PinwheelWitness/FiveMeter.lean)
+also applies to prices with **more than two values**.
+Prescribe a permutation and ten integers per row,
+one C and one E charge for each of the five possible
+inputs. Allow a common offset for each counter.
+The table is realizable exactly when the sum of its
+five E entries per row, up to a constant, is obtainable
+on some reversible program. Deciding which profiles
+occur for more than two values is a further problem.
+
+1. [Rows](../../Pinwheel/Collective/FiveRows.lean)
+   realizes any such table with a common E sum.
+   Start with a common operation. Visit the subsets
+   with supersets first. A test on the complement
+   of X sees a high pin exactly on the subsets of X.
+   This includes X and misses all the earlier rows.
+   Use the existing two-way codebook to keep the
+   low branch unchanged and correct X on the high
+   branch. The required change in E sum is zero.
+   The adjustments to C are free to vary.
+2. [Returns](../../Pinwheel/Collective/FiveReturns.lean)
+   recovers the actual update and fees of an arbitrary
+   reversible word. For each row let g be its permutation
+   and f the one we want. Prepend the permutation
+   g⁻¹ ∘ f. Subtract the fees that the suffix will charge
+   at that **new** input from the requested fees.
+   The five suffix E entries are merely reordered.
+   Their sum cancels the varying part, leaving a common
+   E sum. Step 1 implements this whole prefix. The
+   [composition proof](../../Pinwheel/Collective/FiveTotals.lean)
+   accounts for both counters.
+3. When necessary add an identity prefix with enough
+   matches that both offsets are nonnegative. All
+   charges on the actual hardware recurrence are
+   natural numbers.
+
+This is a language result. There are 2ⁿ rows for n
+request items. Even one ordered choice can cost many
+symbols. No claim of efficient evaluation for arbitrary
+tables follows, nor does a match total by itself
+supply a public readout.
