@@ -9175,3 +9175,14 @@ replay-only and suite registration changes in
 on RTL and gates. Keep the local comparison data,
 prior controls, source reports and logs. The checks
 are repeatable given the same tool and model inputs.
+
+### Bounded feedback, December 31
+
+`build/collective/rounds-proof-01` through `-06`
+cover prices, admissible offers, single rises,
+a whole batch, the surviving neighbor and the
+[adaptive lower bound](collective-rounds.md#how-many-parties-need-to-be-fixed).
+`Rounds.budget`, `parityOnce` and `parity` list
+only the standard axioms. These are regenerable
+local proof checks of an abstract communication
+model.

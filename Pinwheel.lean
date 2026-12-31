@@ -358,6 +358,10 @@ import Pinwheel.Collective.DeadlinePolicy
 import Pinwheel.Collective.DeadlineBoard
 import Pinwheel.Collective.RoundsBudget
 import Pinwheel.Collective.RoundsBox
+import Pinwheel.Collective.RoundsMove
+import Pinwheel.Collective.RoundsObserve
+import Pinwheel.Collective.RoundsAdjacent
+import Pinwheel.Collective.RoundsTree
 import Pinwheel.Collective.CadencePulse
 import Pinwheel.Collective.CadenceTimer
 
