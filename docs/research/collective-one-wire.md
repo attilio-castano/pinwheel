@@ -391,3 +391,52 @@ additional source edges for the matched pair. Keep
 the same unilateral checks before selecting replay.
 This compares two existing designs. It is not a
 claim of optimal time across protocols.
+
+### What the saved wiring costs
+
+The matched source pair passed exactly. Here a tick
+is a model clock. Aggregate service sums transaction
+lengths across independent host ports. It excludes
+gaps and one reset tick per chip. Wall is the maximum
+over ports including upload, idle waits and RELEASE.
+
+| Both records are the same 1,008 private bits per role | Single line | Short overlap |
+| --- | ---: | ---: |
+| Chips | 4 | 4 |
+| Data nets + internal marker returns | 1 + 0 | 2 + 2 |
+| Instructions across the chips | 8 | 10 |
+| Bits uploaded by the two senders | 131,040 | 2,016 |
+| EXCHANGE64 requests | 2,048 | 32 |
+| Commands including installation | 2,068 | 54 |
+| Aggregate service ticks | 512,804 | 13,326 |
+| Longest cold boot | 736 | 1,226 |
+| Nominal data clocks | 262,080 | 182,448 |
+| Both answers known from first data, case 0 | 405,188 | 287,449 |
+| Both answers known from first data, case 1 | 405,192 | 293,149 |
+| Fixed wall clocks in either case | 521,459 | 373,788 |
+
+Each design uses two senders, one per role.
+Each sender and observer has its own host port.
+Both designs require measuring two completion dates.
+Use 245 ticks per ordinary transaction, 248 per refill.
+The dense TX schedule refills after the first packet
+every 256 ticks, with eight clocks between transactions
+and a four-clock smaller first separation. The short
+overlap has 11,584 clocks between regular refill starts.
+The short cell wins here on both service and completion.
+The single wire allows arbitrary multi-role private
+offers and avoids the return-path assumptions. It is
+also a way to obtain the same charge resolution with
+just two fixed observer strides, four and eight.
+
+### Replay decision
+
+Include the two baseline cases. For all five explicit
+suites `tally_small tally_controls tally_panel tally_scale
+tally_baseline`, expect 7,616,950 edges and trace
+`e2f8df8ce60e7b4a152c4652a3ffbd134cfada828aec9260c4778a21eaafd9ff`.
+Allow 7.7 million edges each for RTL and guard-03
+functional gates plus the two fresh source generations.
+Use the same ordering, resource cap and source field
+comparison as the [overlap replay](collective-overlap.md#replay-decision).
+Keep the exact alias and silent failure.

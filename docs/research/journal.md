@@ -9090,3 +9090,15 @@ tests in `repair-test-02` and `repair-sweep-02`
 passed after the [correction](collective-repair.md#first-boundary-correction).
 Preserve both attempts locally. The build outputs
 and sweeps are regenerable.
+
+### One-line pilots, December 31
+
+`build/collective/tally-test-01` passed nine tests.
+`tally-source-01` saved 15 cases, including the alias
+and corrupted answer, in 4,629,586 edges. Added the
+[matched baseline](collective-one-wire.md#what-the-saved-wiring-costs)
+at `23702e00`. `tally-source-02` supplied the other
+two cases in 2,987,364 edges. Separate independent
+installations followed by simultaneous execution.
+Preserve all JSON for replay. Pilots use the source
+engine only.
