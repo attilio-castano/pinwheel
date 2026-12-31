@@ -308,6 +308,7 @@ import Pinwheel.Collective.HistogramScan
 import Pinwheel.Collective.HistogramBoard
 import Pinwheel.Collective.HistogramCost
 import Pinwheel.Collective.HistogramDigit
+import Pinwheel.Collective.HistogramPhase
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.

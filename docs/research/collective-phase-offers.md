@@ -152,3 +152,26 @@ an all-seeing encoder. These results concern decodability
 with the label supplied. Realizing that label on the same
 wires and recovering it in the presence of jitter are
 further questions.
+
+### Keep the residue
+
+[Unfolding](../../Pinwheel/Collective/HistogramUnfold.lean)
+checks the predicted decoder including negative quotients.
+Compute δ from (c−T) mod p. Let u be the least
+nonnegative residue of floor(X₀/n)−δ modulo p.
+Recover s = s₀+uM and d = d₀−u, then recover the four
+bins. This works even with an independent delay of
+0 to p−1 clocks in the interval from c to e. A delay
+in the interval to c can now change the answer.
+
+[The slot theorem](../../Pinwheel/Collective/HistogramSpread.lean)
+derives the two prices from the proposed raw release
+intervals. Because δ < p neither exclusive pulse loses
+a hit. The left guard exits fully eligible. The right
+guard has at most δ ticks of recovery, well before
+its next release. [Composition](../../Pinwheel/Collective/HistogramPhase.lean)
+then establishes both prices for arbitrarily many slots
+and decodes from the two proposed stop equations.
+This argument still assumes the intervals and the
+readout equations. The original START-to-halt proof
+uses other pulse widths.
