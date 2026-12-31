@@ -561,3 +561,17 @@ source fields except mode and partitioning.
 ```text
 --suite timed_margin --suite timed_small --suite timed_plans --suite timed_scale
 ```
+
+### Digital replay
+
+At `5b6a1026` all four suites passed. The 34 cases
+include 4,340,340 chip edges per model. RTL and
+functional cell reports were byte identical. All
+fields of the earlier source runs matched except
+mode and partitioning. This includes the deliberately
+wrong result one tick beyond the handoff margin.
+The [journal](journal.md#timed-programs-through-functional-cells-december-31)
+records the two digests. This checks digital behavior
+of the unchanged design at the chosen input edges.
+A board, skew distribution and clock rate remain
+unmeasured.

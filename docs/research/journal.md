@@ -8699,3 +8699,18 @@ requires a uniform bill.
 [Linear](collective-colors.md#four-or-more-usable-states-suffice-in-linear-length).
 Only the standard three axioms in linear. Regenerable.
 The rows have different match totals.
+
+### Timed programs through functional cells, December 31
+
+`build/collective/timed-02/passed.json` from clean
+`5b6a1026` covers [four suites](collective-timed-formulas.md#digital-replay),
+34 sessions, 4,340,340 chip edges per model, 4,258.351 s.
+Guard-03 functional gates and RTL matched byte for byte,
+including the margin controls. Compared fields against
+`timed-source-01` and `-02` (only mode and partitioning
+may differ). All matched. Trace SHA-256
+`e7644c364c4a54edcd6000c79e261824bd61f8646cdcbe9680762e6677483ebd`,
+result SHA-256 on both models
+`c4d1b5d45faa42e69f51eb3d145f975682451372aaa3d6db787014c7d19afe46`.
+Retain the local receipt, reports and model inputs.
+No physical measurements.
