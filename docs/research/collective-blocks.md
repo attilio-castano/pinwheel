@@ -275,3 +275,65 @@ and a characterization of when two strides give
 ordered answers on every input. Check possible
 composition or compression. Use the same host budget
 above. No extra engine or gate runs implied.
+
+## What the second fall really measures
+
+[Serving](../../Pinwheel/Collective/StagesServing.lean)
+allows **any** strictly increasing choice of open slots.
+Slot t may serve step i only if t mod k = (q+i) mod k.
+This includes voluntary skips, even when the present
+slot is usable. Let M be the greatest number served.
+
+[capacity](../../Pinwheel/Collective/StagesCapacity.lean)
+proves an exact version of the guard accounting bound
+
+    q + kH + M = W + Q
+
+where W is the number of slots, H the number of
+guard hits and Q the outgoing phase. This holds even
+off a frame boundary. When a slot is unusable the
+subsequence must skip it. On an open eligible slot
+we can bring the first choice forward to that slot
+and keep every later choice. The recurrence exactly
+matches the guard's consumption of time. The theorem
+`split` adds the optimum on the first word to that on
+the second starting at Q. The only state needed across
+a cut is **the actual guard phase**.
+
+With q=0 the slow fall therefore gives kN−W+M steps.
+A frame-aligned ballot with N=W/k gives M directly.
+For stride one M is the number C of open slots, so
+the fast observer is simply the first member of the
+same family. This differs from [the interval scheduler](collective-booking.md)
+with automatic advances on alternate stages. Here all
+stages use the same resolved wire in a rotating order.
+
+### Which observers always agree on a bound?
+
+[divisors](../../Pinwheel/Collective/StagesDivisors.lean)
+shows that stride d scores at least as high as stride k
+on **every word** exactly when d divides k. Reduce
+the label equations modulo d to prove one direction.
+For the other, close k slots then open just one.
+Stride k can take it. Stride d can do so only if d
+divides k. Trailing vetoes can align any desired
+observer lengths without changing either optimum.
+
+### Further prediction
+
+Equality with the fast observer is interesting. To
+take every open slot, the number of vetoes strictly
+before **each** open slot must be divisible by k.
+Equivalently every run of vetoes preceding an open
+slot has length divisible by k. Seek a proof that the
+lossless strides are the divisors of a single GCD.
+With one open separator per group, feeding private
+prefixes of vetoes should yield a GCD of collective
+maxima, together with their sum. The loss C−M would
+be the minimum number of **additional** vetoes needed
+to restore alignment, with arbitrary final padding.
+Ask about the joint costs for several strides, the
+difference between independent and simultaneous repair
+and how many such observers suffice. Charge deterministic
+end corrections, the drain and all observers. Same
+host limits. No new circuit proposed.
