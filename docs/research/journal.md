@@ -8795,3 +8795,12 @@ lookup and twoEnough use the standard axioms only.
 The hypothesis Excludes remains a separate obligation.
 The positive construction does not use that hypothesis.
 Local proof logs regenerable.
+
+### Reducing unbounded length to finite closure, December 31
+
+`build/collective/five-proof-05` through `-09`
+built FiveGraph through FiveSymmetry. The proof
+of [Closed.excludes](collective-five.md#what-has-been-proved-in-lean)
+is conditional on an atlas, a labeled transition
+table, a valid potential and a closed set of states.
+Local build logs can be regenerated.

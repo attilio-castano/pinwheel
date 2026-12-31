@@ -302,3 +302,23 @@ alphabet, unbounded length two-out-of-three obstruction.
 A constant high predicate alone is excluded from that
 statement so that the constant price cannot masquerade
 as a premium that was never compared to the low price.
+
+[Graph](../../Pinwheel/Collective/FiveGraph.lean) and
+[Floor](../../Pinwheel/Collective/FiveFloor.lean)
+use just the suffix potential S. Label zero means
+there can be no return. Every path to a permutation
+in the atlas lifts to a path in the labeled machine.
+[Corners](../../Pinwheel/Collective/FiveCorners.lean)
+shows that a tie remains tight after each symbol.
+[Progress](../../Pinwheel/Collective/FiveProgress.lean)
+uses the six ties and a single bit for the possible
+premium. [Symmetry](../../Pinwheel/Collective/FiveSymmetry.lean)
+proves that a closed set of records containing
+the start and avoiding the bad return suffices.
+Successors may be given up to simultaneous permutation
+of the three singletons and their complementary pairs.
+These lemmas still need concrete data. Try checking
+them on the 59-label machine and 78,125 records
+obtained with S alone. Measure the cost separately in
+the witness build. If necessary optimize the format or
+reduce the set of checks with a proved stronger invariant.
