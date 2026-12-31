@@ -228,7 +228,7 @@ import Pinwheel.Collective.RingClock
 import Pinwheel.Collective.RetryBoundary
 import Pinwheel.Collective.RetryOwners
 import Pinwheel.Collective.RetrySearch
-import Pinwheel.Collective.RetryAlphabet
+import Pinwheel.Collective.ColorsLaw
 import Pinwheel.Collective.RankBound
 import Pinwheel.Collective.Bank
 import Pinwheel.Collective.CoverProtocol

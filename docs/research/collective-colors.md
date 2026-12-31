@@ -79,3 +79,92 @@ a table in decreasing order of cardinality, applying
 one conditional permutation and one zero-total vector
 per entry. Count the number of masks and the width
 of the resulting program.
+
+### A possible complexity jump at one extra phase
+
+At k=3 every pass run before R must have even length
+to preserve the three distinct states. Consider a top
+word with its first collision at R. The corresponding
+maximal run has odd length. Each proper subset must
+have even pass count inside that same fixed window.
+Try expanding its parity in the OR functions of
+nonempty masks. Are **all** 2^m−1 terms necessary?
+Try sending exactly those masks in binary reflected
+Gray order beginning just after the empty mask.
+Check the neighbors of every gap and the final R.
+Compare k=4, with exactly one spare in both cases,
+and prove or disprove that this is an exponential
+versus linear separation even with arbitrary masks.
+
+Independently check by counting and direct replay
+through m=12. Keep only one assignment or one layer
+at a time for larger spaces. For the proof use a
+subcube of omitted items to identify the parity of
+one individual mask. Verify that no price constraint
+has entered this comparison. Test a uniform-price
+requirement separately and compare with a direct
+serial scan outside this reversible model.
+
+## What the senders can choose independently
+
+Yes, the permutation and the distribution of the bill
+can be separated from its total. Let F(X) be any desired
+permutation for the union X of n request bits. Let p(X,q)
+be a signed charge for each input phase q, with one freely
+chosen common offset for the whole table. The exact
+[condition in Lean](../../Pinwheel/Collective/ColorsLaw.lean)
+is the existence of a reversible flag program with full
+turn count d(X) and an integer c satisfying
+
+```text
+sum over q of p(X,q) = c + d(X)     for every X.
+```
+
+The witness can have completely different permutations
+and individual charges from the desired ones. Necessity
+follows from the [one-word law](collective-retry.md#controlling-the-clocks-as-well-as-the-state).
+Here is how to use it in the opposite direction.
+
+1. [List every subset](../../Pinwheel/Collective/ColorsRows.lean)
+   so no strict subset follows its superset. The test
+   "did anybody supply something outside S?" is low in
+   pass polarity on row S and high on all later rows.
+   Every sender can do the test locally, including when
+   several senders claim the same request. The two
+   candidate words must be ordered. The [flag program](../../Pinwheel/Collective/ColorsWire.lean)
+   proves the emitted flags commute with union.
+2. Fix the **price** difference from the witness. Its
+   sum is the same integer on each row. First assign
+   any one vector of that sum unconditionally. Then
+   work from the last row toward the first. Append an
+   identity instruction adding the remaining difference
+   at row S on the lower word and zero on the upper.
+   Both additions sum to zero so the [two-choice law](collective-retry.md#a-complete-price-test-for-two-alternatives)
+   grants the instruction. No earlier correction is
+   disturbed. Put [this whole program](../../Pinwheel/Collective/ColorsAdjust.lean)
+   *before* the witness so its charges refer to inputs.
+3. Fix the **permutation** after the witness. Use the
+   same row order, but track a common, still unexecuted
+   relabeling Z of all solved rows. On a new row with
+   current image C and target G, make the new common
+   relabeling A = G ∘ C⁻¹. Ask the test for that row.
+   Do nothing on the lower word. On every higher row
+   apply A⁻¹ ∘ Z. The new common relabeling A will
+   then restore those rows too. Start with the last
+   row and use its target as Z. Only after reaching
+   the first row do we execute the one outstanding
+   relabeling unconditionally.
+
+For arbitrary permutations alone, [route](../../Pinwheel/Collective/ColorsRoute.lean)
+uses exactly 2^n blocks, one per row including the last
+relabeling. Put L=2(k−1)k. Each block has 2kL flags
+of k ticks and (2k−2)L matches per input, fixed for
+every set. This is an upper bound for a general table.
+The price construction adds a separate variable-width
+library. Even n=10, k=5 already gives 409,600 flags
+before assigning any nonuniform prices. A direct
+serial union of 10 bits followed by a local table
+needs far fewer slots. The point of the construction
+is to isolate the invariant and to make structured
+special cases worth seeking. It cannot be used as
+a finite-buffer example without a different budget.

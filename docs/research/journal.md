@@ -8675,3 +8675,11 @@ impossibility. Use the checked [density results](collective-union.md#removing-th
 These were scratch probes with console logs only. Preserve
 the two failures. Exact exploratory inputs cannot be recovered
 from every log. The proof builds can be regenerated.
+
+### Separating the total from the state, December 31
+
+`build/collective/colors-proof-01` through `-05` built
+[Rows through Law](collective-colors.md#what-the-senders-can-choose-independently).
+Axiom checks on gather, route, assign and law used at
+most the standard three. Proof logs are local and
+regenerable. Counterfactual single-guard model only.
