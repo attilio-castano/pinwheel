@@ -310,6 +310,7 @@ import Pinwheel.Collective.HistogramCost
 import Pinwheel.Collective.HistogramDigit
 import Pinwheel.Collective.HistogramPhase
 import Pinwheel.Collective.TallyTriangle
+import Pinwheel.Collective.TallyScan
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.

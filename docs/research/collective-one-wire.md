@@ -155,3 +155,55 @@ This theorem concerns additive prices. It does not assume
 a word generator, transmitter implementation or sampling margin.
 The connection to masks and the stronger even-width converse
 are separate obligations.
+
+## Exact capacity on one sampled wire
+
+The table above holds for all fixed masks in the stated
+class. [even, odd, onlyWidth and tx](../../Pinwheel/Collective/TallyCapacity.lean)
+apply to the full width **including** the final blank.
+[Ticks](../../Pinwheel/Collective/TallyTicks.lean)
+proves the prices directly for `Cycle.hits` and
+the outgoing phase zero. [exactRaw and rawCapacity](../../Pinwheel/Collective/TallyScan.lean)
+lift both directions to the same raw predicate
+stream for both observers, with arbitrary slot order.
+In particular no fictitious collision entered through
+the integer relaxation. Every valid histogram is
+realizable by a schedule.
+
+The extra constraint on an even width is worth isolating.
+For data length L, write A,B for the Boolean lists
+selecting each role, H for their union, R for the positions
+of A outside B. The two statistics X,Y are each monotone
+under insertion of active symbols into blank positions.
+Moreover
+
+    X(H) ≤ X(B) + Y(A) + min(X(A), L+1−2Y(B)).
+
+Indeed C(H) = C(B) + C(R), Y(H) ≥ Y(B),
+Y(R) ≤ Y(A) and X(R) ≤ min(X(A),X(complement of B)).
+[Splitting on the first run](../../Pinwheel/Collective/TallyRuns.lean)
+gives Y(B)−X(B) ≤ 1+Y(complement of B), so
+X(complement of B) ≤ L+1−2Y(B).
+See the [union proof](../../Pinwheel/Collective/TallyUnion.lean).
+
+For L < 2n, X ≤ n−1. The determinants pairing H
+with A or B are then bounded by n(n−1) by monotonicity.
+If A and B are a full distance apart in the third
+pairing, the inequality and its mirror force X(A)
+or X(B) to be zero and the other to equal X(H).
+Primitivity forces X(H) ≤ 1. Even the crude bound
+2n now suffices. [Even.bound](../../Pinwheel/Collective/TallyEven.lean)
+and [narrower](../../Pinwheel/Collective/TallyMasks.lean)
+implement these steps. [Both schedules](../../Pinwheel/Collective/TallyPrograms.lean)
+attain the predictions, including when n=3.
+
+With a 65,535-symbol transfer limit, widths ≤64
+give at most 991 positions and widths ≥66 give
+at most 992. Only width 65 can reach 1,008.
+It uses 65,520 symbols, 262,080 raw clocks and two
+counter reserves of 64,513 and 32,257 including one
+extra hit each. These results assume exact sample
+alignment and reset. The bound permits no observations
+of sender identity, early terminations or further labels.
+Raw sampling alone does not establish a TX mapping,
+BUSY timing, electrical behavior or qualification.
