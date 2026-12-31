@@ -8785,3 +8785,13 @@ returns 37 symbols and closes all four negative controls
 in 10.24 s. `five-check-01` used 5.31 s without panel
 or input quotients. All final host outputs are small
 and regenerable. No RTL or physical runs here.
+
+### The two-mask reduction, December 31
+
+`build/collective/five-proof-01` through `-04` built
+Maximal, Language, Pair and Bundles.
+[Classification](collective-five.md#what-has-been-proved-in-lean),
+lookup and twoEnough use the standard axioms only.
+The hypothesis Excludes remains a separate obligation.
+The positive construction does not use that hypothesis.
+Local proof logs regenerable.

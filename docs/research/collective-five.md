@@ -285,3 +285,20 @@ two total E prices. Allowing a third value, an earlier
 read, fewer live inputs, a different guard or changing
 the time basis can change the answer. No physical
 frequency or layout conclusion follows.
+
+### What has been proved in Lean
+
+[Maximal](../../Pinwheel/Collective/FiveMaximal.lean)
+proves the maximal-failure reduction for arbitrary finite
+sets. [Language](../../Pinwheel/Collective/FiveLanguage.lean)
+connects increasing prices and repetition to the indexed
+guard definitions. [Pair](../../Pinwheel/Collective/FivePair.lean)
+checks the 37-symbol construction and every positive
+integral step by repetition. [Bundles.classification](../../Pinwheel/Collective/FiveBundles.lean)
+is the equivalence for any predicate with at least one
+failure, conditional on the checked pair order and
+`Five.Excludes`. The latter is precisely the finite
+alphabet, unbounded length two-out-of-three obstruction.
+A constant high predicate alone is excluded from that
+statement so that the constant price cannot masquerade
+as a premium that was never compared to the low price.
