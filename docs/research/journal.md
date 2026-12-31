@@ -9122,3 +9122,17 @@ equivalence](collective-packing.md#every-packing-gives-an-optimum).
 `Packing.packing` and `Packing.Basis.sufficient` report
 only the standard axioms. Logs are local and the builds
 are repeatable. The bound counts abstract input slots.
+
+### Queries at different rates, December 31
+
+`build/collective/spectrum-proof-01` through `-04`
+cover widths, bills, pooled prefixes and [exact stop](collective-spectrum.md#a-compositional-cost).
+`cadence-proof-13` and `-14` changed the sufficient
+duration requirement to the actual spare-credit bound
+internally and checked the original interface.
+`deadline-proof-01` through `-10` include the initial
+slot units, raw clock inequalities, assignment proof,
+shifted witnesses and [profile bounds](collective-deadlines.md#an-upper-limit-with-arbitrary-decoding).
+Standard-axiom checks passed on Wins.minimum, holds31At121,
+holds23At127, counts32At128 and labels23At128. Keep local
+logs. All are regenerable. No board or gate conclusion.

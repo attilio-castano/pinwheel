@@ -209,3 +209,84 @@ use kernel checks on the triangular inequalities, with
 the tie proofs separate. They cover all input lists.
 This is a score result. Feasibility of the clock encodings,
 RX, commands and physical taps are separate questions.
+
+## Reopen the period limit
+
+D≤64 made duty selection easy. The two eight-bit fields
+admit strides as long as 514 clocks, or 128 whole slots.
+Near the limit almost every choice of duty fails. Test the
+same question on **that** range. Measure origins, widths,
+shifts, observer and sponsor words explicitly.
+
+The two shifted pairs above suggest exact lower bounds in
+the first-timestamp model. For 1≤i<j≤m and a required
+separation g in clocks, expect
+
+    4(j−i)i + 2g ≤ 8D                      to count
+    4(j−i)(i−1) + (j−i+1)g ≤ 4D            to label.
+
+This would require D≥62 to count with m=22 and g=4.
+Expect D≥57 to label with m=15 and g=4, D≥63 at m=16
+with g=3. At D≤128 expect **31** for count alone and
+**22** for the latest label with g=3 or 4. Try a single
+guaranteed on-time transmitter to remove the uncertain
+TX origin. With just the jitter of the return marker,
+g=2 might admit a 23rd label. At g=4 try D=121, m=31
+for counting and D=122, m=22 for labeling. For 31 use
+the same stagger rule with 90 in place of 42.
+
+Investigate the following ways to place each origin.
+
+* Change only the credits and LOW timer. The usable LOW
+  range is max(1,4d−258) through min(256,4d−3).
+* Add a **single ordinary pulse after the guarded stream**
+  with both outputs released. Its duration shifts the idle
+  marker while keeping the exact same rank, credit and rate.
+  A duration covering one residue system modulo 4d would
+  suffice. Include fetch costs and the last guard-to-pulse
+  boundary. Check the fastest TX start compatible with duty.
+
+No changes to the entry, no new primitive. Use the same
+host budget as above. Compare wall clocks and upload costs,
+including any benefit of avoiding a pulse. A bound within
+this class will leave nonuniform clocks, nonmonotone rates,
+other encodings and multiple replies open.
+
+## An upper limit with arbitrary decoding
+
+[Clocks](../../Pinwheel/Collective/DeadlineClocks.lean)
+models the earliest single time among channels p_i+λ_i C_i.
+Allow a fixed reference, any origins and any way of reading
+this time. Require g ticks between times needing different
+answers. For necessity only, take m options for m jobs.
+[Shifting a date](../../Pinwheel/Collective/DeadlineShift.lean)
+and [moving a tie](../../Pinwheel/Collective/DeadlineTies.lean)
+implement all three comparisons above with legal calendars.
+The affected clock must actually be first. This resolves
+the issue about comparing unrealizable counts.
+
+If rates increase by at least four per rank and never exceed
+4D, cancellation gives [both inequalities](../../Pinwheel/Collective/DeadlineLimits.lean)
+predicted above. The resulting [bounds and profiles](../../Pinwheel/Collective/DeadlineFrontier.lean)
+are sharp in the **affine model**. In the table the period
+column gives the smallest maximum period for this particular
+job count and separation. For counting use b_i =
+4 max(0, floor(i²/4)+1−d_i). For labeling use b_i=(4−g)i.
+
+| Model ceiling | Answer | g | Most jobs | Period needed |
+|---:|---|---:|---:|---:|
+| 64 | Count | 4 | 22 | 62 |
+| 64 | Also latest | 4 | 15 | 57 |
+| 64 | Also latest | 3 | 16 | 63 |
+| 128 | Count | 4 | 31 | 121 |
+| 128 | Also latest | 4 | 22 | 122 |
+| 128 | Also latest | 2 | 23 | 127 |
+
+For instance no decoder can count 32 jobs in this range
+even with exact time, and 23 latest labels are impossible
+at separation three. Two ticks of uncertainty call for
+separation three. The g=2 row needs tighter timing. These
+are limits on reading a single first marker in this model.
+The individual outputs may still contain the full vector.
+The argument does not constrain multiple rounds or other
+ways of coding dates.

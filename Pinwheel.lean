@@ -345,6 +345,11 @@ import Pinwheel.Collective.DeadlineServe
 import Pinwheel.Collective.DeadlineScores
 import Pinwheel.Collective.DeadlineProfiles
 import Pinwheel.Collective.DeadlinePeak
+import Pinwheel.Collective.DeadlineClocks
+import Pinwheel.Collective.DeadlineShift
+import Pinwheel.Collective.DeadlineTies
+import Pinwheel.Collective.DeadlineLimits
+import Pinwheel.Collective.DeadlineFrontier
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.
