@@ -301,6 +301,7 @@ import Pinwheel.Collective.PassiveSorted
 import Pinwheel.Collective.PassiveRegion
 import Pinwheel.Collective.PassiveFrontier
 import Pinwheel.Collective.PassiveTriple
+import Pinwheel.Collective.ArithmeticMotion
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.
