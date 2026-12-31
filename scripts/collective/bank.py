@@ -5,6 +5,7 @@ connections and a fixed script on each quad host. The digital runs must
 reproduce every returned byte. We also resolve all the public outputs again
 from the completed per-chip traces and check every assumed input.
 """
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass
 from functools import lru_cache
 from hashlib import sha256
@@ -237,7 +238,11 @@ def replay(runner, name, images, scripts, traces, *, joined=False):
         n = min(4, len(traces)-k)
         with runner(f"{name}-{k}", n, scripted=True) as (chips, _, report):
             paths = [Path(c.record_sink.stream.name) for c in chips]
-            for i, chip in enumerate(chips, k):
+
+            def feed(entry):
+                # One precomputed script, one simulator pipe and one sink.
+                # The combined wire history is checked again after all parts.
+                i, chip = entry
                 first_seq = (boot_joined if joined else boot)(chip, images[i])
                 trace = traces[i]
                 require(chip.cycle == trace.start and first_seq == len(images[i].words)+1, "Upload")
@@ -246,6 +251,9 @@ def replay(runner, name, images, scripts, traces, *, joined=False):
                     value = host[t]-48
                     chip.tick(csn=value >> 5, sck=(value >> 4) & 1, mosi=value & 15,
                               drive=PadDrive(levels=raw, enabled=3))
+
+            with ThreadPoolExecutor(max_workers=n) as workers:
+                list(workers.map(feed, enumerate(chips, k)))
         parts.append(report)
         for i, path in enumerate(paths, k):
             actual = path.read_bytes()

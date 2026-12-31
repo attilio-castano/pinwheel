@@ -559,3 +559,16 @@ Use one active replay, at most four simulator
 processes. Verify mode and partition fields separately
 and require all other source values to agree. Include
 the timing error. No board work.
+
+### Result at both digital cuts
+
+`stages-01` on clean `d8d1c9df` passed all four suites.
+The 17 source identities and total above agree exactly.
+The separate RTL and guard-03 functional gate JSON files
+also agree byte for byte, including the deliberate skew
+failure. Their result digest is
+`e897bd456a8aa6fc7e167158a4a06db7cdce8152b765077542050e87e2149635`.
+Reconstruction checks all assumed inputs at every edge.
+This is a digital model comparison with independent
+installations, parallel host scripts and ideal resolved
+nets. It says nothing about a particular physical board.

@@ -9147,3 +9147,14 @@ Cadence.pulseTail, Spectrum.alarmTail, Deadline.chooseMeter
 and Deadline.consult report only the standard axioms.
 These are local regenerable checks under explicit
 release, line and table contracts.
+
+### Staged service replay, December 31
+
+`build/collective/stages-01/passed.json` from clean
+`d8d1c9df` records the [17 sessions](collective-blocks.md#result-at-both-digital-cuts)
+at 4,965,352 edges on each of RTL and guard-03 functional
+cells, including the silent error. Compared with all
+`stages-source-01` fields except the source-only flag
+and partitions. Model reports identical. Keep the
+local traces and prior source pilots. Replay still
+depends on the earlier external netlist and PDK models.
