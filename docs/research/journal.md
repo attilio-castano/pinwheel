@@ -8496,3 +8496,11 @@ Monitor.measure, space, Wired.run, Wired.decide,
 Decision.lower, Decision.upper, phases, Bar.window and
 Bar.stop. Conditional transition proofs, rebuildable logs.
 No assumptions about a host changing programs mid-flight.
+
+### Four clocks per date, December 31
+
+`build/collective/timed-proof-01` through `-06`
+built the [strobe and first-free chain](collective-timed-formulas.md#the-five-clock-handoff).
+Only standard axioms in clock, Beat.share, Listen.fire,
+frontier, operate and Linked.observe. Local regenerable
+proof logs, no physical runs.

@@ -94,3 +94,88 @@ development. Use the existing runners, fresh names in
 on RTL and functional cell evidence after the source runs.
 Preserve negative cases and all earlier attempts. No change
 to guard-03, no external actions, no physical claims.
+
+## Two extensions to test
+
+At `63b70d07`, before generating schedules, try two harder
+outputs with the same budgets.
+
+* Return the **first** true rule in a priority list of
+  independent formulas, or none, from the last date alone.
+  Can we reserve one distinct successful date per rule,
+  with no additional waiting stages? As a control, allow
+  the opposite polarity. Earliest agreement of two sets
+  is easy if a false bit blocks its own date. Look for
+  nested formulas where both direct passive encodings are
+  costly. Report both alternatives.
+* A graph on the inputs specifies which pairs suffice.
+  Find the exact class when each sender can block one
+  interval. Conjecture a connection with intersections of
+  two Ferrers relations. See [Sen, Das, Roy and West,
+  Theorem 5](https://www.dwest.web.illinois.edu/pubs/intdig.pdf#page=12).
+  Try to discover when one can exchange guards for dates.
+
+One more timing target is to price a **local** interface
+that guarantees the same one-tick uncertainty at each
+handoff. Count the first and last tick seen by a receiver
+under independent delays. Compare the proposed four ticks
+per date and five per stage with the optimum under that
+interface. This would be a bound for a particular contract,
+not for every use of the device.
+
+## The five-clock handoff
+
+Let t be the first date of one receiver. Its strobe is
+a [one-low, two-high stream](../../Pinwheel/Collective/TimedPhase.lean).
+The repeating word includes an extra low tick. Drive
+from t−2. At each date t+4j the two high ticks and a
+possible one-tick delay give **one guaranteed opportunity**
+at offset 1 and three possible opportunities, offsets 0
+to 2. The last tick of each four is always closed.
+A later receiver can share the strobe if its t differs
+by a multiple of four.
+
+An active sender vetoes [a,b) by sinking from t+4a−2
+through t+4b−2, inclusive. The extra low tick matters.
+Even at b−1 the last possible poll sees low. At b the
+core poll sees high. An inactive sender makes exactly the
+same transmission earlier, finishing at least two ticks
+before t. This is a timing input, with its own host service
+and wire. It costs no varying packet bits.
+
+A [guard](../../Pinwheel/Collective/TimedWindow.lean)
+starts at t−6, drives low from t+1, and waits for both
+a free line and the strobe. Suppose the first available
+date is j. With δ equal to zero or one it triggers at
+t+4j+δ, releases the line and gives its BUSY fall at
+t+4j+4+δ. Its [pulse and the following idle](../../Pinwheel/Collective/TimedEdge.lean)
+are both open. Tapping the release lets another stage
+use it without reading or decoding that date.
+
+For a period P and a stage offset S, require every
+possible delay and poll offset to reproduce the same
+aperture at the next stage. The latest release at 4+1+1
+must reach its core at S+1. At the preceding date, its
+last possible poll at S+2 must miss an earliest release
+at P+4. Thus
+
+    5 ≤ S ≤ P+1.
+
+[frontier](../../Pinwheel/Collective/TimedHandoff.lean)
+proves necessity and sufficiency for that step signal.
+At P=4, S=5 the actual guard recreates the input for any
+sequence of choices of the current or previous tick. Only
+the strobe and this regeneration model have been priced.
+
+[operate](../../Pinwheel/Collective/TimedGate.lean) gives
+the first-free rule on a passive net. [Linked.observe](../../Pinwheel/Collective/TimedPlan.lean)
+does the induction for any nonempty chain. With B guards
+the last edge is at
+
+    t + 5(B−1) + 4j + 4 + δ.
+
+The proof assumes the indicated raw pin contacts,
+launches, signal windows and final-command conditions.
+It handles delays varying even between ticks. It does
+not include rise times, fanout, unsynchronized clocks
+or a proof of host software.
