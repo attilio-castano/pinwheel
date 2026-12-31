@@ -8872,3 +8872,12 @@ checked Trim, splitting and [the finite criterion](collective-colors.md#a-finite
 decidePrices and compact use the standard axioms
 only. These logs are regenerable. No change to a
 physical guard or the earlier digital results.
+
+### The first change needs at most two items, December 31
+
+`build/collective/colors-proof-21` to `-25` built
+Flat through Spread. [witness and spread](collective-colors.md#a-local-test-for-the-first-change)
+use only standard axioms. The second result is a
+lower bound on aggregate variation on the proper
+supplies, with every k-state starting position
+covered. Local proof logs can be regenerated.

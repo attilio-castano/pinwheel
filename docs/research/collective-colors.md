@@ -488,3 +488,57 @@ no claim of practical exhaustive search at large D or n.
    Its cost is outside the bound. In particular D=0
    needs no price word at all, though the final state
    table can be complicated.
+
+## A local test for the first change
+
+Start from **any** fixed supply X. Suppose that on X
+the k starts are permuted. Add a set Y. If this
+breaks the permutation or changes the sum of prices,
+some subset of **at most two** items from Y already
+does so. A collision is one way to break the
+permutation. Finishing in the spare position is
+another. The small witness need not distinguish
+these two failures. The statement concerns which
+inputs need to be tested, independent of word length.
+
+[The proof](../../Pinwheel/Collective/ColorsWitness.lean)
+uses the following closure rule. Fix X and remove its
+complete turns. A zero-turn returning word comprises
+misses and isolated pairs of passes followed by a miss.
+Consider [three offers](../../Pinwheel/Collective/ColorsThree.lean)
+with the same union taken two at a time. If each returns
+at zero turns, the union does too.
+
+* A leading miss of the union is a miss of all three
+  offers. Strip it off.
+* A leading pass of the union occurs on at least two
+  of the offers. Both start with PPR. Those two already
+  cover the union, so it also starts with PPR. The
+  third offer misses at that R too. Cut after it.
+
+The price on each remaining word stays zero. Repeat.
+If a minimal change needed three or more new items,
+omit each of three different items in turn. Those
+three smaller supplies contradict this closure rule.
+
+### How much does a selective merge reveal?
+
+A merge exactly on full coverage with m ≥ 1 requests
+and **all k starts preserved on every proper supply**
+must have at least **⌊(m−1)/2⌋** variation in its sum
+of matches on proper supplies alone. At any proper
+supply with at least three missing items, a change
+can be forced with at most two more items. We are
+still short of full coverage so the new supply must
+permute, forcing a strict price increase. Start at
+empty and repeat. [spread](../../Pinwheel/Collective/ColorsSpread.lean)
+proves this argument with actual total match counts.
+
+For m ≥ 3, a constant bill on all the proper supplies
+is therefore impossible. This explains why
+[reserving a usable phase](#same-three-logical-inputs-constant-bill)
+makes a qualitative difference. The lower bound
+does not apply when the contract covers only three
+of the four usable inputs. The sum over hypothetical
+starts does not imply a leak of that size on a
+particular execution.
