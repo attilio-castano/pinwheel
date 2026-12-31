@@ -1,0 +1,88 @@
+# When two cheap repairs conflict
+
+[One guard](collective-cadence.md#the-cost-is-exact)
+measures the cost of repairing a collective schedule.
+Two guards can check two separate requirements. Can
+a third guard be **essential** even when the first
+two each report the loss of just one slot?
+
+## Prediction before testing
+
+Take periods k,d neither dividing the other. Let
+L=lcm(k,d), g=gcd(k,d). The questions are about
+losses on one word of arbitrary length. A loss is
+the minimum number of open slots to close so all
+runs of vetoes before a surviving opening have length
+divisible by the period. Trailing vetoes are free.
+
+Suppose the separate costs are at most a and b,
+say a ≥ b with a assigned to k. Find α between 1
+and L/g, congruent to 1 modulo k/g and 0 modulo d/g.
+Write a−b = gu+r with 0 ≤ r < g. I predict the
+**largest possible joint cost** is
+
+    (L+1)b + αgu + r.
+
+If k divides d, the joint cost is just the d cost.
+For k,d incomparable, the larger cost gets the smaller
+coefficient when several lifts of α are possible.
+
+At each open slot number i from zero, let z be i
+minus the absolute position of that slot. Any residue
+z modulo L is possible by inserting vetoes. Write
+A,B,J for the three running losses. Each loss either
+holds or increments. It holds exactly when congruent
+to z modulo its period. Thus a path in three dimensions
+computes the losses without simulating the engine.
+
+* At compatible prices A ≡ B mod g the integer
+  αA+(L+1−α)B has those two residues. Try proving
+  J is bounded above by this expression at **all**
+  times. If the bound is tight and neither price
+  increases, the joint guard must also succeed.
+* The final prices might be incompatible. Consider
+  the last compatible pair. Every remaining step
+  increases at least one individual price. Maximize
+  the bound plus the remaining individual increments
+  over compatible pairs in the allowed rectangle.
+* For tightness, try losing one slot in each observer
+  at consecutive grants, then holding both still
+  long enough for the joint guard to catch up. Try
+  g losses at k alone for the unbalanced part. Need
+  the absolute times to advance strictly. Test the
+  effect of imposing an open tail on the maximum.
+
+### Demonstration
+
+At k=7 and d=8, list **only** the open positions in
+each of two words of length 112, indexed from zero.
+
+* One calendar has 1 and 56 through 111 open.
+* The other has 7, 8 and 57 through 111 open.
+
+Expect C=57, M(7)=M(8)=56 on both. On the first,
+expect M(56)=56. On the second, predict M(56)=0.
+That would be a factor of **57** between the worst
+and best joint price at identical separate prices.
+The second word ends with 55 consecutive open slots,
+so check phase recovery in the physical timing model
+before assuming the [automatic comparison](collective-cadence.md)
+applies. Try appending a common suffix of extra open
+slots, retaining the 57 versus 1 separation. Try
+allowance one and N=166 credits on the fast observer,
+with all three slow observers funded to kN'=168.
+Choose transmitter masks so nobody need have either
+of the combined inputs.
+
+### Validation
+
+Seek machine-checked inequalities and a constructive
+family of extremizers. Use a separate search over
+the residue transitions and brute force on raw grants.
+For periods through 10 and individual bounds through
+six allow 20 minutes of single-thread search and
+1.9 million states per partition. Include the boundary
+cases, check larger pairs constructively and price the
+realized calendar length. Use at most 60 million raw
+ticks. Public pin tests, if pursued, fall under the
+cadence allocation.

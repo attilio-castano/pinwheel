@@ -319,6 +319,7 @@ import Pinwheel.Collective.StagesDates
 import Pinwheel.Collective.StagesScore
 import Pinwheel.Collective.StagesDivisors
 import Pinwheel.Collective.StagesJoint
+import Pinwheel.Collective.CadenceRepair
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.

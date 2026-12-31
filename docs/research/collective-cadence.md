@@ -69,3 +69,28 @@ chip edges after choosing cases and checking for
 conflicts with other runs. Record the initial results
 before deciding on any RTL or gate validation. No
 physical estimate or device change.
+
+## The cost is exact
+
+[clean](../../Pinwheel/Collective/CadenceRuns.lean)
+compares with the GCD of the consecutive veto counts
+ending at each open slot, starting from zero. It uses
+the convention gcd(0,0)=0. Induct with n pending
+vetoes and eligibility q such that k divides n+q.
+A veto rotates the phase and increments n. An open
+slot is kept exactly if k divides n. Otherwise the
+suffix cannot compensate for the loss.
+
+Allow a repair to close any set of open slots, keeping
+the calendar length fixed. Leave the final run of
+vetoes after all surviving grants unconstrained.
+[minimum](../../Pinwheel/Collective/CadenceRepair.lean)
+proves for every b that the calendar admits a repair
+of cost at most b with aligned runs exactly when C−M
+is at most b. The construction keeps the eligible
+opens. The lower bound lifts any service on a repaired
+calendar back to the original one. [simultaneous](../../Pinwheel/Collective/CadenceRepair.lean)
+proves the composition law. One repair serving two
+periods must serve their least common multiple and
+conversely. How much could independent prices have
+hidden? See [the joint loss experiment](collective-repair.md).
