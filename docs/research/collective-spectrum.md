@@ -81,3 +81,9 @@ Compile rectangle sums into multiple observers.
 Compare with interpolation of a whole truth table,
 including the cost of communicating the inputs and
 a possible direct protocol for each individual output.
+
+A direct application would use only the upper half
+of the receivers. In [matching by deadlines](collective-deadlines.md)
+each hit count then already answers a cumulative query.
+Try connecting the timing results directly to a second
+vote without inverting the transform.
