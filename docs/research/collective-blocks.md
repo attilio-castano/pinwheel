@@ -337,3 +337,34 @@ difference between independent and simultaneous repair
 and how many such observers suffice. Charge deterministic
 end corrections, the drain and all observers. Same
 host limits. No new circuit proposed.
+
+## From votes to a time
+
+[The pooling rule](../../Pinwheel/Collective/StagesJoint.lean)
+resolves each voted position and any mandatory hit.
+A task-date pair remains available exactly if every
+sender allows that pair. [scheduling](../../Pinwheel/Collective/StagesClock.lean)
+takes an ordinary TX ballot, the usual drive, launch
+and idle assumptions, exact taps and two guard
+executions. It proves the two falls and the score
+equations above for either padding policy. Each
+sender can independently start at t or t+1.
+
+In fact [observe](../../Pinwheel/Collective/StagesClock.lean)
+gives one formula for **any** such observer. Give it
+N positive credits, a four-clock base and stride 4k
+with LOW 1, such that kN ≥ W. For any word of length
+W, even one ending in a partial frame,
+
+    BUSY falls at t + 4kN + 4M + δ,    δ ∈ {0,1}.
+
+The origin **need only know the program**. The input
+can even be shorter than the budget. Subtract t+4kN
+then divide by four to hear the largest possible
+ordered service M. The latest possible fall is the
+same expression with C for M and one for δ. This
+does not prove a particular sender can refill fast
+enough. See the wire experiments for service.
+
+The [cadence detector](collective-cadence.md)
+will try to use this timing internally.

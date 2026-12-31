@@ -1,0 +1,71 @@
+# Can alignment be tested by the bus itself?
+
+Take the [slot scheduler](collective-blocks.md).
+C is the total number of open slots. M(k) is the
+longest usable subsequence with successive slot
+indices congruent to 0,1,2,… mod k. We predict a
+GCD test and an exact minimum repair cost C−M(k).
+
+## Predictions before testing
+
+On a shared calendar compare C−M(k) with a fixed
+allowance b. Explore whether multiple comparisons can
+return a **single RX bit** without host participation.
+The sender timing, receiver launch and funding of
+each observer must be independent of the data. Charge
+the deadline, pin fan-in, timestamp slack and host
+packet counts. Compare with separate observers and
+a central calculation on the raw calendars.
+
+1. End with at least k guaranteed open slots. No guard
+   should retain any incoming phase. Let e be the first
+   sender's idle lag, 0 or 1. Every guard should start
+   a dense drain at exactly t+4W+e. Require spare
+   credits at input end. This changes which blackouts
+   count. Even the final one must meet the test.
+2. Give the fast observer stride four with LOW 1 and
+   N credits. It enters HALT fetch at x=t+4N+4C+e.
+   Give each slow observer stride 4k, N' credits with
+
+       D = kN'−N−b,   1 ≤ D < k,
+       LOW = 4D−1,   HIGH = 4(k−D)−1.
+
+   Here LOW and HIGH are **cycle counts**, each 1 to
+   256. The encoded fields subtract one. Relative to
+   LOW 1 the final wake advances 4D−2 ticks. Hence
+   expect a fetch at
+
+       y = t + 4N + 4(M(k)+b) + 2 + e.
+
+   For k ≤ 64 this works whenever N+b is nonzero
+   modulo k with the next multiple giving sufficient
+   credits. Check the boundary of that restriction.
+   The comparison is against the cost on the word
+   **including** the open tail.
+3. Pin 1 is undriven throughout the run and driven
+   low in idle. x+1 and y+1 should be the first
+   lows. Arm a one-credit RX for the first low of
+   the fast pin and read the conjunction of all
+   slow pins at that time. Require separate current
+   or previous samples on every tap, even if lag
+   changes over time. At allowance or better expect
+   y ≥ x+2. With excess loss expect y ≤ x−2.
+   Thus high should mean all tests passed.
+4. Compare lossless operation at k and d to the
+   corresponding LCM. Try joint rates beyond an
+   individual guard's range. Also test cases where
+   the minimum repairs for different clocks conflict.
+   Include a one-slot violation, exact allowance,
+   no open data, a changing GCD with identical sum,
+   and a stress test of the separation assumption.
+
+## Scope
+
+Use the [existing investigation limits](collective-protocols.md#initial-allocation).
+Allow 15 minutes of single-thread search and 60
+million raw guard ticks on the host. First derive
+and check the recurrence. Allow 8 million source
+chip edges after choosing cases and checking for
+conflicts with other runs. Record the initial results
+before deciding on any RTL or gate validation. No
+physical estimate or device change.

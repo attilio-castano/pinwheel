@@ -318,6 +318,7 @@ import Pinwheel.Collective.SampleLineComplete
 import Pinwheel.Collective.StagesDates
 import Pinwheel.Collective.StagesScore
 import Pinwheel.Collective.StagesDivisors
+import Pinwheel.Collective.StagesJoint
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.
