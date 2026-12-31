@@ -389,3 +389,86 @@ Record both nominal and measured stop times, full script and
 traffic sizes, and changed replies. Stay within the budgets
 above. Cold uploads use the existing separate per-port resets,
 then the scripted digital run uses a common origin.
+
+## How expensive is using time as the answer?
+
+At g=1,985 there are **1,307,501,636** possible answers.
+[Three separators](../../Pinwheel/Collective/HistogramAlphabet.lean)
+count them. In general let
+
+    N = (g+1)(g+2)(g+3)/6.
+
+Two arbitrary 16-bit values admit g up to **2,951**. There
+are 4,291,795,704 answers there and 4,296,157,285 at
+g=2,952. The additive model's 1,985 limit leaves room
+for a more powerful program, if it can encode the
+distribution in a different way. It is useful to distinguish
+this question from the number of bits returned.
+
+For the fixed charges, the four vectors form a generalized
+Sidon set of order g. Equal sums of g elements, with
+repetition, must have equal multiplicities. This connects
+the question to [Kovačević and Tan on packing simplices](https://arxiv.org/abs/1610.01341).
+Their size parameter is the order of a finite Abelian
+group. Our square theorem bounds the **per-slot integer
+coordinates** with no wraparound. No priority claim.
+
+### How much can clever coding save on readout?
+
+Suppose a result must be recognizable from two integer
+dates in [0,T), first strictly before second. Give an
+adversary the right to delay **each** independently by
+0 through b−1 ticks. Require all dates in range and in
+order even after these delays. Alternatively send two
+successive nonnegative intervals with independent such
+delays, requiring the two lengths plus two to fit in T
+even in the worst case. The extra two count a tick per
+reported interval. These are different error channels.
+They have exactly the [same capacity](../../Pinwheel/Collective/HistogramHorizon.lean)
+
+    N ≤ M(M−1)/2,    M = floor(T/b).
+
+* For dates x and y, take their quotients by b. They give
+  a strictly ordered pair of distinct blocks among M.
+  Even if x is in the middle of a block, its last tick
+  can be observed. A common block pair means a common
+  possible report.
+* For lengths x,y the quotients i,j instead give the block
+  pair (i,i+1+j) in the same triangle.
+* In either case choose a different such pair for each
+  answer. Use just the first tick of each selected block
+  for dates, or bi,bj for lengths. Rounding down removes
+  all allowed delay. This proves sufficiency for a sender
+  already knowing the answer. It assigns no cost to finding
+  that answer or storing the coding table.
+
+[HistogramCost](../../Pinwheel/Collective/HistogramCost.lean)
+checks every histogram can occur in a calendar. An encoder
+may use the entire ordered calendar or any interaction.
+The decoder sees no private bits, other timing or additional
+events. With b=1 and g=1,985 even ideal ordered dates need
+**51,138** ticks. Without the order requirement the square
+bound on the number of dates per channel is **36,160**.
+These are restrictions on *what is visible*. A receiver
+sampling both levels every tick has a different alphabet.
+
+For the overlap program use lengths 4(L−C−1), 4(R−E−1).
+To get them from the observed dates subtract T₀+4 from c
+and c+9 from e, where T₀ is the common end of data.
+Skew of A adds to the first. Delay before the switch adds
+to the second. The decoder still works for any two such
+additions from 0 through 3. This is an arithmetic claim
+about intervals. Under the ideal board theorem the first
+addition is 0 or 1 and the second is zero.
+
+At b=4 the exact minimum range is **204,552** ticks. The
+construction uses at most **516,108**, including room for
+the errors, or 2.53 times that minimum rounded up. This
+comparison is for the two reported intervals alone.
+The data pass costs another 502,205 ticks. There is
+also launch, a fixed handoff offset, halt and host
+service. For the least n ≥ 2 with g < 2n²−1, both
+the range and the pass grow as g to the 3/2 power,
+matching the exponent required by two dates. The
+growth comparison allows wider counters and durations.
+It is not a speed comparison with packet collection.
