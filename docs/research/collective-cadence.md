@@ -128,3 +128,47 @@ This is valid even if the input finishes between
 frame boundaries. Initial eligibility must precede
 or coincide with t. These conditions do not yet
 cover the receive connection from the marker pins.
+
+## Autonomous threshold conjunction
+
+Give the fast guard N ≥ W positive credits. Choose
+the slow guard's credit count m and encoded LOW
+field l to satisfy
+
+    4km = 4N + 4b + 2 + l.
+
+The [bias lemma](../../Pinwheel/Collective/CadenceOffset.lean)
+shows the slow marker turns on at least two ticks
+**after** the fast marker when the required repair
+cost is at most b. It turns on at least two ticks
+**before** otherwise. D in the construction above
+is the distance to the next multiple of k. With
+this choice of fast guard, k up to 64 and no added
+instructions, l must equal 4D−2 and the high field
+4(k−D)−2. Both fit iff 1 ≤ D < k. The slow guard
+automatically has enough credits under these premises.
+
+[decideAll](../../Pinwheel/Collective/CadenceBoard.lean)
+takes any number of these tests at any representable
+rates. Arm the one-bit receiver with START accepted
+at t+1. Trigger on the first low on the fast marker's
+return. Read the line shared by all the slow markers.
+Return taps may independently select the current
+or previous sample at each tick. The precursors
+are the same accepted starts, occupancy assumptions,
+exact data taps and common tail as in `synchronized`,
+plus the receiver configuration and no restarts of
+observers through the last possible sample.
+
+[The capture](../../Pinwheel/Collective/CadenceReceiver.lean)
+is at x+1 or x+2 in raw time. It gives one RX event
+two clocks later, one bit queued at +3 and completion
+at +5. That bit is high iff **every** inequality
+holds. The [same export proof](../../Pinwheel/Collective/AddressExport.lean)
+as the lookup uses a valid ledger and a subsequent
+accepted RELEASE. This is a conjunction of prices.
+Tests of two individual periods concern separate
+possible repairs. Include the LCM observer to check
+the price of one common repair. The theorem does not
+emit the repaired calendar or guarantee a working
+host, electrical fan-in or throughput.
