@@ -374,3 +374,66 @@ suitable launch and enough credits. A simple external
 receiver can compute ordinary coverage in 12 slots
 with a Boolean register. The gain is over preserving
 state in this particular clocked primitive.
+
+## Does a larger gap buy a third color?
+
+The [five-state result](collective-five.md#exactly-two-masks)
+for the unchanged guards excludes any two of three roles
+at *every* positive gap. Revisit this question on the
+proposed retry transition. Keep the same request language,
+arbitrary comparisons of the total over a complete
+permutation and no cost limit on the width. For k usable
+starts write K=k+1. Test the following prediction for any
+positive integer gap d.
+
+| K modulo 3 | Smallest d for three colors | Predicted other possible gaps |
+| ---: | ---: | --- |
+| 0 | 1 | Every d ≥ 1 |
+| 2 | 2 | Every d ≥ 2 |
+| 1 | 3 | Every d ≥ 3 |
+
+Expect at most three colors. With three, an item that
+belongs to two maximal failures must belong to the third.
+Thus the three colors have disjoint membership. Items
+meeting none of the failures suffice by themselves.
+Test this for arbitrary word lengths. Do not assume
+independent masks or identical input widths on each row.
+
+1. Remove any K consecutive passes even at the empty
+   set. Each is then a pass on all rows. Deletion must
+   preserve every final phase and subtract one turn.
+   Split at the misses fixed by the full set, adding
+   a closing R if needed. Can every profile of spread
+   D be achieved with at most (K+3)D flags up to an
+   additive constant in price, ignoring the desired
+   permutation?
+2. In a positive block with two prices and gap t, expect
+   width Kt or Kt+2, empty price zero in turns and every
+   high row paying t. On an unsuccessful row all passes
+   should occur in isolated adjacent pairs. The union
+   of two distinct maximal failures must be successful.
+   An isolated pair would then waste at least three
+   positions including a separator. Compare the position
+   of the first pair in each failure.
+3. For three colors, try gaps one and two with three
+   low words whose pairwise unions each achieve the
+   target. Compare the missing positions in the three
+   unions. Try periodic pair starts ABCABC… and one
+   missing start at a boundary between groups of whole
+   turns. Check actual permutations and totals too.
+   For larger gaps try concatenating constructions.
+4. For any baseline with a new increase or collision,
+   test whether some one or two additional items always
+   witness one. If three proper subwords all have no
+   new turn and between any two already cover all the
+   flags, look at the very first pair of passes. Derive
+   a lower bound on the price variation among proper
+   sets in a selective merge.
+
+Check small domains by enumerating isolated-pair words
+independently of the proposed formulas. For gap one use
+K through 12. For gap two try K through 8 with a separate
+bound on the search. For the constructions test all
+k through 128 with small positive gaps, accounting for
+raw ticks. Use the same local limits, no netlist or
+hardware claims. Keep source and negative controls.
