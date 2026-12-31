@@ -8804,3 +8804,8 @@ of [Closed.excludes](collective-five.md#what-has-been-proved-in-lean)
 is conditional on an atlas, a labeled transition
 table, a valid potential and a closed set of states.
 Local build logs can be regenerated.
+
+[FiveMachine](../../PinwheelWitness/FiveMachine.lean)
+built in 3.5 s at `five-proof-10`. The checked graph
+matches fiveRows with 59 live labels and a valid
+ordered suffix potential. Closure remains separate.
