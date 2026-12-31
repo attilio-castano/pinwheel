@@ -8809,3 +8809,20 @@ Local build logs can be regenerated.
 built in 3.5 s at `five-proof-10`. The checked graph
 matches fiveRows with 59 live labels and a valid
 ordered suffix potential. Closure remains separate.
+
+### Three-request checker development, December 31
+
+`build/collective/five-proof-11` through `-13` built
+Columns, Book and FiveGenerate. The generator proposes
+229-bit records in a tree. Only their decoded semantics
+go into the coverage proof. The early proof timing
+probes `five-kernel-01` through `-04` checked at most
+256 rows in Lean from an initial prefix. No closure
+claim. `-01` also hit the sandbox diagnostic for time
+statistics and a shell reporting error. `-02` to `-04`
+used ordinary timing. The 256-row probe took 3.77
+user seconds amid the gate replay. Try factoring the
+nine separate eligibility checks into an intersection
+of seven independently checked bit masks. Keep the
+simpler proof obligation as reference. These local
+development probes saved output only.

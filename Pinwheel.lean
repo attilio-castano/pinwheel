@@ -231,7 +231,7 @@ import Pinwheel.Collective.RetrySearch
 import Pinwheel.Collective.ColorsLaw
 import Pinwheel.Collective.ColorsGray
 import Pinwheel.Collective.ColorsLatch
-import Pinwheel.Collective.FiveSymmetry
+import Pinwheel.Collective.FiveBook
 import Pinwheel.Collective.RankBound
 import Pinwheel.Collective.Bank
 import Pinwheel.Collective.CoverProtocol
