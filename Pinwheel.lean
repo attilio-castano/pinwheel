@@ -233,6 +233,9 @@ import Pinwheel.Collective.ColorsDense
 import Pinwheel.Collective.ColorsPulse
 import Pinwheel.Collective.ColorsRise
 import Pinwheel.Collective.ColorsStarts
+import Pinwheel.Collective.ColorsLevels
+import Pinwheel.Collective.ColorsMaxima
+import Pinwheel.Collective.ColorsRoles
 import Pinwheel.Collective.ColorsGray
 import Pinwheel.Collective.ColorsLatch
 import Pinwheel.Collective.FiveMasked
