@@ -706,3 +706,53 @@ of three kinds of charge decision.
 Seek proofs for arbitrary gaps. Check the small examples
 using the isolated-pair search above. Keep the physical
 limits and workflows unchanged.
+
+## Exact lengths
+
+For every achievable Boolean decision with both prices
+present, [leastWidth](../../Pinwheel/Collective/ColorsMinimum.lean)
+gives the minimum length. The alternative word can have
+any base cost, any legal output permutations and any
+division of the charges among starting phases.
+[The table compiler](collective-colors.md#a-finite-test-for-every-reversible-price-profile)
+can impose other conditions at further cost.
+
+| Class | Minimum flags | Example at k=5 and d=1 | Raw ticks there |
+|---|---:|---:|---:|
+| One OR mask | Kd | Any one provider | 30 |
+| Two masks necessary and sufficient | Kd+1 | Both a pilot and a medic | 35 |
+| Three roles necessary | Kd+3 | Any two of pilot, medic, guide | 45 |
+
+The counts apply to a nonconstant decision at a positive
+achievable gap. An item can supply multiple roles. No
+final miss is assumed. The proof first trims the common
+turns. Return to an actual bill with `relativeIff`.
+
+* A win requires at least Kd positions for the d turns.
+  At equality every position passes on every win. Every
+  loss must end with a miss, since all its returning
+  steps are single misses or PPR. Thus the final flag
+  computes the whole decision, restricting it to an
+  OR mask. Repeating that mask Kd times suffices.
+* At most two extra positions leave no room for PPR
+  on a win. Every pass belongs to a whole turn, even
+  in the absence of a closing miss. Thus **every win
+  has exactly Kd passes** by [Saturation](../../Pinwheel/Collective/ColorsSaturation.lean).
+  Since any winning trace is contained in the full trace,
+  it must coincide with that trace.
+* Suppose three losses win in pairs. The two losses in
+  each pair must have different first pass times. Otherwise
+  their union would start with an isolated pair. But
+  all three pairwise minima have to equal the same time
+  on the full trace. This is impossible for three distinct
+  times. [Ties](../../Pinwheel/Collective/ColorsTies.lean)
+  gives the lower bound. The segment programs above
+  attain both longer lengths.
+
+These comparisons concern what the interaction can compute
+**while leaving the k starting alternatives distinct**.
+They do not count the price of preparing, measuring
+or recovering a particular state. For example the raw
+45-tick program for three roles increases the *sum*
+of the five possible bills by one. No one-run decision
+follows from that sum alone.

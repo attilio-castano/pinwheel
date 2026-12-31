@@ -8961,3 +8961,11 @@ best capacities in the mixed sample did not change.
 from raw ticks for each offer and start. Protect these
 local design probes until the tracked replay. No pin
 claim or complete frontier.
+
+### Shortest binary price witnesses, December 31
+
+`build/collective/colors-proof-46` through `-48` checked
+the [exact lengths](collective-colors.md#exact-lengths).
+leastWidth and relativeIff depend only on standard Lean
+axioms. Logs are regenerable locally. No device change
+or shortening of the unrestricted table compiler.

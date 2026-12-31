@@ -250,6 +250,8 @@ import Pinwheel.Collective.ColorsSingles
 import Pinwheel.Collective.ColorsDoubles
 import Pinwheel.Collective.ColorsBinary
 import Pinwheel.Collective.ColorsSaturation
+import Pinwheel.Collective.ColorsTies
+import Pinwheel.Collective.ColorsMinimum
 import Pinwheel.Collective.ColorsGray
 import Pinwheel.Collective.ColorsLatch
 import Pinwheel.Collective.FiveMasked
