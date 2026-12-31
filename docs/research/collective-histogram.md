@@ -165,3 +165,11 @@ tests of this case need separate registration. Start with
 the mathematical models. For the phase-preserving design
 also seek a general construction using coprime weights
 rather than a search targeting only one START length.
+
+### Follow the geometry of a single line
+
+The [next prediction](collective-one-wire.md) changes
+one internal mask in the even-width schedule and
+considers odd widths too. Try proving an arithmetic
+penalty on attainable areas in the price triangle.
+The earlier 2n schedule remains a control.
