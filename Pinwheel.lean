@@ -326,6 +326,10 @@ import Pinwheel.Collective.RepairStep
 import Pinwheel.Collective.RepairWeights
 import Pinwheel.Collective.RepairUpper
 import Pinwheel.Collective.RepairExistence
+import Pinwheel.Collective.RepairClosed
+import Pinwheel.Collective.RepairPair
+import Pinwheel.Collective.RepairParts
+import Pinwheel.Collective.RepairSharp
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.

@@ -193,3 +193,33 @@ Monotonicity allows using caps instead of final
 prices. [Weights.upper](../../Pinwheel/Collective/RepairUpper.lean)
 specializes the result to b ≤ a. Swap the roles
 of the two periods for the opposite order.
+
+## Exact price and an attaining calendar
+
+[Apart.sharp](../../Pinwheel/Collective/RepairSharp.lean)
+gives the upper bound and an attaining calendar with
+**exactly** a and b separate losses. It has exactly as
+many openings as the joint loss, the fewest possible
+for this price. For b=1, a=1, the factor L+1 needs
+no assumption of coprimality.
+
+* Repeat [this pair](../../Pinwheel/Collective/RepairPair.lean)
+  b times. Sort the periods. In positions 0,…,2L−1
+  open k, d, and L+1 through 2L−1. By the end,
+  each small observer has lost one and the joint
+  observer has lost them all.
+* Repeat a length-L frame with the last gα slots
+  open u times. In [one such frame](../../Pinwheel/Collective/RepairParts.lean)
+  the observers lose g, 0 and gα respectively.
+* If r is nonzero append d vetoes and r openings.
+  Period d can take these. Both other observers
+  initially have at least g steps left to wait.
+
+The first two parts [reset](../../Pinwheel/Collective/RepairClosed.lean)
+at every boundary. The last can leave a wait pending.
+This gives length 2Lb+Lu, plus d+r if r>0. The
+theorem allows an arbitrary final phase. Appending
+more openings to the last part could change its price.
+There is no optimality claim for length here. The
+proof constructs the bits mathematically. The Python
+constructor and pin programs are separately tested.

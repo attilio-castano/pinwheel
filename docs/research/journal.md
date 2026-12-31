@@ -9102,3 +9102,13 @@ two cases in 2,987,364 edges. Separate independent
 installations followed by simultaneous execution.
 Preserve all JSON for replay. Pilots use the source
 engine only.
+
+### Two calendar prices, December 31
+
+`build/collective/repair-proof-01` through `-08`
+checked the prefix rule, upper bound, existence of
+weights, reset frames, [sharp bound](collective-repair.md#exact-price-and-an-attaining-calendar)
+and unit specialization. Both final theorems report
+only the standard axioms. Regenerable build logs stay
+local. This step concerns all finite slot lists in the
+mathematical model.
