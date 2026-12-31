@@ -140,3 +140,68 @@ fresh solves, including changes to requests which the
 current allocation fully serves. Check whether the same
 idea yields a sensitivity result for the available windows.
 Include both directions in the original experiment budget.
+
+## Which change would help?
+
+The first result is for **arbitrary** Γ-free interests.
+Let L be the intersection and U the union of all sets of
+requesters with maximum deficiency. Both are themselves
+tight. Let W(S) denote the union of *all* the windows they
+want, even windows currently closed. For each alternative
+separately, get the following predictions from **one**
+schedule and its L and U.
+
+| One change | Optimal shortage | Otherwise |
+|---|---|---|
+| Reduce i's positive quantity by 1 | Falls by 1 iff i ∈ L | Unchanged |
+| Raise i's quantity by 1 | Rises by 1 iff i ∈ U | Unchanged |
+| Open one closed window j | Falls by 1 iff j ∈ W(L) | Unchanged |
+| Close one open window j | Rises by 1 iff j ∈ W(U) | Unchanged |
+
+Subtract the predicted shortage from the **new** total
+request for the optimum service. Someone with every request
+served can still be in L. Reducing their request by one then
+admits another unit of someone else's demand. A window can
+be idle or interchangeable without changing the total.
+These are marginal answers. They do not promise a schedule
+for an alternative, or add up for simultaneous changes.
+
+### Proof and construction
+
+The general minimum-cut lattice has a long history. See
+[Finding Diverse Minimum s-t Cuts, Lemma 3.11](https://arxiv.org/pdf/2303.07290#page=10)
+for the Picard–Queyranne representation. One could use a
+capacitated flow network here, with large capacities on
+the compatibility edges. What matters for this experiment
+is finding the two extremes with **local** operations that
+fit the chronology of the existing allocation.
+
+* `HallMarket`, `HallBound`, `HallLift`, `HallOptimum`
+  prove the weak bound against arbitrary feasible awards,
+  attain it in Γ-free order, and prove optimality. The
+  lift works because the residual unclaimed opportunities
+  are later than every award. Any selected later requester
+  wanting an award must also want those later opportunities.
+  `HallInterval` specializes to deadlines and connects to
+  the previous duplex chain via `Checked.maximum`.
+* Work backward with a tight suffix on the supply remaining
+  after this row. To **skip** the row and preserve tightness
+  it must be full, and the suffix union must contain none
+  of its awards. To **add** the row and preserve tightness
+  that union must cover every unclaimed opportunity of the
+  row. These are equivalences, including necessity of a tight
+  suffix. See `HallSlack.lean`, theorems `avoid` and `select`.
+* Both choices can be legal. `HallMark` and `HallExtremes`
+  prove that adding only when forced yields L and adding
+  whenever legal yields U. Each decision is monotone in the
+  suffix union. Keep the actual membership bits, since two
+  different selections need not have different unions.
+* For every subset a one-unit perturbation changes its
+  excess by zero or one in the relevant direction. Integral
+  slack makes it sufficient to inspect the extremes.
+  `HallChange`, `HallSensitivity` and `HallSupply` prove all
+  four rows of the table. Their arithmetic is unbounded. Applying a change
+  on hardware would require a fresh resource check.
+
+This proof is at the assignment level. It does not yet say
+that a return wire carries these sets.
