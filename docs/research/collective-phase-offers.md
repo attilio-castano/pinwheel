@@ -110,3 +110,45 @@ let a preprocessor look at the entire calendar when
 choosing the extra label in the converse. It does
 not imply these particular prices are implementable
 by a pair of mutually exclusive predicates.
+
+## The multiplier is exact
+
+One extra label in a p-element alphabet multiplies the
+threshold by **exactly p**, even against a preprocessor
+that can see both calendars. For k ≥ 3 take any pair
+of additive prices with each entry in [0,k]. For n ≥ 2
+take the fixed overlap prices. The [two theorems](../../Pinwheel/Collective/HistogramDigit.lean)
+give, respectively,
+
+| Prices | Recovery of every histogram is possible exactly when |
+| --- | --- |
+| Best pair in the square | g < p(k²+(k−1)²) |
+| Fixed short overlap | g < p(2n²−1) |
+
+The [reason for the upper bound](../../Pinwheel/Collective/HistogramLabels.lean)
+is independent of these particular prices. Suppose U,V
+first collide at m. At g ≥ pm take i copies of U and
+p−i of V, for i from 0 to p. Pad with g−pm empty slots.
+Every bill is the same and all p+1 answers differ.
+Even assigning a label after computing the entire result
+cannot suffice.
+
+For the converse consider differences (h,b,a,z) of
+histograms with equal bills. Write K for the threshold
+without labels. In the optimal square construction we
+obtain
+
+    h+z = K(z−h),    h+a = −k(z−h).
+
+In the overlap construction we obtain
+
+    h+z = K(b−a),    h+a = n(b−a).
+
+Equality of the two local labels makes the multiplier
+of K divisible by p. But |h+z| ≤ g < pK forces it to
+be zero, which forces every difference to vanish. One
+pool's local marginal thus meets the upper bound for
+an all-seeing encoder. These results concern decodability
+with the label supplied. Realizing that label on the same
+wires and recovering it in the presence of jitter are
+further questions.
