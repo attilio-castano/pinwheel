@@ -109,3 +109,45 @@ before spending clocks. Decide on source and pin
 cases after the mathematical and host comparison.
 Use fresh tags and preserve failures. No change to
 the device, candidate or physical claims.
+
+## What has to go down that wire?
+
+Consider q independent encoders. They may be different
+and each may inspect a team's **entire** private calendar.
+The only observation is the OR of their fixed length
+binary words. A decoder must return at least the minimum
+number of drops. This includes a listener with a clock
+or any number of clocks whose schedules were set in
+advance. A host providing extra timings or a party seeing
+feedback could break this model.
+
+There is a chain of m² distinguishable steps. Raise
+all dates from 1 to 2 one option at a time, then from
+2 to 3, and so on. At the step where option j crosses
+i, use a separate team to set every other date to i+1
+and that one to i. Irrespective of all earlier steps,
+taking the current step changes the minimum drops from
+i−1 to i. Try assigning each successive step to a
+different fresh party, with the rest at date one.
+Even if that party changes ones into zeros, compare
+the intermediate observation to that of the all-one
+**calendar** with all neutral senders included. Can
+one force an additional never-used bit per step?
+
+For identical anonymous encoders the old words can
+stay present indefinitely if there are enough parties.
+For different encoders, try two fresh candidates per
+step and keep copies of every neutral bit that was
+previously covered. A bit supplied uniquely by a
+neutral party can ruin the argument for that party
+alone. Try a lower bound min(m²,⌊(q−1)/2⌋) with any
+fixed public decoder. With coordinatewise monotone
+encoders expect m² already at q=2. With unrestricted
+feedback compare with binary search for every maximum,
+using the same wire in both directions. Explore a
+round hierarchy if the argument survives.
+
+A [stronger argument](collective-rounds.md#the-matching-case)
+uses the initially high bits themselves to pay for all
+the neutral witnesses. It also suggests an adaptive
+lower bound for other questions on the same offers.
