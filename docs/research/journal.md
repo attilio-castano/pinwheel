@@ -8572,3 +8572,12 @@ and seven tests. `timed-source-01` and `-02` hold the
 `e7644c364c4a54edcd6000c79e261824bd61f8646cdcbe9680762e6677483ebd`.
 Includes the isolated two-tick error. Retain all cases for
 comparison. The search log can be regenerated.
+
+### Polarity in the history bound, December 31
+
+`build/collective/passive-proof-17` to `-21` built the
+[weighted path bound](collective-teams.md#a-bound-for-either-polarity).
+`-19` rebuilds the common incidence bound and dependencies.
+Only standard axioms in firstClause, choices, region.price,
+missing.width, Record.estimate and polarities. Rebuildable
+logs.

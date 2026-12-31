@@ -421,3 +421,48 @@ Try accounting for each extra disjunction using one plan
 or none. When 2j < p, a path made entirely of inverted
 inputs cannot account for all p flips. Look for a
 (p+1)^(2j−2) bound instead.
+
+### A bound for either polarity
+
+[Passive.polarities](../../Pinwheel/Collective/PassiveRegion.lean)
+proves the following bound. For j ≥ 1 put a = 2 when
+2j < p and 1 otherwise. Charge each possible path with
+j matches a weight
+
+```text
+w(j) = min(q^p, (p+1)^(2j−a)).
+Σ binom(T,j) w(j)  ≥  q^p       over 1 ≤ j ≤ k.
+```
+
+Use all p free switches. There is no constant restriction.
+When a match of an inverted input would break on flipping
+a switch, its underlying conjunction failed in exactly
+that plan. [At most one plan](../../Pinwheel/Collective/PassiveClause.lean)
+can be responsible. For a path with a positive input,
+combine all the non-inverted tests into C. Use one
+inversion with C as in the first-match bound. For each
+further inversion [override the local code](../../Pinwheel/Collective/PassiveAssign.lean)
+for that one plan or change nothing. This costs a factor
+of p+1 per extra inversion. If all inputs are inverted
+we can start with an empty conjunction but must account
+for an extra inversion. This is needed only for 2j ≥ p,
+since otherwise [some flip](../../Pinwheel/Collective/PassiveUnion.lean)
+cannot spoil any match. The weight is a bound on how
+many times as many restrictions a leaf may cover as
+one test. The minimum with qᵖ caps it at the whole space.
+
+### A different regime to test
+
+The two bounds count histories. For large k, try to make
+each test **settle as few roles as possible**. Keep some
+roles assigned and covered and the rest completely private.
+A conjunction is either true on every remaining completion
+or one can force a miss by settling at most one more role
+as covered. Can inverted lines force two? Try resolving
+a missed test by covering at most one role, and a hit by
+covering at most two. This predicts T ≥ pq for high tests
+alone and T+k ≥ pq and 2T ≥ pq with both polarities.
+Look for matching strategies. Start each plan by checking
+for single empty roles, then check for filled pairs in
+the opposite polarity. Test the odd q case separately.
+Keep the same counting, public waveform and search budgets.

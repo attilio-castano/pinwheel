@@ -15,11 +15,11 @@ def Small (u : Trial p q) := Few (Critical u) ((2^q)^p)
 theorem faces (p q : Nat) : Whole (Face p q) ((2^q*q)^p) := by
   exact ((Pairs.flags.arrows q).prod (Pairs.fins q)).arrows p
 
-theorem sparse (a : Fin q) (atRow : ∀ e, Critical u e → ∀ i, Relevant (c i) (d i) (e i)) :
-    Small u := by
+theorem incidences {s : Face p q → Prop} (a : Fin q) (atRow : ∀ e, s e → ∀ i, Relevant (c i) (d i) (e i)) :
+    Few s ((2^q)^p) := by
   obtain ⟨code,inject⟩ := Classical.axiomOfChoice (fun i => packed a (c i) (d i))
   obtain ⟨l,nd,_,full⟩ := faces p q
-  let good (e) := decide (Critical u e)
+  let good (e) := decide (s e)
   refine ⟨l.filter good,?_,fun e hit => List.mem_filter.mpr ⟨full _,decide_eq_true hit⟩⟩
   apply Whole.bound ((Pairs.flags.arrows q).arrows p) (f := fun e i => code i (e i))
     (nd.sublist List.filter_sublist)
@@ -27,6 +27,10 @@ theorem sparse (a : Fin q) (atRow : ∀ e, Critical u e → ∀ i, Relevant (c i
   have inList (e) (ok : e ∈ l.filter good) := of_decide_eq_true (List.mem_filter.mp ok).2
   funext i
   exact inject i (atRow x (inList x hx) i) (atRow y (inList y hy) i) (congrFun eq i)
+
+theorem sparse (a : Fin q) (atRow : ∀ e, Critical u e → ∀ i, Relevant (c i) (d i) (e i)) :
+    Small u := by
+  exact incidences a atRow
 
 theorem Allowed.small (three : 3 ≤ p) (pos : 0 < q) (h : Allowed u) : Small u := by
   cases h
