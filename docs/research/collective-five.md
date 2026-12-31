@@ -322,3 +322,22 @@ them on the 59-label machine and 78,125 records
 obtained with S alone. Measure the cost separately in
 the witness build. If necessary optimize the format or
 reduce the set of checks with a proved stronger invariant.
+
+### Checking several columns at once
+
+[Book](../../Pinwheel/Collective/FiveBook.lean)
+specifies an explicit comparison on each of nine
+columns at every row. Each pair of labels admits some
+of 00, 01 and 11. Pack the admissible combinations for
+a return and for a tie into three bits each. Each
+combination can occur on a known subset of the nine
+columns. [Filter](../../Pinwheel/Collective/FiveFilter.lean)
+checks those subsets and intersects the seven
+conditions. [Masked](../../Pinwheel/Collective/FiveMasked.lean)
+proves that checking the remaining columns and their
+links suffices to meet the original requirement.
+[The table](../../PinwheelWitness/FiveFilter.lean)
+has been checked on the full six-bit range. Try
+512 batches of 153 rows with at most 90,000 rows
+generated and the earlier single proof thread.
+Expect 78,125 rows and zero forbidden returns.

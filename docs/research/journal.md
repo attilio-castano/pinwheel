@@ -8826,3 +8826,10 @@ nine separate eligibility checks into an intersection
 of seven independently checked bit masks. Keep the
 simpler proof obligation as reference. These local
 development probes saved output only.
+
+`five-proof-14` to `-18` checked the faster filter and
+table, including all six-bit label pairs. On the same
+256 initial rows, `five-kernel-05` used 2.15 user
+seconds with the bit sets, `-06` used 1.85 with nine
+fixed tests too. `-07` tried four proof batches. Single
+samples, no wall time speed claim. Retain local logs.

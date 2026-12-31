@@ -1,7 +1,7 @@
 import PinwheelWitness.Carry
 import PinwheelWitness.Comparison
 import PinwheelWitness.Five
-import PinwheelWitness.FiveGenerate
+import PinwheelWitness.FiveFilter
 import PinwheelWitness.FeedbackMinimum
 import PinwheelWitness.Choice
 import PinwheelWitness.DrainChecks
