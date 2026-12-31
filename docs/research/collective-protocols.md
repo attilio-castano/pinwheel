@@ -684,3 +684,15 @@ comparison. Preserve any discrepancy. Adopt only if the
 results match. This change concerns elapsed validation time
 on the development machine. It cannot change the hardware
 cycle or cost comparisons.
+
+### Decision on replay
+
+`workers-01` at clean `c4fce399` ran all five
+`stages_controls` cases (30,076 chip edges per model).
+All 20 individual trace files at **each** model
+and the corresponding result JSON matched
+`stages-01` exactly. The two model reports match
+each other. Keep [concurrent feeding](../../scripts/collective/bank.py)
+for the independent scripts. This is a correctness
+comparison. No throughput ratio is implied by this
+single small run.

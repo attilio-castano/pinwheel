@@ -9158,3 +9158,20 @@ cells, including the silent error. Compared with all
 and partitions. Model reports identical. Keep the
 local traces and prior source pilots. Replay still
 depends on the earlier external netlist and PDK models.
+
+### Shared decisions and shortest programs, December 31
+
+All paths here are under `build/collective/`.
+`cadence-test-01` and `packing-test-01` passed five
+groups each. `cadence-source-01` received the [predicted
+bits](collective-cadence.md#what-the-bit-distinguished),
+including the two timed failures, 25 sessions in all.
+`packing-sweep-01/run.log` has the [574 independent
+checks](collective-packing.md#checking-the-shortest-paths-directly).
+The source pilots used `561ecff3` plus the pending
+replay-only and suite registration changes in
+`ef311718`. `workers-01/passed.json` at clean
+`c4fce399` records the [five-case check](collective-protocols.md#decision-on-replay)
+on RTL and gates. Keep the local comparison data,
+prior controls, source reports and logs. The checks
+are repeatable given the same tool and model inputs.

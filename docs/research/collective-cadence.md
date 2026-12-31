@@ -219,3 +219,60 @@ These are logical nets. If several markers share one
 wire their tap delays are independent in the model.
 The bank checker treats cold installation separately
 because outputs already drive the idle values then.
+
+## What the bit distinguished
+
+The simultaneous [source tests](../../scripts/collective/cadence_pins.py)
+compared the predicted hits and exported bit on actual
+two-word programs. With a fixed three-net setup the
+two sets of private maxima both have sum 24 and give
+18 available slots. At sample 584 one passes both
+divisibility tests, the other needs three additional
+closures at period three.
+
+| Periods | Grants | Separate losses | Joint losses | Sample | Joint fetches |
+| --- | ---: | --- | --- | ---: | --- |
+| 7,8 | 58 | 1,1 | 1 vs 57 | 1,236 | 1,236 vs 1,012 |
+| 3,4,5 | 145 | 1,1,1 | 1 vs 121 | 1,872 | 1,872 vs 1,392 |
+
+For each pair **all** stops and replies match when
+only the separate tests are used. Add one observer.
+Its marker alone changes between the two ballots,
+selecting opposite answers at the very same sample.
+They are identical through the private host responses
+except the receiver's single datum and checksum.
+The LCM observer decides what a collection of
+individually exact bills has lost.
+
+At 61 and 64 the joint zero-loss test uses the two
+separate guards. Their periods together enforce
+divisibility by 3,904. Moving two veto bits between
+the 3,969-slot frames keeps 130 grants and sample
+32,631 (32,632 in the other cable test). The repair
+bills change from (0,0) to (61,64). Just the exported
+bit and checksum change in 1,026 replies. Each case
+uses 63,504 total TX bits, one RX bit, 1,062 host
+commands on 12 devices and 65,351 wall clocks
+including installation and release. A collector
+receiving the resolved calendar could test the GCD
+in one pass. If all participants could locally send
+just one interval the cost comparison would change.
+
+The 3-veto test returns a false negative with
+two ticks on the clock wire, and the 2-veto test
+a false positive with three on data. Both have
+successful host traffic. This is a timing contract,
+with undetected errors outside it.
+
+### Replay decision
+
+`cadence-source-01` gave 25 sessions and 3,460,352
+edges. Expected trace digest
+`daaf1432aafc1f354f409bdfc6f22777ec52f4901b946545c99bf273147e058d`.
+Select `cadence_controls cadence_maxima cadence_joint
+cadence_scale`. Allow 3.5 million edges each on RTL
+and the same guard-03 functional gates plus their two
+fresh source generations. Require agreement with the
+source observations and identity of the model reports,
+including both silent errors. Keep the same number of
+simulators, limits and physical scope.

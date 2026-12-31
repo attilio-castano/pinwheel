@@ -153,3 +153,27 @@ lost jointly. Compare with 3,4,5 whose weights 40,45,36
 require three frames even though two smaller weights can
 share a frame in the first case. Such a comparison changes
 the periods. The 60 versus 90 calculation holds them fixed.
+
+## Checking the shortest paths directly
+
+The [independent search](../../scripts/collective/packing_search.py)
+enumerated both decisions at every reachable combination of
+cooldowns and losses under the caps. It treats **every**
+state as a possible stop and keeps the first path to it
+in breadth-first order. All 574 cases matched the
+[compiler](../../scripts/collective/packing.py) on both
+maximum joint cost and minimum length. There were 32
+partitions, 1,524,354 reached states in all,
+194,940 at the largest and 10,739,541 logical
+slot checks. The largest reduction relative to the
+earlier construction was 180 slots.
+
+These include all incomparable pairs up to ten with
+caps through three. The four triples were (2,3,5)
+through three, (3,4,5) and (2,3,7) through two and
+(4,5,7) through one. The best shortening for (2,3,5)
+was 150 slots. The test of (10,12) at (10,1) separately
+checks the two lengths and prices. An added opening
+breaks the first cap. That particular test checks an
+attaining construction, without a shortest-path search
+at those larger parameters.
