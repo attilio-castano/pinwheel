@@ -9022,3 +9022,14 @@ to `fitPair` and `FitsTime`. Combined imports passed, and
 only the permitted standard axioms. Use the foundation
 gate for the full module graph. Proof-build logs are
 local and regenerable.
+
+### One sampled data line, December 31
+
+`build/collective/tally-proof-01` through `-23` and
+`meter-proof-01`, `-02` cover the [missing-prime law](collective-one-wire.md#the-triangle-is-sharp),
+the stronger even case and the two-engine observer
+proof. Separate combined imports with HistogramPhase
+passed. `Least.triangle`, both decoders, `even`,
+`odd`, `rawCapacity`, `Board.evenCase`, `Board.oddCase`
+and `Board.full` in Tally report only standard axioms.
+Reproducible local elaboration logs. No circuit changes.

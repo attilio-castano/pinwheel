@@ -207,3 +207,55 @@ alignment and reset. The bound permits no observations
 of sender identity, early terminations or further labels.
 Raw sampling alone does not establish a TX mapping,
 BUSY timing, electrical behavior or qualification.
+
+## Two commands per program
+
+Make each transmitter a two-word stream and halt.
+The [sender](../../Pinwheel/Collective/TallySend.lean)
+uses enable mode with TX inversion, LOW 1, HIGH 2,
+and idle sink on pin 0. The base pins release, so
+the output is high impedance in the initial FIFO
+stall. A true bit enables the low sink for three
+clocks. The fourth clock releases. The *idle*
+sink takes over immediately after the last boundary.
+
+The two observers each use a repeating low test on
+input 0, LOW 1 and HIGH 1 or 5, and halt. Leave their
+output pins unconnected. With K data symbols per
+position and g positions set
+
+    L = Kg + 1,    R = floor((K+1)/2) g + 1.
+    T = first data date + 4(K+1)g.
+
+When the senders halt, both tests become permanently
+true. Record the two BUSY falls on the public clock
+
+    c = T + 4(L−C),    e = T + 8(R−Y).
+
+Invert these equations and run the appropriate decoder
+on (C−Y,Y). No sender needs to compute a marginal.
+The clocking cost includes the **parallel** drain.
+At K=64 the last fall is at most 516g+8 clocks from
+the first data date (520,136 clocks for 1,008).
+
+[Board.full](../../Pinwheel/Collective/TallyBoard.lean)
+and the two parameterized theorems above it derive
+these outputs from sampled-ready engine executions.
+Every participant may now contribute either role,
+both or neither at each position. The only operation
+on the shared line is a simultaneous low by one or
+more participants. [Local expansion](../../Pinwheel/Collective/TallyPool.lean)
+commutes with this union. [Line](../../Pinwheel/Collective/TallyLine.lean)
+derives the observer samples. [Supply](../../Pinwheel/Collective/MeterSupply.lean)
+takes accepted START, no earlier TX reservation and service
+at every deadline. [Stream](../../Pinwheel/Collective/MeterStream.lean)
+tracks the program counter across arbitrary raw traces.
+
+Assume successful image installation, common engine START
+and first data date, the per-prefix FIFO conditions, a
+nonempty pool, exact resolution of pin 0 at both
+observers and no restart of senders during readout.
+The price and horizon calculation needs no assumptions
+about simultaneous changes being physically safe.
+Qualifying those changes is separate. Quad scheduling,
+actual image words, RTL and gates still need experiments.
