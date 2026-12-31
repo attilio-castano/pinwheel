@@ -8864,3 +8864,11 @@ the concrete [FiveFour](collective-five.md#one-reserved-input)
 witness. allFour and exactMerges have only the standard
 axioms. These are recurrence results. Regenerable
 local proof logs.
+
+### Deciding arbitrary retry prices, December 31
+
+`build/collective/colors-proof-15` through `-20`
+checked Trim, splitting and [the finite criterion](collective-colors.md#a-finite-test-for-every-reversible-price-profile).
+decidePrices and compact use the standard axioms
+only. These logs are regenerable. No change to a
+physical guard or the earlier digital results.

@@ -228,7 +228,7 @@ import Pinwheel.Collective.RingClock
 import Pinwheel.Collective.RetryBoundary
 import Pinwheel.Collective.RetryOwners
 import Pinwheel.Collective.RetrySearch
-import Pinwheel.Collective.ColorsLaw
+import Pinwheel.Collective.ColorsFinite
 import Pinwheel.Collective.ColorsGray
 import Pinwheel.Collective.ColorsLatch
 import Pinwheel.Collective.FiveMasked

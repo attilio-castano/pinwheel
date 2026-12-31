@@ -437,3 +437,54 @@ bound on the search. For the constructions test all
 k through 128 with small positive gaps, accounting for
 raw ticks. Use the same local limits, no netlist or
 hardware claims. Keep source and negative controls.
+
+## A finite test for every reversible price profile
+
+For each supply set X let a(X) be the sum of the integer
+prices prescribed across the k usable states. Put
+
+```text
+D = a(full) − a(empty)
+K = k + 1
+```
+
+If the final state maps are permutations and k ≥ 3, the
+table is programmable exactly when a word of length at
+most **(K+3)D** flags permutes the panel on every row and
+makes **a(X) − a(empty)** complete turns on row X. Negative
+D is impossible. A turn is K consecutive passes, counted
+disjointly within each run. The bound applies to a witness
+of the price profile. The program implementing the chosen
+permutations and individual transfers may be longer.
+
+[decidePrices](../../Pinwheel/Collective/ColorsFinite.lean)
+proves the criterion. The alphabet is finite, with a
+constant pass and the OR of any subset of items,
+including none. For n items even a single column has
+2ⁿ+1 possibilities. This establishes decidability, with
+no claim of practical exhaustive search at large D or n.
+
+1. [Trim](../../Pinwheel/Collective/ColorsTrim.lean)
+   deletes a complete turn present on the empty offer.
+   It is present on all offers. At any possible phase,
+   including the spare one, it acts as identity. Removing
+   it subtracts exactly one turn, even from a longer run.
+   Repeat until the empty row costs zero in turns.
+2. Append a miss. Every row still permutes and no turn
+   has been added. [Split](../../Pinwheel/Collective/ColorsBlocks.lean)
+   at every flag that misses on the full set. This
+   separates a sequence of returning blocks with additive
+   prices. A block with no turn on full supply contributes
+   nothing on any row. Discard it.
+3. A remaining block contributes t ≥ 1 turns at full
+   supply. Its pass run must have
+   [width](../../Pinwheel/Collective/ColorsWidth.lean)
+   Kt or Kt+2. Including the closing miss that costs
+   at most (K+3)t flags. The t values sum to D.
+   [Compact](../../Pinwheel/Collective/ColorsCompact.lean)
+   establishes the bound on the combined word.
+4. Restore the requested maps and charges by the earlier
+   [row construction](../../Pinwheel/Collective/ColorsLaw.lean).
+   Its cost is outside the bound. In particular D=0
+   needs no price word at all, though the final state
+   table can be complicated.
