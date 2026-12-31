@@ -119,12 +119,9 @@ theorem Live.lastFetch (active : d.Live h t 0 1) (hit : d.matchAt h t) :
   simp only [Tracks, gap, Nat.lt_irrefl, or_self, if_false, if_true] at done
   exact done
 
-theorem Live.finish (now : d.Live h f 0 1) (first : Match h d.guard f t)
-    (row : p.fetch 1 = some .halt) : Fell h (d.wake t) ∧
+theorem Live.finishPins (now : d.Live h f 0 1) (first : Match h d.guard f t) :
     ∀ i, f+2 ≤ i → i < d.wake t → (h.state i).pins = held := by
   have active := now.wait (by omega) first.1 first.2.2
-  have done := active.lastFetch first.2.1
-  refine ⟨(Drain.Fetch.done (h := h) (t := d.wake t) done row).1, ?_⟩
   intro i lo hi
   by_cases pre : i ≤ t+2
   · exact now.before (by omega) first lo pre
@@ -136,6 +133,13 @@ theorem Live.finish (now : d.Live h f 0 1) (first : Match h d.guard f t)
   apply if_neg
   simp only [releases, decide_eq_true_eq]
   omega
+
+theorem Live.finish (now : d.Live h f 0 1) (first : Match h d.guard f t)
+    (row : p.fetch 1 = some .halt) : Fell h (d.wake t) ∧
+    ∀ i, f+2 ≤ i → i < d.wake t → (h.state i).pins = held := by
+  have active := now.wait (by omega) first.1 first.2.2
+  have done := active.lastFetch first.2.1
+  exact ⟨(Drain.Fetch.done (h := h) (t := d.wake t) done row).1,now.finishPins first⟩
 
 theorem start (row : p.fetch 0 = some d.instruction)
     (cmd : (h.input f).command = 3) (ok : (h.state f).canStart (h.input f))

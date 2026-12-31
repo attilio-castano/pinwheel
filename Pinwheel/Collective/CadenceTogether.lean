@@ -59,12 +59,12 @@ theorem exactTail (bank : Ballot party locals lags f t w) (first : Earliest lags
   refine ⟨x,?_⟩
   rw [(bank.send x).after (by rw [emitWidth,bank.words.length]; omega),sink]
 
-theorem synchronizedOfSpare (bank : Ballot party locals lags f t w) (first : Earliest lags δ)
-    (wire : Line party h f) (cfg : Meter.Start (hear low high) h f n)
+theorem synchronizedTail (bank : Ballot party locals lags f t w) (first : Earliest lags δ)
+    (wire : Line party h f) (cfg : Reader (hear low high) h f n q)
     (lead : f+(hear low high).gap ≤ t)
     (pos : 0 < k) (rate : (hear low high).stride = 4*k)
     (pad : Padded k w) (spare : hits k 0 w < n) :
-    Edge h (t+2) (date (hear low high) t k n w δ) := by
+    Edge h (t+2) (date (hear low high) t k n w δ + q) := by
   have signal : Meter.Envelope (hear low high) h t 4 1 w := bank.during (r := high) wire
   obtain ⟨v,trace,packed⟩ := signal.packed
   have nonempty : 0 < w.length := by
@@ -83,6 +83,14 @@ theorem synchronizedOfSpare (bank : Ballot party locals lags f t w) (first : Ear
   · exact fun _ => exactTail bank first wire
   intro i lo hi
   exact bank.before (r := high) wire (by unfold Profile.gap at lo; omega) hi
+
+theorem synchronizedOfSpare (bank : Ballot party locals lags f t w) (first : Earliest lags δ)
+    (wire : Line party h f) (cfg : Meter.Start (hear low high) h f n)
+    (lead : f+(hear low high).gap ≤ t)
+    (pos : 0 < k) (rate : (hear low high).stride = 4*k)
+    (pad : Padded k w) (spare : hits k 0 w < n) :
+    Edge h (t+2) (date (hear low high) t k n w δ) := by
+  exact synchronizedTail bank first wire (Reader.simple cfg) lead pos rate pad spare
 
 theorem synchronized (bank : Ballot party locals lags f t w) (first : Earliest lags δ)
     (wire : Line party h f) (cfg : Meter.Start (hear low high) h f n)

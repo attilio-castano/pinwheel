@@ -23,22 +23,30 @@ theorem Peak.ballot (h : Peak gs vs) (width : Wide W d gs) (participant : Nonemp
     Ballot party (fun x => encode W (vs x)) lags f t (encode W gs) := by
   exact ⟨participant,lead,lag,h.pooled width,send⟩
 
+theorem alarmTail {q : Nat} (bank : Ballot party locals lags f t (encode W gs)) (first : Earliest lags δ)
+    (wire : Tally.Line party h f) (cfg : Reader (hear low high) h f n q)
+    (lead : f+(hear low high).gap ≤ t)
+    (pos : 0 < d) (rate : (hear low high).stride = 4*d)
+    (wide : Wide W d gs) (ne : gs ≠ []) (spare : bill d gs < n) :
+    Edge h (t+2) (stop t W d n gs δ low + q) := by
+  have pad := suffix wide ne
+  have eq := read pos wide
+  have raw := synchronizedTail bank first wire cfg lead pos rate pad (by omega)
+  have bal := balance pos (encode W gs)
+  rw [width wide,pad.clear pos,eq] at bal
+  have le := Nat.mul_le_mul_left d (Nat.le_of_lt spare)
+  rw [stop,Nat.mul_sub]
+  rw [date] at raw
+  change Edge h (t+2) (t+4*(d*n)+4*served d 0 (encode W gs)+δ-low.val + q) at raw
+  rwa [show t+4*(W*gs.length)+4*(d*n-d*bill d gs)+δ-low.val =
+      t+4*(d*n)+4*served d 0 (encode W gs)+δ-low.val by omega]
+
 theorem alarm (bank : Ballot party locals lags f t (encode W gs)) (first : Earliest lags δ)
     (wire : Tally.Line party h f) (cfg : Meter.Start (hear low high) h f n)
     (lead : f+(hear low high).gap ≤ t)
     (pos : 0 < d) (rate : (hear low high).stride = 4*d)
     (wide : Wide W d gs) (ne : gs ≠ []) (spare : bill d gs < n) :
     Edge h (t+2) (stop t W d n gs δ low) := by
-  have pad := suffix wide ne
-  have eq := read pos wide
-  have raw := synchronizedOfSpare bank first wire cfg lead pos rate pad (by omega)
-  have bal := balance pos (encode W gs)
-  rw [width wide,pad.clear pos,eq] at bal
-  have le := Nat.mul_le_mul_left d (Nat.le_of_lt spare)
-  rw [stop,Nat.mul_sub]
-  rw [date] at raw
-  change Edge h (t+2) (t+4*(d*n)+4*served d 0 (encode W gs)+δ-low.val) at raw
-  rwa [show t+4*(W*gs.length)+4*(d*n-d*bill d gs)+δ-low.val =
-      t+4*(d*n)+4*served d 0 (encode W gs)+δ-low.val by omega]
+  exact alarmTail bank first wire (Reader.simple cfg) lead pos rate wide ne spare
 
 end Pinwheel.Collective.Spectrum

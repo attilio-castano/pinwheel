@@ -290,3 +290,38 @@ are limits on reading a single first marker in this model.
 The individual outputs may still contain the full vector.
 The argument does not constrain multiple rounds or other
 ways of coding dates.
+
+## Any phase with one more word
+
+Let the desired addition to the arrival time of guard i be
+Z=Q+b_i raw clocks, with Q≥4D(m+1)+4. Use an
+[empty pulse](../../Pinwheel/Collective/CadencePulse.lean)
+at PC 1 and HALT at PC 2. Its two duration fields l,r
+are stored one less than the cycle counts. With two
+overhead clocks the pulse lasts l+r+4, any length from
+4 to 514. The proof checks both countdowns, fetches,
+pins and the subsequent idle state.
+
+For stride 4d use **encoded** LOW and HIGH both 2d−2.
+Divide Z+(2d−2)−4 by 4d. Let h be the quotient, and
+q the remainder plus four. This gives h>i. Set the pulse
+length to q. In the only overflow, q=515 at d=128,
+use LOW 253, HIGH 255 and pulse 514 instead. Thus
+
+    4dh + pulse length = Z + encoded_LOW.
+
+[The field proof](../../Pinwheel/Collective/CadenceTimer.lean)
+works through d=128. With 2n−i+h credits the guard
+will have at least one left after the payload even when
+all options are late. The offset Q is a real cost.
+A profile-specific choice can be shorter.
+
+The [marker interface](../../Pinwheel/Collective/CadenceMarker.lean)
+now accepts any proved quiet continuation of fixed cost.
+[Spectrum.alarmTail](../../Pinwheel/Collective/SpectrumStop.lean)
+connects it to a pooled ballot and the previous direct
+HALT remains the zero-cost instance. This is an
+instruction-level timing statement conditional on the
+chosen fields, start and data contract. Actual credit
+count, TX widths, release dates and command service
+still have to fit.

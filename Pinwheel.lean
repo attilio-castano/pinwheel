@@ -350,6 +350,8 @@ import Pinwheel.Collective.DeadlineShift
 import Pinwheel.Collective.DeadlineTies
 import Pinwheel.Collective.DeadlineLimits
 import Pinwheel.Collective.DeadlineFrontier
+import Pinwheel.Collective.CadencePulse
+import Pinwheel.Collective.CadenceTimer
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.

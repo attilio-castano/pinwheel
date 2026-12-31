@@ -25,22 +25,29 @@ theorem Edge.signal (e : Edge h f t) (idle : p.idle.enabled[1] = true)
   rw [marker,off.1,idle]
   simp [Nat.lt_of_not_ge before]
 
-theorem final (go : d.Live h t 0 1) (hit : d.matchAt h t)
-    (row : p.fetch 1 = some .halt) : Edge h (t+2) (d.wake t) := by
-  have fetch := go.lastFetch hit
-  obtain ⟨fall,idle⟩ := fetch.done row
+/-- Contract for a silent suffix starting at PC 1. It can be just HALT. -/
+def Tail (h : Execution a p) (q : Nat) :=
+  ∀ t, Drain.Fetch (h.state t) 1 → Edge h t (t+q)
+
+theorem haltTail (row : p.fetch 1 = some .halt) : Tail h 0 := by
+  intro t fetch
+  obtain ⟨fall,idle⟩ := fetch.done (h := h) (t := t) row
   refine ⟨fall,?_,idle⟩
-  have low := (go.finish ⟨Nat.le_refl _,hit,fun _ _ _ => by omega⟩ row).2
-  intro j lo hi
-  rcases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ hi) with lt|eq
-  · rw [marker,low j lo lt]
-    rfl
-  rw [marker,eq,fetch.2.2]
+  intro i lo hi
+  rw [marker,show i=t by omega,fetch.2.2]
   rfl
 
-theorem dense (go : d.Live h t 0 (n+1)) (row : p.fetch 1 = some .halt)
+theorem final (go : d.Live h t 0 1) (hit : d.matchAt h t) (row : Tail h q) :
+    Edge h (t+2) (d.wake t + q) := by
+  have done := row _ (go.lastFetch hit)
+  refine ⟨done.stop,Silent.join ?_ done.before,done.rest⟩
+  intro i lo hi
+  rw [marker,go.finishPins ⟨Nat.le_refl _,hit,fun _ _ _ => by omega⟩ _ lo hi]
+  rfl
+
+theorem dense (go : d.Live h t 0 (n+1)) (row : Tail h q)
     (all : ∀ i, t ≤ i → d.matchAt h i) :
-    Edge h (t+2) (d.wake (t+d.stride*n)) := by
+    Edge h (t+2) (d.wake (t+d.stride*n) + q) := by
   induction n generalizing t
   · rw [Nat.mul_zero,Nat.add_zero]
     exact final go (all t (Nat.le_refl _)) row
