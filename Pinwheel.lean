@@ -312,6 +312,7 @@ import Pinwheel.Collective.HistogramPhase
 import Pinwheel.Collective.TallyTriangle
 import Pinwheel.Collective.TallyScan
 import Pinwheel.Collective.TallyBoard
+import Pinwheel.Collective.TallyLater
 import Pinwheel.Collective.BlocksSharp
 
 /-!

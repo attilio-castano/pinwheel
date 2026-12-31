@@ -165,3 +165,35 @@ one until the last position, so all shorter series pass.
 The converse assumes independent choices of shapes.
 When choices are constrained by history this criterion
 can be conservative.
+
+## The observer returns both states
+
+For any guard of representable stride pd with LOW 1
+and a halt, take N credits, one more **or greater**
+than the number H of hits during the input word.
+Assume accepted START, no matches from first eligibility
+until data, the block conditions above, and a sustained
+match by j ticks after the nominal end T. Write Q
+for the final logical phase. [Start.reported](../../Pinwheel/Collective/MeterReport.lean)
+proves the BUSY fall has date
+
+    T + p × (d × (N−H) + Q) + δ,    0 ≤ δ ≤ j.
+
+**One timestamp gives both H and Q**. Discard the
+remainder modulo p after subtracting T. The quotient
+modulo d is Q. The remaining quotient is N−H. The proof
+allows any behavior in the transition into the drain
+and bounds the date before T+pd(N+1).
+The residual δ can also be useful, but only with a
+separate argument about exactly how it was produced.
+
+[Ballot.read](../../Pinwheel/Collective/SampleLineBank.lean)
+specializes this to one ordinary TX bank with any
+number of senders. Time the first data bit at t or
+t+1, independently per sender. Then transmit each
+subsequent bit after four clocks. Every active symbol
+is low at offset one, regardless of the number of
+participants and who is late. After the last boundary
+all transmitters go idle low within one tick. The
+theorem derives the report for each observer
+independently from the same ballot.

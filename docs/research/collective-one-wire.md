@@ -322,3 +322,17 @@ now holds for any logical stride. Applying it to
 staggered TX requires an argument that the actual
 line supplies these blocks, and handling the carry
 into the final drain.
+
+### A tick of tolerance through the stop dates
+
+[Later.full](../../Pinwheel/Collective/TallyLater.lean)
+extends Board.full to **any fixed zero- or one-clock
+first-bit delay per sender** under the same service
+conditions. The nominal stop equations each acquire
+a delay of zero or one. The same decoder with integer
+division gives the exact histogram. The last report
+is due within 520,137 clocks from the nominal first
+data tick. This proof uses the [joint phase and count
+readout](collective-blocks.md#the-observer-returns-both-states).
+It does not assume that every late edge was seen, or
+that all repetitions had identical observed durations.
