@@ -259,3 +259,40 @@ The price and horizon calculation needs no assumptions
 about simultaneous changes being physically safe.
 Qualifying those changes is separate. Quad scheduling,
 actual image words, RTL and gates still need experiments.
+
+## Pilot plan before simulation
+
+Implement the exact-width encoders, raw predicates and
+two-date decoder independently of Lean. On the host
+exhaust all masks through W=8. Check prices directly
+from traces, test whole histogram layers around the predicted
+aliases, and compare with the older even-width construction.
+Include arbitrary local H and empty votes. Check the
+16-bit lengths and both boundary regimes. Search for
+a silent error when just one member delays transmission
+by one clock. Keep any such counterexample.
+
+Then try the [public interface](../protocols/streaming-ready.md).
+
+1. Test the four singleton outcomes, both parities and
+   a real collision. At n=3 and width seven, predict that
+   six A plus one empty and four H plus three B give the
+   same bills. Retain both calendars.
+2. Try a split panel with at least 16 participants and
+   one change in one member. Hold programs, topology,
+   counts, packet dates and commands except TX bits fixed.
+   Inspect all return bytes and both stops. Separate any
+   skew failure from these aligned runs.
+3. At g=1,008 use two participants. Compare the histograms
+   (77,768,0,163) and (0,0,821,187). These differ by one
+   hit in C and none in Y. Predict four clocks of separation
+   at the C fall and equality at the other. Include setup,
+   TX volume, FIFO scheduling, pin count and readout in a
+   comparison to the two-line approach.
+
+Allow up to 8 million chip edges in source-only pilots,
+in addition to the earlier recurrence budget. Use one
+active run and fresh directories. Select cases for
+replay only after checking the independent result and
+recording a cost. Retain all earlier failures and limit
+claims to the layer actually checked.
