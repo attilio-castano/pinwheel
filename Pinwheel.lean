@@ -229,6 +229,10 @@ import Pinwheel.Collective.RetryBoundary
 import Pinwheel.Collective.RetryOwners
 import Pinwheel.Collective.RetrySearch
 import Pinwheel.Collective.ColorsSpread
+import Pinwheel.Collective.ColorsDense
+import Pinwheel.Collective.ColorsPulse
+import Pinwheel.Collective.ColorsRise
+import Pinwheel.Collective.ColorsStarts
 import Pinwheel.Collective.ColorsGray
 import Pinwheel.Collective.ColorsLatch
 import Pinwheel.Collective.FiveMasked
