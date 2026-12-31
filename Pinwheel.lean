@@ -322,6 +322,10 @@ import Pinwheel.Collective.StagesJoint
 import Pinwheel.Collective.CadenceRepair
 import Pinwheel.Collective.CadenceTogether
 import Pinwheel.Collective.CadenceBoard
+import Pinwheel.Collective.RepairStep
+import Pinwheel.Collective.RepairWeights
+import Pinwheel.Collective.RepairUpper
+import Pinwheel.Collective.RepairExistence
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.

@@ -163,3 +163,33 @@ both 57 versus 1 and 121 versus 1. They passed after
 adding the stride-one regression. The [autonomous
 test](collective-cadence.md) will have to fit exact
 word lengths, guards, starts, RX and terminal states.
+
+## Upper bound for every word
+
+For [each next opening](../../Pinwheel/Collective/RepairStep.lean),
+the period-k observer uses it if k divides v+A, with
+v the preceding veto count and A its current loss.
+Otherwise A increases by one. There is no need to
+track physical phase separately in this abstract
+argument. The proof derives this rule from the
+service optimum.
+
+Put β=L+1−α. [Bézout](../../Pinwheel/Collective/RepairExistence.lean)
+gives 0 < gα < L, d | gα and k | gβ.
+On **every** prefix the prices satisfy
+
+    J ≤ αA + βB − (α−1)(max(A−B,0) mod g).
+
+The [penalty](../../Pinwheel/Collective/RepairWeights.lean)
+is useful even when B can exceed A during a run.
+Raising A increases the bound by at least one.
+Raising B does too, since β ≥ 1+(α−1)(g−1).
+Thus a new joint loss can only violate the bound
+if tight and both individual prices stay fixed.
+Then g divides A−B and the penalty vanishes.
+Both k and d divide α(v+A)+β(v+B), hence L
+divides v+J. The joint price stays fixed too.
+Monotonicity allows using caps instead of final
+prices. [Weights.upper](../../Pinwheel/Collective/RepairUpper.lean)
+specializes the result to b ≤ a. Swap the roles
+of the two periods for the opposite order.
