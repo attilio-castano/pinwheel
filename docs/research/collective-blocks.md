@@ -476,3 +476,86 @@ Their first positions overlap. Delaying just one by
 two clocks should extend that single veto into the
 next symbol, changing C from one to zero with all
 time differences still on the grid.
+
+## First results
+
+`stages-test-01` passed all six host groups. These
+include all 35,978 single words with their chosen
+task and frame dimensions through twelve positions,
+in both formats. A second dynamic program keeps
+**every** reachable prefix length at every open
+slot. A third oracle enumerates all strict date
+assignments through nine positions. Also tested
+8,448 small ordered ballot pairs under both formats
+and all four skews, support classes against every
+partner on five small rectangles, and unaligned
+visits from every phase through stride eight.
+
+The [network checker](../../scripts/collective/stages_pins.py)
+requires the same private and collective row and
+column totals on all matched pairs. In the 16-task
+test a single EXCHANGE64 from sender zero changes
+four payload bits. The fast report stays at 16,
+the slow report changes from 16 to 1. Without a
+marker the request starts at 4,081, the falls at
+(4,498,4,498) become (4,498,4,438), and all 292
+runtime replies agree. With markers, at 4,337,
+the falls at (4,754,4,754) become (4,754,4,694)
+and all 308 runtime replies agree. Wall totals
+including independent upload and the deliberately
+conservative release are 9,515 and 10,027 clocks.
+The slow observer alone has a shorter possible
+deadline in the second design. The fast one limits
+the joint worst case.
+
+### Same available time, 511 times the service
+
+For 1,023 frames of 64 tasks the predicted change
+from 32,704 useful steps to 64 occurred exactly.
+That is 511 complete jobs versus one. Both have
+32,704 open positions. Both fast guards see 32,768
+vetoes. The slow one sees 512 versus 1,022.
+
+| After the independent installations | Alternating | Grouped |
+| --- | ---: | ---: |
+| Nominal data end | 262,226 | 262,226 |
+| Fast BUSY fall | 393,043 | 393,043 |
+| Slow BUSY fall | 393,042 | 262,482 |
+| Capacity left unused | 0 | 32,640 |
+
+One data line, four chips, two instructions each,
+one quad host per chip and external sensing of BUSY.
+The senders each upload 65,472 bits, exactly 1,023
+full EXCHANGE64 packets. The first has a delay
+of zero on sender zero and one on sender one.
+Subsequent refills start four clocks ahead of the
+next 64 symbols at 256-clock intervals. A transaction
+takes 248 clocks. Only 1,020 requests have different
+operands, with 32 changed payload bits each. All
+2,054 runtime replies agree including checksums.
+2,066 commands through release at 524,118.
+Including uploads and final replies both cases
+take 525,099 wall ticks. This is a test of sustained
+service, with no claim that a particular host would
+supply these parallel deadlines.
+
+The 10 / 10 timing control gave C=1 with one tick
+of skew. At two ticks the fast observer reports 0.
+All three runs give M=0. The host replies agree.
+The later sender's transaction and its end shift
+with its assigned delay.
+
+### Replay decision
+
+Source pilots in `build/collective/stages-source-01`
+have 17 sessions, 4,965,352 edges and trace digest
+`d626534c2444bac87ee56f82cbfbb51f73b449162421f94f85ef602457e67c50`.
+Select the four explicit suites
+`stages_small stages_controls stages_panel stages_scale`.
+Budget 5 million chip edges each for RTL and the
+existing guard-03 functional gates, plus the two
+fresh source traces needed for those comparisons.
+Use one active replay, at most four simulator
+processes. Verify mode and partition fields separately
+and require all other source values to agree. Include
+the timing error. No board work.

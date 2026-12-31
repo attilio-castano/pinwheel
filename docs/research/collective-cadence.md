@@ -172,3 +172,50 @@ possible repairs. Include the LCM observer to check
 the price of one common repair. The theorem does not
 emit the repaired calendar or guarantee a working
 host, electrical fan-in or throughput.
+
+## Pin comparison plan
+
+Keep the eight-million edge source allocation above.
+Use two-word images. Launch the senders with
+[ordinary four-clock service](../../scripts/collective/bank.py),
+skew each privately zero or one tick, and give RX a
+fixed later START at the date giving command acceptance
+one clock after nominal first data. Compare all inputs,
+all enable waves from first data, all stops, raw sample,
+RX queue export and packet history through release.
+Use an input-independent drain bound. Compare the
+decoded decision directly with loss on the original
+ballots. Keep any failed setup and revise the case
+before continuing.
+
+* Period three, N=17, W=12, no permitted loss.
+  Start with three vetoes or just two. Predict
+  y−x=+2 or −2. Test all four pairs of one-tick
+  cable choices, plus an extra tick delaying the
+  reference when on budget and three ticks delaying
+  data when over budget. The first should return a
+  silent false negative, the second a false positive.
+  Include a fully closed payload followed by opens.
+* Three groups of 13 plus three opens at N=43.
+  Compare maxima (6,12,6) and (8,8,8) with sum 24.
+  Query simultaneous alignment at two and three.
+* Use both [joint loss pairs](collective-repair.md#demonstration).
+  Append one open slot for periods 7,8,56 or 24 for
+  3,4,5,60. Use N=166 or N=238 and b=1 throughout.
+  The fast fall and all but the last slow fall should
+  be unchanged. The highest period alone should flip
+  the returned bit. Repeat without the last guard to
+  test the separate decision.
+* Go beyond an individual guard. Check a common
+  multiple of 61 and 64 by using both at allowance
+  zero. LCM 3,904. With eight senders and N=7,943
+  compare two blackouts of 3,904 against one of
+  3,903 and one of 3,905. Each occupies a 3,969-slot
+  frame including at least 64 open positions. Keep
+  the number of opens, pin assignments and all host
+  schedules fixed. Check cable opposite corners.
+
+These are logical nets. If several markers share one
+wire their tap delays are independent in the model.
+The bank checker treats cold installation separately
+because outputs already drive the idle values then.

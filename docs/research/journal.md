@@ -9069,3 +9069,24 @@ passed. The latter two groups use their own imports.
 Keep all build logs locally. The proof outputs are
 regenerable. No simulator or timing result follows
 from these elaborations.
+
+### A periodic service experiment, December 31
+
+`build/collective/stages-test-01` passed all six
+host groups. `stages-source-01` confirmed [17 source
+cases](collective-blocks.md#replay-decision), including
+the error outside the supported skew range. The
+trace is reproducible from the scripts, branches
+and the local toolchain. Keep the original reports
+and logs for comparisons. No board claim.
+
+`cadence-proof-08` through `-12` cover biased
+finish times, both receive levels and [joint RX](collective-cadence.md#autonomous-threshold-conjunction).
+`Cadence.decideAll` and the earlier `Address.simultaneous`
+import together and use only the standard axioms.
+`repair-test-01` passed, then `repair-sweep-01`
+caught the unit-period corner. The expanded six
+tests in `repair-test-02` and `repair-sweep-02`
+passed after the [correction](collective-repair.md#first-boundary-correction).
+Preserve both attempts locally. The build outputs
+and sweeps are regenerable.
