@@ -43,7 +43,7 @@ def split_pair(k, d, a, b):
 def maximum(k, d, a, b):
     require(min(k, d) > 0 and min(a, b) >= 0, "Invalid periods or allowances")
     if k == d:
-        return min(a, b)
+        return 0 if k == 1 else min(a, b)
     if k % d == 0:
         return a
     if d % k == 0:

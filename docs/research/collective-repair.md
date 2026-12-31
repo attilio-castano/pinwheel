@@ -113,3 +113,53 @@ congruences. Seek a terminating optimum algorithm,
 a realizing calendar, and an independent finite check.
 Keep within the host limits above. This also suggests
 the question of [independent programming](collective-spectrum.md).
+
+## First boundary correction
+
+`build/collective/repair-sweep-01/run.log` stopped
+at k=d=1 with both bounds one. The proposed
+implementation allowed one joint loss. The search
+found none. Stride one can take **all** grants on
+every word. Thus the maximum at (1,1) is always zero.
+For equal periods above one, repeat grants at a wrong
+residue up to the smaller allowance. For strict
+divisibility, one can force any number of losses
+at the larger period and none at the smaller one.
+Each new opening can use the next requested residue
+of the smaller modulus while avoiding the larger
+observer's requested residue. Try the corrected
+boundary cases under the same allocation.
+
+## Finite check
+
+[The search](../../scripts/collective/repair_search.py)
+explicitly keeps every reachable triple (A,B,J). It
+traverses all grant residues, discarding only moves
+above an individual allowance or to a known state.
+After the correction, `repair-sweep-02` reached
+130,476 states over 55 period pairs through 10
+including equality. The largest partition held
+13,223 states. The formula gave the correct maximum
+for all 2,695 pairs of bounds from 0 to 6. At
+incomparable periods the [constructor](../../scripts/collective/repair.py)
+met both individual bounds exactly and used as
+many grants as the joint price, the minimum possible.
+Its longest test calendar had 1,080 positions.
+
+The compressed solver stores one greatest known J
+per tuple of individual prices. It reconstructs
+witnesses for all 672 tested triples of distinct
+periods in 2…10 with each allowance one or two.
+These were checked as feasible and against the
+weighted bound in the pairwise coprime cases.
+This is not an exhaustive independent search over
+all triple optima. The full run took 1.57 seconds.
+
+[Host tests](../../test/test_collective_repair.py)
+enumerate actual repairs through length eight and
+use the earlier optimum subsequence semantics as
+a separate oracle for larger witnesses. They include
+both 57 versus 1 and 121 versus 1. They passed after
+adding the stride-one regression. The [autonomous
+test](collective-cadence.md) will have to fit exact
+word lengths, guards, starts, RX and terminal states.

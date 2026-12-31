@@ -35,7 +35,7 @@ class Prices(unittest.TestCase):
                 self.assertEqual(repair.loss(w, 6), both)
 
     def test_joint_search(self):
-        for k, d in ((2, 3), (3, 5), (4, 6), (6, 9), (6, 4), (1, 3), (2, 2)):
+        for k, d in ((2, 3), (3, 5), (4, 6), (6, 9), (6, 4), (1, 3), (2, 2), (1, 1)):
             comparison(k, d, 3)
             for a, b in product(range(4), repeat=2):
                 cost, word = repair.solve((k, d), (a, b))
