@@ -197,3 +197,25 @@ participants and who is late. After the last boundary
 all transmitters go idle low within one tick. The
 theorem derives the report for each observer
 independently from the same ballot.
+
+### Removing the reserve
+
+If the input has at most dN logical symbols and N > 0,
+the same date formula holds **including** H=N.
+[When the last hit spends the last credit](../../Pinwheel/Collective/MeterSaturate.lean),
+its wake date is the end of input plus the entire
+outgoing phase. The length premise matters. Extra
+blanks could otherwise continue after the last fall.
+[Ballot.complete](../../Pinwheel/Collective/SampleLineComplete.lean)
+covers all data streams within that length and includes
+the zero- or one-clock launch skew. The theorem sizes
+N before seeing any vote.
+
+For the ordered booking comparison this suggests a
+particularly simple decoder. Give the fast and slow
+guards one credit per stride in the data, exactly.
+Subtract the same nominal end from each fall and
+divide by four, flooring. The first should report
+the number of **available** task-date pairs directly
+since mandatory vetoes cancel their own credits.
+Cap the second at k to get the longest feasible prefix.

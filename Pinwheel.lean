@@ -314,6 +314,7 @@ import Pinwheel.Collective.TallyScan
 import Pinwheel.Collective.TallyBoard
 import Pinwheel.Collective.TallyLater
 import Pinwheel.Collective.BlocksSharp
+import Pinwheel.Collective.SampleLineComplete
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.
