@@ -264,7 +264,7 @@ import Pinwheel.Collective.OrdinalAnswer
 import Pinwheel.Collective.FutureDecoder
 import Pinwheel.Collective.AllocationSystem
 import Pinwheel.Collective.HallSeries
-import Pinwheel.Collective.MirrorRanks
+import Pinwheel.Collective.MirrorSchedule
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.

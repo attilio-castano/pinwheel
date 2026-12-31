@@ -8486,3 +8486,13 @@ Only standard axioms in Solid.line, Blocked.long,
 Blocked.short, reflect, vetoWindow, waitFree, Bank.select
 and Bank.read. Regenerable local builds. Conditional on
 wiring and launch, with no new simulations.
+
+### Scheduling decisions from contacts, December 31
+
+`build/collective/mirror-proof-12` to `-18` built the
+[row and whole panel](collective-preferences.md#composing-a-whole-panel).
+Checked standard axioms in Front.sendOn, Back.answer,
+Monitor.measure, space, Wired.run, Wired.decide,
+Decision.lower, Decision.upper, phases, Bar.window and
+Bar.stop. Conditional transition proofs, rebuildable logs.
+No assumptions about a host changing programs mid-flight.

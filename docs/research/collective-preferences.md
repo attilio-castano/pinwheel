@@ -142,3 +142,51 @@ These statements use the Ready transition semantics with
 explicit launch and final-command conditions, clock and data
 apertures, raw pin contacts and zero or one tick per tap.
 They don't infer a physical margin from a nominal clock rate.
+
+## Composing a whole panel
+
+[Wired.decide](../../Pinwheel/Collective/MirrorDecision.lean)
+is a conditional refinement from contacts to the decisions
+above. Give each of D rows positive quantity, with total C,
+and let N > 0. At least
+
+    max(2N + C + D, 3N + 2D + 1)
+
+periods of 12 clocks suffice in this contract. These are
+sufficient lengths, with no assertion of necessity. The
+concrete programs reserve one more in the second term.
+Each counter must still fit its START field. No restriction
+on D or the shape of the gaps is used as a proof by cases.
+
+* A [row](../../Pinwheel/Collective/MirrorRow.lean)
+  consumes one period of the remaining train. Its data
+  invariant carries arbitrary real availability followed by
+  a gap of precisely the shortage so far, then all highs.
+  A [monitor](../../Pinwheel/Collective/MirrorFinish.lean)
+  looks for the first high starting at the dummy boundary.
+* For a row with d remaining rows to its right, k = N+2d.
+  Its [return counter](../../Pinwheel/Collective/MirrorBack.lean)
+  starts exactly one full period after its right neighbor's,
+  because the forward origin is earlier by one period.
+  The final row sees an always-high return input. The
+  [common strobes and masks](../../Pinwheel/Collective/MirrorSchedule.lean)
+  give the required beats and private interest tests.
+* [Induction](../../Pinwheel/Collective/MirrorCompose.lean)
+  gives the measured dates, the chosen series and, with the
+  full rank bank, the allocation. With ordered deadlines the
+  decoded word is a priority-optimal tight certificate, and
+  the loss counter measures the exact deficiency. Two
+  instantiations with uniform opposite preferences give all
+  one-unit predictions via Decision.upper and Decision.lower.
+  The slot queries additionally need the union of the
+  windows in the selected word.
+
+[Wired](../../Pinwheel/Collective/MirrorPanel.lean) specifies
+the required taps, command conditions and sample contracts.
+It allows multiple taps to differ in lag. It does not
+construct a placement, check electrical feasibility or
+derive that every compiled host packet sequence meets its
+hypotheses. Concrete simultaneous runs test that gap at
+particular counts. The two simultaneous extremes can use
+the same forward signals. The theorem describes one return
+at a time, so it can be instantiated on each separately.
