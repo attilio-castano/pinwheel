@@ -133,3 +133,79 @@ Test sponsor timing at 4(nW+Q+1−maxScore)+1 relative to
 first data. This requires an exact sponsor tap, while
 the marker taps may be a tick late. Try a simpler margin
 or a wider table code if this combination is fragile.
+
+## A stronger converse to investigate
+
+Consider a decoder allowed to do *anything* with the earliest
+timestamp. Can correlations between the prefix counts rescue
+a collision? Use n=m options. Write the time on channel i as
+p_i + λ_i C_i with arbitrary origin p_i and rate λ_i. Permit
+a fixed sentinel. Compare only inputs where **one** option
+moves by one date. Keep all other scalar functions fixed.
+
+1. For i<j, put j−i+1 options at i+1 and all the others
+   at j+1 (dates here are relative to D−m). Move one option
+   from i+1 to i. The maximum shortage goes from i to i−1,
+   with only clock i changing. Thus p_i must precede
+   p_j + λ_j(j−i+1).
+2. Start with i options at 1, j−i−1 at i+1 and the rest at
+   j+1. Move one from j+1 to j. The shortage goes from one
+   to zero. Thus p_j + λ_j(j−1) must precede p_i + λ_i i.
+   Combine both strict inequalities. With consecutive
+   four-tick rate increments and λ_j≤256, can *any* decoder
+   handle 23 deadlines?
+3. For the latest label, change the second experiment to
+   i−1 options at 1 and j−i at i+1. This time the shortage
+   stays one and the latest bottleneck changes from j to i.
+   Thus the times for a single missing option must decrease
+   **strictly** down the whole chain. Sum all the intervening
+   margins before combining with the first experiment.
+
+Try the sharp bound when origins lie on a four-clock grid,
+then allow **raw** origin shifts via LOW. At three clocks
+of separation the permitted jitter windows could just touch
+without overlapping. Look for 16 labeled deadlines this
+way. A policy TX covers three of every four clocks. Four
+offset TX programs on a shared policy wire might suffice
+for arbitrary three-clock windows. Include the extra cost
+and keep the protocol comparison honest about the different
+timestamp and table contracts. Same host allocation.
+
+## Certificates for three profiles
+
+[Serve](../../Pinwheel/Collective/DeadlineServe.lean)
+assigns distinct options by removing the selected occurrence.
+It permits skipping an arbitrary set of jobs within budget.
+The prefix inequalities are necessary. They are sufficient
+even if skips come first and the next job takes **any**
+currently ready option.
+
+Use raw ticks for b_i and the guard score
+4d_i(i−C_i)−b_i. Include score zero, so clipping negative
+scores is harmless. Let g be the desired separation in
+ticks between different answers. To separate all shortage
+levels in order, for 1 ≤ i < j ≤ m it is necessary and
+sufficient that
+
+    b_i + g ≤ 4d_i                  (also at i=m)
+    4(j−i)i + b_i + g ≤ 4d_j + b_j.
+
+[The proof](../../Pinwheel/Collective/DeadlineScores.lean)
+compares i missing at i with i−1 at j. All other differences
+of levels reduce to these and the first inequalities.
+[An earliest score](../../Pinwheel/Collective/DeadlinePeak.lean)
+certifies a minimum drop count. For a positive shortage
+the label is unique if, at each fixed shortage, scores
+increase with the deadline by at least g.
+
+| Jobs | D | Offset b_i in clocks | Separation | Decodes |
+|---:|---:|---|---:|---|
+| 15 | 57 | 0 | 4 | shortage and latest bottleneck |
+| 16 | 64 | i | 3 | shortage and latest bottleneck |
+| 22 | 64 | 4 max(0, floor(i²/4)+1−42−i) | 4 | shortage |
+
+All three [profile certificates](../../Pinwheel/Collective/DeadlineProfiles.lean)
+use kernel checks on the triangular inequalities, with
+the tie proofs separate. They cover all input lists.
+This is a score result. Feasibility of the clock encodings,
+RX, commands and physical taps are separate questions.

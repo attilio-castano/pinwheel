@@ -341,6 +341,10 @@ import Pinwheel.Collective.PackingDuration
 import Pinwheel.Collective.SpectrumFrames
 import Pinwheel.Collective.SpectrumPool
 import Pinwheel.Collective.SpectrumStop
+import Pinwheel.Collective.DeadlineServe
+import Pinwheel.Collective.DeadlineScores
+import Pinwheel.Collective.DeadlineProfiles
+import Pinwheel.Collective.DeadlinePeak
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.
