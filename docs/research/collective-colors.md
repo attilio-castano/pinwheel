@@ -629,3 +629,80 @@ The impossibility is a statement about a particular
 charge and state-preservation contract. Two-of-three
 as a Boolean computation remains easy for a receiver
 that simply samples three role bits and decodes them.
+
+## A construction at every allowed gap
+
+[The binary classification](../../Pinwheel/Collective/ColorsBinary.lean)
+is an equivalence. Assume F(empty) is false and F(full)
+is true. The aggregate charge can be a constant plus d
+on F and the constant elsewhere exactly when either
+
+* F requires both of two OR masks, or
+* F requires at least two of three OR masks and d meets
+  the [threshold](#does-a-larger-gap-buy-a-third-color).
+
+Here k ≥ 3 and d ≥ 1. The threshold is 1, 2, 3 when K
+is respectively 0, 2, 1 modulo three. Take d as large
+as desired above the threshold. This statement is for
+the proposed transition in the framed model. It concerns
+the same programmable totals as [the table law](../../Pinwheel/Collective/ColorsLaw.lean),
+with arbitrary rearrangements allowed after choosing a
+price witness.
+
+Use [segments](../../Pinwheel/Collective/ColorsSegment.lean)
+with m pair starts, giving m+1 flags. At each position
+from 1 to m begin a **two-flag** pulse controlled by a
+mask. [Combine](../../Pinwheel/Collective/ColorsPaint.lean)
+by OR, cycling through A, B, C. Use A, C, B instead
+if m is divisible by three. The first mask is always
+A. The last is A if m is 1 modulo three and B otherwise.
+For at least two active masks, every internal position
+passes. The endpoints are precisely the two boundary
+mask values. On a loss there are only isolated pairs.
+At a junction we must [account](../../Pinwheel/Collective/ColorsSpacing.lean)
+for the last pass if the segment ends in a pair.
+
+1. For two masks take m=Kd−1 and C permanently off.
+   On success the segment is Kd passes.
+2. For three, if Kd is divisible by three take m=Kd+1.
+   On success we can get Kd+2 passes or Kd passes
+   between two misses. [Singles](../../Pinwheel/Collective/ColorsSingles.lean)
+   verifies both one-segment programs.
+3. Otherwise split d into positive parts p and q so
+   Kp is 2 modulo three. Use p=1 for K equal to 2
+   modulo three and p=2 for K equal to 1 modulo three.
+   The price floor ensures q is positive. Then Kq
+   is 0 or 2 modulo three. [Join two segments](../../Pinwheel/Collective/ColorsDoubles.lean)
+   with Kp and Kq starts. Both start with A and end
+   with B. No losing row can pay for both sides of
+   the joint. Winning rows with AB have Kd+2 passes.
+   AC and BC give whole runs Kp and Kq separated by
+   one miss with one other miss at an end.
+
+Add one [closing miss](../../Pinwheel/Collective/ColorsCharge.lean).
+These price witnesses cost **Kd+1** flags with two
+masks and **Kd+3** with three. Multiply by k for
+raw ticks. They preserve the panel. Their particular
+permutations and division of the bill between phases
+are outputs of the construction.
+
+### Are these witnesses shortest?
+
+Compare all reversible programs in exactly this model,
+including constant flags and arbitrarily many changes
+of mask. Keep the output permutations and distribution
+of prices unconstrained. Do not require a final miss
+by definition. Ask for the shortest program with one
+of three kinds of charge decision.
+
+* A single OR mask should take Kd flags.
+* Two necessary masks should require a closing miss,
+  giving Kd+1 flags.
+* Three necessary masks should require Kd+3. Within
+  a contributing block the two extra positions are
+  needed for the first absent pair. Can the block
+  be the last thing in the word and save the miss?
+
+Seek proofs for arbitrary gaps. Check the small examples
+using the isolated-pair search above. Keep the physical
+limits and workflows unchanged.
