@@ -1,0 +1,199 @@
+# What if the guard listens to itself?
+
+[With an external waveform](collective-cycle.md) a
+single guard cannot swap two phases and fix a third,
+regardless of spare time or spare phases.
+[Two guards](collective-feedback.md) overcame that
+restriction. The self-inhibition in [repeated
+arbitration](collective-arbitration.md) suggests a
+different route. Try turning the **last two clocks
+of a pulse** into a genuine register, with only
+one repeated guard doing the computation. Test
+the limits of what two other ordinary TX programs
+can put into this register.
+
+## The proposed machine
+
+Use a frame of K positions, each w guard clocks, w≥2.
+The observer has stride P=Kw. Its LOW sinks Y, HIGH
+releases it. Require B high **and** Y low. On Y
+combine this observer with an external TX. At every
+position program one of the following.
+
+* Shut B, so there is no test.
+* Release B for just the designated tick. Let only
+  feedback pull Y low.
+* Release B there and also force Y low externally.
+
+All other ticks keep B low. Choose the stride by the
+two normal duration fields and provide spare credits.
+An event at raw h pulls Y low through h+P+1.
+Its next eligible test is h+P. The guard can still
+see its own low. If it misses, by h+P+2 that
+particular feedback is gone. This is why w=2 might
+work even when the HIGH phase is long.
+
+State i means a hit at position i in the previous
+frame. State ⊥ means no hit and eligible throughout.
+Let U be the set of open positions and F the subset
+that are forced. Predict this exact update.
+
+    ⊥      → first F
+    i in U → i
+    i out  → first j in F with j>i
+
+An empty search returns ⊥. The whole frame should
+use one credit unless the result is ⊥, when it uses
+none. Consecutive frames should obey the same law
+without a reset. A state that moves downward in
+the numeric order must therefore miss at least one
+credit relative to the frame count.
+
+## Conjecture before testing
+
+With K−1 live labels and **a single empty phase at
+position zero**, expect the full transformation monoid
+on K−1 letters. For any prescribed function f, the
+vector of minimum missed credits, starting once at each
+i, should be exactly [f(i)<i] simultaneously. Try
+independently increasing every coordinate by any
+nonnegative number. Include noninjective f and count
+all the frames, even ones with no tests.
+
+1. Shut i, keep all other phases open and force j>i.
+   This moves i to j. To move i downward first shut
+   only i with no forces, then open everything and
+   force just j. Starting with no occupant at ⊥, the
+   second action moves it from there to j. No other
+   occupant changes. These are abstract programs
+   acting on **all** possible inputs.
+2. For each nonempty fiber of f choose as representative
+   the largest source at most its target, or the largest
+   source if all exceed the target. Merge directly into
+   that representative. A fiber with only downward
+   requests can pay its one common miss at the end.
+3. Route the remaining partial injection. Start from
+   the end of a path in a hole. For each nontrivial
+   cycle park an element destined to move downward
+   in zero, move predecessors into the newly empty
+   positions and finally move zero up. If this works,
+   expect at most twice as many frames as input labels.
+4. To add independent losses, send i to ⊥ for that
+   many frames and then back to i before doing any
+   merging. One might shorten this by not restoring
+   every label before the next excursion.
+
+### Why exactly one spare?
+
+With every phase occupied, an injective update on
+K states must leave at most one closed position.
+If ⊥ is occupied there is one vacant active phase.
+A force moving ⊥ elsewhere must collide unless
+a new phase becomes vacant at the same time.
+Look at the map assigning the current vacant name
+to ⊥. Try to prove this transports every name
+unchanged along **all** full-rank paths. Include
+panels that contain ⊥ and any encoding of labels.
+The interesting converse asks about the size of a
+permutation group on persistent states, even with
+arbitrary-length programs and intermediate panels.
+A last noninjective word cannot help a reversible
+result. Compare this with an unused *logical* state
+in an otherwise rotating machine.
+
+## The two-bit inputs
+
+Also try a table of many functions selected by the
+union of independent request bits. The gate B is
+active high. The shared Y is active low. More
+vetoes can shut entries of U or insert forced
+positions. Determine the cost of conditional
+routing and the charge constraints on reversible
+and irreversible operations. Does the exact price
+above force an algebraic limitation on programs
+with **equal** schedules and **equal** bills for
+different choices? Can a fixed-cost transformation
+nevertheless be universal for real-time processing?
+
+## Size and implementation
+
+At ordinary clocks take w=4, one TX bit per phase.
+K up to 128 fits a stride through 512. Give the
+clock TX an extra pad masking both LOW and boundary,
+and just one HIGH cycle. On Y use a three-clock
+veto and one released boundary. With an exact clock,
+test robustness to a fixed TX displacement on Y
+and current-or-previous feedback.
+
+At twice the clock use four TX ticks per **two**
+guard ticks. Try K=257 and P=514, both duration
+fields maximal. This would give a whole byte of
+states. The first of the two guard samples should
+either see a test or a closed position and the second
+always a closed position. Try sample offsets 0,2
+within each four-tick TX cell, with a separate B pad
+masking only the HIGH phase. This should let inactive
+sources park and finish with both pins released.
+
+Do not assume one transfer will suffice. One pair
+of TX ports has room for exactly **255** frames
+of 257, before any input and output programs.
+An operation needing 512 frames exceeds this bound.
+Check if extra transmitters can jointly sequence
+the long program without changing the receiver.
+Seek a sharper bound for permutation and general
+synthesis. Measure where the cost comes from.
+A one-guard program still needs offers, setup and
+observation.
+
+## Scope
+
+First derive invariants and compare an independent
+simulator of raw pulses with exhaustive small finite
+state programs. Try kernel checks, explicit compilers
+and a useful example with private selection. Use
+the [existing limits](collective-protocols.md#initial-allocation)
+and fresh tags, at most 30 minutes single thread for
+search, 1.9 million live states per partition,
+100 million raw guard ticks and 100 million abstract
+transitions. Decide on source and gate cases after
+the host checks. No change to the hardware. This
+does not require power-up writable feedback memory
+or a new instruction.
+
+### An induction that would avoid separate graph machinery
+
+Let X list distinct occupied source labels with targets
+f(i)>0. Protect all positive labels outside X. Aim for
+
+    length + [0 in X] ≤ 2 |X|.
+
+Delete any settled label. If a target is absent from
+X, move its source there and delete that source.
+If distinct i<j have the same target z, move j to i
+when i≤z<j and i to j otherwise. Exactly the residual
+downward debt should remain in either case. A move
+from zero always goes upward in one frame.
+
+The remaining case is a fixed-point-free permutation
+of X, which excludes zero. Park its largest label x
+in zero in two frames. Some y<x has f(y)=x.
+Move y to x in one frame. Continue with zero in
+place of x and delete y. The new list is shorter
+by one and its allowance is smaller by three.
+The only labels whose previous identity is ever
+sacrificed are the zero scratch phase and ⊥.
+
+### Other clocks worth tracking
+
+In the [winner protocol](collective-arbitration.md#additional-outputs-at-the-same-cost)
+a late or early pulse counts as one. The phases
+nevertheless give three states, off, early and late.
+At width two with one prior tick of feedback, a
+guard can see through the next tick as well.
+Check the width-two assumption against the **actual**
+last two pre-edge clocks. For larger periods prove
+phase, high/low timing, the last fetch and the
+conditions under which feedback has gone away.
+A proof for a sequence of actions without a source
+that can emit them would leave the question open.

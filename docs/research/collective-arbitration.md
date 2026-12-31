@@ -162,3 +162,61 @@ This is a host prediction under the same limits.
 Choose smaller wiring controls, estimate source
 and gate work, and register the large replay only
 after testing the raw model.
+
+### Additional outputs at the same cost
+
+Predict b equals the sum, over words, of the bit length
+of the numeric XOR of this party's value with the maximum.
+It is the number of positions **from** first difference
+through the end, inclusive, zero on a tie. A losing
+party fires both its relay and detector once on first
+difference. It has exactly one or the other on every
+other data bit. Thus a+b−N should count words lost,
+and N−b the total number of matching leading bits.
+These values could be read from the two private
+fetches. Test against direct integer maxima and
+XOR. No privacy claim is possible for those dates.
+
+Try one optional suffix slot before each blank.
+Every surviving tie can still speak. If all offer
+one there, a local pulse at tick five of that
+slot should now indicate a **win**, including
+ties. Instead offer a fresh local Boolean flag
+and the shared result at tick four should be
+the OR of flags of **exactly the maximizers**.
+Tick six should provide the dual test. This
+allows comparing, for example, unanimous and
+divided support at the winning score. Try taking
+each party's private predicate only on wins and
+listen to how many contests received support.
+Charge the extra slot, readout and local tests.
+These alternatives have a separate cost from
+the two-word target.
+
+## What the ties remember
+
+At slot boundaries compare two observables.
+
+* Survivor set. Successive masks refine ties
+  lexicographically. Check the product of ordered
+  partitions, a classical left regular band
+  [described by Brown, §2.3](https://pi.math.cornell.edu/~kbrown/scan/2000.0013.pdf#page=9).
+  Expect xyx=xy and x²=x. Try identifying this
+  product exactly by its action on all pairs.
+  How many binary phases are needed to realize
+  a given class?
+* Private clock. The order alone loses the first
+  depth at which two values separate. Expect an
+  ordered binary tree with marked split depths,
+  acting by refinement within ties. A sequence
+  of split depths at adjacent boundaries should
+  be admissible exactly when the minimum on every
+  interval occurs uniquely. Try proving that and
+  an optimal compiler. Compare equal orders with
+  unequal clocks. Count information that survives
+  even when no payload is sent.
+
+Investigate [self feedback](collective-self.md)
+in its own right. The two overlapping ticks that
+renew a losing phase may also let a single observer
+reorder its own state.
