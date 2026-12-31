@@ -8634,3 +8634,14 @@ and rebuilt through PassiveFrontier in `-03`. Logs
 `-04` to `-10` cover hold, sensor, exact export and
 lookup. Standard axioms only in opening, report and
 simultaneous. Regenerable local proof outputs.
+
+### Table implementations and lower bound, December 31
+
+`build/collective/address-proof-11` and `-12` checked
+single and interval vetoes. In `-13` an unfinished
+batch lemma was written before fixing a rewrite using
+successor notation. `-14` through `-16` completed the
+[periodic table and solid price](collective-addressing.md#three-ways-to-supply-a-table).
+Axiom checks for all, single, band, limits, parity,
+batch, lower, costed, optimal and oddCost used at most
+the standard three. Local, regenerable logs.
