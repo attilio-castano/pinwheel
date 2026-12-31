@@ -16,7 +16,7 @@ def holdB : Pins := {enabled := 2}
 def holdA : Pins := {enabled := 4}
 
 def bus (x : Pins) (a b : Bool) :=
-  pack (a && !x.enabled[2]) (b && !x.enabled[1])
+  pack (a && !x.enabled[2]) (b && (!x.enabled[0] && !x.enabled[1]))
 
 structure Tail (h : Execution a p) (k : Execution a d) (s : Execution a z)
     (t f u : Nat) : Prop where

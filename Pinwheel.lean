@@ -305,6 +305,7 @@ import Pinwheel.Collective.ArithmeticMotion
 import Pinwheel.Collective.ArithmeticProgram
 import Pinwheel.Collective.HistogramOverlap
 import Pinwheel.Collective.HistogramScan
+import Pinwheel.Collective.HistogramBoard
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.

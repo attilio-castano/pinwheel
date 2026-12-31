@@ -314,3 +314,78 @@ observer launch, reader's first fetch, ordinary host service
 and ideal nets. The theorem does not manufacture those
 assumptions from a serial command stream. The public
 tests below are a separate obligation.
+
+### Starting from private calendars
+
+The [board theorem](../../Pinwheel/Collective/HistogramBoard.lean)
+`Board.full` now discharges the waveform, observer launch and
+handoff conditions above. Its indexed families may have
+arbitrary nonzero sizes. B includes a distinguished reader.
+Supply the installed rows, one accepted START per device at
+the same **engine** edge f and the ideal net equations.
+Fix a public first possible TX drive t ≥ f+3. For each
+member with delay d ∈ {0,1} require
+
+* no successful reservation before t+d−1,
+* at t+d−1+Pj, the prefix through bit j has already
+  been accepted in order, for 0 ≤ j < g.
+
+The [service condition](../../Pinwheel/Collective/HistogramLaunch.lean)
+reads the actual bit ledger on each reservation. It allows
+refills. A missing bit is a failed hypothesis. Assume no
+restart of the ordinary senders after their final fetch.
+The two parts of each [sender cell](../../Pinwheel/Collective/HistogramOffer.lean)
+are low and high phases, with a third, single parked clock.
+The [stream proof](../../Pinwheel/Collective/HistogramVoter.lean)
+derives all three drives. At f+2 even the late members
+already sink their respective lines. The first eligible
+raw tests therefore cost nothing before t.
+
+The [pool proof](../../Pinwheel/Collective/HistogramPool.lean)
+relates each aggregate slot to unanimous **private** bits,
+including the special member of B. It uses only the two
+extreme delays within each group. The reader has both
+pins 0 and 1 on B throughout and pin 2 on A, including
+during readout. No switch is needed in the wiring.
+`Board.run` applies to all 2 ≤ n ≤ 63. Specializing at
+32 and up to 1,985 slots yields both 16-bit bounds,
+both falls, the reader halt and the decoded histogram.
+
+This is still conditional on successful service. It proves
+neither that a particular sequence of serial packets
+establishes the hypotheses nor that any physical group
+will have the required synchronization.
+
+### Stress cases for the first replay
+
+At n=32 and g=1,985 try the following ballots. Put the
+992 A-only slots first in the second case and the B-only
+slots next. Align the initial joint slots in the first
+case to change exactly one local bit per changed slot.
+
+| Both | B | A | Neither | C | E |
+|---:|---:|---:|---:|---:|---:|
+| 1,023 | 0 | 0 | 962 | 32,736 | 31,713 |
+| 0 | 991 | 992 | 2 | 32,736 | 31,712 |
+
+They differ on 1,983 slots. Predict **the same C fall and
+only four clocks' difference in E**. Delaying the C signal
+to the reader by four ticks in the first case could even
+substitute the second histogram. Test the last safe delay
+and first silent error at least on a small case. For n=2
+and g=3 compare three joint slots to one B and two A.
+Another predicted failure at this size has B first, then
+A twice. Delay A by one tick and give A the reader job.
+At T it may leave the B line open for a tick before
+starting the first wait. This could count one extra B and
+make the pools look perfectly aligned. Use the identical
+delay with a B reader as a positive control.
+
+Test both initial rhythms, the new short overlap, multiple
+members per pool, all four outcomes, a single private edit,
+TX replenishment and a near-capacity pair. Keep host decisions
+fixed. Verify guard pulses against independent raw intervals.
+Record both nominal and measured stop times, full script and
+traffic sizes, and changed replies. Stay within the budgets
+above. Cold uploads use the existing separate per-port resets,
+then the scripted digital run uses a common origin.
