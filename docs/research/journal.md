@@ -9033,3 +9033,39 @@ passed. `Least.triangle`, both decoders, `even`,
 `odd`, `rawCapacity`, `Board.evenCase`, `Board.oddCase`
 and `Board.full` in Tally report only standard axioms.
 Reproducible local elaboration logs. No circuit changes.
+
+### Overlap replay, December 31
+
+`build/collective/overlap-01/passed.json` at clean
+`7d38e327` passed [15 sessions](collective-overlap.md#replay-decision)
+in 5,435.891 s. The same 8,766,018 edges and trace
+identity as all three source groups above. Rechecked
+the plain source fields against every case excluding
+mode and partition information, and compared RTL
+and gate JSON byte for byte. Both result digests are
+`c7cd9c0ec73fc4fcaac94d49d8c607ebe9517b51e20cc9bf44eeb471b77fb3e8`.
+Preserve inputs, results, logs and receipts locally.
+The large partition traces and executables are derived.
+No physical qualification.
+
+### Calendar and timing proofs, December 31
+
+`build/collective/tally-proof-24`, `blocks-proof-01`
+through `-06`, `meter-proof-03` through `-06`
+and `sampleline-proof-01` through `-03` cover the
+[block and budget laws](collective-blocks.md).
+Separate standard-axiom checks passed on exactLength,
+Packed.lift, Correct.stack, Tally.Later.full, the
+Ballot.read and Ballot.complete specializations
+and Meter.Start.readable.
+
+`stages-proof-01` through `-11` cover the ordered
+calendar, repeated jobs, divisor law, observer times
+and private union. `cadence-proof-01` through `-07`
+cover [repairs and the synchronized marker](collective-cadence.md#the-cost-is-exact).
+Standard-axiom checks on scheduling, Uniform.all,
+divisors, Pooled.permitted, simultaneous and synchronized
+passed. The latter two groups use their own imports.
+Keep all build logs locally. The proof outputs are
+regenerable. No simulator or timing result follows
+from these elaborations.

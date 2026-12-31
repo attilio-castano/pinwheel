@@ -563,3 +563,14 @@ except partitioning and run mode. Replay with
 ```text
 --suite overlap_small --suite overlap_controls --suite overlap_panel --suite overlap_scale
 ```
+
+### Outcome
+
+All 15 sessions agreed at clean `7d38e327`. The
+8,766,018 chip edges per model reproduce the pilot
+digest. RTL and guard-03 functional gate reports
+are byte identical. For each session the fields also
+match the original source-only report, excluding mode
+and partition information. This includes **both**
+silent wrong answers. See [the local receipt](journal.md#overlap-replay-december-31).
+There is no clock-rate or board claim.
