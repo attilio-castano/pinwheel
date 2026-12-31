@@ -289,3 +289,87 @@ python3.12 -B -m unittest test.test_collective_retry
 PYTHONPATH=scripts python3.12 -B -m collective.retry_routes
 LEAN_NUM_THREADS=1 lake --no-cache build PinwheelWitness.Retry
 ```
+
+## Controlling the clocks as well as the state
+
+The word has a particularly simple invariant for **any** k ≥ 3.
+Write K=k+1. At any prefix of a permutation exactly one of
+the K physical phases is absent. Initially it is k. A P rotates
+it one step around K. R would identify phases 1 and k. Thus
+on arrival at R the missing phase must be one of these two,
+and on leaving R it must be k. At the end k must be missing
+again. This gives precisely the concatenations of
+
+| Flags | Length | Matches across all k starts |
+| --- | ---: | ---: |
+| R | 1 | k−1 |
+| PPR | 3 | 3(k−1) |
+| P to the power K | k+1 | k² |
+
+In particular a run of passes before R has length 0 or 2
+modulo K. A trailing run has length 0 modulo K.
+[Returns.first](../../Pinwheel/Collective/RetryPanel.lean)
+gives the decomposition. Each tile permutes the k phases.
+For n flags let d be the number of full turns of P, counting
+the integer quotient in each run separately. The
+[total charge](../../Pinwheel/Collective/RetryPrice.lean)
+is **(k−1)n+d**. Replacing R by P cannot decrease d. If the
+bill h is the same on every start then kh=(k−1)n+d with
+Kd ≤ n, so for some natural a,
+
+```text
+n = k a + (k+1)d
+h = (k−1)a + k d.
+```
+
+These pairs are exactly the possibilities for the identity,
+by concatenating whole rotations of R and whole turns of P.
+[RetryRates](../../Pinwheel/Collective/RetryRates.lean) checks
+both directions.
+
+### A complete price test for two alternatives
+
+Specify two maps f,g and two vectors x,y of **signed** match
+charges, one entry per input. Allow a common offset b, also
+chosen by the compiler. Require equal lengths and pointwise
+ordered flag words, with f on the lower word. Then
+
+* If both maps are permutations, the only restriction is
+  **sum x ≤ sum y**. For example charging an extra match to
+  just the first start on the lower word and nowhere else
+  is impossible, regardless of the amount of padding.
+* If either map merges even one pair, every assignment
+  is possible. This includes the preceding example.
+
+Here is how [the proof](../../Pinwheel/Collective/RetryLaw.lean)
+turns a global test into local instructions. Compare K copies
+of R to K copies of P. The first rotates by one and spends k
+matches except at input k−1 where it spends k−1. The second
+is the identity at cost k. Restore the rotation and permute
+the labels with the earlier fixed-price construction. Now
+one can [subtract one](../../Pinwheel/Collective/RetryDebit.lean)
+on any one input of the lower word, or on any one input
+of each word independently. Choose a large common price
+and [subtract both lists of deficits](../../Pinwheel/Collective/RetryPrices.lean)
+from it. The total inequality says exactly that the second
+list runs out first or at the same time. Follow with the
+desired fixed-price maps.
+
+For a collision f(i)=f(j), first merge i into j on that
+side. Thereafter a charge at i costs nothing on that side.
+This can compensate *either* imbalance in totals. Use the
+same argument for a collision in g. Composition adds the
+price of the second instruction at the **image** of the
+first. Moving a charge through a collision without accounting
+for this change in multiplicity would give a false law.
+
+Even a whole finite instruction library can have one length
+and one base charge. The two columns (k,k−1) and (k+1,k)
+have determinant one. Express each instruction's pair (n,b)
+in this integral basis, take nonnegative coordinatewise maxima,
+and pad each difference with the two identity operations.
+[RetryAlphabet.uniform](../../Pinwheel/Collective/RetryAlphabet.lean)
+proves the exact test for a common library. It gives existence,
+with no promise of fitting a particular match counter or TX
+buffer. The [union of many requests](collective-colors.md)
+introduces restrictions that a pair cannot detect.

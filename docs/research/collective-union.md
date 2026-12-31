@@ -408,3 +408,8 @@ group. Omit them on the last group and read the new phase
 directly. This finite search proves no claim of shortest total
 TX including first and last groups, other pulse shapes, variable
 cost tests or different readout schemes.
+
+[The price of a reversible union](collective-colors.md)
+returns to the first conjecture about the proposed
+retry rule. It also considers the role of overlapping
+request masks.

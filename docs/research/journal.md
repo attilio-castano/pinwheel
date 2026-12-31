@@ -8653,3 +8653,25 @@ in `build/collective/passive-proof-30`. Standard axioms
 only in triple and threeRoles. The two-plan lower bound
 is a separate mathematical argument. The proof log can
 be regenerated.
+
+### A complete price law for the proposed retry, December 31
+
+`build/collective/retry-proof-10` through `-19` built
+[Laps through Alphabet](collective-retry.md#controlling-the-clocks-as-well-as-the-state)
+including both builds of Debit at `-15` and `-16`.
+Only the standard axioms in budget, fill_iff, law and
+uniform. The durations are measured in k-tick frames,
+the charges are matches. No changed guard simulated.
+
+Local `union-pilot-01` through `-57` explored the existing
+crossed guards. Early traces and candidate programs through
+`-09`, reachable sets and density through `-24`, closes
+and timing through `-32`, rates through `-50`, sparse
+tests through `-56` and the booking example in `-57`.
+`-15` hit its 200,000 record limit and then tried to
+unpack an absent result. `-43` stopped at the sparseQuota
+assertion (857, −2, 0). Neither supports an inference of
+impossibility. Use the checked [density results](collective-union.md#removing-the-independent-slot-assumption).
+These were scratch probes with console logs only. Preserve
+the two failures. Exact exploratory inputs cannot be recovered
+from every log. The proof builds can be regenerated.
