@@ -268,3 +268,63 @@ pulse predictions, single-thread proof development, same
 runner and digital boundary. Select replay after checking
 source. Preserve the ability to recover first on the
 other output if useful.
+
+## A limit reached by counting switches
+
+[Passive.scale](../../Pinwheel/Collective/PassiveCount.lean)
+checks the predicted 63,403,380,965,376 lower bound for
+count **and** its least significant bit. It uses a roster
+with the very same [Full and hits](../../Pinwheel/Collective/TeamNetwork.lean)
+as the network theorem. The restriction to two volunteers
+is sufficient for a lower bound with more. Fix any others
+off. The proof is uniform in p ≥ 3 and q ≥ 1.
+
+The comparison allows arbitrary private waveforms on
+two passive lines. Each owner has one bit. Whether a
+line is high at a fixed tick is a conjunction of signed
+literals, including constants or conflicts. Every tick
+can ask different questions. With two positive inputs
+the intersection is one conjunction. Inverting one or
+both gives the other [two cases](../../Pinwheel/Collective/PassiveTest.lean).
+A listener with no local input reports any function of
+the first hit or a default if there is none. Which test
+to ask after a string of misses is fixed. Free clocks,
+launch and computation of private waveforms, even an
+arbitrary table for the decoder. Charge one per test.
+There is no feedback from anything else computing on
+these lines. The result does not cover local processors
+counting samples, multi-bit owners or additional guards.
+
+The [packing](../../Pinwheel/Collective/PassivePack.lean)
+works exactly as proposed. There is even a direct code.
+With q coins plus a free position, keep just the coins.
+If the free position is a prescribed positive, flip that
+coin. Every prescribed positive has a known original
+coin, since it had to match. Otherwise a forbidden
+representative identifies the position. If B bans a
+whole role, reserve that role for the case where C
+does not identify the position. No flip there. If no
+whole role is banned, [save a bit](../../Pinwheel/Collective/PassiveHalf.lean)
+on C and on B separately and use that bit as a tag.
+A nonempty set of prescribed positives lets one serve as
+the default. With only forbidden inputs, erase one
+mentioned coin. Its value is recoverable from whether
+a different forbidden representative was chosen.
+This gives at most (2ᵠ)ᵖ restrictions per test, out of
+(q·2ᵠ)ᵖ in all. [Every restriction](../../Pinwheel/Collective/PassiveList.lean)
+needs a test. On the hardware even the count guard F
+alone escapes this model by remembering its earlier
+matches and temporarily ceasing to listen.
+
+### Can we get an exact price?
+
+Try one more local option. Instead of selecting a free
+role, allow all the representatives in a plan to stay
+on. For a conjunction, use the same code and reserve
+the all-on choice for the case with no forbidden
+representative and no flipped coin. Only one global
+choice of roles is constant, when **all** plans stay
+on. This predicts an exact (q+1)ᵖ−1 for conjunctions.
+For k positive hits the path bound should strengthen
+to Σ_{j≤k} binom(T,j) ≥ (q+1)ᵖ including the empty
+path. Check it for adaptive decision trees.

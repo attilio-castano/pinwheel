@@ -8533,3 +8533,11 @@ axioms in Sends.drive, Window.pay, Scan.remaining, gate,
 Network.count, Reader.select, Answer.decode, Selection.read
 and Network.response. Conditional Ready proofs and local
 regenerable build outputs. No change to silicon.
+
+### A passive listener and a counter, December 31
+
+`build/collective/passive-proof-01` to `-08` built
+[the lower bound](collective-teams.md#a-limit-reached-by-counting-switches).
+Only standard axioms in mark.exact, half, packed, sparse,
+Allowed.small, length, adjacent and scale. Rebuildable
+logs, no simulation of the large set of passive listeners.

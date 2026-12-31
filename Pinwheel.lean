@@ -268,6 +268,7 @@ import Pinwheel.Collective.MirrorSchedule
 import Pinwheel.Collective.TimedReader
 import Pinwheel.Collective.TimedSection
 import Pinwheel.Collective.TeamSelect
+import Pinwheel.Collective.PassiveCount
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.
