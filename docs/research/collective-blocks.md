@@ -368,3 +368,111 @@ enough. See the wire experiments for service.
 
 The [cadence detector](collective-cadence.md)
 will try to use this timing internally.
+
+## Host and pin comparison
+
+Keep W ≤ 65,535 and 4k ≤ 256. On the host compare
+all small calendars with arbitrary ordered subsequences
+using an independent reachable-prefix recurrence.
+Check every partner for the very small simultaneous-message
+comparison below. Exercise all single-party words through
+length 12 with both marker policies on small rectangles,
+plus short pairs with all sender delays, individual
+boundaries and the programs below. Keep the total below
+100 million raw ticks across attempts.
+
+Try these families from reset on the Lean network engine
+within the eight million chip edges above. Compare with
+[the independent calendar model](../../scripts/collective/stages.py)
+and every enable wave and packet. No host events use
+the inputs except TX contents. Include steady all-veto,
+all-permit, multiple restarts, a terminal partial prefix
+and failure on a control beyond one tick of skew.
+
+* At k=16, F=64 change only the last two frames.
+  Task 0 and task 1 each have one chance. Interchanging
+  these chances should switch the maximum prefix
+  between 16 and 1. The other fourteen tasks have
+  only the last frame. Keep every frame and task total
+  fixed. Use 16 participants and both formats.
+* At k=64, F=1023, alternate frames granting the
+  first 32 tasks with frames granting the last 32.
+  Compare with all first halves followed by all last
+  halves. In both cases finish with one closed frame.
+  Predict C=32,704 in both and M=32,704 versus 64.
+  Both sender words have 65,472 bits. Test sustained
+  64-bit refills every 256 clocks with one sender
+  delayed by a tick. Compare both runs on a fixed
+  drain allowing even an all-open word. Use one
+  small analogue with both senders late.
+
+Separate the cold program load, runtime request count,
+actual falls, service schedule and fixed release. Revisit
+the replay budget after these checks.
+
+### Fixed messages and a serial alternative
+
+At least two senders, one private message each and
+an external reader. No knowledge of the others' choices
+is available when encoding. For **either** count C or
+the combined answer, every calendar requires a distinct
+message from each participant. To distinguish two inputs
+let another sender allow only a position on which they
+differ. Others allow everything. The count differs.
+Thus W=kF bits each are necessary for fixed-size binary
+messages here. One unmarked ballot meets the bound
+and overlaps all participants in W wire positions.
+That is PW bits supplied by hosts with P participants,
+plus control. A serial upload into a controller uses
+PW data bits and requires computing the same function
+and returning the decision. A controller attached to
+the same resolved wire could also run a linear scan.
+
+Even permitting interaction on a deterministic public
+blackboard, with a named binary speaker determined
+by the transcript and the result public at a leaf,
+computing C needs at least ceil(W log₂ P) bits in
+the worst case. Consider the P^W inputs assigning
+exactly one veto per position. All have C=0. Equal
+transcripts permit any mix by participant, by induction
+on the sent bits. For different assignments mix at
+a disagreement so neither vetoing sender contributes
+a veto there. This gives C≥1 at that same leaf,
+a contradiction. The bound counts serial binary
+answers. It does not apply to simultaneous electrical
+resolution or to protocols that can signal by silence
+without charge.
+
+For the **prefix alone**, erase all permissions that
+occur on no private prefix reaching that task.
+These deletions are harmless even after intersection
+with any other calendar. Conversely, if the remaining
+supports differ, use a private path reaching the
+disagreement and allow only that path on the other
+input. The two prefix lengths differ. This classifies
+the possible messages exactly.
+
+Let U(k,F) count the classes, with U(0,F)=U(k,0)=1.
+There is one blocked first task. If its earliest
+grant leaves i frames including that one, its i−1
+remaining bits are arbitrary and the suffix has i
+frames. Hence
+
+    U(k,F) = 1 + Σ(i=1…F) 2^(i−1) U(k−1,i).
+
+Thus ceil(log₂ U) bits per sender suffice by numbering
+the classes and are necessary. This counts the minimum
+binary message, without an efficient decoder claim.
+With feedback one can instead ask for the current
+task at the current frame. Success increments the
+task, a veto increments the frame. At most k+F−1
+predicate queries suffice for the trimmed prefix,
+with up to P replies each in a serial version.
+This much faster method omits C and repeated service.
+The prices have different objectives.
+
+For the skew control use two identical words 10.
+Their first positions overlap. Delaying just one by
+two clocks should extend that single veto into the
+next symbol, changing C from one to zero with all
+time differences still on the grid.
