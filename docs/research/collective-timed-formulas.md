@@ -418,3 +418,60 @@ These arguments price positive, independent, single-use
 intervals, with one final observation. Neither letting
 absence activate a veto nor observing several different
 guards is covered by the lower bounds.
+
+## Checking the price against arbitrary decoders
+
+At `81fae7c2`, test all positive, read-once binary trees
+and priority lists through five leaves. Try all orders
+of the labels. Compute truth tables without executing any
+intervals. Attempt to beat either predicted number using
+all circuits after the following two reductions.
+
+1. Remove unused stages. Only 0 and right endpoints can
+   occur as dates. Replace those dates by ranks, rounding
+   a left endpoint up to the next such date. At any jump,
+   a current date is covered by exactly the same intervals.
+   Therefore neither resource need exceed the leaf count.
+2. Order the leaves by their intervals within stage, then
+   by stage order. This changes only names, and all target
+   labellings are tested.
+
+For every such circuit, group assignments that result in
+equal dates. Test which targets are constant on **every**
+group, by intersections of bit sets of matching target
+indices. This permits arbitrary decoding and does not
+use the canonical-chain lemma. Compare with the stated
+lower bounds. Separately test the compiler for every tree
+and rule split in the original leaf order. Renaming does
+not change the compiler. Use the initial study budgets.
+
+### Pin targets
+
+Use a two-rule control (A∧B)∨(C∧D) and a priority
+version with A∧B before C. For the former, enable A and
+D. Pick the first strobe late and the second early. Move
+one release path from one tick to two. Predict a false
+success on the last guard as a result of missing the
+intended second sample.
+
+For a larger example take independent plans in priority
+order. Each wants every role filled and each role has
+several eligible volunteers. Compile before knowing who
+volunteers. Choose a pair of assignments where one person
+moving one START time changes the winner from last to
+first, with every command, program and response byte fixed.
+Try cases with different priority winners at eight plans
+of four roles with four volunteers each, or larger. Measure
+all costs on simultaneous sessions. Compare first with the
+one-guard alternatives allowing both global polarities,
+then with unpriced parallel and priced serial alternatives.
+Hold common wires, phase and deadlines fixed across each
+pair. An isolated two-tick control may violate the prediction
+of the one-tick contract. Keep the original five-million
+source allocation.
+
+For a matched comparison with the specialized [team
+protocol](collective-teams.md), use p=10, q=24, r=2
+at scale. This moves one sender in role 23 of the first
+plan by 960 ticks. Do not expand the (very large)
+direct CNF in the search. Count by the formula recurrence.
