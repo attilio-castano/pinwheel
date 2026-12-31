@@ -413,3 +413,8 @@ cost tests or different readout schemes.
 returns to the first conjecture about the proposed
 retry rule. It also considers the role of overlapping
 request masks.
+
+[Five states under a union](collective-five.md) asks
+whether all five alternatives can survive a coverage
+test that changes their aggregate E charge. This uses
+the existing guards.
