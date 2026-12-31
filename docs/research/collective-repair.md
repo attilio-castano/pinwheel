@@ -223,3 +223,7 @@ more openings to the last part could change its price.
 There is no optimality claim for length here. The
 proof constructs the bits mathematically. The Python
 constructor and pin programs are separately tested.
+
+Next test [total duration](collective-packing.md).
+The minimum number of openings still leaves the
+choice of how to space them.
