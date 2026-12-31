@@ -94,3 +94,37 @@ proves the composition law. One repair serving two
 periods must serve their least common multiple and
 conversely. How much could independent prices have
 hidden? See [the joint loss experiment](collective-repair.md).
+
+## A timing interface for another guard
+
+[Edge.signal](../../Pinwheel/Collective/CadenceMarker.lean)
+uses pre-edge levels. A marker pin on a listening
+guard is released through the final HALT fetch,
+then sinks in idle. The edge holds through a RELEASE
+provided there is no new START. The proof reuses
+the [last fetch calculation](../../Pinwheel/Collective/GuardFlight.lean)
+with an arbitrary LOW duration and follows the
+remaining credits to completion.
+
+[Padding](../../Pinwheel/Collective/CadencePad.lean)
+proves the last k logical opens keep at least one
+credit in reserve for a guard with kN ≥ W. It also
+proves their raw trace ends with 4k consecutive
+misses, sufficient to reset **every** incoming phase.
+A single tail suffices for all smaller strides.
+[The earliest sender](../../Pinwheel/Collective/CadenceTogether.lean)
+then determines the common residual e. If all sends
+start late, the final spare clock of the last TX
+symbol is still open. Any on-time send makes the
+idle match immediate.
+
+With accepted starts, exact taps to the observers,
+the votes and idle states above, `synchronized`
+gives the fetch time exactly
+
+    t + 4kN + 4M(k) + e − (LOW−1).
+
+This is valid even if the input finishes between
+frame boundaries. Initial eligibility must precede
+or coincide with t. These conditions do not yet
+cover the receive connection from the marker pins.

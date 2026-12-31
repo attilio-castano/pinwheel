@@ -110,15 +110,20 @@ private theorem Live.last (now : d.Live h t 0 1) (hit : d.matchAt h t)
   have next := Drain.lastHigh old.1 old.2 (by omega)
   simpa [Nat.sub_sub, Nat.add_assoc] using next
 
+theorem Live.lastFetch (active : d.Live h t 0 1) (hit : d.matchAt h t) :
+    Drain.Fetch (h.state (d.wake t)) 1 := by
+  have lim : d.gap < d.stride := by unfold stride gap; omega
+  have done := active.last hit (i := d.stride-1-d.gap) (by omega)
+  rw [show t+3+(d.stride-1-d.gap) = d.wake t by unfold wake; omega,
+    show d.stride-1-(d.stride-1-d.gap) = d.gap by omega] at done
+  simp only [Tracks, gap, Nat.lt_irrefl, or_self, if_false, if_true] at done
+  exact done
+
 theorem Live.finish (now : d.Live h f 0 1) (first : Match h d.guard f t)
     (row : p.fetch 1 = some .halt) : Fell h (d.wake t) ∧
     ∀ i, f+2 ≤ i → i < d.wake t → (h.state i).pins = held := by
   have active := now.wait (by omega) first.1 first.2.2
-  have lim : d.gap < d.stride := by unfold stride gap; omega
-  have done := active.last first.2.1 (i := d.stride-1-d.gap) (by omega)
-  rw [show t+3+(d.stride-1-d.gap) = d.wake t by unfold wake; omega,
-    show d.stride-1-(d.stride-1-d.gap) = d.gap by omega] at done
-  simp only [Tracks, gap, Nat.lt_irrefl, or_self, if_false, if_true] at done
+  have done := active.lastFetch first.2.1
   refine ⟨(Drain.Fetch.done (h := h) (t := d.wake t) done row).1, ?_⟩
   intro i lo hi
   by_cases pre : i ≤ t+2

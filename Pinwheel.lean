@@ -320,6 +320,7 @@ import Pinwheel.Collective.StagesScore
 import Pinwheel.Collective.StagesDivisors
 import Pinwheel.Collective.StagesJoint
 import Pinwheel.Collective.CadenceRepair
+import Pinwheel.Collective.CadenceTogether
 
 /-!
 Pinwheel library entry point: protocol models, shared engine, compilers, and proofs.
