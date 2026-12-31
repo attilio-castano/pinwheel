@@ -8562,3 +8562,13 @@ Checked standard axioms in index.exact, few, paths,
 history, direct, misses.exists, compile and samePrice.
 Symbolic test counts, no materialization of huge lists.
 Local build logs can be regenerated.
+
+### Ordered formulas on pins, December 31
+
+In `build/collective/`, `timed-search-01` and `timed-test-01`
+passed the [layout search](collective-timed-formulas.md#exhaustive-price-check)
+and seven tests. `timed-source-01` and `-02` hold the
+34 simultaneous source cases, 4,340,340 chip edges, digest
+`e7644c364c4a54edcd6000c79e261824bd61f8646cdcbe9680762e6677483ebd`.
+Includes the isolated two-tick error. Retain all cases for
+comparison. The search log can be regenerated.

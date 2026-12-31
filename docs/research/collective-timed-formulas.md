@@ -475,3 +475,89 @@ protocol](collective-teams.md), use p=10, q=24, r=2
 at scale. This moves one sender in role 23 of the first
 plan by 960 ticks. Do not expand the (very large)
 direct CNF in the search. Count by the formula recurrence.
+
+## Exhaustive price check
+
+The [compiler](../../scripts/collective/timed_formulas.py)
+and [independent layout search](../../scripts/collective/timed_search.py)
+passed. Counts include ordered priority lists. “Labelled”
+includes repetitions of the same answer table. A match is
+a layout and a distinct target table it can decode.
+Every layout is tested against *all* target tables of
+its arity, including all permutations. There was no
+violation of either lower bound.
+
+| Inputs | Labelled | Tables | Compilations before relabelling | Layouts | Layouts with a decoder | Matches |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 1 | 1 | 1 | 1 | 1 | 1 |
+| 2 | 6 | 4 | 3 | 8 | 7 | 10 |
+| 3 | 78 | 26 | 13 | 127 | 75 | 146 |
+| 4 | 1,608 | 236 | 67 | 3,539 | 1,157 | 2,822 |
+| 5 | 45,720 | 2,752 | 381 | 154,213 | 24,061 | 67,558 |
+
+Run `PYTHONPATH=scripts python3.12 -B -m collective.timed_search`
+and `python3.12 -B -m unittest test.test_collective_timed`.
+The tests also compare the [pulse traces](../../scripts/collective/timed_pins.py)
+of all 1,190 assignments to the ordered compilations
+through four leaves with the rule semantics.
+
+### One changed START
+
+The simultaneous source model gave the following results.
+Times are ticks from cold reset, except the START offsets
+which are relative to the end of installation at tick 736.
+The 8-plan pair has a mixture of zero and one tick lags.
+In the 10-plan pair every tap has lag one. A plan's
+priority score counts down from the number of plans.
+Both runs start with only the last plan complete.
+Joining the last role in the first plan wins immediately
+in the logical ordering. The larger **date** representing
+that victory takes slightly longer to reach.
+
+| | 8 × 4 × 4 | 10 × 24 × 2 |
+|---|---:|---:|
+| Senders, guards, shared strobes | 128, 8, 4 | 480, 10, 4 |
+| Chips, passive nets, directed taps | 140, 12, 143 | 494, 14, 499 |
+| Decisions, internal dates W | 8, 24 | 10, 230 |
+| First possible date at guard 0 | 992 | 1,824 |
+| Guard index of final result | 7 | 9 |
+| First run, final date and BUSY fall | 25, 1,131 | 231, 2,798 |
+| Second run, final date and BUSY fall | 32, 1,159 | 240, 2,834 |
+| START chip, original and new offsets | 20, 46, 174 | 56, 126, 1,086 |
+| Cold finish, fixed for the pair | 1,555 | 3,229 |
+| Commands including installation | 700 | 2,470 |
+| Runtime replies | 280 | 988 |
+| Aggregate host transaction clocks | 171,500 | 605,150 |
+
+Every input-independent byte really does stay the same.
+The checker compares every installation image, host frame,
+reply and service deadline within each pair. There is no
+TX or RX data. Every chip needs its own phase-controlled
+host in these runs. A processor already holding the bits
+can evaluate the expression by a short scan. The point
+is what the distributed participants can achieve by
+sending independent pulses without anyone collecting
+that array. See the [other protocol](collective-teams.md)
+for the cost of avoiding count and phase state at the
+receiver, and a different use of repeated matches.
+
+In the `timed-edge` control the first guard reports date
+1 and the second date 1. Changing only the handoff lag
+to two in `timed-beyond` makes the second report 3. The
+earlier guard's release missed the aperture and the
+last leaf could now carry the time to a false victory.
+All command replies still matched. Timing becomes part
+of correctness even when the final byte stream looks fine.
+
+### Replay decision
+
+All 34 cases met their positive or negative prediction.
+Use a fresh [runner tag](collective-protocols.md#replay)
+and the four suites below. Budget 4.35 million edges each
+on RTL and guard-03 functional cells, one study at a time,
+at most four simulators. Compare the complete JSON and all
+source fields except mode and partitioning.
+
+```text
+--suite timed_controls --suite timed_small --suite timed_plans --suite timed_scale
+```
