@@ -8767,3 +8767,21 @@ variables and 106,800 clauses). Retain this DIMACS file
 and diagnostics too. Total solver time below 421 s of
 the 20 minutes allocated. No solver timeout supports
 the negative claim.
+
+### Which five-state two-price decisions exist? December 31
+
+`build/collective/five-pilot-01` to `-07` explored the
+return graph, two-mask word, two-panel loops and
+triple, including the unpruned stop at 1,800,003
+records in `-02`. `-06` and `-10` were depth-limited.
+`-08` through `-15` checked positive slack, raw prices
+and graph patterns. `-13` stopped on the path at
+485,000 records. Finish in `-14` and `-15`.
+`-16` through `-18` tried backwards prices and explicit
+panels. These pilot logs do not retain all source.
+Use [the tracked checks](collective-five.md#independent-check-and-scope).
+`five-test-01` passes four tests. `five-search-01`
+returns 37 symbols and closes all four negative controls
+in 10.24 s. `five-check-01` used 5.31 s without panel
+or input quotients. All final host outputs are small
+and regenerable. No RTL or physical runs here.
