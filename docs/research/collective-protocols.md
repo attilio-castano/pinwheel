@@ -696,3 +696,29 @@ each other. Keep [concurrent feeding](../../scripts/collective/bank.py)
 for the independent scripts. This is a correctness
 comparison. No throughput ratio is implied by this
 single small run.
+
+### Shared-net evaluation
+
+The [large arbitration target](collective-arbitration.md#a-target-with-a-strict-comparison)
+pairs one common data line with many different
+private lines. The source driver has a shortcut only
+when **both** inputs of every device are identical.
+The Python pre-edge check also caches pairs.
+At 512 voters, resolving the data line separately
+at every detector could cost over a billion tap
+checks. Try caching **individual** lines. Retain the
+original list of taps including every delay and the
+sampling period of the receiver. Resolve pre-edge
+pins once per distinct line and tick. Continue
+checking every observed input independently against
+the reconstructed trace in Python, also after RTL
+and gate replay. Do not edit an active replay's
+sources. No device changes.
+
+First compare the same five `stages_controls`
+traces, including delays, and two already measured
+multi-guard cadence ballots with private lines.
+Use the same source identities and the same
+per-clock trace format. Allow 125,000 source edges
+for the check. Keep failures. This affects the
+cost of simulation only.

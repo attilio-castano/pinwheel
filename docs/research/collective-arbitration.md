@@ -88,3 +88,77 @@ cases per partition, 100 million raw guard ticks. Register
 source and gate plans after the host tests. Keep failed
 cases under fresh tags. This is the existing digital
 device. No layout work or electrical assumptions.
+
+## A target with a strict comparison
+
+Use two unsigned 48-bit columns and 512 parties.
+Ask only for parity of the sum of the two maxima,
+equivalently the XOR of the winning low bits.
+[Even with unlimited private computation](collective-rounds.md#4429-positions-for-one-bit)
+one simultaneous **nonadaptive** binary OR plan
+needs 4,429 observed positions in the worst case.
+The following prediction is for one adaptive data
+wire with common data-independent clocks. Verify
+**every** wall tick including host and boot.
+Count all local costs too. A practical fan-in of
+512 on a physical line is not assumed.
+
+Let N=96 payload bits and M=98 slots including both
+blanks. Use first data t=340 after installation and
+T=t+12M=1,516. Each relay and detector gets N+1
+credits. Let a and b be their hit counts in data.
+These counts are private and never sent to the host.
+
+1. At T let the clock source release S and clamp B
+   continuously low on a separate pad. The blank at
+   the end has let Y rise even for every loser. Add
+   N+4 constant ones to each Y TX after the 3M bits.
+   Expect Y to remain high until E=T−2+4(N+4)=1,914.
+   This drains the relays, whose predicted fetches
+   are T+4(N−a)+4. Y sinks in idle. Thus each
+   detector should enter a dense drain at E and
+   finish at E+12(N−b)+4. Release at E+12N+8.
+2. On a reader-local clock, make a one-tick high at
+   tick four of the last *bit* of each word, with
+   both other parties' logic and the blank ignored.
+   Try a four-tick TX cell starting at t+2 with
+   LOW two, HIGH one. Mask the LOW phase and
+   boundary, encode the two selected pulses in TX,
+   and release at T+2.
+3. One listener, stride four and three credits,
+   accepts B low at those high ticks. With c
+   selected ones expect fetch X=T+2+4(3−c).
+   Trigger on its idle marker at X+1. A local
+   three-bit TX table at T+7 should return 0,1,0
+   for c=2,1,0. Require one RX export and a fixed
+   close. Begin this export after T+32 to allow
+   both the acknowledgment and the final release
+   to complete during the detector drain.
+4. With three two-word devices per party, one S
+   source and four local reader devices the count
+   is 1,541. At 736 cold clocks and 245 clocks
+   for RELEASE the target is 4,055 all-in wall
+   clocks. This would be a strict advantage over
+   a fixed simultaneous encoder at one binary
+   observation per clock. Count host ports, local
+   service work, pulses and total chip edges.
+   A purpose-built adaptive priority circuit can
+   also benefit from arbitration.
+
+Try a pair in which all but one bit of one offer
+remain fixed, a first word winner would lose the
+second, the unordered winning low bits change
+parity and even the conditional losses on every
+party remain unchanged. A candidate has two tied
+prefixes on the second word with the last bit one
+on a unique surviving party. Change that low bit
+alone in an uncontested position. The last-bit
+competitor should have dropped out **earlier**.
+This leaves the whole public decision determined
+by prefix competition followed by one last pulse.
+No workload promise is used in the bound.
+
+This is a host prediction under the same limits.
+Choose smaller wiring controls, estimate source
+and gate work, and register the large replay only
+after testing the raw model.
