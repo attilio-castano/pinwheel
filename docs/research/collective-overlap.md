@@ -220,3 +220,97 @@ are indistinguishable. Neither the algebraic alias nor
 the proof that no larger population fits requires an
 over-budget hardware run. See `single` for necessity
 and sufficiency with both 16-bit limits.
+
+## What the two numbers say directly
+
+There is no need to search the possible histograms or to
+choose between two answers after reduction modulo 1,056.
+Put M = 2n²−1 and calculate one signed number
+
+    D = 2n E − 2(n−1) C = M(b−a) + (b+a).
+
+Use Euclidean division by M, with nonnegative remainder
+also when D is negative. Below the alias the remainder
+is exactly the number of slots where the pools disagree.
+The quotient is exactly the advantage of pool B in
+available slots. Thus, writing (q,r) for quotient and
+remainder,
+
+    b = (r+q)/2,    a = (r−q)/2
+    h = C−E + nb − (n+1)a,    z = g−h−r.
+
+[HistogramDecode](../../Pinwheel/Collective/HistogramDecode.lean)
+also proves that if the reported clocks obey the proposed
+stop equations, subtracting the known intervals and taking
+integer quotients by p suffices. Two independent nonnegative
+additive errors below p, one in each **interval**, disappear
+in these divisions. This hypothesis on intervals does not
+give the same tolerance on the three individual timestamps.
+
+## A return path on the ready engine
+
+For j=1, m=n+1 the period is 8n−3. Pool A uses LOW=4n+2
+and HIGH=4n−6 with its additional sink on HIGH. Pool B
+uses LOW=4n−2 and HIGH=4n−2 with its additional sink on
+LOW. In particular n=32 gives (130,122) and (126,126).
+Tie outputs 0 and 1 to the corresponding pool's wire.
+Enable TX in open-drain mode on output 0. Park both at
+low, using the base enable on output 0 for A and on
+output 1 for B. Each host must keep its TX queue supplied.
+
+In a given pool suppose all members launch at delays zero
+or one and retain their delays. Let a₀, a₁, b₀, b₁ be
+the extrema in A and B, earliest first. Count from the
+earliest *allowed* launch in each period. An affirmative
+joint slot has these release intervals
+
+    A  [a₁,       4n+2+a₀)
+    B  [4n−2+b₁,  8n−4+b₀).
+
+Otherwise the corresponding line is low. The guard on
+each side sees the exclusive portion of its release.
+[HistogramWindow](../../Pinwheel/Collective/HistogramWindow.lean)
+uses [raw guard pulses](../../Pinwheel/Collective/HistogramPulse.lean)
+to show that C leaves every period eligible. E can have
+**two clocks of recovery left**. Its earliest next opportunity
+is at least six clocks into the next period. Thus the
+[slot lemma composes](../../Pinwheel/Collective/HistogramCalendar.lean)
+without a spacer.
+
+Connect input 0 of both observers to A and input 1 to B.
+Both observer cells have LOW=HIGH=1. The high phase sinks
+an unconnected output 0. Their **idle** outputs sink pin 1,
+wired individually back to inputs 0 and 1 of the reader
+(C and E respectively). The reader is one of the B senders.
+Its first drive-wait uses output 1 to hold B low until C
+goes idle. Its second uses a separate output 2 on A until
+E goes idle. Then it halts. All TX images release at idle.
+
+[HistogramScan](../../Pinwheel/Collective/HistogramScan.lean)
+proves `Run.histogram` for any n≥2 in the length model
+and `Run.full` for n=32 and g≤1,985. Given the stated
+joint waveforms, the Ready states at the first slot, the
+reader at its first wait fetch at the end and the stated
+[wiring through halt](../../Pinwheel/Collective/HistogramBus.lean),
+these are actual Ready engine events in the theorem. If T
+is the public end of the data periods and L,R are the
+posted credits,
+
+    c = T + a₁ + 4(L−C)
+    e = c + 5 + 4(R−E)
+    reader halt = e + 4 ≤ T + 10 + 4(L+R).
+
+The [feedback proof](../../Pinwheel/Collective/HistogramLink.lean)
+uses only earlier samples of a completion signal to keep
+the reader in its wait until the next required pulse.
+[HistogramReply](../../Pinwheel/Collective/HistogramReply.lean)
+joins the two waits without assuming either completion time.
+The timing hypothesis allows the reader itself to be a
+clock late. The B boundary covers the late entry to the
+first wait. The reader need not be an independent device.
+
+At this step the hypotheses still include the TX waveforms,
+observer launch, reader's first fetch, ordinary host service
+and ideal nets. The theorem does not manufacture those
+assumptions from a serial command stream. The public
+tests below are a separate obligation.
