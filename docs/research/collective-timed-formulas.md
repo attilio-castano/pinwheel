@@ -559,5 +559,5 @@ at most four simulators. Compare the complete JSON and all
 source fields except mode and partitioning.
 
 ```text
---suite timed_controls --suite timed_small --suite timed_plans --suite timed_scale
+--suite timed_margin --suite timed_small --suite timed_plans --suite timed_scale
 ```

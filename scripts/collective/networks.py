@@ -61,7 +61,7 @@ STATISTICS = (statistic_pins.stat_controls, statistic_pins.stat_small, statistic
 ALLOCATION = (allocation_pins.alloc_controls, allocation_pins.alloc_small, allocation_pins.alloc_chain,
               allocation_pins.alloc_panel)
 HALL = (hall_pins.hall_controls, hall_pins.hall_small, hall_pins.hall_chain, hall_pins.hall_panel)
-TIMED = (timed_pins.timed_controls, timed_pins.timed_small, timed_pins.timed_plans, timed_pins.timed_scale)
+TIMED = (timed_pins.timed_margin, timed_pins.timed_small, timed_pins.timed_plans, timed_pins.timed_scale)
 TEAM = (team_pins.team_controls, team_pins.team_small, team_pins.team_plans, team_pins.team_scale)
 ALL = (SHORT + LARGE + TIMESTAMPS + BOOKING + CATALAN + FRONTS + ALIGNMENTS
        + VETO + RELATIONS + TURNS + CONTEXTS + OPTIONS + SKEW + STATISTICS + ALLOCATION + HALL + TIMED + TEAM)

@@ -176,7 +176,7 @@ def panel(plans, roles, volunteers):
     return tuple(rules), no_last, no_last | (1 << ((roles-1)*volunteers))
 
 
-def timed_controls(runner):
+def timed_margin(runner):
     plan = menu(either(both(0, 1), both(2, 3)))
     runs = [trial(runner, "timed-"+d, plan, 9, d) for d in ("early", "late", "edge")]
     bad = trial(runner, "timed-beyond", plan, 9, "beyond", fault=(1, 3))

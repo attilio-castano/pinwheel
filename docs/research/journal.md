@@ -8604,3 +8604,12 @@ trace digest
 `a36c5fcfdacb750dee6d3f6ba13f9d66a2b49a317991c0490c5d507dea810f18`.
 Protect the boundary failure and both source batches
 through replay.
+
+### Conflicting control names, December 31
+
+At `3a3a9056`, starting `timed-01` stopped at import
+with `ValueError: Repeated suite name`. No tag directory
+or trace was created. The original timed equality
+control already owns `timed_controls`. Rename just the
+new suite to `timed_margin`, preserving the individual
+case names and stimuli, and use a fresh tag.
