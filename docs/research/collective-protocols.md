@@ -662,3 +662,25 @@ result, subject to elapsed time and the budgets in the individual
 studies. Keep a single active simulation, up to four simulator
 processes and individual proof checks. No additional layout, board
 or external work. Track the checked models in the journal.
+
+## Scheduled replay throughput
+
+The [stages](collective-blocks.md#replay-decision)
+comparison begins each group of four scripted chips at
+once. While replaying the first large gate case, only the
+first of the four output files grew. One Icarus process
+used about one CPU, the other three waited. The checker
+feeds the four **precomputed** pin scripts sequentially.
+
+After this attempt finishes, try driving independent
+scripts within one partition concurrently, still at most
+four simulator processes with the same individual pipes,
+ordered traces, verification, gate inputs and driver.
+Keep all genuinely interactive hosts in the original order.
+Check a control from the previous run for exact identity of
+source, RTL and gate results including the same deliberately
+wrong answer. Allow 125,000 chip edges per model for this
+comparison. Preserve any discrepancy. Adopt only if the
+results match. This change concerns elapsed validation time
+on the development machine. It cannot change the hardware
+cycle or cost comparisons.
