@@ -542,3 +542,90 @@ does not apply when the contract covers only three
 of the four usable inputs. The sum over hypothetical
 starts does not imply a leak of that size on a
 particular execution.
+
+## Why there are only three roles
+
+Say F is true exactly on the offers that pay the higher
+price. Assume both prices occur, and every row permutes
+the k usable states. A *maximal loss* is a largest-by-inclusion
+offer still paying the lower price. Distinct maximal
+losses must win in combination. The following restrictions
+hold even for very long programs.
+
+1. Remove the turns common to all and split as in the
+   [finite test](#a-finite-test-for-every-reversible-price-profile).
+   In a block with t > 0 turns on full supply, every loss
+   must pay zero and **every win must pay t**. Indeed
+   each block is nonnegative and bounded by its own
+   maximum. [Levels](../../Pinwheel/Collective/ColorsLevels.lean)
+   extracts one such block with t ≤ d.
+2. A loss has only isolated pairs of passes. A win
+   has a block of Kt or Kt+2 passes, or Kt passes and
+   exactly two misses. Each miss splits runs only at
+   [whole turns](../../Pinwheel/Collective/ColorsDense.lean).
+   A [new run](../../Pinwheel/Collective/ColorsPulse.lean)
+   on a win must include the position two places later.
+3. If there are multiple maximal losses, none of them
+   can be silent. Their first [pairs](../../Pinwheel/Collective/ColorsRise.lean)
+   must [start](../../Pinwheel/Collective/ColorsStarts.lean)
+   one or two places apart. Equal starts or a longer
+   separation would leave an isolated pair on their
+   union. The starting positions modulo three give
+   distinct labels. Four maximal losses are impossible.
+4. Anything common to two maximal losses must be
+   silent. Even one pair would force the same pair
+   on both, again isolated in the union. A silent
+   contribution can be added to **any** loss.
+   Thus an item belongs to zero, one or all three
+   [maximal losses](../../Pinwheel/Collective/ColorsMaxima.lean).
+   The first type wins by itself. The second has
+   one color. The third is irrelevant.
+
+[Roles](../../Pinwheel/Collective/ColorsRoles.lean) turns
+this into an explicit Boolean rule. A triangle of three
+losing offers whose pairs all win requires three colors.
+Without a triangle, two OR masks suffice. With one, take
+the complements of the three pairwise unions of maximal
+losses as the masks. Win on hitting at least two masks.
+
+## Why three colors sometimes cost more
+
+[triangleCost](../../Pinwheel/Collective/ColorsGap.lean)
+proves the lower bounds in the [prediction](#does-a-larger-gap-buy-a-third-color).
+Restrict the original program to the [union](../../Pinwheel/Collective/ColorsProjection.lean)
+of a triangle's offers before extracting the block. This
+ensures that every flag in the block is active on at least
+one of the three offers, even if other requests could
+have won on their own. Number positions from 1.
+
+* Call the [first](../../Pinwheel/Collective/ColorsFirst.lean)
+  active offer A. No other offer can start with it.
+  BC must be on at 2. Otherwise AB and AC must pass at
+  3 where A is off, forcing B and C to start together.
+  BC misses at 1, so the block has length Kt+2 and BC's
+  only other [hole](../../Pinwheel/Collective/ColorsHoles.lean)
+  is at Kb+2 for 1 ≤ b ≤ t. AB and AC cannot miss
+  during the first K positions.
+* In any interval covered by all three pairs, every
+  three consecutive positions require six passes
+  across A, B and C. Each offers at most two, forcing
+  the [periodic pattern](../../Pinwheel/Collective/ColorsRhythm.lean).
+  A starts with PPR. Whenever positions 2 through H
+  are covered by all pairs, each position 1 modulo
+  three up to H starts another A pair. If H+2 is the
+  very end and A must cover that end, H must be a
+  multiple of three.
+* For t=1, take H=K. BC misses the end, so A covers it.
+  For t=2, suppose K is 1 modulo three. A must rise
+  at K, pass at K+1 and miss at K+2. BC cannot also
+  miss at K+2. Its second miss must be at 2K+2,
+  covered by A. Now AB and AC cover 1, K+1 and 2K+2.
+  Neither can have two legal holes. Both cover the
+  entire block. Take H=2K to get a contradiction.
+  [Breaks](../../Pinwheel/Collective/ColorsBreaks.lean)
+  checks the two cases on the same block.
+
+The impossibility is a statement about a particular
+charge and state-preservation contract. Two-of-three
+as a Boolean computation remains easy for a receiver
+that simply samples three role bits and decodes them.

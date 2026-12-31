@@ -236,6 +236,12 @@ import Pinwheel.Collective.ColorsStarts
 import Pinwheel.Collective.ColorsLevels
 import Pinwheel.Collective.ColorsMaxima
 import Pinwheel.Collective.ColorsRoles
+import Pinwheel.Collective.ColorsRhythm
+import Pinwheel.Collective.ColorsHoles
+import Pinwheel.Collective.ColorsProjection
+import Pinwheel.Collective.ColorsFirst
+import Pinwheel.Collective.ColorsBreaks
+import Pinwheel.Collective.ColorsGap
 import Pinwheel.Collective.ColorsGray
 import Pinwheel.Collective.ColorsLatch
 import Pinwheel.Collective.FiveMasked
