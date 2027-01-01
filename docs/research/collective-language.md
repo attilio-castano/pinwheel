@@ -1950,3 +1950,7 @@ a compositional count and a way of actually
 compiling rows from the classes. Use the small
 comparison limits. Conduct executable checks after
 the active replay.
+
+Follow this question, and the possibility of
+eliminating entire passes, in
+[What information survives a priority pass?](collective-priority.md).
