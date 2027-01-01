@@ -1441,3 +1441,44 @@ Next test that the **same** alphabets can observe
 a group, restore the roster and feed the next block,
 and test the cost under actual lowering and replay.
 Same budgets.
+
+## A test inside a longer computation
+
+Let S name any group. To ask whether any member of S
+is present, Trio can use P(S), B(U), B(∅), metering B
+in the first slot. Duo with single listeners needs just
+**two** slots. Give S the late-to-late role and every
+other site the early-to-late role. Meter B. Then have
+everyone offer early and listen late. Silence at B
+releases the temporary holds. With the double listener
+allowed we can instead use three slots. Keep the common
+Duo stem's first two ballots, meter B on the **second**
+and finish with all early-to-late. This last read works
+with either interpretation of the third local choice.
+
+[Listen.observed](../../Pinwheel/Collective/FlowListenRole.lean)
+checks all sixteen presence patterns of member and
+nonmember in each role and transports the **vote** as
+well as the pool. Even an empty S or empty complement
+works. [Listen.Gives](../../Pinwheel/Collective/FlowListen.lean)
+can prepend or append arbitrary compatible interactions.
+Only prepending changes the meter index. A test can
+therefore live well before the end of the tape. Its
+result stays available via the final meter, and **all**
+data remain available for computation immediately.
+For one selected answer v in k slots the address is
+k−1+v. The device theorem still requires the board,
+quiet tail, meter and policy hypotheses. One meter
+does not stream out a byte. With several sampled
+questions its natural result is a count or a predicate
+of the count. Local `flow-proof-150..151`, standard
+axioms only.
+
+Next implement both libraries and both compilers in
+the shared scheduler, compare every two-bit map and
+the byte endpoints, and check emission against Lean in
+a separate batch. Retain each private site's single
+choice even when the listening time is known silent.
+Use the [language comparison contract](collective-language.md#comparison-contract).
+Charge the private load and the selected observation,
+as well as the blanks, readout and service at installation.
