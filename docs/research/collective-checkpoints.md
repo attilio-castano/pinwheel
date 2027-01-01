@@ -81,3 +81,131 @@ positions fixed across paired programs.
 Charge separately for an export or a change
 of eligible speaker. No candidate or layout
 changes.
+
+## A local operation with an absorbing failure
+
+The same duplex packet suffices. A comparison
+listener has three Boolean fields. It may drive
+A, test B and arm D. These are independent.
+[Checkpoint.shield](../../Pinwheel/Collective/CheckpointShield.lean)
+keeps the public words and the two fees of
+every outside participant fixed. It uses one
+comparison cover. The load and retirement
+instructions are unchanged. Only comparison
+instructions change.
+
+[The local rule](../../Pinwheel/Collective/CheckpointRow.lean)
+takes a winning word, all zeros on a blank
+round. Reach each comparison until the first
+of these events. Include that position in the
+driven count.
+
+* **D** at j. Fail, pay no more. j−1 detector
+  credits remain unused in that row.
+* **Selected one** at j with D clear. Pass
+  and wake at retirement. j detector credits
+  remain unused.
+* Neither. Pass, keep d+1 detector credits.
+
+The first case includes simultaneous events.
+A failed port has entered the early phase.
+It stays there, without further relay fees or
+unused detector credits. The two clocks of
+an ordinary listener are recovered by never
+arming D. The [summary](../../Pinwheel/Collective/CheckpointResult.lean)
+of a block is (pass, paid, unspent). On
+concatenation keep the first summary if
+it failed. Otherwise carry the second pass
+bit and add both fees. This is associative
+and has a unit. In general it does not commute.
+Even a block that fails may already have paid.
+
+[Checkpoint.account](../../Pinwheel/Collective/CheckpointPacket.lean)
+implements this algebra on arbitrary lists of
+rows. [Checkpoint.finalState](../../Pinwheel/Collective/CheckpointReading.lean)
+gives the actual residual eligibility at the
+end, before the clearing slot. At the
+[sampled contacts](../../Pinwheel/Collective/CheckpointClock.lean),
+decode the two balances R and D′ as in
+[assignment](collective-assignment.md).
+They equal 1+paid and 1+unspent. The extra
+ones come from load. Suppliers keep their
+certified results. Sorted prefix and policy
+bit are unchanged. Builds `checkpoint-proof-01..08`.
+
+## Price of retaining eligibility
+
+Suppose any subset of n ≥ 2 labels can be kept
+eligible in one row. Fix the code. Allow any
+test, drive and stop masks. Now drive once
+at the first armed stop, if there is one.
+The hit is precisely **rejection**. Every
+literal zero or one question is therefore
+available to the older independent reader.
+[Checkpoint.limit](../../Pinwheel/Collective/CheckpointLimit.lean)
+gives a lower bound of n+1 positions.
+
+Conversely use n one-hot positions and a
+last bit with arbitrary data. Test for the
+desired subset, stop on the last bit. This
+[attains the bound](../../Pinwheel/Collective/CheckpointSelect.lean).
+A missing unit fails. A failure can be made
+to pay an arbitrary bit at the stop. A pass
+pays zero with these drive choices. No pulse
+at a later stop is reachable after failure.
+
+This gives an ordered
+[decision list](https://people.csail.mit.edu/rivest/pubs/Riv87b.pdf#page=6)
+of private tests, one per winner. The first
+failure chooses the output bit. The default
+bit at the relay is zero. Is that **all**
+that one listener can do with a final charge
+promised to be zero or one? Test this on
+independent labels, fixed row order, arbitrary
+mask changes across rows, no hidden observation
+of the detector clock or final eligibility.
+Then try consuming the membership itself
+[in two different ways](collective-rectangles.md).
+
+## Normal form
+
+**Yes, for independent rows.** Give each row
+any encoding of its own label. Require the
+total charge after load to belong to {0,1}
+for every independent sequence of labels.
+[Checkpoint.exactForm](../../Pinwheel/Collective/CheckpointNormal.lean)
+says it is a decision list of the stated form.
+
+The reason is local. Every rejection in a
+particular row [costs exactly the same](../../Pinwheel/Collective/CheckpointFailure.lean).
+All tests missed until D, so the drives through
+D are the same. If any continuation can pay a
+positive fee after a pass, **every** passing
+input to this row must pay zero. Otherwise
+the total could exceed one. Record the common
+rejection bit and continue on passes. If no
+continuation can contribute, the current row
+alone decides and the rest can be silent.
+
+[Checkpoint.decision](../../Pinwheel/Collective/CheckpointDecision.lean)
+compiles any such list, with one high per
+label and a final contact of arbitrary value.
+Eligibility also tells whether every row
+passed. The necessity argument uses the full
+Cartesian product, so does not automatically
+cover correlated winning levels. The masks
+work on correlated inputs too.
+
+[The separating pair](../../Pinwheel/Collective/CheckpointCorner.lean)
+needs only three levels and two winners. In the
+first row require level 1 and charge zero on
+failure. In the second require anything except
+level 3 and charge one on failure. The **only**
+charge is then for (1,3). Distinguish equal
+levels with a one-bit ID, 1 on the earlier
+entry. This realizes even the (2,2) witness
+in the valuation obstruction. A nonlinear
+decoder might detect the pair by checking
+two independent votes summed to two. Here
+the literal pulse is available to add or
+consume directly. Builds `checkpoint-proof-09..14`.
