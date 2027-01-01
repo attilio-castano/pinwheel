@@ -346,3 +346,15 @@ and inactive subsets, including masks outside
 the enrolled population. Cap at three people
 or the comparison limits, whichever binds first.
 Price any connected replay separately.
+
+[Blocks](../../scripts/collective/flow_screen.py)
+can be mixed. `require_all` puts a chosen subset
+on hold on failure. `guarded` uses everyone,
+checks the body for premature expiry, and closes
+with a specified award mask. [Jobs](../../scripts/collective/flow_crews.py)
+supply the masks and issue tickets. `by_id` adds
+an explicit tie-breaker to every key and charges
+the extra digits for every role.
+[Checks](../../test/test_collective_flow_crews.py)
+also compare the shortest lengths at two and
+three sites with enumeration from scratch.
