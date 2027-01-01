@@ -246,3 +246,91 @@ each guard separately, including retirement,
 and compare even when the marks may vary on
 each repetition. Stay within the proof budget
 above.
+
+## One local program per member
+
+[Standings.combine](../../Pinwheel/Collective/StandingsBoard.lean)
+lifts a specification of each local pair of dates
+to one public execution. Use the same priorities
+and the same number of rounds. Compose by taking
+**only the local marks** of each template. No
+new slot or timing correction is needed.
+[Standings.independent](../../Pinwheel/Collective/StandingsWeave.lean)
+preserves both local balances, even for a member
+outside the first k. This makes a useful programming
+rule. Specify each client as if the whole room
+would use its template. The public sorted prefix
+and count policy stay available in the combined
+program. This contract says nothing about
+incidental A pulses during comparisons.
+
+The timing hypotheses are those of
+[Duplex.physical](../../Pinwheel/Collective/DuplexPolicy.lean).
+For N = k(d+1)+1 slots there is one more clearing
+slot. The relay and detector **fetch** dates are
+
+    T + 4R′ + 4       E + 12D′ + 4
+    T = start + 12(N+1)        E = T + 4N + 14.
+
+The BUSY fall is one tick later. Policy address m
+is available at T+6+4m, with the specified RX path
+lags. Only that last read allows the independent
+one-tick link ambiguity in this theorem. The
+inputs, installation, wiring and final levels are
+hypotheses. It does not establish that running
+ordinary host code reads the dates this precisely.
+
+### What can all the local programs distinguish?
+
+After a complete sort, let H(r) be the number of
+winners through my own victory who have the same
+key as me after ignoring the low r bits. In other
+words **my dense rank in that prefix**. H(0) = 1,
+H(d) = my dense rank. The successive differences
+count the higher classes whose first differing bit
+is at that position.
+
+* [Standings.localResult](../../Pinwheel/Collective/StandingsRegion.lean)
+  returns H(r) by marking the first zero within
+  the last r bits. Even if there is no such zero
+  the ordinary decoder is correct, since then I am
+  first within that prefix.
+* [Standings.measured](../../Pinwheel/Collective/StandingsWeight.lean)
+  counts one for every chosen zero at whose start
+  the higher bits still agree. With fixed marks
+  across rounds Z is therefore the sum of H(r) for
+  the marked zeros, counting the current bit among
+  the r. [Standings.detectors](../../Pinwheel/Collective/StandingsVisits.lean)
+  counts the live comparisons, plus the load, even
+  when k is small. For a complete sort this gives
+  D′ = 1 + H(1) + … + H(d). The balances also
+  determine the total number of bits compared
+  without logging comparison outcomes.
+* [Standings.classify](../../Pinwheel/Collective/StandingsInterface.lean)
+  compares two sets of active ports with the same
+  labels, holding this member active. **All** marks
+  in all rounds, even changing from round to round,
+  for all k, give identical pairs of local dates
+  exactly when H is identical. Each column of the
+  [agreement history](../../Pinwheel/Collective/StandingsHistory.lean)
+  consists of failures followed by successes. Its
+  count and length determine the whole column.
+  The fixed marks already test enough. Observing
+  the public line gives more information.
+
+Example for key 001. Active sets {001, 010, 100}
+and {001, 011, 111} are indistinguishable at
+these two local clocks. In either case H from
+r = 0 through 3 is (1, 1, 2, 3). The corresponding
+winning words certainly differ.
+
+Builds `standings-proof-13..24` include the more
+general clipped detector law replacing the initial
+selected-only version in builds 17 and 18.
+Try to sharpen the classification to a fixed
+budget of k rounds. If a port has not yet won,
+append its own key to the list of observed winners
+for its local reference. Test whether this small
+change of convention makes every rank formula
+and the exact observational limit still work.
+Keep the same proof scope.

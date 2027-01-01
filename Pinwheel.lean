@@ -538,6 +538,9 @@ import Pinwheel.Collective.StandingsWeight
 import Pinwheel.Collective.StandingsVisits
 import Pinwheel.Collective.StandingsProjection
 import Pinwheel.Collective.StandingsWeave
+import Pinwheel.Collective.StandingsBoard
+import Pinwheel.Collective.StandingsHistory
+import Pinwheel.Collective.StandingsInterface
 import Pinwheel.Collective.AdmitGreedy
 import Pinwheel.Collective.AdmitJob
 import Pinwheel.Collective.AdmitFirst
