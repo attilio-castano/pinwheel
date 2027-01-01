@@ -284,3 +284,25 @@ One exploratory proof used an unbounded repeat on
 a non-variable case split. Interrupted the single
 stdin checker after about a minute. The recorded
 proof splits each of the two variables once.
+
+## Can small programs actually separate all these cases?
+
+Try to realize all 11 × 11 pairs at one slot with
+**two ordinary sites**, both initially ready. Use
+three private cases. One exposes all possible votes,
+one tests the A interval, one tests B. Only compulsory
+votes have to be supplied during the tests. Use the
+same three preparation slots for every profile and
+input. Require identical public signals throughout
+preparation, so the witnesses can really be compared
+on a shared wire. Make the probe work with either
+phase precision. Can the number of sites or the
+length of this uniform preparation be improved?
+
+Stay within the small comparison limits. Partition
+any exhaustive replay by marker setting or phase
+precision. Retain the ordinary program check. A
+shared word can preserve exact states from cold
+while failing to run from all incoming encodings.
+If the compiler has to insert a slot to recover an
+ordinary program, give the condition and charge it.
