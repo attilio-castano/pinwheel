@@ -1,0 +1,146 @@
+# A table lookup that hands the next bank its address
+
+Can the [two-mask language](collective-admissions.md)
+move an active address from one owner to another
+**without the compiler knowing the table**? Think of
+chasing a private next-hop field. At stage t, owner i
+knows its own row f_t(i) only. Nobody knows in advance
+which row will be reached. The required result is one
+bit stored by the final owner. Disallow host decisions
+and intermediate reloads. Price replication, active
+information, shared contacts, and latency separately.
+
+## Predictions before testing
+
+Try two banks L and R of q parties, three devices per
+party with the same profiles. The sender begins with
+exactly one live address, say i. Every receiver is
+live. A relay in L now drives the bus read by all
+detectors in **R**, and vice versa. Give each bank
+its own strobe. These are four shared lines and
+local Y lines. No new silicon.
+
+1. Assign public, pairwise incomparable binary labels
+   C(j) of length m to the q addresses. For example
+   take distinct subsets of size floor(m/2).
+2. In m slots, every sender x privately offers
+   C(f_t(x)) and never drops. Since only i is live,
+   the public yes bits are exactly C(f_t(i)).
+   A receiver j drops on a yes at every position
+   **outside** C(j). Nobody reads an address into a
+   processor. At the end j survives just when
+   C(f_t(i)) is contained in C(j), singling out the
+   destination.
+3. Simultaneously let the receivers offer zero at
+   every slot except the last, where their strobe
+   is entirely shut. Their live set cannot become
+   empty because the matching label always stays.
+   Their reverse pulses at five maintain the mutes
+   on the sending side. In the final slot their
+   silence releases the entire old sender bank.
+   It is free to receive the *next* address.
+   Reverse directions with no reset or host round.
+4. Initialize from all live with one true offer and
+   deletion of every initial address but one. At
+   the end test an arbitrary final payload using
+   an ordinary shared vote. Charge both operations
+   and leave a blank before the drains. Include
+   counter bills and the clocks until the last
+   release.
+
+If correct this gives m≈log₂ q slots per hop, with
+six devices per address, instead of the q+2 slots of
+a single-bank [arbitrary permutation](collective-revival.md).
+The input and output representations differ. Unknown
+private tables cost entire codewords for each row.
+A direct next-hop transmitter with an ordinary
+address decoder is another way to solve the problem.
+This comparison concerns what the guard interactions
+can do, with no decoding software at the port.
+
+## Limits and variations
+
+For a fixed nonadaptive label stream and one-way
+deletion starting with every receiver live, expect
+the exact capacity to be the central binomial
+coefficient by the antichain bound. Prove this for
+arbitrary detector masks. Equivalently one can give
+the encoder extra, unused bits. Show how the model
+changes if both a zero and a one can delete.
+Look at clock offsets 4 and 8, each with its own
+companion tick for renewal. Can two disjoint phases
+obtain the binary bound in fewer raw clocks? Check
+the real two-stage samples, self pulse, TX sink spans
+and terminal exception before pricing a variant.
+Don't assume an available reset contact on each
+device.
+
+For a communication comparison, vary the input
+address, final predicates and stored tables
+independently. Even one hop should force a one-shot
+table message to distinguish q^q functions. See
+whether that grows with depth for permutations,
+and state what can already be done online with
+ordinary interactive messages. Test multiple
+lookups, unopposed and missed renewals, and a
+one-row change that reroutes the whole computation.
+
+Use the [existing resources](collective-protocols.md#initial-allocation)
+with one search thread, at most 30 minutes, 100
+million abstract transitions or modeled guard ticks
+and 1.9 million live states per partition. Select
+pin replays and register them separately after
+host checks. This is a digital test. No new layout
+or physical fan-out assumptions.
+
+## Stronger target with a one-bit comparison
+
+Initialize using the same receiving rule. In m boot
+slots all R parties offer one. Veto the early strobe
+through a separate request port to transmit C(x) for
+the unknown starting address x. L sends nothing.
+All R parties remain live through boot. Then perform
+d hops. The offers are preprogrammed entirely from
+the private tables, with no copy of x at any sender.
+Probe a **chosen bit of the address at any chosen
+hop**, including intermediate hops, in one RX reply.
+The tables and input schedule do not need to know
+which position is monitored.
+
+For a fixed table message prepared without x or the
+reader choice, predict a lower bound
+
+    ceil(log₂((q!)^d)).
+
+Restrict to permutations. All one-bit queries recover
+all prefix maps, since the public labels distinguish
+the addresses. Successive prefix maps determine each
+permutation by surjectivity. The lower bound also
+applies to a single simultaneous batch of binary
+ORs, even with the entire request given free to the
+decoder. An ordinary interactive algorithm can share
+one address per row visited. There is no such lower
+bound for that algorithm.
+
+Try m=10, q=252, d=16. This uses the whole middle
+layer of binary labels. Predict 170 data slots, a
+blank, E and closing dates as in the scheduler.
+That gives 6,115 clocks including boot and fixed
+release. Even charging all four shared binary lines
+on every clock gives 24,460 positions, hopefully
+strictly below the bound. Price all private work as
+well. Select at most one t+4 observation on either
+bus for each trial. Try two local select clocks and
+two ordinary counters with their idle markers tied
+together. Only one counter can receive a data hit.
+The earlier marker should read the OR of the two
+bits in a single receiver by a common two-date table.
+No shorting the two public buses together. Try
+a changed address with an avalanche of intermediate
+changes and a single different reply datum.
+
+Check counts algebraically and in the host model
+before authorizing replay. Examine cases where all
+other data are fixed and shifting the request,
+deleting the reverse pulse or failing to silence
+it breaks the lookup.

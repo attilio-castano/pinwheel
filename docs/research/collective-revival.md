@@ -137,3 +137,9 @@ immediately and enable a two-slot constant map.
 One-hot storage, the unit of time and the ban on
 reset **inside the competitor word** matter for the
 sharp claim. Different encodings remain open.
+
+A different arrangement trades hardware width for
+latency. Try [two banks passing an address](collective-handoff.md).
+Only the sender of each possible value needs to know
+its next destination. The receiver can use a public
+codebook.
