@@ -472,3 +472,76 @@ does that enumeration. Logical length is
 unbounded in this theorem. Actual tapes are
 limited by their TX and counter fields.
 Local builds `rectangle-proof-34..38`.
+
+## Test of the two-contact compiler
+
+Use one compact **shared** alphabet for each
+block on both rows. One position per nonzero
+value for ordinary groups, every value for
+[coincidence](collective-coincidence.md)
+groups. An independently supplied Boolean
+table for each side of a rectangle specifies
+the desired test. Reject tests that can't
+be expressed by OR-ing those positions.
+Each port is scheduled exactly once and has
+no drive during a comparison. If the test
+passes the final relay total minus the load
+should be one, zero otherwise. The public
+table computes the parity of the count of
+qualified groups.
+
+* Test the entire 256 by 256 truth tables in
+  parallel across **right labels**, using
+  exact bit sets. Include all slot counts
+  1..8, single groups, paired groups where
+  applicable and their cheapest mixture
+  within this family. Count the transitions
+  at the level of individual label pairs
+  per offer, per group and per coded symbol
+  in separate partitions. Check the physical
+  positions give exactly the requested masks,
+  including zeros. Repeat for inequality.
+* At width up to four bits check the actual
+  slot sequence for independent publishers.
+  Include a losing challenger for second place
+  and a changed enable in raw runs. Use two
+  fixed programs for inequality on eight bits,
+  compare the individual offers and full
+  wire time. Charge every extra cover, seal,
+  test and poll. Count a raw tick per port
+  through the end of drain. Use the same
+  50 million limit per comparison partition.
+* Set separate budgets for connected replay.
+  Prioritize the changing winners and comparing
+  the resource curves on the same data. This
+  setup uses tables to synthesize listener
+  requests. The labels on the wire are public.
+  No claim about the best design if a host
+  simply reads both, or if a sender may itself
+  compute a predicate on both inputs.
+
+The [test generator](../../scripts/collective/rectangle_trials.py)
+uses two different middle-layer alphabets
+for inequality in one group. The low-priority
+publisher sends the complement of its tag,
+so the listener can hear a one on each row.
+For parity of intersection, the two publishers
+share an alphabet. With eight-bit labels, the
+62-port construction should use only 34
+positions in each row, 72 slots total, and
+201 devices. Try x = 165 and y = 51 then 55,
+with responses zero and one. Try the same
+change by revealing the stronger third
+contender via one availability bit. Keep
+the 51 contender present, and add a seal.
+
+[Current compiler](../../scripts/collective/rectangles.py)
+groups the coordinates into nearly equal
+slots. A slot of size at least four uses a
+coincidence test on two nearly equal blocks.
+Force either strategy for the comparison.
+Test seven bits in two slots to exercise
+both forms on one packet. The ordering of
+block positions is a choice of indexing.
+Parity is invariant under simultaneously
+permuting coordinates on both sides.
