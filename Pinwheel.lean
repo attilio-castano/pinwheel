@@ -612,6 +612,11 @@ import Pinwheel.Collective.CoincidenceSix
 import Pinwheel.Collective.CoincidenceOpposite
 import Pinwheel.Collective.CoincidenceBlock
 import Pinwheel.Collective.CoincidencePlan
+import Pinwheel.Collective.CoincidenceBanks
+import Pinwheel.Collective.CoincidenceReceiver
+import Pinwheel.Collective.CoincidenceWiring
+import Pinwheel.Collective.CoincidenceInstall
+import Pinwheel.Collective.CoincidenceBroadcast
 import Pinwheel.Collective.RectangleSum
 import Pinwheel.Collective.RectangleEnergy
 import Pinwheel.Collective.RectangleWalsh

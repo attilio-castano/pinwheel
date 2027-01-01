@@ -231,3 +231,44 @@ for the block construction. So the second
 contact really helps at short horizons.
 The general bounds leave the exact minimum
 open. Builds `coincidence-proof-15..17`.
+
+### Two contacts all the way to RX
+
+[Identify](../../Pinwheel/Collective/CoincidenceBanks.lean)
+the actual lists of rectangles on the two
+contacts. A port chooses at most one. The
+[receiver theorem](../../Pinwheel/Collective/CoincidenceReceiver.lean)
+works with any two winning labels and codes
+for them, given the two checkpoint programs
+and a dedicated set of questioners. The
+address is the length of the prefix plus
+the number of slots with both groups true.
+
+[Assign](../../Pinwheel/Collective/CoincidenceWiring.lean)
+the two sets of listeners for slot j to
+addresses 2j and 2j+1. Reuse the
+[same two publishing ports](../../Pinwheel/Collective/RectangleBroadcast.lean)
+and their independent label choices.
+[Decode](../../Pinwheel/Collective/CoincidenceInstall.lean)
+the resulting groups. This recovers any
+list of pairs of rectangle lists, including
+duplicates and empty groups. Then
+[Coincidence.universal](../../Pinwheel/Collective/CoincidenceBroadcast.lean)
+gives the parity sample for any two n-bit
+inputs under the digital connection and
+timing contract. The universal installation
+takes T+3 port groups, 3(T+3)+6 devices,
+1+2(2^n+3)+m slots and a clearing slot
+before drain. There is no circuit with ab
+ports in this construction. The expansion
+is a mathematical device in the proof.
+Builds `coincidence-proof-18..23`,
+`rectangle-proof-39`.
+
+Next price the **width** when both banks see
+the same published word. Compare the two
+copies of the block code with the shared
+one, including the stop and priority bits.
+Try mixing a single OR with dual slots under
+the same parity table. Determine which to
+use at each horizon. Keep the same budgets.

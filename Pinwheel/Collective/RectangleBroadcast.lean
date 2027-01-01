@@ -18,6 +18,25 @@ variable {start : Nat}
 def issue (lhs rhs : List (Label → Bool)) (u w : Port → List Checkpoint.Test) (x y : Label) :=
   program sender reader Standings.always (data lhs rhs x y) u w
 
+theorem publication (l : Side n d (firstCode lhs) (leftTest question) u)
+    (r : Side n d (secondCode rhs) (rightTest question) w) :
+    let words := data lhs rhs x y
+    let f := Standings.label (publish lhs rhs x y)
+    d = words.length ∧ (∀ i, f i < 2^words.length) ∧ Standings.Same words.length f words ∧
+    Shown words.length (firstCode lhs) (secondCode rhs)
+      (Standings.roster (wiring ls) sender Standings.always words.length f) x y := by
+  have b : lhs.length+1 = d := l.size
+  have h : lhs.length = rhs.length := Nat.succ.inj (b.trans r.size.symm)
+  have e : Standings.Same (publish lhs rhs x y).length (Standings.label (publish lhs rhs x y))
+      (data lhs rhs x y) := Standings.valid
+  have m := (publishLength (x:=x) (y:=y) h).trans b
+  have y1 : d = (data lhs rhs x y).length := m.symm.trans e.1.symm
+  rw [←e.1] at e
+  have fit : ∀ i, Standings.label (publish lhs rhs x y) i < 2^(data lhs rhs x y).length :=
+    by rw [y1.symm,←m]; exact Standings.label_fit _
+  have t := display h (b.trans y1) fit (provided (ls:=ls) (x:=x) (y:=y) h)
+  exact ⟨y1,fit,e,t⟩
+
 theorem broadcast (l : Side n d (firstCode lhs) (leftTest question) u)
     (r : Side n d (secondCode rhs) (rightTest question) w)
     (px : x.length = n) (py : y.length = n)
@@ -25,17 +44,8 @@ theorem broadcast (l : Side n d (firstCode lhs) (leftTest question) u)
       (issue lhs rhs u w x y) (groups 0 ls.length)) :
     Cadence.Sample rx (start+1) (arrive start (issue lhs rhs u w x y).length ls x y)
       (read ls x y = true) := by
-  have b : lhs.length+1 = d := l.size
-  have h : lhs.length = rhs.length := Nat.succ.inj (b.trans r.size.symm)
-  have e : Standings.Same (publish lhs rhs x y).length (Standings.label (publish lhs rhs x y))
-      (data lhs rhs x y) := Standings.valid
-  have m := (publishLength (x:=x) (y:=y) h).trans b
-  have y1 : d = (data lhs rhs x y).length := m.symm.trans e.1.symm
-  rw [y1] at l r
-  rw [←e.1] at e
-  have fit : ∀ i, Standings.label (publish lhs rhs x y) i < 2^(data lhs rhs x y).length :=
-    by rw [y1.symm,←m]; exact Standings.label_fit _
-  have t := display h (b.trans y1) fit (provided (ls:=ls) (x:=x) (y:=y) h)
+  obtain ⟨len,fit,e,t⟩ := publication (ls:=ls) (x:=x) (y:=y) l r
+  rw [len] at l r
   have p := physical roles fit e dedicated l r px py t v
   simpa only [installed,issue] using p
 
