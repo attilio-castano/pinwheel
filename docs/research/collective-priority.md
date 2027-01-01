@@ -358,3 +358,7 @@ The first nonempty bank gets the whole resource.
 Each of its four lanes can now select its first
 requester. No other lane participates. Try this as
 a source of the voters in a calendar search.
+
+The proposed next instruction
+[looks for the first silence](collective-silence.md).
+Only the jobs still ready here get to object.
