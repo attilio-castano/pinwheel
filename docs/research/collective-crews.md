@@ -95,3 +95,39 @@ host work, wire use, edits to bids, chip credits,
 clock margins and end-to-end wall time. A rollback
 here concerns incomplete **inputs**. No claim of
 fault tolerance to a participant disappearing mid-run.
+
+## Turning a condition into the next set of voters
+
+[Screen](../../Pinwheel/Collective/FlowScreen.lean)
+reduces that pair of holds to the stated update of L,
+for any list of tests. It deliberately ignores bits of
+L outside X. The verified contract is stronger than a
+global yes or no. On entry, either the first question
+is enabled or all of its speakers are already on B.
+On exit, *an arbitrary set D* is held on B unless the
+entry was enabled and every test succeeded. A caller
+can use D to block just the first question of the
+next block. [Routes.thenDo](../../Pinwheel/Collective/FlowConjoin.lean)
+proves concatenation. A last block with D equal to
+everybody gates an entire calculation.
+
+[The pivot proof](../../Pinwheel/Collective/FlowPivot.lean)
+works when P is disjoint from every **middle** role.
+It may intersect the first role. Write p for whether
+P is represented and z for the accumulated answer
+before testing P. Right after the first P question,
+P is on hold on the condition p ∧ ¬z. The second
+P question therefore returns p ∧ ¬(p ∧ ¬z), exactly
+p ∧ z. The final slot chooses D. Both `tight` and
+`ordinary` give the same contract. Taking several
+blocks lets us use the small compiler on part of a
+problem, even if no single P works for the whole.
+For jobs with disjoint roles take one block.
+
+Local `flow-proof-64..66` and joint import at 66.
+The entry phase, credit and physical requirements
+are inherited through `Routes.move`. The [prior study
+of counting complete teams](collective-teams.md) concerns
+a different problem.
+Its original file is identical to the version at
+`9df81fb4` after separating the filenames in `c6fa58bc`.

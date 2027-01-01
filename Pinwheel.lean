@@ -517,6 +517,9 @@ import Pinwheel.Collective.FlowPaths
 import Pinwheel.Collective.FlowDecision
 import Pinwheel.Collective.FlowTwigs
 import Pinwheel.Collective.FlowStatic
+import Pinwheel.Collective.FlowScreen
+import Pinwheel.Collective.FlowConjoin
+import Pinwheel.Collective.FlowPivot
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel
