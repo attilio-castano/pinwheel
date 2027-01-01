@@ -232,3 +232,30 @@ the padded tail, boundaries and the limits of the
 decoder. Try to find a small additional operation
 if the algebra has a strict obstruction. Use the
 existing proof budget and small-instance limits.
+
+## Testing the compiler
+
+Use [Contest](../../scripts/collective/standings.py)
+and [Plan and Count](../../scripts/collective/assignment.py).
+The compiler takes one key and one local question
+per provider, two bit masks per row per listener,
+and an optional count table. A comparison cover
+costs one extra port group. Every question must
+be compiled before hearing the data. The checking
+code may sort the active roster. The TX words
+must be computable without it.
+
+Keep the comparison and resource limits above.
+Use all subsets of eight named keys with at most
+eight repetitions for rank, switching questions
+at individual ports, and all assignments with
+up to four units and five possible supply levels.
+Try every pair of listener masks up to width four
+on one row, and tuples of distinct listener types
+on longer tapes. Include exhaustion. Check both
+measured balances against a formula that reads
+only the winning words, that port's program and
+its fixed dimensions. For the raw checks allow
+up to 50 million port-ticks in an attempt.
+Use fresh `standing-*` tags after the pending
+comparisons. Keep digital budgets separate.
