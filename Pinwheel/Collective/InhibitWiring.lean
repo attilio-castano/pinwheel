@@ -43,7 +43,8 @@ open SelfClock (raw)
 /-- The contact on a private line can be arbitrary outside the five specified
 ticks. The strobe, bus and detector outputs are combined at the raw input
 to each sampler. All three signals are active-low except the strobe. -/
-structure Wired (b : Board a ι) (g : Group ι) (t : Nat) (u : Command ι) : Prop where
+structure Linked (b : Board a ι) (g : Group ι) (t : Nat) (u : Command ι)
+    (incoming : Nat → Bool) : Prop where
   contact : ∀ i ∈ g, ∀ j < 12, ∃ pull : Bool,
     (j = 0 → pull = !u.offer i) ∧
     (j = 1 → pull = false) ∧
@@ -52,11 +53,15 @@ structure Wired (b : Board a ι) (g : Group ι) (t : Nat) (u : Command ι) : Pro
     ((b.r i).run.input (t+j)).rawInputs =
       raw (!(pull || out (b.d i).run (t+j))) (strobe u j) ∧
     ((b.d i).run.input (t+j)).rawInputs =
-      raw (!(pull || out (b.d i).run (t+j))) (!bus b g (t+j))
+      raw (!(pull || out (b.d i).run (t+j))) (!incoming (t+j))
+
+abbrev Wired (b : Board a ι) (g : Group ι) (t : Nat) (u : Command ι) :=
+  Linked b g t u (bus b g)
 
 variable {b : Board a ι} {g : Group ι} {s : States ι} {u : Command ι} {i : ι}
+  {incoming : Nat → Bool}
 
-theorem Wired.listen (z : Wired b g t u)
+theorem Linked.listen (z : Linked b g t u incoming)
     (key : i ∈ g) (start : On detector (b.d i).run t (point (s i)) n) (j : Nat) (lt : j < 12) :
     relay.matchAt (b.r i).run (t+j) =
       sense (listen (listens u s i) (speaks u i) j) (out (b.r i).run (t+j)) := by
@@ -92,11 +97,11 @@ theorem shared (trace : ∀ i ∈ g, ∀ j < 12, out (b.r i).run (t+j) =
   simp [bus]
   grind
 
-theorem Wired.compare (z : Wired b g t u)
-    (pulseOn : ∀ j < 12, bus b g (t+j) = level g u s j)
+theorem Linked.compare {v : Command ι} (z : Linked b g t u incoming)
+    (pulseOn : ∀ j < 12, incoming (t+j) = level g v s j)
     (i : ι) (key : i ∈ g) (j : Nat) (lt : j < 12) :
     detector.matchAt (b.d i).run (t+j) =
-      sense (compareAt (present g u s) (yes g u s) (other g u s) (u.drop i) j)
+      sense (compareAt (present g v s) (yes g v s) (other g v s) (u.drop i) j)
         (out (b.d i).run (t+j)) := by
   obtain ⟨y,_,_,a₄,a₅,_,pins⟩ := z.contact i key j lt
   unfold Profile.matchAt

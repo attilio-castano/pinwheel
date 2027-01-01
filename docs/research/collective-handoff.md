@@ -144,3 +144,44 @@ before authorizing replay. Examine cases where all
 other data are fixed and shifting the request,
 deleting the reverse pulse or failing to silence
 it breaks the lookup.
+
+## Wiring generalization
+
+Let each bank have one incoming bus and one outgoing
+bus. Allow an arbitrary supported bank to furnish
+that input, with fan-out on the outgoing side. Prove
+one slot, composition and bounds at this level so
+the same result includes self-feedback, reciprocal
+banks and longer cycles. In an even ring expect
+every other bank to hold an address. Each can hand
+it to its successor while its own predecessor keeps
+it alive, then clears it on the last slot. All
+addresses should move one bank at once. A fork
+could make two copies of an address with different
+downstream tables. Price all bank hardware. There
+is no claim that a ring is an economical general
+interconnect. This is a proof target under the same
+limits. Begin the pin tests with two banks.
+
+## The network theorem
+
+[Banks.tick](../../Pinwheel/Collective/BanksStep.lean)
+allows an arbitrary function wire from receiving banks
+to sending banks, all with a common finite installed
+list. No topological ordering of this function is needed.
+The private pins at 0 and 1 are known at the boundary.
+Thus **every** relay can be solved, and then each
+detector uses its own bank's evolving private contact
+and a **different bank's actual resolved bus**.
+
+[Composition](../../Pinwheel/Collective/BanksTape.lean)
+concatenates all public words and adds the individual
+bills after applying the previous state. For a tape
+of N slots, count even the slots whose local strobe
+is shut. Add a final all-bank blank. With N+1 credits
+per guard, [Banks.program](../../Pinwheel/Collective/BanksBounds.lean)
+gives every bank's strobed answers, the full public
+levels and both private dates. As in the single-bank
+proof, START states, raw input equations, taps and
+closing contacts are assumptions. This theorem is
+independent of any particular choice of address code.

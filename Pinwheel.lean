@@ -421,6 +421,9 @@ import Pinwheel.Collective.RevivalLanguage
 import Pinwheel.Collective.RevivalRead
 import Pinwheel.Collective.RevivalObserve
 import Pinwheel.Collective.RevivalBalance
+import Pinwheel.Collective.BanksStep
+import Pinwheel.Collective.BanksTape
+import Pinwheel.Collective.BanksBounds
 import Pinwheel.Collective.CadencePulse
 import Pinwheel.Collective.CadenceTimer
 
