@@ -178,3 +178,82 @@ coarser group. The result ignores future bits and
 every earlier field. The theorem covers the
 sampled trace. Extracting data through a packet
 interface has a separate cost.
+
+## A stronger bound to try
+
+The clock hypothesis might be weakened. Suppose
+there is one sender per priority in an isolated
+pair, the offer and drop masks are arbitrary
+functions of private data and position, and the
+first loss of the lower member in each pair has
+a fixed date independent of *both* payloads. Require
+a single participant to remain live and its data
+to be decodable from the public answers. Require
+neither ordered splits nor consistent tree distances.
+
+In a contiguous interval of classes, consider the
+first slot making any deletion in any pair. Some
+lower participant must always drop and some higher
+participant must always speak. The guaranteed drop
+forces **every** priority in that interval to have
+a constant singleton offer at that slot. Otherwise
+the pair with the guaranteed dropper could lose at
+two different dates, or in the wrong order.
+All possible droppers must be below all possible
+speakers. Split the interval just before its first
+speaker, delete this constant column, and recurse
+on both sides. A slot with no possible deletion
+can instead be credited as one possible payload
+bit for every priority. This suggests the very
+same alphabetic tree lower bound with no timing
+tree assumed. Test the inference in Lean and then
+challenge data independence itself.
+
+### A tree follows from pairs alone
+
+[Alphabet.lower](../../Pinwheel/Collective/AlphabetTree.lean)
+checks the stronger argument. Use any local pair
+of masks at each position, independently programmed
+from the sender's class and payload. Give the decoder
+the tick-four answer in every slot. It need only
+identify the data on singleton runs, even if it
+knows which singleton. No extra bit comes from
+a secret decoder state, a later query or timing
+the individual senders.
+
+Assume [stable duels](../../Pinwheel/Collective/AlphabetDuel.lean).
+A singleton stays live. For each i<j there is
+some round in which i listens for a loss for
+all its payloads, j speaks for all its payloads,
+and **neither** can suppress the other at any
+earlier round. This is precisely what correct,
+payload-independent first deletion in a two-way
+contest requires with the two masks. Neither a
+tree order on these dates nor larger groups are
+assumed. Input rows use naturals. Extend unused
+values by a copy of the row for zero.
+
+The previous argument works with one detail.
+At a deciding column every class has a fixed
+singleton offer, including classes that do neither
+job. The known dropper itself can never speak
+because of singleton safety. If *any* other class
+could speak, the pair with the known dropper would
+require it to speak always. Divide just before
+the first such speaker. No pair internal to either
+side decides at this position. In each subproblem
+the column can therefore be forgotten. In an
+undecided column give every class credit for up
+to one payload bit and proceed without a fork.
+
+[Removing fixed columns](../../Pinwheel/Collective/AlphabetPayload.lean)
+is sound even for a nonlinear encoding. The
+remaining number for each i is at least r(i),
+by injection of 2^r(i) distinct messages. Thus
+the constructed tree has leaf depth plus r(i)
+at most the original word length for every i.
+The proof allows the masks to be arbitrary at
+each step but fixed before the interaction. It
+leaves open data-dependent losses, observing
+both ticks or obtaining private readback.
+Builds `alphabet-proof-01..03`.
