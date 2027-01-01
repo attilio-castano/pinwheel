@@ -571,6 +571,11 @@ import Pinwheel.Collective.ValuationSynthesis
 import Pinwheel.Collective.ValuationClosure
 import Pinwheel.Collective.ValuationLimit
 import Pinwheel.Collective.ValuationParity
+import Pinwheel.Collective.CheckpointResult
+import Pinwheel.Collective.CheckpointContact
+import Pinwheel.Collective.CheckpointShield
+import Pinwheel.Collective.CheckpointLocal
+import Pinwheel.Collective.CheckpointRow
 import Pinwheel.Collective.AdmitGreedy
 import Pinwheel.Collective.AdmitJob
 import Pinwheel.Collective.AdmitFirst
