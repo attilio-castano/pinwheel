@@ -362,3 +362,61 @@ a source of the voters in a calendar search.
 The proposed next instruction
 [looks for the first silence](collective-silence.md).
 Only the jobs still ready here get to object.
+
+## When a set of outcomes is the program
+
+[Selection.Greedy](../../Pinwheel/Collective/FlowPrefixRule.lean)
+uses one local law. At j compare the outputs so
+far with a possible output. If the prefixes match
+and the request at j agrees with the possible next
+bit, take that bit. This describes a walk down
+the tree of all possible results. Follow the
+request whenever that branch exists.
+
+This law implies causality. It also implies that
+every output is a fixed point. Even replacing
+**some** earlier inputs by their eventual outputs
+leaves the result unchanged. Two such functions
+are equal iff their ranges are equal. Every
+nonempty finite set of results of fixed width
+gives a rule by the tree walk. There need not
+be a cheap implementation.
+
+[Selection.exact](../../Pinwheel/Collective/FlowBranches.lean)
+says exactly when two such rules in sequence still
+obey the law. Let F feed G. At any prefix of
+G(F(x)) where *both* next bits are possible in
+the final range, both must be possible after
+the prefix of F(x), **for every x reaching that
+point**. A single lost choice disqualifies the
+composition. Changing just that bit of x would
+retain the prefix but fail to make the required
+choice. Conversely, at every genuine branch F can
+preserve the input and G can pass it through.
+At all other prefixes the answer is forced.
+
+When the two rules commute, the condition always
+holds. Their composition is the rule for the
+**intersection**. At the critical bit try
+replacing earlier inputs by F's outputs. F would
+give the same result. Applying G first instead
+now reaches the final prefix. G and then F must
+both honor any possible choice there. Commutation
+transfers this answer back to the original order.
+The price for commutation is a condition on
+functions. Idempotence and knowledge of both
+ranges alone cannot justify this optimization.
+Local `flow-proof-255..256`, standard axioms.
+
+### Try reconstructing the jobs
+
+For a queue with standing vetoes, infer a conflict
+on every pair never granted together. Force every
+job unless there is a reachable rejection without
+an earlier inferred blocker. Test whether these
+maximal rows give a canonical single pass whenever
+one exists. Then try shrinking rows by covering
+the reachable blocked cases, and counting the
+genuinely different ways of adding a job. Include
+the unrestricted final reporter test above.
+Keep the same comparison limits.
