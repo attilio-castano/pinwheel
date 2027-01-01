@@ -531,6 +531,8 @@ import Pinwheel.Collective.FlowFee
 import Pinwheel.Collective.FlowEntry
 import Pinwheel.Collective.FlowRoster
 import Pinwheel.Collective.FlowBooking
+import Pinwheel.Collective.FlowFlag
+import Pinwheel.Collective.FlowFlagRead
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel

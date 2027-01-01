@@ -358,3 +358,55 @@ the extra digits for every role.
 [Checks](../../test/test_collective_flow_crews.py)
 also compare the shortest lengths at two and
 three sites with enumeration from scratch.
+
+## Two physical meanings of one program
+
+[Screen.transfer](../../Pinwheel/Collective/FlowFlag.lean)
+takes the *same* list of `Polarity.Selection` as
+[the relative register](collective-polarity.md).
+The transition function and the table proof are shared.
+Set z = ¬X in this implementation. An empty selection
+(`none`) inverts a. A selection K (`some K`) inverts
+a and then has just K offer B to everyone without a
+renewal marker. Thus
+
+    a ← a ∨ (X ∩ K = ∅) = a ∨ (K ⊆ z).
+
+This includes K empty, an unconditional write of one.
+Here a is permission for the whole roster X to speak
+or for none of it to speak. Individual memberships
+are intact throughout on A. The flag can gate the
+same body of votes as the crew checks. One or two
+slots per selection and n sites for n data bits.
+On the relative register, three slots and n+2 sites,
+but the two states of the flag are always distinct.
+A zero flag here permits no voter. The corresponding
+polarity there can still drive data-dependent votes.
+Choose a representation according to the **next**
+interaction.
+
+On the empty X the two flags here are the same
+physical state. A gated calculation among X has
+no one to run it anyway. To return **any** f(X),
+compile f(X) XOR f(∅). Ask whether anyone can
+speak and use a final table with f(∅) at the no
+address and its inverse at yes. Restore the register
+by releasing B after that question. [Screen.device](../../Pinwheel/Collective/FlowFlagRead.lean)
+verifies the RX bit and restored membership for
+n positive including the empty X. At most
+3·2ⁿ+4 slots including load, question and restore.
+Same guard and meter assumptions as before.
+`flow-proof-78..79` and joint check at 79.
+
+### Can a veto be free?
+
+Try mixing in a set of objectors on the first P
+question, provided they are outside P. On a veto
+there will be a yes even if P is fully held.
+Thus P should always be held just before its last
+vote if there is an objection. Test this even when
+the objection overlaps earlier positive requirements.
+Can the very same pivot check isolate a precise
+input in k+2 slots, regardless of the size of the
+forbidden set? Try matching the lower bound by
+restricting back to the required people.
