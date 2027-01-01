@@ -699,6 +699,10 @@ import Pinwheel.Collective.StarsFees
 import Pinwheel.Collective.StarsCode
 import Pinwheel.Collective.StarsCapacity
 import Pinwheel.Collective.StarsGates
+import Pinwheel.Collective.SubscriptionList
+import Pinwheel.Collective.SubscriptionLetters
+import Pinwheel.Collective.SubscriptionForks
+import Pinwheel.Collective.SubscriptionNeighbors
 import Pinwheel.Collective.RectangleSum
 import Pinwheel.Collective.RectangleEnergy
 import Pinwheel.Collective.RectangleWalsh
