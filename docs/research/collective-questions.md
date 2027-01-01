@@ -235,3 +235,41 @@ compiler may remove unreachable prefixes or
 unneeded leaves, or exploit logical relations
 between the tests. Price sparse and full
 rosters on the same examples.
+
+### A directory steered by the endpoints
+
+Try a service directory with 2ᵏ endpoints, one
+per leaf. Each has a private vote at every
+prefix on its own path. A positive vote from
+**any** remaining endpoint directs the search
+to the right half, even if that vote sends
+its own author away. Otherwise keep the left.
+Ask only the eventual endpoint for a private
+bit in one final slot. If the answer is determined
+after installation by independent per-endpoint
+payloads, count the TX bits that supply them.
+
+Expect k decisions in 2k slots, one endpoint
+site per leaf, no read or reset before the
+last vote. Check a one-bit change at the root
+that redirects the whole exchange. Compare
+with public leaf labels, an adaptive controller
+and a fixed simultaneous message that has to
+serve every possible path. Include the service,
+wiring and the possibility that duplicated
+copies could dominate any saving. The
+private-payload variant needs a slightly
+different terminal condition from
+`Question.fixed_program`.
+
+The [emitter](../../scripts/collective/flow_questions.py)
+numbers nodes as in a zero-indexed binary heap, with
+a separate zero-based leaf number. An answer bit
+belongs only to its local owner. The [test](../../test/test_collective_flow_questions.py)
+enumerates all source masks at depth two with two
+owners, all their answers and every nonempty allocation
+per leaf. The independent search for width also takes
+25 depth-three cases with seed 81442. Compare dense
+and sparse results at identical depth, and test
+every possible final endpoint of a 64-way directory
+with an independent clock observer.

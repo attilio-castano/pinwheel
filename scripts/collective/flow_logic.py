@@ -20,8 +20,10 @@ CLEAR, FLIP, KEEP, SET = range(4)
 class Update:
     sources: int
     tables: tuple[int, ...]
+    allow_short: bool = True  # disable to reproduce the fixed-length InPlace.program
 
     def __post_init__(self):
+        require(type(self.allow_short) is bool, "Unknown code selection")
         require(type(self.tables) is tuple and self.tables and
                 all(natural(f) and f < 16 for f in self.tables), "One binary table per site")
         require(natural(self.sources) and self.sources.bit_length() <= self.n, "Invalid voters")
@@ -33,6 +35,10 @@ class Update:
     @property
     def conditional(self):
         return all(f & 3 == KEEP for f in self.tables)
+
+    @property
+    def short(self):
+        return self.allow_short and self.conditional
 
     def apply(self, x, *, paired=False):
         """Independent simultaneous assignment. A paired bank votes on zeros."""
@@ -77,9 +83,9 @@ def _block(rule, paired, double):
         speakers = 1 << n, 1 << (n+1)
         codes = rule.tables+(15, 15)
         yield Slot(a=Vote(rule.sources, speakers[0] | speakers[1]))
-    taps = _BRANCH if rule.conditional else _BINARY
+    taps = _BRANCH if rule.short else _BINARY
     words = tuple(taps[f] for f in codes)
-    suffix = _SHORT if rule.conditional else _LONG
+    suffix = _SHORT if rule.short else _LONG
     pilots = 1 << len(codes)
     for control, column in zip(_BEFORE+((None, A),)+suffix, zip(*words, strict=True), strict=True):
         votes, renew = control
@@ -122,7 +128,7 @@ class Bank:
 
     def step(self, rule):
         require(isinstance(rule, Update) and rule.n == self.n, "Register width mismatch")
-        require(rule.conditional or self.double, "General updates need two fixed speakers")
+        require(rule.short or self.double, "General updates need two fixed speakers")
         return Program(self.sites, tuple(_block(rule, self.paired, self.double)))
 
     def read(self, i):

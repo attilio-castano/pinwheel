@@ -183,3 +183,11 @@ The final blank then clears the register.
   and lookup show at most the standard three.
   Packet correspondence and digital tests are
   separate obligations.
+
+The [emitter](../../scripts/collective/flow_polarity.py)
+uses None for an unconditional flip and an integer mask
+for a selection that includes the reference.
+[Independent tests](../../test/test_collective_flow_polarity.py)
+cover all 256 functions on three bits, every source
+selection at five data bits and both the marked and
+restored state on a priority list.

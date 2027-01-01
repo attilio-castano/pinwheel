@@ -16,6 +16,12 @@ def mask(n):
     return (1 << n)-1
 
 
+def rows(n):
+    """Lexicographic order on low bit, next, ..., high bit."""
+    for k in range(1 << n):
+        yield int(f"{k:0{n}b}"[::-1], 2)
+
+
 def validate(n, values):
     require(len(values) == 1 << n and all(natural(x) and x.bit_length() <= n for x in values),
             "Need one n-bit result per input")

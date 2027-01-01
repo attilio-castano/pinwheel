@@ -166,3 +166,44 @@ and RX with at most the three standard axioms.
 The Lean compiler uses lexicographic rows and
 the first differing bit. Test packet agreement
 separately from finite semantic comparisons.
+
+## Reducing compiled programs
+
+Implement the in-place compiler alongside the
+existing register and logic emitters. Compare
+whole private programs with independent Lean
+schedules as well as all outputs at two bits.
+Keep a switch for the unoptimized theorem
+schedule. Allow shorter conditional forms and
+see if adjacent updates are realizable by just
+one OR at **any** choice of voters.
+
+A candidate mask need not be guessed. If a
+particular output is nonconstant after fixing
+its own bit, the varying part must be the OR
+or NOR of the other voters. Test each single
+input change from a zero background. The set
+of sensitive positions identifies the mask
+apart from possible inclusion of that output
+itself. Check both candidates for sufficiency.
+For two successive updates, try computing
+reachable OR values under fixed local inputs
+by combining constant-size sets. This should
+avoid enumerating the data cube. Test against
+exhaustive search with small masks. Preserve
+counterexamples where agreement on isolated
+edits is insufficient.
+
+Do all schedule comparisons after the fleet.
+Use only the previous finite and local proof
+budgets. Set new pin budgets separately.
+
+[in_place](../../scripts/collective/flow_inplace.py)
+selects the fixed-length templates explicitly.
+[Reduction](../../scripts/collective/flow_reduce.py)
+is optional and is only for the positive OR layout.
+[Independent tests](../../test/test_collective_flow_inplace.py)
+include every map on two bits, seeded samples through
+six bits and exhaustive masks for 1,096 random
+neighbors. The candidate replacement may change
+traces, dates, length and all private programs.
