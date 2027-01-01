@@ -570,3 +570,18 @@ Keep both timing failures including their wrong
 answers. The aligned clocks use a fixed 2:1 ratio
 or equal rate. No skew outside the chosen cases
 or physical loading is covered.
+
+### Replay
+
+`switch-01` at `890dc896` completed in 2,286
+seconds. The trace digest, all 25 cold starts
+and all 5,547,748 device edges matched the
+prediction. Compared all suite files byte for
+byte across RTL and guard-03 zero-delay gates,
+then against both passing source pilots using
+the exclusions above. Both displaced timings
+retained their wrong results. Result digest
+`3a084c61fe7c8e22e01ba7cc5a84c0547069243bf3ca8186dee25a8b3669f90f`.
+Preserve `build/collective/switch-01/passed.json`,
+the suite JSON and both passing pilots locally.
+No analog or physical qualification follows.
