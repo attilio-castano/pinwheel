@@ -592,6 +592,9 @@ import Pinwheel.Collective.CheckpointSurcharge
 import Pinwheel.Collective.CheckpointCount
 import Pinwheel.Collective.CheckpointConsume
 import Pinwheel.Collective.CheckpointSurvivors
+import Pinwheel.Collective.CheckpointSeal
+import Pinwheel.Collective.CheckpointProtected
+import Pinwheel.Collective.CheckpointReuse
 import Pinwheel.Collective.RectangleSum
 import Pinwheel.Collective.RectangleEnergy
 import Pinwheel.Collective.RectangleWalsh
