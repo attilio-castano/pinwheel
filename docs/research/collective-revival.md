@@ -1,0 +1,96 @@
+# Computing by deliberately losing everyone
+
+[Inhibition](collective-admissions.md) has one exceptional
+case. A data slot with no live participant erases every
+mute. Can this produce cheap programmable transitions
+on the **same** bus? No extra contact, guard logic,
+host intervention or circuit for detecting silence.
+
+## Prediction before testing
+
+Encode an unknown state x by the singleton {x} of live
+parties. Use only data slots. For a nonempty set S
+of live parties, take a command with speaker set A
+and deletion set D. If A meets S, keep S minus D.
+Otherwise keep S. For empty S the next set is always
+U, the set of **all** parties. Let f be any function
+on N parties and let
+
+    Y = { f(x) | f(x) ≠ x }
+    k = size of Y.
+
+Conjecture the exact length is zero for the identity
+and **k+2** otherwise, both with no spare label.
+
+1. In any solution each changed input must pass through
+   the empty state, since nonempty steps only delete.
+   Two inputs with different final states cannot visit
+   empty at the same time. After visiting empty it
+   takes one slot to reach U and at least one more to
+   reach a singleton when N ≥ 2. Allow arbitrary masks,
+   tests and per-slot enables in this lower bound.
+2. Order the distinct targets y₁,…,yₖ so that if yᵢ
+   itself moves, f(yᵢ) occurs **no later than i+1**.
+   Try following each forward orbit until it meets
+   a fixed point, an old target or itself. Then choose
+   any remaining start and repeat.
+3. In slot r erase exactly the live singleton inputs
+   still scheduled for yᵣ. At the same time restore
+   the entire set to yᵣ₋₂ if r ≥ 3. Include in A all
+   changed inputs targeting yᵣ. Include yᵣ₋₂ if
+   available. D is everything except yᵣ₋₂, or
+   everything if r ≤ 2. With no further scheduled
+   inputs use just the restoration part. By the
+   ordering condition every restored target has
+   already had its own chance to leave.
+4. Enable just the first k slots by a shared
+   Boolean w. Leave the two flush slots enabled
+   regardless. When w=0 expect the identity.
+   Test a sequence of such transitions without
+   intermediate blanks, with the enables supplied
+   by independent streams. Different states can
+   follow different paths under exactly the same
+   commands. At a program boundary a slot with D
+   empty can ask whether the final state belongs
+   to an arbitrary subset without disturbing it.
+   To initialize state x from all live, use one
+   slot with A=U and D=U minus {x}.
+
+For a three-cycle a→b→c→a the predicted sequence is
+
+| Input | 1 | 2 | 3 | 4 | 5 |
+| --- | --- | --- | --- | --- | --- |
+| a | ∅ | U | b | b | b |
+| b | b | ∅ | U | c | c |
+| c | c | c | ∅ | U | a |
+
+This would let a repeated private veto choose whether
+to advance *any* table, even a permutation. Price the
+extra width against the single observer's
+[phase tables](collective-switches.md) and existing
+[feedback compiler](collective-feedback.md). Compare
+wall clocks, total device edges, cost of an input edit,
+information in private dates and repeated clocked input.
+A parallel state representation is expensive. Identify
+computations for which it actually buys something.
+
+## Experiments and scope
+
+First try a general proof, an executable compiler
+and an independent shortest-path check at small sizes.
+Check all transformations up to at least five labels.
+Include constants, transpositions, two unrelated cycles,
+a tree feeding a cycle, enable changes, and queries
+of the initial and resulting state. Check the failure
+caused by keeping one permanent live helper. Test
+whether more economical encodings can do better.
+Charge initialization, masks, repeated votes, flush,
+reader and drains in a separate public test.
+Reserve one thread for the search, up to 30 minutes,
+100 million transitions or modeled guard ticks and
+1.9 million live states per partition within the
+[existing resources](collective-protocols.md#initial-allocation).
+Register the public cases after the host check. Use
+fresh tags and preserve any mismatch. These are
+digital hypotheses about already available cells.
+There is no new layout or analog model.

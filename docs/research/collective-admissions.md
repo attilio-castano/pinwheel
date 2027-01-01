@@ -287,3 +287,6 @@ encoders, or later offers can depend on earlier
 observations, this hypothesis changes. The two
 stages of interactive broadcast described above are another
 way to see the importance of that boundary.
+
+What if the live set is **deliberately** emptied?
+See the [revival experiment](collective-revival.md).
