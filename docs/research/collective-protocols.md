@@ -779,3 +779,33 @@ differences. Repeat this check on the cadence replay.
 Keep all other input and result digests in the
 comparison. No hardware timing or throughput
 conclusion follows from the replay change.
+
+## Joining uneven cold uploads
+
+The [deadline experiment](collective-deadlines.md#pin-selection)
+needs a guard followed by a pulse and HALT. Ordinary
+senders and the RX have only two words. The current
+bank requires equal lengths for connected installation.
+Try an optional zero-command prefix on each shorter
+upload, in the same initial state **after cold reset**.
+Use exactly 245 deselected ticks per missing word
+before its first WRITE. Then COMMIT ends together.
+The installed images, program counters, source
+contracts, host sequence numbers, clock offsets and
+all subsequent commands should remain unchanged.
+Verify every assumed high, all passive pads and every
+boot record. Count the padding in elapsed and device
+clocks, with real transactions reported separately.
+
+Defer edits of the runner until the scheduled fixed
+driver replays finish. Keep current behavior on equal
+uploads and disconnected cold tests. Reuse the
+source and pin runners with one problem at a time.
+Compare the short admission pilots including listener,
+five previous mixed-cadence cases, and the shortest
+mixed-width deadline controls. Allow 750,000 source
+edges beyond the new deadline study and up to 150,000
+edges per digital model to check equal-length replay
+if needed. Require exact earlier observations apart
+from authenticated driver provenance. Retain any
+disagreement, stop and inspect before larger runs.

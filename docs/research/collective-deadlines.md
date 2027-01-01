@@ -487,3 +487,76 @@ later dates in order. Swap the last 3 and 4 only
 in the second team. This leaves every private
 histogram and the shortage unchanged. The latest
 bottleneck should move from 2 to 3.
+
+## Host results and costs
+
+`deadline-test-01` passed all six host tests.
+`deadline-price-01` records the clock and offer
+calculation. Each team has m options and m jobs.
+Q is the amount added to the payload end to form
+the reference epoch. The table counts TX bits per
+team and **separately** per sponsor.
+
+| m | D | Return | Gap | Q with pulse | Q no pulse | Team | Sponsor | Sponsor TX ports |
+| ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 4 | 9 | Both | 4 | 152 | 148 | 76 | 37 | 1 |
+| 15 | 57 | Both | 4 | 3,428 | 3,424 | 1,725 | 856 | 1 |
+| 16 | 63 | Both | 3 | 4,024 | 4,020 | 2,032 | 3,416 | 4 |
+| 22 | 62 | Count | 4 | 5,224 | 5,220 | 2,750 | 1,305 | 1 |
+| 31 | 121 | Count | 4 | 14,757 | — | 7,533 | 3,632 | 1 |
+| 22 | 122 | Both | 4 | 10,973 | — | 5,390 | 2,685 | 1 |
+| 23 | 127 | Both | 2 | 11,895 | — | 5,865 | 5,503 | 5 |
+
+A dash means no common epoch within 2,048 ticks of
+the no-pulse lower bound. At 31 jobs the old sufficient
+reserve with a pulse was 15,492. The exact clock
+choice saves 735 ticks. Where no pulse works directly
+at the lower bound, removing the pulse saves four
+ticks and one stored word per meter.
+
+At 23 jobs the sponsor has 277 policy entries.
+Three short streams with 15,15,13 cells serve
+shortage one. Two four-tick streams of 2,762 and
+2,698 cells serve the rest. The position of every
+bit is public. A rejection at a tight window is
+allowed to cover a spare tick only if that tick
+cannot request a different policy. This arrangement
+uses an exact sponsor-to-RX path.
+
+### Compare the right tasks
+
+At the same precision of m+1 dates, sending the
+calendar to a collector costs m⌈log₂(m+1)⌉ bits per
+team and permits an ordinary sort and scan. For
+23 jobs that's 115 bits. With a contact per tick
+and public columns, [threshold offers](collective-strobes.md)
+use m² positions, 529 bits per team. The aggregate
+alone then suffices for a decoder to recover all
+latest dates. Both approaches need additional work
+to turn the answer into a policy decision. The
+three-wire protocol here (offers, marker, policy)
+instead spends 5,865 TX bits per team and one counter
+per rank plus a reference, with no threshold clock
+line per rank. The [allocation chain](collective-allocation.md)
+also distributes actual assignments. That task uses
+different input and output data. Do not compare its
+latency as if it only returned the first bottleneck.
+
+### Pin selection
+
+Start with two teams and two sponsors on four jobs,
+with and without the pulse. Require identical packet
+schedules, two changed TX data bits from the private
+swap and the RX bit and CRC as the only reply change.
+Check a sponsor change separately. Also try 16 jobs
+with three-tick windows and direct HALT. Budget
+1.2 million source chip edges. Then try the dense
+23-job, five-lane pair with one sponsor and a third,
+late control. Predict the label two decision on a
+label three input with that single tick of extra
+skew. Allow 4.7 million source edges. Finally try
+31 jobs with the pulse and a private change of
+shortage. Allow 4.5 million source edges. Use the
+[existing source and replay limits](collective-arbitration.md#replay-decision).
+Stop on any discrepancy. First validate simultaneous
+cold boot of two- and three-word programs.

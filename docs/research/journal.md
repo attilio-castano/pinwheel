@@ -9327,3 +9327,28 @@ outside those test dependencies. Keep their short
 logs and the independent `revival-search-01/run.log`
 under `build/collective`. These mathematical trials
 are separate from connected executions.
+
+### First admission and time-table receipts, January 1
+
+Keep the receipts below in `build/collective/`.
+The local connected source runs had one independent
+quad port per chip. The driver and exercised scripts
+were unchanged during each run.
+
+* [Admission source](collective-admissions.md#the-first-edge-changes-every-later-job)
+  `admissions-source-01..02`, 13,769,488 edges total.
+  The second pilot used 468.47 s.
+* [Revival source](collective-revival.md#source-result-and-replay-decision)
+  `revival-source-01`, 421,891 edges in 19.024 s.
+* [First handoffs](collective-handoff.md#first-connected-source-checks)
+  `handoff-source-01`, 380,688 edges in 17.745 s.
+* [Deadline clocks](collective-deadlines.md#exact-timer-result)
+  `deadline-proof-17..18` checked `Deadline.exact_range`
+  with the standard axioms. `deadline-test-01` and
+  `deadline-price-01` measured only host predictions.
+  See [the pin decision](collective-deadlines.md#pin-selection)
+  and [mixed-length plan](collective-protocols.md#joining-uneven-cold-uploads).
+
+The pilot JSONs and summaries explain the measurements
+and expected failures. Routine build logs are regenerable.
+No new reference trace establishes physical acceptance.
