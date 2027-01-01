@@ -395,6 +395,10 @@ import Pinwheel.Collective.SinkPulse
 import Pinwheel.Collective.SinkStart
 import Pinwheel.Collective.SinkFinal
 import Pinwheel.Collective.SinkDrain
+import Pinwheel.Collective.InhibitRun
+import Pinwheel.Collective.InhibitTable
+import Pinwheel.Collective.InhibitWiring
+import Pinwheel.Collective.InhibitSlot
 import Pinwheel.Collective.CadencePulse
 import Pinwheel.Collective.CadenceTimer
 

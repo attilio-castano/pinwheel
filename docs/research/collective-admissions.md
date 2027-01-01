@@ -133,3 +133,45 @@ abstract transitions per study. Retain failures.
 Choose public-pin cases after this check. These are
 digital tests. A passive bus with hundreds of loads
 would need its own physical design and timing checks.
+
+## One-slot theorem
+
+[Inhibit.execute](../../Pinwheel/Collective/InhibitSlot.lean)
+connects actual Ready executions through a single raw
+slot. It takes initial states, an exact credit balance
+plus a positive reserve, and the
+[raw wiring](../../Pinwheel/Collective/InhibitWiring.lean).
+There is **no hypothesis about the resolved answer**.
+Only two private contacts are read to determine relay
+eligibility, with three others for inhibition. The
+remaining seven can be arbitrary.
+
+At 0 and 1 the detector pins are fixed by the incoming
+state. Thus the relays' entire 12-tick traces are known
+first. Resolve them, then drive that collective
+trace back through every detector. The latter check
+uses its own evolving output. The
+[finite tables](../../Pinwheel/Collective/InhibitTable.lean)
+are kernel reductions connected to
+[the engine step](../../Pinwheel/Collective/InhibitRun.lean).
+No sequential scheduling of the real devices is required.
+
+Tick four carries the enabled live vote. Tick six says
+there was a live party without an enabled vote. Tick five
+supplies the renewal pulse exactly on a data slot with
+at least one live party. The next muted bit is
+
+    renewal AND (muted OR (answer AND drop)).
+
+The relay pays one credit per live data slot. The detector
+pays exactly the new muted bit. An empty live set **revives
+everyone** in a single slot. A permanent live party is
+unnecessary when the schedule itself keeps one alive.
+For nonempty ordered scheduling, the first vertex has
+no predecessors. Keep it live and let it offer only
+in its own slot. This supplies renewal for free. The
+original 777-device prediction includes a separate
+neutral party as a control. These proofs concern
+interior slots. They assume exact digital contacts
+and do not prove the TX generator or a connected
+host installation.
