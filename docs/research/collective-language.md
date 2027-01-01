@@ -233,3 +233,56 @@ A shorter program also has a smaller initial credit
 and an earlier drain. Recompute both reports. A decoder
 that reads dates from the old schedule is unsafe.
 Build `flow-proof-07`.
+
+## A vote as a building block
+
+Use one set of speakers and a set of listeners.
+If any speaker is ready, put all ready listeners on
+hold. Schedule it at A or B. Keep both markers.
+A group of these instructions can compute a whole
+Boolean matrix times a vector if none of its speakers
+are also destinations. Test that noninterference rule.
+Where it fails, instruction order should be observable.
+
+### A register without a processor
+
+For n positive, split an address into k row bits
+and n−k column bits. Make one site per bit, its
+complement, each row, and each (output bit, column)
+pair. A ready bit means one. Store zero as an A hold.
+At the start all work sites are ready. Try the
+following operations for a table f.
+
+1. Each ready bit parks its complement on B and
+   parks every address needing a zero there.
+   Each remaining complement parks every address
+   needing a one there. Cost 2n. Expect just one
+   row and one column per output still ready.
+2. Each row can park the column sites where f
+   has a **one**. One private test bit at a column
+   site for each such table entry, one B slot per
+   row. After the right row speaks, each output
+   should have a free column site iff it needs zero.
+3. Release A, keeping B. All old data should be
+   free. Give each output one A vote from its
+   column sites. Release B after the last vote.
+   If correct, the new data represent f(x) and
+   all work sites are ready again.
+
+Predicted price with the release packed into
+the last vote, before installation or readout,
+
+    sites = 2n + 2^k + n·2^(n−k)
+    slots = 3n + 2^k + 1.
+
+Prove the computation and the reuse rule for
+arbitrary bit positions. Test the empty side
+of a split, unbalanced splits, edits to reached
+and unreached entries, and the interrupted
+renewal. Check whether a truth table really
+needs so many sites and slots by counting the
+choices any schedule can distinguish. Compare
+with a host, the [phase register](collective-switches.md)
+and [crossed address banks](collective-handoff.md).
+Keep the [comparison contract](#comparison-contract).
+No change to the electrical or digital primitive.
