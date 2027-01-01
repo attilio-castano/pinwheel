@@ -398,3 +398,27 @@ Neither the elapsed simulation time nor a trace
 with assumed simultaneous clocks measures fan-out,
 propagation, host feasibility on one CPU or board
 speed.
+
+## What the private clocks measure
+
+The contest now has [an invariant](../../Pinwheel/Collective/RadixOffer.lean).
+A live group stays nonempty. The public bits encode
+[its attained maximum](../../Pinwheel/Collective/RadixNumber.lean).
+All ties survive. The next offer tests a predicate
+on *just* this set (`Radix.supported`).
+
+At each step the relay pays one iff the party
+was eligible before, and the detector pays one
+iff the party is ineligible after. Thus for **any**
+initial mode the two charges together equal the
+number of bits plus the change of ineligibility.
+Starting live, a loss contributes exactly one
+extra charge. Moreover, when a score first differs
+from the public maximum, their numeric XOR has
+[a one exactly there as its leading bit](../../Pinwheel/Collective/RadixXor.lean).
+The detector then pays for that entire suffix.
+[Balance and xor_time](../../Pinwheel/Collective/RadixBalance.lean)
+prove both equations, including on an empty word.
+These are per-word consequences of the guard
+transition. They concern the credits before the
+closing drain. Local builds `radix-proof-01..04`.

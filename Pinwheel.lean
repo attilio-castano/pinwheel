@@ -414,6 +414,10 @@ import Pinwheel.Collective.InhibitSlot
 import Pinwheel.Collective.InhibitSequence
 import Pinwheel.Collective.InhibitBounds
 import Pinwheel.Collective.InhibitClear
+import Pinwheel.Collective.RadixOffer
+import Pinwheel.Collective.RadixNumber
+import Pinwheel.Collective.RadixXor
+import Pinwheel.Collective.RadixBalance
 import Pinwheel.Collective.AdmitGreedy
 import Pinwheel.Collective.AdmitJob
 import Pinwheel.Collective.AdmitFirst
