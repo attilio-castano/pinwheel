@@ -286,3 +286,18 @@ source comparison. Preserve the failing-helper
 control and compare all non-partition fields with
 the pilots as in
 [arbitration](collective-arbitration.md#replay-decision).
+
+### Digital result
+
+`revival-01` at clean `008a0cde` passed in 207.787
+seconds. RTL and guard-03 functional replay matched
+the nine sessions and 421,891 edges each with the
+predicted trace. Their identical result digest was
+`36d0c3e1b649f314140149c9a9137ec3088f22f2f1ebf669f2a86321a66f498b`.
+All source-pilot fields matched outside the source
+flag and partitioning. This includes the silent
+failure when an extra participant always speaks.
+The open issue for using absence as an instruction
+is the ability to guarantee an empty slot electrically.
+These runs check resolved digital levels and fixed
+command service.

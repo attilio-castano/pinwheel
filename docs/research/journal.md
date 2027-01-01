@@ -43,6 +43,8 @@ or interrupted work.
 | 2026-12-28 | [Guard-03 for Jane Street](#2026-12-28--guard-03-for-jane-street) | GDS identity, local release, host, power and reset |
 | 2026-12-29 | [Timing input staging](#2026-12-29--timing-input-staging) | Storage, recovery, [release replay](#2026-12-29--release-replay) and [guard-03 rehearsal](#2026-12-29--guard-03-rehearsal) |
 | 2026-12-30 | [General feedback](#2026-12-30--general-feedback-programs) | [Simultaneous interactions](#2026-12-30--simultaneous-interactions) and [match budgets](#2026-12-30--feedback-costs) |
+| 2026-12-31 | [Bounded feedback](#bounded-feedback-december-31) | [Single wire, self feedback and renewed losses](#single-wire-self-feedback-and-renewed-losses) |
+| 2027-01-01 | [Auction bound](#arithmetic-of-the-auction-bound-january-1) | [Admission, lookup and arbitration](#timing-computation-and-lookup-january-1), [pin checks and compilation](#computation-on-the-bus-january-1) |
 
 ## Future receipt shape
 
@@ -9352,3 +9354,38 @@ were unchanged during each run.
 The pilot JSONs and summaries explain the measurements
 and expected failures. Routine build logs are regenerable.
 No new reference trace establishes physical acceptance.
+
+### Computation on the bus, January 1
+
+Local `build/collective/` receipts in addition to the
+first pilots. The UTC dates here follow the experiment
+clock. Tags and input digests disambiguate the host's
+local previous evening.
+
+* `handoff-source-02`, two [large lookup traces](collective-handoff.md#source-comparison-with-all-16-hops),
+  18,589,600 chip edges, 636.639 s.
+* `switch-source-01` failed at `6b787c0e`.
+  Protect its partial reports, log and six binary
+  port traces. `switch-diagnosis-01..03` isolate the
+  [startup failure](collective-switches.md#a-residual-pulse-at-startup).
+  `switch-test-02` passed six checks. At `6ddb6bed`
+  `switch-source-02..03` took 23.487 s and 188.980 s.
+  `switch-compare-01` matched the reassembled control.
+  `feedback-suites-01` checked the new suite registration.
+* `revival-01/passed.json` at clean `008a0cde`
+  records [RTL and functional replay](collective-revival.md#digital-result).
+  421,891 edges per model in 207.787 s total.
+  Matched the entire prior pilot apart from source
+  flag and partitioning. Keep the measured reports,
+  inputs and summary. Simulator binaries and intermediate
+  generated traces can be recreated with the same setup.
+* `radix-proof-01..09` and `splits-proof-01..03`
+  checked [the clocks](collective-arbitration.md#two-exact-interfaces)
+  and [their synthesizer](collective-prefixes.md#which-schedules-can-actually-occur).
+  `Radix.physical`, `Radix.classify_timed`,
+  `Splits.possible`, `Splits.Displays.query` and
+  `Splits.least_code` use at most the standard three
+  axioms. Proof object files are local rebuild products.
+
+These digital checks keep the competition candidate
+unchanged. No archival or removal action taken.
