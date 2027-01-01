@@ -2,7 +2,7 @@ import Pinwheel.Collective.FlowShapes
 
 /-! All transformations possible when only future availability matters.
 The normalization does not preserve charges or the public program. -/
-namespace Pinwheel.Collective.Flow
+namespace Pinwheel.Collective.Flow.Circle
 
 open Duplex
 
@@ -54,4 +54,4 @@ theorem effect_iff (u : Phase → Phase) : (∃ w, effect w = u) ↔ Normal u :=
   obtain ⟨w,_,e⟩ := h.compile
   exact ⟨w,e⟩
 
-end Pinwheel.Collective.Flow
+end Pinwheel.Collective.Flow.Circle

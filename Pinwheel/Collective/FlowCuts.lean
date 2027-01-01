@@ -2,7 +2,7 @@ import Pinwheel.Collective.FlowCircle
 
 /-! A compiler for every Boolean question allowed by the arc invariant.
 The witnesses cost at most three further contacts. True means off. -/
-namespace Pinwheel.Collective.Flow
+namespace Pinwheel.Collective.Flow.Circle
 
 open Duplex
 
@@ -33,8 +33,8 @@ def query : Bool → Bool → Bool → Bool → List Contact
 
 def ask (f : Phase → Bool) := query (f .live) (f .a4) (f .a5) (f .b6)
 
-theorem Arc.ask (h : Arc f) : observe (Flow.ask f) = f ∧ (Flow.ask f).length ≤ 3 := by
-  unfold Flow.ask
+theorem Arc.ask (h : Arc f) : observe (Circle.ask f) = f ∧ (Circle.ask f).length ≤ 3 := by
+  unfold Circle.ask
   unfold Arc at h
   rcases h with ⟨e,k⟩
   cases h₀ : f .live <;> cases h₄ : f .a4 <;> cases h₅ : f .a5 <;> cases h₆ : f .b6
@@ -46,4 +46,4 @@ theorem observable_iff : (∃ w, observe w = f) ↔ Arc f := by
   · rintro ⟨w,rfl⟩; exact arc_observe w
   exact fun h => ⟨ask f,h.ask.1⟩
 
-end Pinwheel.Collective.Flow
+end Pinwheel.Collective.Flow.Circle

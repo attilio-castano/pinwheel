@@ -2,7 +2,7 @@ import Pinwheel.Collective.FlowTwoValues
 
 /-! The eight exceptional local programs on the four continuation classes.
 Anything else factors through an interval test followed by a two-way choice. -/
-namespace Pinwheel.Collective.Flow
+namespace Pinwheel.Collective.Flow.Circle
 
 open Duplex
 
@@ -79,4 +79,4 @@ theorem wide_ranks :
     (wide.all (·.length ≤ 2)) = true := by
   decide +kernel
 
-end Pinwheel.Collective.Flow
+end Pinwheel.Collective.Flow.Circle

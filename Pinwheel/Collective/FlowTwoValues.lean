@@ -2,7 +2,7 @@ import Pinwheel.Collective.FlowCuts
 
 /-! Any interval predicate may steer a choice of any two local states.
 The phases in the result are compared under all continuations. -/
-namespace Pinwheel.Collective.Flow
+namespace Pinwheel.Collective.Flow.Circle
 
 open Duplex
 
@@ -54,16 +54,16 @@ def steer (f : Phase → Bool) (a b : Phase) :=
 def Routes (w : List Contact) (f : Phase → Bool) (a b : Phase) :=
   ∀ s, reduce (follow s w) = reduce (if f s then b else a)
 
-theorem Arc.steer (h : Arc f) (a b : Phase) : Routes (Flow.steer f a b) f a b := by
+theorem Arc.steer (h : Arc f) (a b : Phase) : Routes (Circle.steer f a b) f a b := by
   intro s
-  rw [Flow.steer,follow_append,follow_append,inverted_phase]
-  have e : off (follow s (Flow.ask f)) = f s := congrFun h.ask.1 s
+  rw [Circle.steer,follow_append,follow_append,inverted_phase]
+  have e : off (follow s (Circle.ask f)) = f s := congrFun h.ask.1 s
   rw [e]
   exact target_ok a b (f s)
 
-theorem Arc.steer_length (h : Arc f) (a b : Phase) : (Flow.steer f a b).length ≤ 13 := by
+theorem Arc.steer_length (h : Arc f) (a b : Phase) : (Circle.steer f a b).length ≤ 13 := by
   have t : (target b a).length ≤ 7 := by cases a <;> cases b <;> decide +kernel
-  simp only [Flow.steer,List.length_append,show invert.length = 3 from rfl]
+  simp only [Circle.steer,List.length_append,show invert.length = 3 from rfl]
   have := h.ask.2
   omega
 
@@ -86,4 +86,4 @@ theorem routes_iff (h : reduce a ≠ reduce b) :
     (∃ w, Routes w f a b) ↔ Arc f := by
   exact ⟨fun ⟨_,r⟩ => r.arc h,fun u => ⟨_,u.steer a b⟩⟩
 
-end Pinwheel.Collective.Flow
+end Pinwheel.Collective.Flow.Circle

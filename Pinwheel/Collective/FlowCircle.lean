@@ -3,7 +3,7 @@ import Pinwheel.Collective.FlowMemory
 /-! Which questions can the future ask of a local state?
 The yes set has to be an interval on a circle, including the empty
 and full intervals. This limits the influence of a single pulse. -/
-namespace Pinwheel.Collective.Flow
+namespace Pinwheel.Collective.Flow.Circle
 
 open Duplex
 
@@ -58,4 +58,4 @@ theorem no_toggle (u v : List Contact) (e : OneSide x y) (s t : Phase)
   rcases h with h|h <;> have p := h s <;> have q := h t <;>
     cases hs : observe (u ++ x::v) s <;> cases ht : observe (u ++ x::v) t <;> grind
 
-end Pinwheel.Collective.Flow
+end Pinwheel.Collective.Flow.Circle

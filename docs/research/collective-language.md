@@ -1022,3 +1022,10 @@ bound. A machine that observes a decision once as a
 single pulse has less control over a bit than one that
 can also echo that decision. The two scratch sites
 supply that difference on this chip.
+
+The first joint import of the local algebra and
+the rest of the language caught a reused name
+(`ask`, also `effect` on inspection). The algebra
+now lives inside `Flow.Circle`. All joint imports
+succeed in `flow-proof-35/joint.log` with the
+three standard axioms for `effect_iff`.
