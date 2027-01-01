@@ -1660,3 +1660,165 @@ geometry and programming assumptions matter here.
 It is perfectly possible to compile a particular
 large structured function in very few slots.
 Local `flow-proof-155..157`, standard axioms only.
+
+## Can one public bit and one private bit suffice?
+
+Compare three different constraints on the same
+direct representation.
+
+1. Two command types and one binary site choice
+   in each type. First finish the singleton approach.
+   Seek both loading and nondestructive readout with
+   those exact choices. With only uniform local choices
+   all members move in lockstep from empty.
+2. A binary site choice with **the same meaning**
+   under both marker settings. The marker driver
+   could then own the entire program of public choices.
+   Try even unordered schedules. Start with two-site
+   permutations from 0 and 4. Check any positive
+   result at arbitrary phases for a composable gate.
+3. More local choices. Can they buy short operations
+   on arbitrary-sized groups? Reproduce the earlier
+   searches as a checked, bounded runner.
+
+Use the same budgets per partition, separate full
+closures from cutoffs, and retain misses. Count site
+choices independently of the actual length of TX.
+The current machine still sends the encoded bits
+on the ordinary schedule.
+
+### The fixed local code
+
+Probes `language-codes-01..05`. Among 396
+choices of two distinct local roles and two marker
+patterns, only two pass all 24 two-site permutations
+from the representative phases. Each chooses A or B
+to offer **and listens to its own offer time**. The
+second variant also listens to B while offering A.
+The global bit says which moment gets a renewal.
+Simple words reach a one-bit flip even with a
+repeated bystander group. A word reaching a specific
+three-bit exchange **fails** on adding another copy
+of a bystander with a different bit. Preserve this
+distinction. The two three-site ordered searches
+cut off near 700k states, which gives no exclusion.
+
+To decide whether this is a real limitation, quotient
+out the order of the current distinct images of the
+inputs. A collision kills an invertible prefix. An
+edge between sets transports the order. Any program
+returning all bits clean can be extended to a loop at
+the starting set with zero represented by 5. Have all
+offer B, then all offer A, renewing only A each time.
+The first step puts active sites on B and aligns old
+A holds to 5. The second releases B. Try to classify
+the permutations on return. If the transported labels
+of a set differ by an odd permutation on two paths,
+and that set can return, some loop is odd. Otherwise
+all returning permutations are even. Compare 2,
+3 and 4 distinct sites with both local rules. Use
+one pass through each finite graph, ≤1.75M states,
+49M transitions and 20 CPU minutes per case.
+
+Initial checks `language-codes-06..08` count
+1,011,170 reachable sets on four distinct sites for
+the first variant, only 808 if one pair always has
+the same role. That pair is required to return
+mixed on mixed inputs. Preserve full tables and
+separate any search on repeated sites from an
+unconstrained exclusion.
+
+### A useful failure of the parity hypothesis
+
+Both four-site systems have odd return paths.
+`language-codes-09..11` finished the reachable image
+graphs with 32,357,440 and 32,347,392 transitions.
+Both have 112,263 images that can get back to the start.
+A three-state simplification for the double listener
+gave shorter witnesses (12..14). At four sites one
+particular exchange took 29 slots. The probes 15..17
+extrapolate the pattern through ten sites. It needed
+a distinct spare **role** and the first variant did
+the wrong thing at two sites. No extra physical
+participant could be assumed.
+
+Here is a simpler construction to prove (18..20).
+Every site makes **one binary choice**, independent
+of the public renewal bit. Early means offer and
+listen early. Late means offer and listen late.
+Those are the only two local words. A(M) renews
+A and puts sites in M on the late setting. B(M)
+renews B and uses the **same** local settings.
+The votes themselves still renew either time.
+
+Use the right to speak for ordinary registers.
+Internally put X on late hold. Let all other sites
+be either on early hold (flag zero) or ready
+(flag one). The two representations coincide at U.
+Try these laws on the internal representation.
+
+* B(∅) complements the flag. A(∅) returns X to
+  the ordinary register. A(U) does the reverse
+  with flag zero.
+* B(∅) A(i) A(U) B(U−i) adds xᵢ to the flag by OR.
+  The last mask can be reduced to prune data on
+  the branch with flag and xᵢ both false.
+* A(i) B(U−i) flips i and sets the flag to its new
+  value when either the incoming flag or xᵢ is true.
+  On **empty with flag zero**, it just sets the flag.
+  Do not assume this rule for general inputs with
+  both flag and xᵢ false.
+* OR every bit other than i into the flag, then use
+  this flip. On an input with any such bit, repeat
+  twice to undo it. On the other inputs the internal
+  map has the cycle (∅,0) → (∅,1) → (i,1) → (∅,0),
+  with (i,0) joining at (∅,0). Start with flag zero
+  and do the **same** block twice to exchange ∅ and
+  i. To merge ∅ into i, do it once and then flip i
+  unconditionally in the register. No exception for
+  one site. Aim for 8n−2 and 4n+5 respectively.
+* Try the 13-slot controlled flip from 18..19 to
+  change coordinates. Use it and the center walk
+  to compile a table. Include a nondestructive
+  readout and the private load. These actions can
+  have B offers during A expiry. Prove the ordering
+  condition **where executed**, on each admissible
+  incoming state, and test an example where it fails.
+
+This could be a much smaller physical programming
+interface than the earlier pair with a private bit
+whose meaning depends on the command. Prioritize
+this fixed pair. Same proof and replay budgets.
+
+### The internal flag works
+
+[Binary.emit](../../Pinwheel/Collective/FlowBinary.lean)
+uses the local bit for **both** the offer and the
+listener. The public bit selects exactly one marker.
+From [the step equations](../../Pinwheel/Collective/FlowBinaryStep.lean)
+call the internal state P(X,b). All sites in X are
+held late. Each site outside X is held early if b=0
+or ready if b=1. Write R(X) for the usual enrollment.
+The following laws are uniform in the hidden phases.
+
+| Operation | Input | Output |
+| --- | --- | --- |
+| A(M) | R(X) | P(X ∩ M, 0) |
+| A(M) | P(X, 0) | R(X) |
+| A(M) | P(X, 1) | R(X) if M ⊆ X, else P(X ∪ M, 0) |
+| B(M) | P(X, 0) | P(X, 1) |
+| B(M) | R(X) with X ∖ M nonempty | P(X ∩ M, 0) |
+| B(∅) | P(X, b) | P(X, ¬b) |
+
+The condition on the fifth row guarantees the
+early vote exactly where the proof needs it.
+[Binary.trim](../../Pinwheel/Collective/FlowBinarySweep.lean)
+takes A(i) A(U) B(M) with i outside M. It sets
+the flag if it was clear or i was present. Otherwise
+it clears the flag and intersects X with M. Prepend
+B(∅) to cancel the negation, set M = U−i, and the
+result is precisely OR of the old flag with xᵢ,
+leaving X untouched. A sweep can include repeated
+indices or none at all. It uses four slots per index.
+Private loading from all ready takes A(X) A(∅).
+Local `flow-proof-158..160`, standard axioms only.
