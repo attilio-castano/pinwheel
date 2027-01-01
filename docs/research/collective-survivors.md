@@ -397,3 +397,30 @@ cases as the first connection to measurements.
    quadratic storage with no table of triples.
    A decoding at this size may exceed the TX
    capacity of a single actual program.
+
+### Reproduction
+
+Run from the repository root with Python 3.12
+after the adjacent large pin replays finish.
+Use one fresh attempt per command and preserve
+stdout, stderr and revision in the same
+`build/collective` directory as the other pilots.
+
+```sh
+python3.12 -B -m unittest discover -s test -p 'test_collective_survivors.py'
+PYTHONPATH=scripts python3.12 -B -m collective.survivor_trials five
+PYTHONPATH=scripts python3.12 -B -m collective.survivor_trials scale
+```
+
+[The first test](../../test/test_collective_survivors.py)
+compares truth maps and a subset of raw guard
+traces. [The census](../../scripts/collective/survivor_trials.py)
+cross-checks table and counter descriptions
+and reports labelled multiplicities. The larger
+examples compare against independently ordered
+requests with seed 4701. Both use the same
+[code format](../../scripts/collective/survivors.py).
+The [search](../../scripts/collective/survivor_search.py)
+is limited to eight members with additional
+state and transition limits. The ordinary decoder
+needs no search.
