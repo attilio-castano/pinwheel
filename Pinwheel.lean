@@ -534,6 +534,10 @@ import Pinwheel.Collective.StandingsChanges
 import Pinwheel.Collective.StandingsPrefix
 import Pinwheel.Collective.StandingsCohort
 import Pinwheel.Collective.StandingsRegion
+import Pinwheel.Collective.StandingsWeight
+import Pinwheel.Collective.StandingsVisits
+import Pinwheel.Collective.StandingsProjection
+import Pinwheel.Collective.StandingsWeave
 import Pinwheel.Collective.AdmitGreedy
 import Pinwheel.Collective.AdmitJob
 import Pinwheel.Collective.AdmitFirst
