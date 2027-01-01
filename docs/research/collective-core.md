@@ -829,3 +829,127 @@ The latter checked 468,008 cases at 1..5 sites with
 K empty or full. The Lean result covers all widths
 and all K. No simulated pins or measured wall times
 follow from these checks.
+
+### Can an arbitrary edit cost constant time here too?
+
+The [other compiler](collective-inplace.md) needs
+four extra sites for constant time per edit. The
+new conditional write can already do the central
+step of that construction. Even the two forms
+"flip on silence" and "set on silence" with one
+target should suffice, by serializing the other
+changes of coordinates. That would still take
+order n slots per edit.
+
+Try a stronger possibility first. Two rows a and b
+partition all positions into **four** roles by
+(aᵢ,bᵢ). By the population law, a whole-role word
+need only account for mixed and uniform inputs in
+each role. Can a whole group change from all zeros
+to all ones and vice versa while all intermediate
+rosters stay fixed? Test the one-role problem
+exhaustively. Separate pure states from the mixed
+case. Try adding one distinguished position or
+other roles if necessary. A free speaker can see
+absence after moving the roster onto B and
+releasing A. This may circumvent an n-question
+test for full membership. Try turning a successful
+exchange into a bound at exactly n data sites.
+Same budgets per partition, no hardware changes.
+
+### A two-role program exists
+
+A single repeated role can change from all present
+to all missing or the reverse with mixed inputs fixed,
+but the simultaneous exchange failed. With a single
+extra **distinguished ordinary data bit**, all 48
+permutations allowed by the two role types appeared.
+With **two arbitrarily repeated** roles there was a
+13-step exchange of empty and the first role, and
+a 10-step exchange of empty and full. Both leave
+all mixed inputs alone. The last trial stopped at
+its transition cutoff with 79 of 96 permutations,
+not at exhaustion. Local `language-roles-01..03`.
+One group really must be nonempty in each role.
+
+Try rederiving the witnesses by shortest-word BFS
+in the two-role quotient, retaining the frontier
+sizes and all words needed for the compiler.
+Allow a quiet-side release on an A operation in
+a separate partition. Ask what smaller grammar
+can do this, with one mask per command. Try
+the same selectable mask forms on both sides,
+then ablate commands. Include the negative
+controls of one role, loss of a release and
+three-site toggle. Each partition ≤1.8M states,
+<50M edge attempts, ≤20 CPU minutes, one
+search at a time. Terminate at the witnesses
+or the cutoff and distinguish the two. Aim for
+kernel tests and a proof that the compilation
+survives arbitrary multiplicities.
+
+Swap empty with a and conjugate a single swap
+or edit of the empty row by that program. Use
+the same bound on edits per table and the same
+initial encoding as before. Compare total slots
+and TX cost with the n+4 compiler. A small
+permutation program is the interesting case for
+a pin demonstration. Dense tables still need
+a lot of upload.
+
+### Three commands to investigate
+
+[Replay the search](../../scripts/collective/role_search.py).
+
+```sh
+PYTHONPATH=scripts python3.12 -B -m collective.role_search
+```
+
+The search alphabet called **Trio** is
+
+* A(M) has everyone offer A to M, with A expiry.
+* B(M) has everyone offer B to M, with B expiry.
+* P(M) has M offer B to its complement. Keep B.
+
+The other time is always kept. For each of two
+roles, start the representatives both absent,
+both present or one of each. Track the images of
+all nine inputs under a common word. Two inputs
+which must finish differently cannot coincide.
+Mixed copies must stay distinguishable. Deduplicate
+identical one-step maps over all ternary states,
+then BFS the remaining transitions. In the log
+the side is followed by keep (+) or expiry (−),
+then speaker and listener masks in order. A final
+! releases B during A.
+
+| Desired edit | Trio | Core | Core with quiet release |
+| --- | ---: | ---: | ---: |
+| Exchange empty with one role | 17 | 13 | 12 |
+| Exchange empty with full | 12 | 10 | 9 |
+| Send empty to one role | 12 | | |
+| Flip a bit on a missing second bit, with a third unused data bit | | 5 | 4 |
+
+The first three rows have two repeated roles
+and allow only whole-role masks. The last row
+has three individually addressed data sites,
+so these two entries are exact for that width
+and direct representation. No lower bound for
+arbitrary masks at larger widths is implied.
+
+At 09 a byte-sized edge index failed on the
+last search with 283 distinct maps. 10 uses
+tuples and finishes all eight partitions.
+Keep both logs and the design probes 04..08.
+In 07 the proper exchange fed an empty first
+role would send empty to full. A role with no
+representatives changes the problem.
+
+Now try to use those very words as a compiler.
+Test minimality in the class of command types
+with a **fixed active side and fixed renewal rule**,
+covering every width without helper sites. Two types
+may force expiry on both sides even when masks
+are unrestricted. A width-two obstruction suffices.
+Also test any shorter route offered by the
+three-role cases and readout using just Trio.
