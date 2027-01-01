@@ -330,3 +330,64 @@ by the first exponent at which division agrees.
 payloads. Disjointness gives room on the lower
 side and alignment is necessary on the upper.
 Local builds `alphabet-proof-04..05`.
+
+## Timing can vary when a tie must survive
+
+[Anchor.lower](../../Pinwheel/Collective/AnchorLower.lean)
+proves the block bound for these nested tests.
+Starting from an empty group, consider the priorities
+in ascending order. For every already chosen group g,
+add a fixed entrant a at the new level and require
+it to stay live while all earlier entrants lose.
+Then add one other row here with variable data.
+In every tied run the original a must still stay
+live, and the public data words must distinguish
+all 2^r choices. This is a necessary subfamily of
+the OR problem. Choose a with all-zero flags. No
+change outside the new rows is allowed. There
+are at most **two simultaneous senders per class**.
+Distinct data choices for one port are represented
+as alternate rows. They need never be used together.
+
+This time no assumption ties the loss date to
+the pair, or even to the classes present.
+[Here is the step](../../Pinwheel/Collective/AnchorChange.lean)
+in the actual `Inhibit.play` recurrence. As long
+as previously active senders see the same public
+answers, their states stay identical, because
+the old winner maintains presence. If the
+additional entrant ever changes an answer it
+must first turn zero to one. Neither later
+changes nor an enabled blank can undo the
+strict increase in the numerical transcript.
+Furthermore this particular one is forced in
+*every* tied run keeping the entrant eligible.
+Its offer at that tick was fixed in advance.
+
+[The injection](../../Pinwheel/Collective/AnchorRange.lean)
+clears bit k of the low r bits in the old block
+and leaves it unchanged in the next one.
+When k≥r only the second block is possible.
+[Counting](../../Pinwheel/Collective/AnchorCount.lean)
+therefore fits every short answer into q−1
+positions. [Choose a long trial](../../Pinwheel/Collective/AnchorTest.lean)
+and continue with that one group as the past.
+For the very first class just count distinct
+answers. At the end used ≤ 2^w, exactly as for
+stable duels. The two proofs have different
+hypotheses. The stable-duel proof needs no tie
+challenge or large group. This proof requires
+the nested groups and fixed masks, but allows
+arbitrary loss dates. It does not require a
+particular coding of the payloads or an ordinary
+binary comparison at any slot.
+
+For widths (0,1,0) a count of outputs gives
+four, but used is **five**. Two slots cannot
+suffice even if a clever choice of masks moves
+a loss to an earlier clock on one payload.
+An oracle observing more than the one-bit public
+answer, a helper changing masks in response to
+the trace, or a protocol allowed to drop a tied
+winner is outside the argument. Local builds
+`anchor-proof-01..06`.

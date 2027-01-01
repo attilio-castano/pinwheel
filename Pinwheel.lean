@@ -435,6 +435,12 @@ import Pinwheel.Collective.AlphabetPayload
 import Pinwheel.Collective.AlphabetTree
 import Pinwheel.Collective.AlphabetBlocks
 import Pinwheel.Collective.AlphabetLevel
+import Pinwheel.Collective.AnchorRange
+import Pinwheel.Collective.AnchorCount
+import Pinwheel.Collective.AnchorStay
+import Pinwheel.Collective.AnchorChange
+import Pinwheel.Collective.AnchorTest
+import Pinwheel.Collective.AnchorLower
 import Pinwheel.Collective.AdmitGreedy
 import Pinwheel.Collective.AdmitJob
 import Pinwheel.Collective.AdmitFirst
