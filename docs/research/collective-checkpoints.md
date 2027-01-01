@@ -233,3 +233,35 @@ without understanding its format. Check this
 on the same digital model and limits. Try to
 connect it to the [group calculations](collective-rectangles.md)
 and recover private results as well.
+
+### Composition through the meter
+
+[Checkpoint.localBook](../../Pinwheel/Collective/CheckpointCompiler.lean)
+assembles all the questions along fixed columns.
+[Checkpoint.invoke](../../Pinwheel/Collective/CheckpointSurvivors.lean)
+implements the offer plan from the pass bits.
+It permits overlapping groups. No resulting
+pass bit needs to travel back to a controller.
+With m groups and N earlier slots, the new
+length is N+m. Use that length for both guard
+budgets, drain offsets and the meter. Read
+the policy at N plus the number of groups
+having at least one eligible speaker.
+
+[The composition law](../../Pinwheel/Collective/CheckpointConsume.lean)
+actually accepts **any** duplex prefix. The
+groups consult the set of live participants
+at its end. Keeping the markers
+[preserves that set](../../Pinwheel/Collective/CheckpointExport.lean)
+even though a muted guard can change phase.
+The consequences for both private charges
+are [exact](../../Pinwheel/Collective/CheckpointSurcharge.lean).
+Each live port adds the number of groups to
+which it belongs to R and m to D′. Muted ports
+add zero to both. In particular one can arrange
+identical export memberships and recover the
+old fees if one also knows who passed. The two
+[public clock contacts](../../Pinwheel/Collective/CheckpointCount.lean)
+and marker jitter contract are inherited from
+the original schedule. Builds
+`checkpoint-proof-15..20`.
