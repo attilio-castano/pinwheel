@@ -96,3 +96,79 @@ with their smallest witnesses. Do not infer
 an electrical fan-out or clock guarantee from
 these checks. No additional connected replay
 planned here.
+
+## A partial product
+
+[The detector rule](../../Pinwheel/Collective/FlowBand.lean)
+has the rectangle property, both for continuation
+classes and for exact phases. For example, starting
+in phase 4, any A vote returns to 4. A renewal
+alone sends it to 5. Only if neither arrives does B
+matter, and then only a listened-to vote counts.
+The other cases give the same product form. Each
+side is convex in the order above. Merely preserving
+readiness breaks this rule. In phase 5, replacing
+an A marker with a B vote stays busy. Removing the
+A marker alone wakes this site. This difference
+matters to the next interaction.
+
+At one time, write **V** for possibly voting and
+**S** for possibly silent. Take the intersection I
+of the acceptable levels when silent. Take the full
+interval for an empty intersection of requirements.
+A protected local answer forbids a vote in I when
+silent. The original marker belongs to I because it
+was fixed. If I admits a vote, it admits renewal by
+convexity. Several sites matter. Even if an individual
+B listener cannot require just the renewal in the
+four-class model, a phase 6 sleeper and a ready B
+listener together can.
+
+[Share.fits](../../Pinwheel/Collective/FlowPort.lean)
+(in namespace `Flow.Share`, theorem `fits`) gives
+the test for two independent components.
+
+* If one has V, the other must admit a vote.
+* If both have S, the chosen marker level must
+  belong to both intervals.
+
+The joint profile has V by disjunction and S by
+conjunction. Intersect the intervals if S holds.
+Otherwise every level is allowed. This is the exact
+profile obtained by pairing local requirements over
+the product of the inputs (`parallel_eq`). Check
+compatibility before forgetting either component.
+
+[Parallel composition](../../Pinwheel/Collective/FlowParallel.lean)
+with **existence** of marker settings is a partial
+commutative monoid. Empty space can always join.
+Both parenthesizations have the same domain and
+answer. Sharing a program with itself is legal iff
+V implies that I admits a vote. Whenever defined,
+the square gives the original profile. The wire is
+idempotent, yet a second independent instance of
+the same code can invalidate the first.
+
+Even an arbitrary family needs only **pairwise**
+compatibility (`all_pairs`). The vote test is
+pairwise. Every pair can choose a common setting in
+the two-element set of markers. If somebody refuses
+absence, all must accept renewal. Conversely, if an
+always-voting program hides the marker from the
+entire group, every other program must admit a vote
+and hence renewal. This last implication uses
+convexity. Pairwise checks for a *prescribed* marker
+would be too strong. With a forced voter present,
+two dormant sites that both require renewal when
+silent can safely share even without that marker.
+Remove the forced voter and both sites wake.
+
+Use `extend` to add a program to a compatible
+group. Each component still has its own input.
+Changing a common marker at an internal merge must
+remain possible. Fix the marker for execution only
+when all requirements are known, including reads.
+The proof so far is local to one voting time. The
+next question is whether the profiles at each time
+can be obtained from isolated runs.
+Local `flow-proof-263..265`, standard axioms.
