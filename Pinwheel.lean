@@ -596,6 +596,8 @@ import Pinwheel.Collective.FlowHub
 import Pinwheel.Collective.FlowHubShift
 import Pinwheel.Collective.FlowHubPlan
 import Pinwheel.Collective.FlowHubStream
+import Pinwheel.Collective.FlowHubToll
+import Pinwheel.Collective.FlowHubRate
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel

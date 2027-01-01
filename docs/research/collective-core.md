@@ -1408,3 +1408,36 @@ a cheaper merge and a noncentral cycle needs at least
 two labels. Try charging for the work until a merge
 or until a cycle closes. Target 29 and 18 slots per
 row. Same proof and test budgets.
+
+### Two prices are enough
+
+Let an exchange cost at most p, a merge at most q
+and choose q ≥ p/2. **The same walk costs at most
+(p+q)·2ⁿ.** In the vacancy case reserve q when the
+center is busy and nothing when it is free. One
+unfinished label pays for its move and the change
+of reserve. In the permutation case reserve p at
+rest, q when one move away from closing a cycle
+and nothing otherwise. Opening a new cycle from
+rest cannot immediately put it one move from
+closure, by injectivity. The inequality 2q ≥ p
+pays for the last step. A disjoint transposition
+indeed spends three exchanges for two labels.
+This is an upper bound for this compiler, with
+no claim about optimal words on the machine.
+
+| Library | Exchange cap | Merge cap | q | Slots per row | 256 rows |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Trio | 17 | 12 | 12 | 29 | 7,424 |
+| Duo, either listener rule | 12 | 5 | 6 | 18 | 4,608 |
+
+See [Hub.cost](../../Pinwheel/Collective/FlowHubToll.lean)
+and [Row.solo_stream and Row.ballot_stream](../../Pinwheel/Collective/FlowHubRate.lean),
+`flow-proof-148..149`. The checked bound covers the
+table body, independent of the starting phase. It
+leaves room for one private load and three slots
+per output question for a byte under either library.
+Next test that the **same** alphabets can observe
+a group, restore the roster and feed the next block,
+and test the cost under actual lowering and replay.
+Same budgets.
