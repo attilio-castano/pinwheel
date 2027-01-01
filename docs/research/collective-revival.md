@@ -193,3 +193,27 @@ else. This works even though the final blank returns
 everyone to live. There is a real local cost of
 timing both falls and decoding the dates. It uses
 one fewer public slot than asking the bus for a bit.
+
+## Independent checks queued
+
+The [executable compiler](../../scripts/collective/revival.py)
+predicts two private bills and the entire path through a
+sequence of calls. Use the [host tests](../../test/test_collective_revival.py)
+for all maps through four addresses with each initial
+address and both enable values, mixed calls and the
+deliberately broken permanently live helper. The
+[separate search](../../scripts/collective/revival_search.py)
+enumerates simultaneous singleton images under every
+raw mask pair by breadth first search through q=4.
+At most 16⁴ image tuples and 256 masks at q=4, before
+duplicate elimination. Also check every table through
+q=6. These fit the existing transition and state limits.
+
+[Pin cases](../../scripts/collective/revival_pins.py)
+are proposed for the three-cycle, unnecessary helper,
+one three-position enable change, and a sequence of
+13 calls with mixed voting and partial mergers.
+Check the local balances against **actual stop times**
+as well as the one-bit public reply. The service clocks
+and releases in a call sequence are planned once.
+These cases remain unregistered until the host checks.
