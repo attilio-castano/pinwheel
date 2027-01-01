@@ -42,6 +42,46 @@ revise the test. No new layout runs, publication or changes to the entry.
 Source, evidence and remaining questions belong here under the
 [project workflow](README.md#artifacts-and-closeout).
 
+## Choosing the demonstration
+
+A resolved low records only whether *somebody* is
+pulling. What matters for computation is what a
+chip does differently when the line rises again.
+
+* Start with a [common calendar](#first-decision-december-30).
+  One device per participant. Show time accumulating a count.
+* Let the next sample depend on the previous result.
+  [Repeated arbitration](collective-arbitration.md#both-digital-replays-agree)
+  gives a **measured communication comparison** with
+  [a proved lower bound](collective-rounds.md#4592-is-certified).
+  Use it to explain why feedback can save public bits.
+* For the mathematical limit, [let a guard hear itself](collective-self.md).
+  Now a single stored instruction plus HALT can interpret
+  timed inputs as [any forward periodic function](collective-switches.md#exact-action-on-a-periodic-timeline)
+  on positive phases with a spare zero. It can even
+  [undo a permutation](collective-switches.md#which-programs-can-undo-themselves)
+  while equalizing elapsed time. Show all the TX streams
+  that provide this control.
+* For a computation involving private inputs at every
+  step, [admit conflicting jobs](collective-admissions.md)
+  or [look up the next address](collective-handoff.md).
+  Another [one-bank encoding](collective-revival.md)
+  uses the complete absence of a live speaker as an
+  instruction. It gives an exact slot cost for every
+  finite table.
+* For a schedule without that feedback, let a bank
+  of counters race to [resolve a shortage](collective-deadlines.md).
+  The first marker addresses a policy, so even its
+  timing uncertainty has a communication cost.
+
+The cheapest and most expressive choices need not
+coincide. Distinguish the number of bits **edited**,
+the number **transmitted**, and the number that can
+be **observed publicly**. Every claim about an
+alternative method uses a specified comparison model.
+A programmable CPU or a different feedback network
+can lie outside it.
+
 ## First decision, December 30
 
 **Build the demonstration around finding a common time.** The

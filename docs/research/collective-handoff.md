@@ -379,3 +379,19 @@ all ports. Use the same inspection and retention
 rules as [arbitration](collective-arbitration.md#replay-decision).
 Defer RTL and guard-03 runs until the source
 scripts, counters and negative controls agree.
+
+## First connected source checks
+
+`handoff-test-01` passed all five host tests.
+`handoff-source-01` checked nine sessions with
+380,688 chip edges. The same binary walk
+0→1→1→0 gave probe results 1,1,0 at successive
+hops. Editing two encoded bits in the private
+three-address row changed 1→2→0→1 into 1→2→1→0.
+Only the single monitored RX reply changed.
+
+Shortening the reverse communication one slot
+too much turned a zero into a one. Extending it
+one slot too far turned a one into a zero. Both
+are accepted transcripts. Erasing the old state
+at just the last slot is part of the protocol.

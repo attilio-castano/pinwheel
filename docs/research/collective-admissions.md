@@ -329,3 +329,65 @@ all ports. Use the same inspection and retention
 rules as [arbitration](collective-arbitration.md#replay-decision).
 Defer RTL and guard-03 runs until the source
 scripts, counters and negative controls agree.
+
+## The first edge changes every later job
+
+`admissions-test-01` passed the five host checks.
+`admissions-source-01` compared 11 connected runs
+(575,884 chip edges). They include the two- and
+three-member control whose observed strings are
+1010 and 1000. In the odd five-job path the two
+counts are indeed equal despite four changed decisions.
+
+`admissions-source-02` compared the 256-job path
+with and without edge (0,1). Start with every edge
+between consecutive jobs and request all jobs. The
+admitted jobs are 0,2,4,…,254. After the edit they
+are 0,1,3,…,255. The job-zero anchor keeps working.
+At every input the detector date gives the first
+earlier conflict among admitted jobs, or the designated
+sentinel 256. For example, the first eight decoded
+answers become
+
+    256,   0, 256,   2, 256,   4, 256,   6
+    256, 256,   1, 256,   3, 256,   5, 256
+
+One bit in the data of a single host command changed.
+Of the 5,938 runtime responses only the data bit and
+checksum of the RX reply change, from zero for 128
+admissions to one for 129. RX samples at 3,943 and
+3,939 ticks after cold installation, respectively.
+The remaining setup, service times and programs
+agree. These are maximal sets in the specified order.
+No guarantee of largest cardinality is needed.
+
+| Resource per 256-job run | Cost |
+| --- | ---: |
+| Parallel ports and devices | 774 |
+| Private graph bits | 32,640 |
+| TX bits including masks and reader | 265,992 |
+| Commands including upload | 8,260 |
+| Aggregate transaction clocks | 2,036,870 |
+| Elapsed clocks through release | 8,523 |
+| Chip edges | 6,596,802 |
+| B and S observations at one per line per tick | 17,046 |
+
+This uses **15,594 fewer public observations** than the
+one-batch lower bound, even charging the strobe on every
+tick. The private uploads are substantial. The data
+comparison needs the family of all graphs and variable
+requests. A known path with one optional edge alone
+would be easy to encode.
+
+### Replay decision
+
+At a clean commit run `admissions_small admissions_controls
+admissions_pilot admissions_panel` in this order. The
+13 pilots predict 13,769,488 chip edges and trace
+`a5461a762a9371582d77fba1851283a6be97b1c1417a2650a8a04d4660860152`.
+Allow 13.9 million edges per digital model and
+per regenerated source comparison. Use the same
+readback, resource and failure rules as
+[arbitration](collective-arbitration.md#replay-decision).
+Require agreement with both sets of source receipts
+outside the model and partition metadata.

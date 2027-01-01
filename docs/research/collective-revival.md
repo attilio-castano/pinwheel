@@ -256,3 +256,33 @@ target. Its visited count is not a claim about all
 reachable nonsingleton images. All tables including
 the identity use the same one-hot input and output
 representation.
+
+## Source result and replay decision
+
+`revival-source-01` passed all nine sessions. Changing
+only three positions at one enable port switches the
+initial address 0 between 0 and 1, flips the public
+reply, and gives the correct private balances. The
+paired runs take 1,973 clocks with 15 devices and
+163 TX bits. With an ordinary listener added, all
+three inputs to the cycle end at the expected
+addresses. Adding the permanently live participant
+blocks the deliberate revival. The desired one becomes
+zero, without a device fault.
+
+The 13-call examples use 28 devices with the extra
+listener, 2,893 TX bits and 3,623 elapsed clocks.
+Inputs 0 and 6 first coincide after the fourth call.
+Both private decoders identify final address 3, even
+though the monitored paths initially differ. Neither
+path satisfies the final predicate.
+
+Select `revival_cycle revival_control revival_enable
+revival_series` for RTL and guard-03 functional replay.
+Predict 421,891 edges per model and trace
+`03b0627ef9ef45511bd6ec0bf6ce3e7ac5b51fcba9e70ec680f367d8769a68b5`.
+Allow 450,000 chip edges per model and regenerated
+source comparison. Preserve the failing-helper
+control and compare all non-partition fields with
+the pilots as in
+[arbitration](collective-arbitration.md#replay-decision).

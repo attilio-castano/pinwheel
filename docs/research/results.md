@@ -59,7 +59,7 @@ That comparison charges startup and assumes one concurrent host port
 per device. The stronger hardware cost and the electrical viability
 of the bus matter.
 
-[One guard](collective-cycle.md) can only preserve cyclic order.
+[One guard with an external waveform](collective-cycle.md) preserves cyclic order.
 [Two with feedback](collective-feedback.md) can execute any five-state
 update in 24 symbols at a common length, and no shorter common length
 works for those five states. [Larger programs](collective-scale.md)
@@ -78,6 +78,25 @@ one occurs when both of two masks have a volunteer. This
 characterization holds at every positive gap. Any two of three
 roles is impossible in this interface. Lean checks the
 obstruction at arbitrary length, including the finite table.
+
+With [its own pulse on the input](collective-self.md), **one**
+guard can implement any table on the positive phases if it has
+a spare phase zero. [The exact action in time](collective-switches.md#exact-action-on-a-periodic-timeline)
+consists of all forward maps on those periodic positions
+commuting with translation by a period. The [price of a vote](collective-switches.md#all-common-bills)
+from identity to any table is one changed test per moved
+phase. The total
+number of clocked TX positions can be much higher.
+
+[Repeated arbitration](collective-arbitration.md#both-digital-replays-agree)
+computes the parity of the sum of two maxima. With 512 parties
+and 48-bit values, both digital models reproduce 4,055 clocks
+from installation through release with concurrent hosts.
+Every fixed simultaneous binary OR encoding requires at
+least [4,592 data positions](collective-rounds.md#4592-is-certified)
+for this one-bit question. Compare one shared data signal
+per tick. The clock schedule is public. This saving uses
+feedback and costs 1,541 devices.
 
 These are conditional digital results. Reopen the timing conclusions
 for other skew, load, host service or observation models.
