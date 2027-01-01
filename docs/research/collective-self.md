@@ -438,3 +438,31 @@ this extra label. Expect a nontrivial permutation
 of the positives to need at least Σδ+2 frames.
 Check when this stronger bound is attainable and
 whether several disjoint cycles require more slack.
+
+## A permutation needs a free boundary
+
+The prediction holds. [Switch.slack](../../Pinwheel/Collective/SwitchTight.lean)
+proves **L ≥ Σδ+2** for any nonidentity permutation
+on 1 through N with K=N+1, regardless of the bill.
+[Spare](../../Pinwheel/Collective/SwitchSpare.lean)
+formalizes the ghost input argument. Protect zero by
+opening its gate while preserving the old set of
+forced positions. Shutting zero in a frame with
+an input at ⊥ would send zero and ⊥ to exactly
+the same result. If all internal boundaries have a
+waiting input, work backwards from no final zero.
+All intermediate states avoid zero and this change
+is invisible. Then use
+[the full-panel theorem](../../Pinwheel/Collective/SelfClockRigid.lean).
+Local checks `switch-proof-16..17`.
+
+It is sharp for swapping two phases a<b. Shut b.
+In the next sweep force zero, shut a and force b.
+Finally shut zero and force a. All other labels stay.
+Only b missed, so three frames attain the bound.
+For instance, compared with delaying every label
+of a full byte just once, a nontrivial permutation
+with that same bill needs **at least 258 frames**.
+The theorem concerns a single untouched register,
+no re-encoding, and specifically the empty phase at
+the beginning of the sweep.

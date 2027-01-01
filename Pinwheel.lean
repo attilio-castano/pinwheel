@@ -393,6 +393,8 @@ import Pinwheel.Collective.SwitchVoters
 import Pinwheel.Collective.SwitchCapacity
 import Pinwheel.Collective.SwitchWait
 import Pinwheel.Collective.SwitchStagger
+import Pinwheel.Collective.SwitchSpare
+import Pinwheel.Collective.SwitchTight
 import Pinwheel.Collective.SinkClock
 import Pinwheel.Collective.SinkPulse
 import Pinwheel.Collective.SinkStart
