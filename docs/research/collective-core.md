@@ -1170,3 +1170,199 @@ first. Require at least one A expiry. A command
 with votes at both times must renew A. If a pair
 works, test the two-role exchanges. Use the same
 search limits and report partial cases separately.
+
+### A different answer with simultaneous votes?
+
+At `0b4f221a` the small search (05..08) found
+eight command pairs passing all two-site permutations.
+None reached the repeated two-role exchange.
+Several reached all three required exchanges when
+the first role had a single member. The promising
+pair keeps A(M) from Trio and uses this ballot.
+
+* M offers late and listens at both times.
+* Its complement offers early and listens late.
+* Renew A, expire B. Early contact wins ties.
+
+In the small tests the second command with mask ∅
+restored all B holds to readiness. On D = {i} and
+E everyone else, the same pair reached inversion
+of i in five slots, exchange of empty and i in six
+and irreversible assignment of empty to i in six.
+These three operations alone would suffice for
+arbitrary transformations, with a possible penalty
+for moving between rows. Test whether a single
+ordinary member of a larger D can instead act as
+a pivot, leaving two arbitrary groups. Aim at
+constant-cost exchanges as before. Check one
+site and the complementary singleton corners.
+Same limits. A two-command result here would
+use **both** times simultaneously. Also ask
+whether the single-mask restriction distinguishes
+this pair from an alternative with two independent
+masks.
+
+The three-role trials (09,10) exhausted all
+eight surviving pairs on the two specified swaps
+(sole pivot plus one repeated group, or just that
+group) with a second repeated group as bystanders.
+No solution. With a single control and a single
+target, the chosen pair's search for a conditional
+flip in the presence of a repeated bystander group
+reached 1,400,001 states at depth 17 without one
+(11). This cutoff does not prove impossibility.
+The corner checks on the three small words worked
+even at one site (12). A flip when anyone else
+is present took 11 in the six-case quotient (13).
+
+### Plan a compiler with exactly those two commands
+
+Translate by xoring a using the one-bit inversions.
+For an edit of a and b the second point is now
+d = a XOR b. Choose a pivot i in d and leave it
+alone. At each other j in d use the 11-slot flip.
+It keeps empty fixed, yet the live pivot makes it
+erase j from d. Edit empty and i. Undo the list in
+reverse order before undoing the translation.
+Target ≤32n+6 slots per edit, with arbitrary
+orientation and no scratch. Test the two-command
+language in the same physical and software setup
+as Trio. In parallel, in the mathematical sense,
+compare one more local choice in the ballot.
+If it gives the same two-role programs as Trio
+cheaply, it would clarify which part of the
+expressiveness is actually scarce.
+
+### Exactly one offer time and one listening time
+
+The third local choice does change the answer.
+Probes 14..16. A slot always has a single
+renewal time. When A expires have everyone
+offer A. At each site choose to listen at
+A or B. At B expiry let sites choose among
+
+| Label | Offer | Listen |
+| --- | --- | --- |
+| 0 | A | B |
+| 1 | B | A |
+| 2 | B | B |
+
+The A instruction is state-equivalent to the
+existing A(M) because there is no vote at B.
+One of these three late choices can also listen
+at both times instead of just B in the words
+found. Check both versions. Try representing
+them and the two-choice candidate in a common
+syntax. A command is a static whole-group choice
+of which hold may expire, plus local choices.
+Charge one slot for two simultaneous votes.
+Do not confuse the number of global choices with
+the number of local combinations. Recheck the
+one-global-choice lower bound allowing arbitrary
+local control in the ordered model. Compare the
+binary and ternary local costs for the nine-case
+two-role edit, and the table cost when roles are
+free to proliferate. Test the schedule at the
+slot, lowering and independent waveform levels.
+
+### Reuse the compiler itself
+
+The newly found words have precisely the three
+specifications of the Trio programs, and the same
+singleton and full exceptions. Extract one plan
+parameterized by the three word generators and
+the start instruction. Require their state and
+length laws. Run it against **both** alphabets,
+retaining the earlier checks and CLI access. A
+third person should be able to try a new encoding
+by filling in the same small interface, including
+the proof of what happens on mixed groups.
+Compare action tapes, private bit order and raw
+replay after lowering. No changes to existing
+competition images or other studies' protocols.
+
+## Two global settings if we use both times
+
+The [Duo words](../../Pinwheel/Collective/FlowDuoWords.lean)
+meet the target. A slot has one global choice of time
+at which silence matters. Each ready participant
+offers once and listens once. The exact local choices
+are in [the previous table](#exactly-one-offer-time-and-one-listening-time).
+Write vᵢⱼ for a B-expiry ballot choosing i in D
+and j in E. Each word begins with
+
+    v12 v10 A(∅)
+
+First everyone offers B. D stays ready, E waits.
+If anybody in D was in, that person now offers B
+while listening at A. Hence D stays ready and E
+keeps waiting. If D was absent there are no offers
+and E is released. Thus **only one of the groups
+may speak**. The A instruction wakes every missing
+site on silence. The only case where both groups
+are now ready to speak was empty input.
+
+| Result | Suffix |
+| --- | --- |
+| Empty ↔ D | v10 v22 A(∅) A(E) v10 v10 A(D) v01 v00 |
+| Empty ↔ U | v01 v22 A(D) v11 A(U) v00 |
+| Only empty → D | v01 v00 |
+
+Try the last word by hand. On v01 the newly
+filled roster is the only one that can disagree.
+D offers early while listening late. E offers late
+while listening early. Both offers land. D waits
+on B and E retires on A. All other inputs still
+have their initial membership. v00 can only offer
+A and nobody listens at A. It releases every B,
+returning to the common enrollment boundary.
+
+[FlowDuo](../../Pinwheel/Collective/FlowDuo.lean)
+also permits label 2 to listen twice. In these words
+that label is only used when all offer B, so its
+extra listener is unnecessary. Keep the variants
+separate when accounting for private traffic.
+
+### A shared compiler
+
+[RowPlan](../../Pinwheel/Collective/FlowRowPlan.lean)
+states the contract. Supply three programs as
+functions of a role mask and the instruction
+for a simple A mark. Prove validity and the five
+state laws, including the singleton and full
+exceptions. Supply a uniform bound p on all
+three programs. [RowProof](../../Pinwheel/Collective/FlowRowProof.lean)
+handles exceptional widths, conjugation and
+elimination, with price at most 3p per input row.
+Both [Trio](../../Pinwheel/Collective/FlowTrioEdit.lean)
+and [Duo](../../Pinwheel/Collective/FlowDuoBook.lean)
+now use this proof. The two-time ballot reduces
+the bound to **36·2ⁿ** on n sites. No change to
+the existing chip, the table, the data placement
+or the electrical operation itself. It changes
+what each participant can do during a slot.
+
+`flow-proof-136..143`, joint report at 143,
+at most the three standard axioms. These words
+do not yet demonstrate physical speed or guarantee
+that an installed program fits the chip.
+
+### Can we fit a whole byte?
+
+With two slots for setup and final observation,
+the worst-case bound above is already too large
+for the [8,190-slot split tape](collective-inplace.md#why-the-costs-are-different)
+at n=8. Observe that the compiler spends one
+exchange, an operation and another exchange
+per edit. Can we walk from one edit into another,
+using **empty itself as a buffer**? Try keeping a
+list of destinations for the labels still occupied.
+If empty is not a target, move its occupant to
+the desired label, using an irreversible assignment
+if the occupant there already wants that label.
+If empty is unoccupied bring in any remaining
+misplaced group. When empty is wanted and the
+function is not onto, exchange its name with an
+unwanted target, and correct it at the end. For
+a permutation use cycles. Target ≤24·2ⁿ slots
+and a genuine 8-bit replay. Same budgets.

@@ -11,21 +11,17 @@ variable {n : Nat} {x : SetOf n} {f : SetOf n → SetOf n}
 local instance instEq : DecidableEq (SetOf n) := InPlace.equal
 
 def compile (f : SetOf n → SetOf n) :=
-  (InPlace.edits f).flatMap (code (List.finRange n))
+  (book (Fin n)).compile f
 
 def start (f : SetOf n → SetOf n) (x : SetOf n) := Cmd.A (opposite x) :: compile f
 
 theorem universal : Moves (List.finRange n) (enroll x) (tape (compile f)) (enroll (f x)) := by
-  rw [tape,compile,List.map_flatMap,List.map_flatMap]
-  apply InPlace.program_ok
-  intro e z
-  exact ordered_move valid (execute List.mem_finRange e)
+  rw [same]
+  exact (correct List.mem_finRange).universal
 
 theorem slots : (tape (compile f)).length ≤ 51*2^n := by
-  rw [tape,compile,List.map_flatMap,List.map_flatMap]
-  apply InPlace.program_cost
-  intro e
-  exact edit_cost e
+  rw [same]
+  exact time.slots
 
 theorem load {ι : Type} {g : List ι} {z : Mask ι} (c : Covers g) :
     Moves g (forget Duplex.initial) (tape [.A (opposite z)]) (enroll z) := by
