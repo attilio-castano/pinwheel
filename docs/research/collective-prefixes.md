@@ -471,3 +471,34 @@ in the same slot? Try a
 [reciprocal handshake](collective-reciprocity.md)
 with the two offers controlling each other's
 future eligibility.
+
+## Host and pin plan
+
+Use the [generator](../../scripts/collective/priority.py)
+with the [independent tree recurrence](../../test/test_collective_priority.py).
+Exhaust widths 0 through 3 on one to seven
+classes. Exercise every nonempty subset of the
+entries of four small codebooks at both layouts.
+Try all 256 pairs of four-bit flags with three
+older participants, checking the two private dates
+against integer labels and the output against OR.
+Also compare a class split incorrectly continued
+through its fields. These are under the initial
+host budget.
+
+Only after the host checks, select
+`priority_small priority_control priority_edit priority_compare`
+from the [pin schedules](../../scripts/collective/priority_pins.py).
+Use up to 550,000 source edges and a joined boot.
+Expect 12 sessions including the deliberately wrong
+result. Read whole records with one additional
+listening port in ten of them. In the other two
+take just parity over all public answers. One flag
+edit should change one bit in a single offer packet,
+advance the reader by four ticks, keep both private
+clocks at all four participants and flip the final
+parity reply. Measure the full service time at both
+layouts with and without a class 15 offer. In short
+sessions the last RX transfer may dominate the
+nominal slot saving. Defer RTL and gate decisions
+until the actual cost is known.
