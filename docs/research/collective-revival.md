@@ -143,3 +143,53 @@ latency. Try [two banks passing an address](collective-handoff.md).
 Only the sender of each possible value needs to know
 its next destination. The receiver can use a public
 codebook.
+
+## A sequence of calls, one bit back
+
+The [language](../../Pinwheel/Collective/RevivalLanguage.lean)
+takes an installed address x, a straight-line list
+of calls and a final predicate p. Each call has a
+table and one enable. Compute S by adding the per-call
+costs k+2, with zero for the identity. This sums the
+costs of separately programmable calls. If the enables
+are known when compiling, composing the functions
+first can be cheaper.
+
+[Initialization and read](../../Pinwheel/Collective/RevivalRead.lean)
+take two more data slots. Include a final blank and
+start both guards per party with S+3 credits. Given
+the startup, raw contacts and closing conditions,
+[Revival.observe](../../Pinwheel/Collective/RevivalObserve.lean)
+proves p of the evaluated result on the actual bus at
+t+12(S+1)+4 and gives both completion dates. There
+is no test of the stored address by a host between
+tables. This proof ends on the data bus. Acquisition
+by RX and delivery to the host are separate tests.
+
+### Another observable to check
+
+For any run of N data slots with no external blanks,
+participant i pays
+
+    relay hits + detector hits = N + live_i(start) − live_i(end).
+
+The first term in a slot is its old live bit and
+the second is one minus its new one. This also
+prices losses and recoveries inside a call. Each
+changed singleton visits the empty and full states
+for exactly one slot each. If there are q parties,
+expect a total excess of q−2 relay hits per actual
+move above one hit per slot, excluding initialization.
+Check how much path information those clocks reveal
+and whether the public answer alone must expose it.
+
+[Balance and atAddress](../../Pinwheel/Collective/RevivalBalance.lean)
+prove the per-party formula. **The public test can
+be omitted for a local decision.** Start with all
+live, initialize x, execute the calls, then append
+a blank. Read both private clocks. Their charges
+sum to N for the addressed party and N+1 everywhere
+else. This works even though the final blank returns
+everyone to live. There is a real local cost of
+timing both falls and decoding the dates. It uses
+one fewer public slot than asking the bus for a bit.

@@ -417,6 +417,10 @@ import Pinwheel.Collective.RevivalOrder
 import Pinwheel.Collective.RevivalMask
 import Pinwheel.Collective.RevivalReload
 import Pinwheel.Collective.RevivalOptimal
+import Pinwheel.Collective.RevivalLanguage
+import Pinwheel.Collective.RevivalRead
+import Pinwheel.Collective.RevivalObserve
+import Pinwheel.Collective.RevivalBalance
 import Pinwheel.Collective.CadencePulse
 import Pinwheel.Collective.CadenceTimer
 
