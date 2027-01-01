@@ -139,3 +139,7 @@ no free sites it is already correct to release
 everything. Can the temporary bit be returned
 ready and reused? Which transformations of the
 global polarity can this realize?
+
+The [three-slot test](collective-polarity.md)
+succeeds and yields a different way to compute
+while retaining all the original information.
