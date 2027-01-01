@@ -334,3 +334,30 @@ for its local reference. Test whether this small
 change of convention makes every rank formula
 and the exact observational limit still work.
 Keep the same proof scope.
+
+## A fixed budget suffices
+
+Take the first k winners. Remove any below the
+local key. Add the local key if it isn't already
+there. This [reference](../../Pinwheel/Collective/StandingsProvisional.lean)
+has length min(rank, k+1). Simply compute H on it.
+[Standings.law](../../Pinwheel/Collective/StandingsEstimate.lean)
+identifies the result as one plus the number of
+strictly greater values in the first k with the
+same prefix. [Standings.probe](../../Pinwheel/Collective/StandingsEstimate.lean)
+shows the old mark and decoder return this value
+on a waiting port too.
+
+[Standings.horizon](../../Pinwheel/Collective/StandingsHorizon.lean)
+gives both directions of the earlier classification
+for **each fixed k**, including k = 0. All d+1
+prefix questions, asked separately in programs of
+that length, distinguish exactly what all the two
+clock tests of that length can. In particular,
+injecting one missing local key is a change of
+specification only. No extra round occurs.
+
+Local builds `standings-proof-25..27`. For a port
+that must assess other people's results in every
+round, remove retirement at that port entirely.
+This motivates [assignment by timing](collective-assignment.md).
