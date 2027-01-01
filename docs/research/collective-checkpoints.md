@@ -340,3 +340,68 @@ anyone is left waiting. Choose that remedy if
 this information may be public. Otherwise the
 fixed cover pulse preserves both charges while
 leaving both votes free for new questions.
+
+## The index of the failure at each requester
+
+Ask for the first failed position as well as
+a live output. All the early comparisons have
+a cover. Drive at the **first** comparison of
+every reached row and at no other comparison.
+Schedule one vote for each requester at the
+end. Predict R−1 is the index of the first
+failure (one-based), or k+1 on success.
+One relay date alone should tell these apart
+even when the public group still has another
+survivor. Try the late backup program and the
+sealed program, holding private asks and the
+contingent early vote fixed.
+
+With the same dimensions, change only the
+availability of a lower supply which cannot
+make the first k. Expect a change of the
+policy bit without any change of the public
+winning words, listener dates or requester
+votes on A. Try the same availability edit
+with the ordinary policy. Test analogues with
+a repeated unit and with a distinct ID. Count
+both the added slot and all the scheduled
+votes. Retain cases outside the guarantee.
+
+Under [the existing limits](#scope) check
+all one-row programs at widths through three,
+all 8-key subsets and horizons up to eight
+with repeated keys, all prefix ranks and a
+mix of rank tables. Check every pair of tests
+on two three-position rows. Record each
+finite partition independently. Verify the
+stronger interface in Lean as well. Use
+`checkpoint-*` attempts.
+
+### Dispatch case
+
+Use eight ordered jobs, four grades, two IDs
+per grade, plus a ninth offer below them.
+Install eight groups of four plans. Each plan
+specifies exact grades for two ranks and
+requires all eight positions staffed. Make
+the second exact requirement range over all
+four grades in each group. The first four
+groups accept one plan apiece, the others
+none. Threshold at four groups. Select both
+contacts in each of eight slots. Expect
+the ninth unit to turn all four approvals
+on only if it has its own ID.
+
+[Cases](../../scripts/collective/checkpoint_trials.py)
+also use A alone with the backup exposed,
+then a seal with no backup exposed, plus the
+earlier ambiguity on the tiny roster with
+all three readouts. Include one disabling
+bit edit and keep every requester's code
+fixed. The dispatch installation should need
+43 ports in all, 135 devices and 65 slots,
+one slot more if sealed. Count 32 listener
+and 72 supplier offers in the backup suffix.
+These are alternative schedules for the same
+jobs. Approval of four alternatives does
+not permit allocating the units four times.

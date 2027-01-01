@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-from collective.checkpoints import Panel, Poll, rules
+from collective.checkpoints import Panel, Poll, diagnose, rules
 from collective.duplex_raw import simulate
 from collective.standings import (Balance, Contest, Provider, Query, Result, listener_result,
                                   receipt)
@@ -56,6 +56,15 @@ class Checkpoints(unittest.TestCase):
             r = simulate(t)
             self.assertEqual(p.check(t, r)["ranks"][0], rank)
             self.assertEqual(Balance.read(t, r.dates[0]), Balance(6, 5+rank))
+            for mask in (1, 3):
+                fast = Panel(c, (Poll(1, select=mask),), backup=True)
+                tape = fast.tape()
+                trace = simulate(tape)
+                report = fast.check(tape, trace)
+                self.assertEqual(tape.active+1, t.active)
+                self.assertEqual(report["ranks"][0], rank)
+                self.assertEqual(report["offers"], (3 if rank == 1 else 1,))
+                self.assertEqual(trace.answer, int(rank == 1 or mask == 1))
             base = c.tape()
             bad = replace(t, actions=base.actions+t.actions[-1:],
                           select=t.select[1:], table=t.table[1:])
@@ -63,6 +72,22 @@ class Checkpoints(unittest.TestCase):
             w.check(bad)
             local.append((w.dates[0], w.answer))
         self.assertEqual(local, [((216, 338), 1)]*2)
+
+    def test_diagnosis(self):
+        for standby in (False, True):
+            for backup in (False, True):
+                roster = (Provider(9), Provider(4), Provider(4, True), Provider(3, standby))
+                queries = tuple(diagnose(4, tests) for tests in ((4, 2), (1, 1), (4, 4)))
+                t = Panel(Contest(4, 2, roster, queries), (Poll(7, select=3),), backup=backup)
+                tape = t.tape()
+                r = simulate(tape)
+                report = t.check(tape, r)
+                self.assertEqual(report["eligible"], 1)
+                self.assertEqual(tape.active, 12 if backup else 13)
+                self.assertEqual(r.answer, int(standby and backup))
+                self.assertEqual([Balance.read(tape, dates).relay-1 for dates in r.dates[4:-1]],
+                                 [3, 1, 2])
+                self.assertEqual(report["ranks"], (1, 2, 2, 3 if standby else 0))
 
     def test_simultaneous(self):
         qs = tuple(rules(4, (7, 7), "01") for _ in range(3))
@@ -82,6 +107,8 @@ class Checkpoints(unittest.TestCase):
                     lambda: Contest(2, 1, (), ((Query(0, 0, 4),),)),
                     lambda: Poll(1, 1), lambda: Poll(-1), lambda: Poll(0, 1, 4),
                     lambda: Panel(c, (Poll(2),)), lambda: Panel(c, (), "10"),
+                    lambda: Panel(c, (Poll(0, 1, 3),), backup=True),
+                    lambda: Panel(c, (), backup=1), lambda: diagnose(0, []),
                     lambda: Panel(replace(c, policy="1"), ())):
             with self.assertRaises(RuntimeError):
                 bad()
