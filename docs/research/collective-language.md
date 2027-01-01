@@ -1181,3 +1181,80 @@ independent listener can cost exponential time. The
 [population law](collective-core.md#one-representative-per-role)
 shows when a few representatives suffice to check an
 arbitrary number of copies, including timed blocks.
+
+## How much information can cross a handoff?
+
+The [fixed rhythm](collective-core.md#can-one-public-bit-and-one-private-bit-suffice)
+makes it easy to confuse three prices. There are bits in
+the installed program, votes on the shared wire, and
+distinguishable states at a recipient. How much of the
+second can reach the third? Hold the initial phase,
+listening masks and renewal schedule of the receiving
+sites fixed. Allow arbitrary senders, even a different
+population of senders in each experiment. After t slots
+require direct outputs (ready for one, A hold for zero)
+at all designated receivers. No private path from the
+senders, no intermediate change of program by a reader.
+Ignore the separate meters and the later drain dates.
+
+**Prediction.** The best possible alphabet has
+(4ᵗ+2)/3 symbols. All A votes matter. A B vote matters
+only if some A vote occurs **strictly later**. Try to
+keep the A bits and exactly this part of B in 2t−1
+receivers for t positive. If correct, this is also an
+event log in which an A pulse commits earlier events.
+Can a subsequent program act on the committed history
+with no external index, scan for the last pulse or
+second copy of the payload? Compare the answer with
+the cost of sending the flags separately, using late
+holds directly, and a receiver that can read the wire
+and compute at the host.
+
+Check both directions in Lean including arbitrary
+detector phases for the upper bound. Use the same local
+proof and small search limits as [above](#comparison-contract).
+Before any further pin runs price the particular
+installation. Compare the whole final register, replies
+and costs as well as the requested answer.
+
+### The last early vote
+
+Call a snapshot blank if there is no A. Otherwise
+use the entire word **strictly before** the last A.
+Its length supplies the position of that final A.
+[Horizon.direct](../../Pinwheel/Collective/FlowHorizon.lean)
+proves that equal snapshots give equal direct bits.
+Before the last A, identical histories and controls give
+identical phases. At the last A, the new early-hold bit
+depends on the previous phase, A and its listener. It
+is independent of B. With no further A it can only be
+retained or cleared by a marker. The proof uses all five
+phases, with no ordering requirement.
+
+[Horizon.capacity](../../Pinwheel/Collective/FlowHorizonCount.lean)
+allows an arbitrary list of messages, a different network
+for each, any feedback visible in the raw votes and
+arbitrary sender and receiver offers. Fix each receiver's
+starting phase and sequence of listener bits and markers,
+and require a common length. If the direct output
+registers identify the message, there are at most
+
+    1 + 1 + 4 + … + 4^(t−1) = (4^t + 2) / 3
+
+possibilities (one at t = 0). The first 1 is blank.
+Thus a four-slot transaction has up to 256 raw transcripts
+but at most 86 direct results. `Horizon.bits` gives one
+independent bit at t = 1 and at most 2t−2 for t ≥ 2.
+The conclusion does not hold for arbitrary phase readout,
+varying receiver programs, new message-dependent markers
+or reading the guard dates. The number of receiver bits
+is a separate bound.
+
+Another consequence, `Horizon.distinguish`, answers a
+minimality question from the [binary compiler](collective-core.md).
+Two sites starting in the same phase can end with
+different direct values only if at least one listener
+choice differs. Arbitrary separate offers cannot replace
+that distinction. Local `flow-proof-188..189`, standard
+axioms. Attainment still needs a single programmed
+network serving the entire alphabet.

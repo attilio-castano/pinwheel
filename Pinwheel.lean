@@ -626,6 +626,8 @@ import Pinwheel.Collective.FlowPeriodicDevice
 import Pinwheel.Collective.FlowPacket
 import Pinwheel.Collective.FlowRelabel
 import Pinwheel.Collective.FlowLabels
+import Pinwheel.Collective.FlowHorizon
+import Pinwheel.Collective.FlowHorizonCount
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel
