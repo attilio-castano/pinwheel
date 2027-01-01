@@ -468,6 +468,11 @@ import Pinwheel.Collective.FlowExamples
 import Pinwheel.Collective.FlowFusion
 import Pinwheel.Collective.FlowVote
 import Pinwheel.Collective.FlowBatch
+import Pinwheel.Collective.FlowRegister
+import Pinwheel.Collective.FlowDecode
+import Pinwheel.Collective.FlowLookup
+import Pinwheel.Collective.FlowWrite
+import Pinwheel.Collective.FlowTransform
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel

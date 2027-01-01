@@ -301,3 +301,34 @@ exhibit both sides. Two free speakers trying to inhibit
 each other leave a different person in charge depending
 on which goes first. This is why sorting arbitrary votes
 by mask is unsafe. Builds `flow-proof-08..10`.
+
+### All transformations, with a one-slot switch
+
+The construction works. [Decode](../../Pinwheel/Collective/FlowDecode.lean)
+identifies the unique surviving addresses,
+[access](../../Pinwheel/Collective/FlowLookup.lean)
+identifies the bits that a row can change and
+[written](../../Pinwheel/Collective/FlowWrite.lean)
+reestablishes the register invariant, including
+every work site. These proofs use the same matrix
+rule for **four** mutually dependent batches. The
+order between batches matters.
+
+In [Flow.execute](../../Pinwheel/Collective/FlowTransform.lean)
+a single fixed sequence realizes the ordered product
+of **any** list of functions, for all inputs. It
+requires complete enumerations of the sites, bit
+positions, row positions and row addresses. The
+size formula holds for nonempty bit lists. This
+is a finite transformation monoid with a direct
+code for bits as availability. The compiler need
+never receive an intermediate address.
+
+There is a revealing edit. Leave out the release
+of A in each table. The same payload now computes
+x ∩ f(x), interpreting x as a
+set of ones. The missing operation was precisely
+the right to write a one over a zero. See
+`select`. Local builds `flow-proof-11..15`.
+The programs still need a source of initial bits,
+credit, timing and a reader to be useful.
