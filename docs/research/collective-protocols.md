@@ -44,9 +44,19 @@ Source, evidence and remaining questions belong here under the
 
 ## Choosing the demonstration
 
-A resolved low records only whether *somebody* is
-pulling. What matters for computation is what a
-chip does differently when the line rises again.
+**Change one data bit and watch 255 decisions reverse.**
+In the [admission experiment](collective-admissions.md#both-replays-reproduce-the-full-cascade)
+a wire says yes to a job. That pulse prevents
+future conflicting jobs from saying yes in turn.
+Each job has its own list of earlier conflicts.
+The host sends the whole schedule without knowing
+any intermediate answers. One receiver gets the
+parity. Each participant can also tell which
+earlier job blocked it, by timing its own finish.
+Count the 774 devices, their uploads and all
+the concurrent host ports when showing this.
+
+What to look at next depends on the question.
 
 * Start with a [common calendar](#first-decision-december-30).
   One device per participant. Show time accumulating a count.
@@ -73,6 +83,22 @@ chip does differently when the line rises again.
   of counters race to [resolve a shortage](collective-deadlines.md).
   The first marker addresses a policy, so even its
   timing uncertainty has a communication cost.
+* To follow **different answers from the same
+  transfer**, let each supplier ask for a
+  [rank](collective-standings.md) and each buyer
+  for a [minimum matching cost](collective-assignment.md).
+  There is an [exact limit](collective-listeners.md)
+  on what can be added directly to one clock.
+* To program with the replies, let a
+  [listener](collective-checkpoints.md) drop out
+  permanently at a failed test. [A group](collective-rectangles.md)
+  of survivors can now answer a question about
+  two prior winners. [Two groups at once](collective-coincidence.md)
+  change the exponent in the price of parity.
+  [Pooling two zero cases](collective-axes.md)
+  attains the minimum width for one fixed vote.
+  Try letting a listener [become a supplier](collective-opportunities.md)
+  inside the same transfer.
 
 The cheapest and most expressive choices need not
 coincide. Distinguish the number of bits **edited**,
