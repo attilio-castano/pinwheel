@@ -265,3 +265,71 @@ old fees if one also knows who passed. The two
 and marker jitter contract are inherited from
 the original schedule. Builds
 `checkpoint-proof-15..20`.
+
+### Can the suppliers still read their own answers?
+
+The suffix surcharge depends on who is live.
+A supplier outside the first k gets m more
+detector credits and no relay fees when
+silent. Subtracting m only on *those* ports
+would require knowing the result. Test a
+one-slot remedy when there could be any such
+port. Make the cover alone speak A once. Keep
+all listeners silent and preserving both
+phases. Arm D on **every** supplier. Predict
+the pre-export R and D′ then survive unchanged
+on all suppliers whether or not we ask about
+a prefix, disable a port or clip the order.
+A passing listener gets one extra unused
+credit. Count the additional slot when k is
+less than the number of installed providers,
+even on a sparse roster. Compare against
+omitting that slot. Test if the two raw
+balances alone can ever be ambiguous with it
+omitted. Use the existing small-check limits.
+
+### A real ambiguity
+
+Port 000 asks its own rank among keys with
+prefix 00. Three rounds, installed providers
+000, 001, 010, 011, 111. Include a listener
+that always passes, then one export slot
+in which that listener speaks. RX says yes.
+Only the private enables elsewhere change.
+
+| Active in decimal | Answer | Earlier (R,D′) | With silent export | With cover pulse then export |
+| --- | ---: | --- | --- | --- |
+| 0,1 | 2 | 6,7 | 6,7 | 6,7 |
+| 0,2,3,7 | 1 | 6,6 | 6,7 | 6,6 |
+
+In `checkpoint-seal-01` the ambiguous raw
+fetch dates coincide at 216 and 338. Thus
+no decoder at that port taking only its
+local data, these dates and the policy bit
+can succeed. The publicly visible orders
+differ. In the larger roster port 000 is
+still live at the last retirement.
+
+[The additional slot](../../Pinwheel/Collective/CheckpointSeal.lean)
+puts every provider in a muted phase. It
+[keeps R and D′](../../Pinwheel/Collective/CheckpointProtected.lean)
+unchanged and charges that live listener
+one more unused detector credit.
+[The vote](../../Pinwheel/Collective/CheckpointReuse.lean)
+still takes place on the same packet.
+Local builds `checkpoint-proof-21..23`.
+[The compiler](../../scripts/collective/checkpoints.py)
+includes the pulse if needed. With at least
+as many rounds as providers, all active
+providers have already retired. No extra
+slot is then scheduled.
+
+What if only ranks matter? A second side
+is available when the meter uses just the
+early vote. Have **any surviving suppliers
+offer late** in every group. R and D′ should
+both increase by m on those ports. Predict
+the rank difference is unchanged. Price
+this change in public information and rule
+out any pollution of the early readout.
+Use the same comparison and bounds.

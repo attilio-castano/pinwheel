@@ -88,13 +88,14 @@ class Provider:
 class Query(NamedTuple):
     test: int
     drive: int
+    stop: int = 0
 
 
 def observe(queries, d):
     yield 1, 0
-    for test, drive in queries:
+    for test, drive, stop in queries:
         for x in bits(d):
-            yield int(bool(drive & x)), 2 if test & x else 0
+            yield int(bool(drive & x)), 2*int(bool(test & x)) + int(bool(stop & x))
         yield 0, 0
 
 
@@ -221,11 +222,40 @@ def provider_cost(p, d, winners):
     return Balance(charges, reached)
 
 
-def listener_cost(queries, d, winners):
-    charges = reached = 1
+class Result(NamedTuple):
+    passed: bool
+    paid: int
+    unspent: int
+
+    def link(self, more):
+        if not self.passed:
+            return self
+        return Result(more.passed, self.paid+more.paid, self.unspent+more.unspent)
+
+    @property
+    def balance(self):
+        return Balance(1+self.paid, 1+self.unspent)
+
+
+def receipt(q, d, winner):
+    """First event, MSB first. On a tie D comes before the selected high."""
+    high = (winner & q.test).bit_length()
+    stop = q.stop.bit_length()
+    failed = bool(stop and stop >= high)
+    first = max(high, stop)
+    paid = (q.drive >> max(0, first-1)).bit_count()
+    return Result(not failed, paid, d+1-first-int(failed))
+
+
+def listener_result(queries, d, winners):
+    r = Result(True, 0, 0)
     for j, q in enumerate(queries):
         y = winners[j] if j < len(winners) else 0
-        after = (y & q.test).bit_length()
-        charges += (q.drive >> max(0, after-1)).bit_count()
-        reached += d+1-after
-    return Balance(charges, reached)
+        r = r.link(receipt(q, d, y))
+        if not r.passed:
+            break
+    return r
+
+
+def listener_cost(queries, d, winners):
+    return listener_result(queries, d, winners).balance
