@@ -9418,3 +9418,31 @@ context for any later host trial separately.
   use at most propext, Classical.choice and
   Quot.sound. These logs are local and reproducible.
   Packet checks and physical claims remain separate.
+
+### Admission and election comparisons, January 1
+
+* At `56322439`, `build/collective/admissions-01/passed.json`
+  records [full agreement](collective-admissions.md#both-replays-reproduce-the-full-cascade)
+  in 4,850.094 s for 13 sessions. Protect the
+  inputs, comparison record, both model reports
+  and the earlier source pilots. The local 622 MiB
+  includes intermediate partitions which can be
+  rebuilt with the same functional gate inputs.
+* At `c6848b82`, `priority-test-01` and
+  `priority-source-01` (17.770 s) cover 12
+  [field-layout sessions](collective-prefixes.md#results-from-connected-uploads).
+  `reciprocal-test-01`, `reciprocal-search-01`,
+  `reciprocal-guards-01` and `reciprocal-source-01`
+  cover [the first reciprocal trials](collective-reciprocity.md#what-the-first-controls-showed).
+  Keep the search and control reports alongside
+  the primary pilot data. Deliberate wrong results
+  belong to the comparison.
+
+* `reciprocal-source-02..03` at the same source
+  commit took 64.351 and 36.077 s. These give
+  the [64-member receipt change](collective-reciprocity.md#one-change-chooses-a-different-partner-at-every-port)
+  and [cost of changing the order](collective-reciprocity.md#the-same-population-two-selection-rules).
+  `reciprocal-suites-01` verified registration
+  of all nine new suites and 150 total.
+  Preserve the 23 per-session records with
+  their inputs, timings and log digests.

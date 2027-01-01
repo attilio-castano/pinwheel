@@ -9,12 +9,13 @@ from streaming_wire_cases import require
 
 from . import (address_pins, admission_pins, alignment_pins, allocation_pins, arbitration_pins,
                barrier_pins, booking_panel, booking_pins, cadence_pins, catalan_pins,
-               compatibility_pins, context_pins, count_pins, coverage_pins, crossings, final_pins,
-               front_pins, hall_pins, handoff_pins, matrix_pins, option_pins, overlap_pins,
-               ownership_pins, rank_pins, relation_pins, relative_pins, revival_pins, ring_pins,
-               rule_pins, run_pins, serial_alignment_pins, skew_pins, stages_pins, statistic_pins,
-               switch_pins, tally_pins, team_pins, timed_pins, triangle_pins, turn_pins, veto_pins,
-               vote_pins, weighted_pins, window_pins)
+               compatibility_pins, context_pins, count_pins, coverage_pins, crossings, duplex_pins,
+               final_pins, front_pins, hall_pins, handoff_pins, matrix_pins, option_pins,
+               overlap_pins, ownership_pins, priority_pins, rank_pins, relation_pins,
+               relative_pins, revival_pins, ring_pins, rule_pins, run_pins, serial_alignment_pins,
+               skew_pins, stages_pins, statistic_pins, switch_pins, tally_pins, team_pins,
+               timed_pins, triangle_pins, turn_pins, veto_pins, vote_pins, weighted_pins,
+               window_pins)
 
 SHORT = (
     rank_pins.rank, rank_pins.rank_controls,
@@ -98,10 +99,18 @@ SWITCH = (
     switch_pins.switch_small, switch_pins.switch_controls, switch_pins.switch_teams,
     switch_pins.switch_byte,
 )
+PRIORITY = (
+    priority_pins.priority_small, priority_pins.priority_control, priority_pins.priority_edit,
+    priority_pins.priority_compare,
+)
+DUPLEX = (
+    duplex_pins.duplex_small, duplex_pins.duplex_controls, duplex_pins.duplex_witness,
+    duplex_pins.duplex_path, duplex_pins.duplex_orders,
+)
 ALL = (SHORT + LARGE + TIMESTAMPS + BOOKING + CATALAN + FRONTS + ALIGNMENTS
        + VETO + RELATIONS + TURNS + CONTEXTS + OPTIONS + SKEW + STATISTICS + ALLOCATION + HALL
        + TIMED + TEAM + ADDRESS + OVERLAP + TALLY + STAGES + CADENCE + ARBITRATION + ADMISSIONS
-       + REVIVAL + HANDOFF + SWITCH)
+       + REVIVAL + HANDOFF + SWITCH + PRIORITY + DUPLEX)
 SUITES = {f.__name__: f for f in ALL}
 require(len(SUITES) == len(ALL), "Repeated network suite")
 

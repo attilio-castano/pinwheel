@@ -502,3 +502,43 @@ layouts with and without a class 15 offer. In short
 sessions the last RX transfer may dominate the
 nominal slot saving. Defer RTL and gate decisions
 until the actual cost is known.
+
+### Results from connected uploads
+
+At `c6848b82`, `priority-test-01` passed five host
+checks. The 12 joined source runs in
+`priority-source-01` finished in 17.770 s. The
+extra listener recorded the requested flags 1111
+while preserving both tied senders. Continuing
+the competition through the payload instead gave
+1010 and retained only the second sender as
+predicted. Changing one TX bit of one sender took
+the tied flags from 1110 to 1111. Its RX parity
+changed from zero to one and the raw trigger
+advanced from 423 to 419 without changing any of
+the four participants' private dates.
+
+| Four-sender cost | Aligned fields | Separate rounds |
+| --- | ---: | ---: |
+| Active slots | 5 | 8 |
+| TX bits | 138 | 201 |
+| Raw parity sample for (15,15) | 419 | 455 |
+| Raw parity sample for (14,0) | 427 | 475 |
+| Cold start through full host release | 1,973 | 1,989 |
+
+Read the record through the independent whole-word
+listener in these four comparisons. Parity here
+is over the **encoded** word, so its bit can change
+with the layout at a fixed decoded record. The
+sampling date includes credit consumption by the
+meter. Savings of 36 clocks in the slot schedule
+gave only 16 elapsed clocks after host service.
+
+### Replay decision
+
+Use all four suites in the order above, including
+the deliberately wrong comparison. Predict 357,689
+chip edges and trace digest
+`12d5bc6de98c9bd703036c9d4e33d6ac03b3169898ef6630b68f33cddf3fe913`.
+Allow 400,000 chip edges per model and source
+regeneration under the [same comparison rules](collective-arbitration.md#replay-decision).

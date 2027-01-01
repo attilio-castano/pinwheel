@@ -503,3 +503,169 @@ and stop on unexplained mismatches. Decide digital
 replay after checking the complete source results.
 The comparisons count all repeated masks and the
 faster service clock. No external hardware trial.
+
+## What the first controls showed
+
+At `c6848b82`, `reciprocal-test-01` passed 13 checks.
+All 720 pair orders agreed with their compressed
+versions on all 16 four-member inputs. The tests
+also exercised every subset at arities one to ten
+on tree, chain and regenerated chain examples,
+and every rectangle from 1×1 through 7×7.
+The tick checks include 2,304 short mask sequences
+and the 256 observer selections on four slots,
+each with four combinations of final path lags.
+See [logical tests](../../test/test_collective_cancellation.py)
+and [contact tests](../../test/test_collective_duplex.py).
+
+### Price in the old language
+
+`reciprocal-search-01` exhausted the
+[simultaneous image search](../../scripts/collective/handshake_search.py).
+Each column below shows minimum slots. The target
+refers only to A and B unless the helpers must
+return in a specified state. A dash means unreachable
+in the finite closure. All additional members are
+initially live. The search uses exactly the listed
+ports.
+
+| Initially live helpers | Test ∅ too | Reachable states | Ignore helpers | Leave muted | Leave live |
+| ---: | :---: | ---: | ---: | ---: | ---: |
+| 0 | yes | 102 | — | — | — |
+| 0 | no | 29 | — | — | — |
+| 1 | yes | 1,541 | — | — | — |
+| 1 | no | 470 | 5 | 5 | 6 |
+| 2 | yes | 55,540 | 4 | 4 | 7 |
+| 2 | no | 3,886 | 4 | 4 | 6 |
+
+For example label two helpers H and J. In one-vote
+notation each step drops the target on hearing *any*
+source. Run A → H, H → J, B → {A,H}, {H,J} → {B,H,J}.
+From ∅,A,B,AB plus both helpers, this gives
+∅,A,B,∅ with both helpers spent. H first stores
+the complement of A. Next J stores A.
+The third step withdraws A if B was present. It
+also clears H in that case. The last step can
+therefore withdraw B if A was present, then clear
+the remaining helpers. These are host search
+minima with a separate check of every returned
+word in the three-phase transition model. The
+new operation uses one slot, without a live
+helper. It pays for two faster timing streams
+and uses a different renewal waveform.
+
+### Joined pilot
+
+`reciprocal-guards-01` checked the adverse offsets.
+`reciprocal-source-01` at the same commit ran all
+17 short connected sessions in 27.325 s (578,611
+chip edges). The tables below use **guard ticks
+from the first slot**, not host clocks from reset.
+Each bilateral detector date changes from 58 to
+46 when both parties volunteer. Both must reach
+46 together.
+
+| Volunteers | Relay dates | Detector dates | RX raw tick | RX |
+| --- | --- | --- | ---: | ---: |
+| None | 32,32 | 58,58 | 31 | 0 |
+| A | 28,32 | 58,58 | 31 | 0 |
+| B | 32,28 | 58,58 | 31 | 0 |
+| A and B | 28,28 | 46,46 | 35 | 1 |
+
+One tick on either final path, or both, preserved
+the unilateral answer. A marker delay of two
+read the released boundary at tick 33 instead.
+Delaying X by two fast clocks changed the
+unilateral answer to one at tick 36. Delaying
+the private Y sources by the same amount changed
+the bilateral answer to zero at tick 31. The
+packets all succeeded. Separately, one change to
+the first renewal marker in the third slot released
+one earlier endpoint to accept a second partner.
+The address changed from one to two and RX moved
+from tick 71 to 75.
+
+In the equal-cost four-member identity comparison
+only a,c,d were available. Under the tree, c and
+d paired. Under the non-tree rule, a and c paired.
+Each used 396 TX bits, 2,031 elapsed guard clocks
+through release and the same RX bit one at tick 95.
+The detector dates were respectively 198,126,150,150
+and 150,126,150,198. Thus the latest private
+completion selected a versus d.
+
+### One change chooses a different partner at every port
+
+`reciprocal-source-02` took 64.351 s. Each path
+case has 64 private sources, 64 relays, 64
+detectors and six shared devices. Take slot
+zero to load availability, then slots 1 through
+63 for the consecutive pairs of vertices. The
+first contract is (0,1). In a sustained pair
+program with bilateral offers, slot k inhibits
+the endpoints from k to the end. Each loses
+n−k+1 of n+1 credits, so the detector date is
+E+12k+4. Sentinel n means no commitment and
+zero means absent at initialization.
+
+| Initial vertex zero | First eight decoded receipts | Final four | Accepted | RX raw tick after install | RX |
+| --- | --- | --- | ---: | ---: | ---: |
+| Off | 0,2,2,4,4,6,6,8 | 60,62,62,64 | 31 | 1,261 | 1 |
+| On | 1,1,3,3,5,5,7,7 | 61,61,63,63 | 32 | 1,265 | 0 |
+
+The two transcripts differ in one private
+EXCHANGE64 data bit and its checksum. Of 999
+runtime replies only the RX bit and its checksum
+differ. All 64 local receipts changed as well.
+Read a receipt at its own pins with a host timer.
+The reported reply packets do not carry those
+timestamps.
+
+Each trial cost 919,263 chip edges, 34,970 TX
+bits, 1,593 commands, 392,094 total transaction
+clocks across both rates, and 3,655 elapsed guard
+ticks through release (7,310 fast ticks). It
+needed 198 devices with separate host ports. The
+known path itself is cheap to specify. This is a
+demonstration of local agreements and a shared
+test of their total, with no runtime rescheduling.
+
+### The same population, two selection rules
+
+`reciprocal-source-03` ran in 36.077 s. Both
+programs count cancellations on 16 members.
+On 15 available inputs (all but number zero)
+the tree selects member one, while the chain
+selects member 14. The RX bit is one for seven
+cancellations, then zero for eight after flipping
+one initialization bit. The new input leaves
+neither an owner nor an unmatched request.
+
+| Per run, 54 devices | Binary tree | Forced order |
+| --- | ---: | ---: |
+| Cancellation instructions | 15 | 106 |
+| Total active slots | 17 | 108 |
+| TX bits | 2,767 | 16,326 |
+| Commands | 328 | 534 |
+| RX ticks from installation | 601 or 605 | 1,693 or 1,697 |
+| Elapsed guard ticks through release | 2,339 | 4,887 |
+| Individual chip edges | 156,763 | 342,767 |
+
+There is no reason to pay for the chain just
+to compute the count. The selection rule is
+what changes. These two examples alone do not
+establish optimality for either identity.
+
+### Replay decision
+
+At a clean commit run `duplex_small duplex_controls
+duplex_witness duplex_path duplex_orders`. Predict
+23 sessions and 3,416,197 chip edges. Allow 3.5
+million chip edges per digital model and per
+regenerated connected source under the
+[existing comparison rules](collective-arbitration.md#replay-decision).
+Keep the priority case for separate replay.
+Require trace
+`d7c41eee5e7aab1b2d8cf74aa141f8de92022bb0bac4d65011320fa887aef231`
+and the same results as all three pilots outside
+source flags and grouping metadata.

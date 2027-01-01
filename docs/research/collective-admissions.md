@@ -391,3 +391,24 @@ readback, resource and failure rules as
 [arbitration](collective-arbitration.md#replay-decision).
 Require agreement with both sets of source receipts
 outside the model and partition metadata.
+
+### Both replays reproduce the full cascade
+
+At clean `56322439`, `admissions-01` ran in
+4,850.094 seconds. All 13 connected runs agreed
+with the earlier pilots, including the trace
+digest above. The RTL and zero-delay guard-03
+functional partitions reproduced 13,769,488
+chip edges apiece. All four JSON suites agree
+byte for byte between models. Their result digest is
+`399c4b8b1e8a6d3cc54bf73e4ff9003e615e1a27a902655dc96b8cc37b01a1ac`.
+Comparison with the two independent sets of pilot
+reports excluded only the source-mode indicator
+and physical grouping of simulator processes.
+The changed first edge flipped all 255 subsequent
+admissions. All local blocker dates were recovered
+in both examples. Gate partitions replay the
+assumed pre-edge inputs and the checker resolves
+them from the returned outputs. This does not
+measure skew, fanout, wire rise time or physical
+operation of a connected 774-port system.
