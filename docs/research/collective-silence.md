@@ -305,3 +305,67 @@ one decoder with the complete controls, including
 the date enables. Compare also the opposite
 direction and an interactive search. Do not infer
 a bound for each individual host from this test.
+
+## Two very different fixed messages
+
+Suppose everybody requests. Fix the field memberships.
+Vary only their enables and the open dates at the
+controller. The calendars give one possible objection
+bit per job and date, independent of the controller.
+Call a job addressed if some field setting leaves
+just it elected. Assume all p jobs can be addressed.
+
+**Calendars to controller.** The exact cost is pd
+bits. This holds for one arbitrary deterministic
+fixed-length binary encoding of all calendars
+together. The decoder knows all controls. Address
+one job and open just one date. Success reads the
+complement of an arbitrary entry. Therefore distinct
+matrices need distinct messages. Sending the entire
+matrix attains it. This also bounds one simultaneous
+OR batch where control contributions can be supplied
+at the decoder.
+[Meeting.Fixed.cost, sendAll and batch](../../Pinwheel/Collective/FlowCalendarCost.lean).
+
+**Controller to calendars.** Now put every calendar
+at the decoder. For all-requesting inputs only the
+elected team T and open dates U matter. The
+[answer equivalence](../../Pinwheel/Collective/FlowAskCost.lean)
+is exact.
+
+* No date gives constant failure. An empty team with
+  some open date gives constant success.
+* Otherwise two settings are equivalent precisely
+  when both T and U agree. An all-clear matrix
+  detects nonempty U. Give one job vetoes everywhere
+  to test whether it belongs to T. When T is nonempty
+  give everybody vetoes everywhere except at j to
+  test whether j belongs to U.
+
+With M possible nonempty teams and d > 0, this gives
+1 + M(2ᵈ−1) distinct functions plus one if the empty
+team can be elected. Indexing these functions pays
+the rounded up binary logarithm for a single message.
+
+[Meeting.Controls.bound](../../Pinwheel/Collective/FlowControls.lean)
+needs only p addresses and one setting with two
+distinct winners. Then at least (p+1)(2ᵈ−1)
+messages are necessary. The same witness needs
+at least p+1 distinct field settings even before
+considering the open dates.
+
+For p = d = 256 the two costs are **65,536 bits**
+and **at least 265 bits**. If nine fields suffice,
+sending those settings and all date enables attains
+the latter bound, for a **joint decoder**. To return
+the result to the controller add one answer bit.
+An interactive controller can instead identify
+the few winners and query just their rows. Neither
+of these fixed-message arguments lower-bounds an
+interactive algorithm, a deployment with replicated
+calendars, or the total work of installing the
+Pinwheel units. The forward bound is for matrices
+encoded before the independent controls, even on the
+all-requesting slice. `flow-proof-239..241` check
+the access, equivalence, lower bounds and the
+matrix round trip in Lean with standard axioms.
