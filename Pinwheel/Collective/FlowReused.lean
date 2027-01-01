@@ -45,7 +45,7 @@ theorem lookupResult :
 theorem sameCode :
     (chain a b e f i).code = Chain.program a b e f i := by
   simp only [chain,repair,Chain.program,equip,lookup,Adapter.table,testBit,Stage.thenDo,Chain.stage,
-    List.map_append]
+    Adapter.same,List.map_append]
 
 theorem chainResult :
     (chain a b e f i).Sees (Chain.atSlot n) (fun _ => !f (Chain.start n a b e) i) .late := by

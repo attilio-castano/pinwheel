@@ -1,5 +1,6 @@
 import Pinwheel.Collective.FlowStage
 import Pinwheel.Collective.FlowPeriodicTable
+import Pinwheel.Collective.FlowLabels
 
 /-! The exact test for a fixed continuation of a direct register.
 Compile finite instances by choosing one row for every used address. -/
@@ -16,9 +17,18 @@ def Enough (a : α → β) (d : α → γ) := ∀ x y, a x = a y → d x = d y
 def read [DecidableEq β] (l : List α) (a : α → β) (d : α → γ) (other : γ) (i : β) :=
   (l.find? fun x => decide (a x = i)).elim other d
 
+def prepared (h : SetOf n → SetOf n) :=
+  Periodic.pad (Periodic.limit n) (Labels.compile Periodic.blockAt h)
+
+theorem same (h : SetOf n → SetOf n) : prepared h = Periodic.fixed h := by
+  rw [prepared,Labels.compile_eq]
+  rfl
+
 def table (h : SetOf n → SetOf n) :
     Stage (List.finRange n) enroll enroll h (5*Periodic.limit n) :=
-  ⟨(Periodic.fixed h).map Binary.emit,by simp [Periodic.fixed_clock.2],fun _ => Periodic.fixed_effect⟩
+  ⟨(prepared h).map Binary.emit,by simp [same,Periodic.fixed_clock.2],fun _ => by
+    rw [same]
+    exact Periodic.fixed_effect⟩
 
 theorem Enough.read [DecidableEq β] (z : Enough a d) (c : Covers l)
     (other : γ) (x : α) : Adapter.read l a d other (a x) = d x := by

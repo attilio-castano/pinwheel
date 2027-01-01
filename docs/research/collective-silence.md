@@ -544,3 +544,52 @@ Try using the existing verified relabelling inside
 and the original proof that the queue program is
 identical to the earlier lowering. Use the small
 limits above.
+
+### The adapter now uses the fast planner
+
+At `bcef4180` the first process had used
+124.79 CPU seconds after 126 seconds elapsed.
+I ended the single reference compiler at this
+point (exit 143). It had completed nine requests
+and was compiling the first three-job table,
+zero-based case 9. This is a manual stop and
+a partial result, with the input in
+`language-circuits-01/run.log`.
+
+[Adapter.same](../../Pinwheel/Collective/FlowAdapter.lean)
+uses the earlier vector planner and proves equality
+with the original definition. This changes the
+default **library** path. `Library.sameCode` still
+holds. `flow-proof-262`, standard axioms. At the
+same inputs the entire 14-case comparison in 02
+finished in about 1.6 seconds including startup.
+This improves offline compilation. The time spent
+on the wire is unchanged.
+
+Run from the checkout, substituting a batch name.
+
+```sh
+PYTHONPATH=scripts python3.12 -B -m collective.flow_examples small
+```
+
+| Batch | Tag suffix | Requests | Slots | TX cells checked | Raw port ticks |
+| --- | --- | ---: | ---: | ---: | ---: |
+| small | 02 | 14 | 6,068 | 324,108 | 3,081,600 |
+| large | 03 | 2 | 566 | 1,182,316 | 12,369,840 |
+| trees | 04 | 1,058 | 12,692 | 962,600 | 9,206,016 |
+| timing | 05 | 780 | 11,704 | 1,446,414 | 14,277,912 |
+| queue | 06 | 450 | 5,625 | 482,925 | 4,672,800 |
+| Total | | 2,304 | 36,655 | 4,398,363 | 43,608,168 |
+
+All emitted cells and raw-clock predictions
+agreed. `trees` uses every expression through
+five jobs and seed 894 for inputs to one or
+two scans. `timing` includes the redundant
+seventh tick and all words through four sites.
+`queue` goes from one through nine jobs,
+seed 64. Local reports and content hashes are
+in `build/collective/language-circuits-*/run.log`.
+These independent emissions compare the compilers
+on selected inputs. The transport protocol,
+simultaneous connections and gates are a later
+check.
