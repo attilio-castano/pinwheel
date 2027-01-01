@@ -574,6 +574,13 @@ import Pinwheel.Collective.FlowShortSpare
 import Pinwheel.Collective.FlowChoose
 import Pinwheel.Collective.FlowSettle
 import Pinwheel.Collective.FlowFallback
+import Pinwheel.Collective.FlowRoleCheck
+import Pinwheel.Collective.FlowTwoRoles
+import Pinwheel.Collective.FlowTrio
+import Pinwheel.Collective.FlowTrioCheck
+import Pinwheel.Collective.FlowTrioStart
+import Pinwheel.Collective.FlowTrioEdit
+import Pinwheel.Collective.FlowTrioTable
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel

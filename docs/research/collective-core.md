@@ -953,3 +953,71 @@ may force expiry on both sides even when masks
 are unrestricted. A width-two obstruction suffices.
 Also test any shorter route offered by the
 three-role cases and readout using just Trio.
+
+## Three commands suffice at the right asymptotic cost
+
+**Every n-bit transformation on exactly n data sites,
+in ≤51·2ⁿ slots**, plus one load slot. No hidden
+scratch voters. The [older direct table](collective-inplace.md)
+uses n+4 sites and ≤45·2ⁿ slots. Both have the
+right order of growth by the existing information
+bound. The six-slot difference is for bounds on
+an edit. It says little about a specific table.
+
+[Role.certifies](../../Pinwheel/Collective/FlowRoleCheck.lean)
+tests only the represented (role, initial bit) pairs,
+even when the table edit is irreversible.
+[Role.complete](../../Pinwheel/Collective/FlowTwoRoles.lean)
+makes the nine-input test sufficient for two
+arbitrarily large, **nonempty** groups. Membership
+in the first group plays the role of the Boolean
+true. Let D denote that group, E its complement.
+The proof distinguishes the two initial bits within
+each group. The instructions themselves see only
+the group.
+
+All three [words](../../Pinwheel/Collective/FlowTrio.lean)
+share an eight-slot prefix with a useful interface.
+
+    P(D) A(∅) P(E) B(E) B(D) P(D) B(D) B(U)
+
+If the input was empty, everyone is now free.
+Otherwise the original people all wait on B
+and all missing people are still on A. This
+[makes silence a branch condition](../../Pinwheel/Collective/FlowTrioStart.lean)
+while retaining the roster. Append any of
+
+| Change | Remaining instructions |
+| --- | --- |
+| Empty ↔ D | A(D) A(E) B(∅) P(E) B(E) A(∅) P(E) A(U) B(∅) |
+| Empty ↔ U | A(U) B(∅) A(U) B(∅) |
+| Only empty → D | P(E) A(∅) A(U) B(∅) |
+
+The [four small kernel decisions and negative control](../../Pinwheel/Collective/FlowTrioCheck.lean)
+use no axioms. The compiled state, public answers
+and charges use the general population law. Whatever
+the decision, the new roster is ready in canonical
+form with all its zeros on A. No result is read,
+translated or put back by the host.
+
+[One edit](../../Pinwheel/Collective/FlowTrioEdit.lean)
+swaps empty with the source, edits empty and
+undoes the first swap. Take D equal to the
+destination of a proper exchange or assignment.
+For a full exchange, divide at the first site,
+using just A(U) if there is no other site.
+To send empty to full irreversibly just wake
+with A(∅). Coincident empty points cost nothing.
+The [table proof](../../Pinwheel/Collective/FlowTrioTable.lean)
+uses exactly the earlier elimination theorem.
+A(Xᶜ) is the load from a fresh bank. Its only
+input-dependent choice at any site is that
+person's own bit. For the zero-bit theorem the
+only table is the identity. Hardware applications
+need a nonempty bank.
+
+Local `flow-proof-123..129`. Joint import and
+axiom reports in 126 and 129 use at most the
+three standard axioms. At this point the result
+is mathematical. CPU implementation, receiver,
+pin replay and physical conditions are separate.
