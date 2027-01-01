@@ -1733,3 +1733,76 @@ results apply even with redundant receivers.
 
 `flow-proof-201..204`, standard axioms. The two
 coverage proofs share one finite counting lemma.
+
+### At minimum width the decoder is unique
+
+**[Rigid.Template.rigidity](../../Pinwheel/Collective/FlowCriterion.lean).**
+Keep the hypotheses above and use exactly t+(t−1)
+direct receiver bits, with truncated subtraction.
+The roles are fixed up to permutation. Regardless
+of the networks making the offers, the actual output
+on each message must be the following vector.
+
+| Position | Direct bit, 1 means ready | Mandatory listening | Freedom left |
+| --- | --- | --- | --- |
+| Aⱼ for 0 ≤ j < t | ¬Aⱼ | first at j, hear A there, never A later | B at j or later |
+| Bⱼ for 0 ≤ j < t−1 | Bⱼ ∨ no later A | first at j, hear B alone there, then all later A, no other B before the end | B at the final slot |
+
+The last column lists optional listener choices.
+These can affect charges and physical phases.
+With the forced marker schedule this table is
+also a sufficient static test for the **receiver**
+when final B is silent. `Rigid.criterion` proves
+both directions. Producing the required public
+votes is a separate source and wiring obligation.
+The folded installation establishes attainability.
+
+[The probes](../../Pinwheel/Collective/FlowProbes.lean)
+give a short way to understand the rigidity.
+
+* Begin with j double votes. All sites that have
+  listened so far are committed. Change the next
+  A with B absent, then offer A alone at every
+  remaining position. Some site had to listen to
+  A for the first time at j, and must never hear
+  A later. Otherwise the suffix erases the difference.
+* Keep that A present and vary B. Commit via a
+  later A. Only a B-only first listener at j can
+  distinguish these two cases. There must be one
+  for every nonfinal j.
+* [These first events](../../Pinwheel/Collective/FlowFirstRoles.lean)
+  already exhaust every site at minimum width.
+  Now put a single later A at any chosen k.
+  That same B listener must hear A at k. Insert
+  B at every intervening position before a final
+  A. The listener must ignore those Bs, or the
+  missing B at j gets overwritten.
+* [Recover the output](../../Pinwheel/Collective/FlowUnique.lean)
+  by scanning for the first contact. Optional
+  listener bits cannot change the result.
+
+For t ≥ 1, counting the free binary choices in the
+table gives `4 · (2t−1)! · 2^(t(t+1)/2 + t−1)`
+labeled control schedules. The factor four is
+the irrelevant initial marker. Each schedule
+has a unique role assignment. At least
+**t + t(t+1)/2 − 1** receiver listening bits
+must be enabled. The sparse construction uses
+exactly this many. These counts are pencil
+consequences of the classification. The criterion,
+rigidity and direct closure are Lean results
+(`flow-proof-205..208`, standard axioms).
+Vary the initial phases, supply input-dependent
+listen masks or accept late holds as output and
+these conclusions need a new argument.
+
+**Executable check to run after the pin replay.**
+Build a static classifier for this boundary,
+then compare it to the independent phase machine
+for all labeled profiles of one and two slots.
+Check the count at three slots by grouping
+permutations and exploiting listener symmetries
+if useful. Test folded full-alphabet writes,
+a redundant receiver and representative timing
+counterexamples. Use the same bounded partitions.
+No further connected replay assumed.

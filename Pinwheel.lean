@@ -642,6 +642,10 @@ import Pinwheel.Collective.FlowDrivers
 import Pinwheel.Collective.FlowReplay
 import Pinwheel.Collective.FlowRenew
 import Pinwheel.Collective.FlowFirstVote
+import Pinwheel.Collective.FlowProbes
+import Pinwheel.Collective.FlowFirstRoles
+import Pinwheel.Collective.FlowUnique
+import Pinwheel.Collective.FlowCriterion
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel
