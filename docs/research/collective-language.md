@@ -213,3 +213,23 @@ Local single-thread builds `flow-proof-03..06`.
 Direct checks of `four`, `hidden`, `handoff`, `physical`,
 `match_overlap`, `decisions` and `reported` use at most
 propext, Classical.choice and Quot.sound.
+
+## The scheduling test
+
+Suppose an abstract instruction releases the participants
+held on B after an A vote. If B was silent we can omit
+the B marker **during that vote**. They still miss the A
+vote. They are ready for the next instruction. No extra
+slot. The check uses the declaration of a quiet side.
+A mask that happens to have no speakers in today's
+input earns no such saving. Clearing A also requires a
+quiet B for the three-state contract.
+
+[Flow.price](../../Pinwheel/Collective/FlowFusion.lean)
+proves the local rewrite for an arbitrary suffix. Offers
+are unchanged. The missing detector charge is one iff
+the participant was held just before the release.
+A shorter program also has a smaller initial credit
+and an earlier drain. Recompute both reports. A decoder
+that reads dates from the old schedule is unsafe.
+Build `flow-proof-07`.
