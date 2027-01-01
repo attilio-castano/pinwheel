@@ -300,3 +300,57 @@ extensionality and quotient soundness. The forced order,
 five-slot optimality, two compilers, duration and device
 results use the three standard axioms. No pin replay is
 implied by this result.
+
+## A speed test for the smaller vocabulary
+
+A much stronger conjecture than a poor bound on the table
+compiler. Try to show **every** clean reversible four-command
+program approximates a fixed bit flip or identity, separately
+at each position. Measure the number of disagreements with
+the better constant choice over the full n-bit cube. The
+conjectured cost is ≤ 4n disagreements per Retire command
+for each position. Then flipping i exactly when j is absent
+would require ≥ 2ⁿ⁻¹/(4n) Retires, against eight slots by
+changing just one Protect command to allow a single independent
+listener. Same n data sites, initial state, no helper, no
+host prompt and a clean reusable output on every input.
+Compare against existing native operation costs too.
+
+Proposed argument, to test. A retirement leaves no free
+sites. Its two equal sets must encode a permutation if the
+whole program is injective. Before the last question in
+such a segment only the empty input may have changed its
+membership. Each Wake can only send membership to full
+and the last question admits at most two versions of full.
+A nontrivial earlier wake must already send empty there.
+
+Thereafter free sites never disappear completely in a
+Protect. Among a nonempty free set keep just those having
+the lexicographically best sequence of mask bits. An
+initially blocked group can become free only at the first
+subsequent Wake. Its candidates are exactly the missing
+people. This gives two different lists of priorities,
+one a suffix of the other.
+
+Pick d of highest priority in the longer list. Every
+output containing d must have used the blocked branch.
+Consider an output missing exactly j and k, distinct
+from d. Both must have survived the shorter list. Thus
+*all sites other than d tie* in that list. Activity after
+the Wake can never add a bit outside d except on the
+unique output missing just d. Allow also one exceptional
+input, empty. Conservation under a permutation bounds
+deletions as well. If the shorter list separates d from
+the others, staying zero at d should cost a deletion on
+another position or one of the two exceptions. Otherwise
+d cannot be added except on empty. Charge the last
+unfinished segment, and check the degenerate cases.
+
+Keep the same [comparison contract](collective-language.md#comparison-contract).
+Try hard to refute this, including arbitrary mask orders,
+consecutive retirements, programs containing no questions,
+and nontrivial starts on B. For a finite check enumerate
+the reachable injective prefixes at two sites and
+all possible priority lists up to four sites within
+the previous bounds. Price larger samples before
+running them. Preserve concrete failures.
