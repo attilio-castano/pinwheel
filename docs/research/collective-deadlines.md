@@ -454,3 +454,36 @@ A longer LOW can increase that startup time. Aim
 for 350 ticks from boot through the first raw test.
 The time-saving comparison must also pay for cold
 upload. The no-pulse model is assessed separately.
+
+### Planned independent checks
+
+[Host checks](../../test/test_collective_deadlines.py)
+compare a recursive enumerator of all matchings
+through four options and jobs with greedy assignment
+and the prefix calculation. For every stride test
+both endpoints and a whole residue system, including
+the last credit. Check the six frontier profiles
+and fail to instantiate each at D−1. Use all
+pairs of sender lags on a tiny board and one-tick
+return delays. In a dense example at g=2 allow
+both lags to move to one while all returns are
+already one late. Predict a silent read of the
+neighboring policy.
+
+[Offers and timers](../../scripts/collective/deadlines.py)
+supply the [raw model](../../scripts/collective/deadline_raw.py).
+For [sponsor programs](../../scripts/collective/deadline_table.py)
+seek respectively 1, 4 and 5 TX ports per owner
+at gaps 4, 3 and 2. Only the consecutive shortage-one
+windows will use a three-clock stream. Verify that
+at every possible address the set of policy keys
+controlling a low is the singleton containing the
+intended key, independently of any chosen table.
+These port counts are predictions for one encoding,
+with no general minimality assumption.
+
+Try two teams offering 1,3,3,4 followed by all
+later dates in order. Swap the last 3 and 4 only
+in the second team. This leaves every private
+histogram and the shortage unchanged. The latest
+bottleneck should move from 2 to 3.
