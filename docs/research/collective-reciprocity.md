@@ -373,3 +373,56 @@ survivor requests. A unit of comparison is a
 12-tick slot, not a TX bit. Check separately
 whether timing the private clocks gives a route
 to an even stronger result.
+
+## A candidate for the exact worst cost
+
+There is a stronger candidate than the rectangular
+grid. For n ≥ 2, try for exactly
+
+    C(n,2) − n + 2.
+
+Give a prescription for the *winner* of every
+triple of distinct inputs. On a triple its other
+pair must be the unique first conflict. This
+imposes two strict inequalities between first
+conflict times. Try to establish all of these
+links, in both directions.
+
+1. A consistent prescription is precisely an
+   acyclic system of pair comparisons. Any linear
+   extension should implement it by visiting one
+   pair at a time. More strongly, the prescription
+   should determine the entire surviving set on
+   every input. Swapping incomparable edges can
+   change the order of disjoint cancellations but
+   should never change a survivor.
+2. Scan any order of the complete graph **backwards**.
+   Keep a spanning forest on the edges seen so
+   far. If an edge joins two components it cannot
+   be the first edge of any triple. Move all
+   such edges to the very end. They form a tree.
+   Use its bipartition as the two offers of a
+   single slot. Cross pairs that were already
+   visited cannot both be alive. This would
+   save n−2 slots over separate pairs, for
+   *every* attainable prescription.
+3. For the lower bound start with any edge.
+   Sweep around one endpoint, leaving out a single
+   other vertex. Finish that sweep on a neighbor
+   of the omitted vertex. The next edge connects
+   that neighbor to the omitted vertex. The
+   missing side of the resulting triangle is the
+   edge just skipped. Continue on the remaining
+   n−1 vertices, starting with that new edge.
+   The chain includes n−2 edges of the first
+   sweep and ends with one edge when n = 2.
+   Consecutive edges share an endpoint and
+   the closing side is always still pending.
+   A triple test forces each strict increase.
+
+Try to prove and construct the worst example.
+Measure separate clocks and masks afterwards.
+If this works it puts hard limits on how much
+more a witness can cost than a bit, in a model
+where every instruction has the same small
+electrical behavior.
