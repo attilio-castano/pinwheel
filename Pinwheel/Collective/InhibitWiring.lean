@@ -44,7 +44,7 @@ open SelfClock (raw)
 ticks. The strobe, bus and detector outputs are combined at the raw input
 to each sampler. All three signals are active-low except the strobe. -/
 structure Wired (b : Board a ι) (g : Group ι) (t : Nat) (u : Command ι) : Prop where
-  contact : ∀ i, ∀ j < 12, ∃ pull : Bool,
+  contact : ∀ i ∈ g, ∀ j < 12, ∃ pull : Bool,
     (j = 0 → pull = !u.offer i) ∧
     (j = 1 → pull = false) ∧
     (j = 4 → pull = u.drop i) ∧
@@ -57,10 +57,10 @@ structure Wired (b : Board a ι) (g : Group ι) (t : Nat) (u : Command ι) : Pro
 variable {b : Board a ι} {g : Group ι} {s : States ι} {u : Command ι} {i : ι}
 
 theorem Wired.listen (z : Wired b g t u)
-    (start : On detector (b.d i).run t (point (s i)) n) (j : Nat) (lt : j < 12) :
+    (key : i ∈ g) (start : On detector (b.d i).run t (point (s i)) n) (j : Nat) (lt : j < 12) :
     relay.matchAt (b.r i).run (t+j) =
       sense (listen (listens u s i) (speaks u i) j) (out (b.r i).run (t+j)) := by
-  obtain ⟨y,a₀,a₁,_,_,pins,_⟩ := z.contact i j lt
+  obtain ⟨y,a₀,a₁,_,_,pins,_⟩ := z.contact i key j lt
   unfold Profile.matchAt
   rw [pins,high]
   by_cases e : j = 0
@@ -83,19 +83,22 @@ theorem resolved (g : Group ι) (u : Command ι) (s : States ι) (j : Nat) :
   simp [level,pulse,compareAt,present,yes,other]
   grind
 
-theorem shared (trace : ∀ i, ∀ j < 12, out (b.r i).run (t+j) =
+theorem shared (trace : ∀ i ∈ g, ∀ j < 12, out (b.r i).run (t+j) =
     pulse (listens u s i) (speaks u i) j) :
     ∀ j < 12, bus b g (t+j) = level g u s j := by
   intro j lt
-  simp only [bus,fun i => trace i j lt,resolved]
+  rw [←resolved]
+  apply Bool.eq_iff_iff.mpr
+  simp [bus]
+  grind
 
 theorem Wired.compare (z : Wired b g t u)
     (pulseOn : ∀ j < 12, bus b g (t+j) = level g u s j)
-    (i : ι) (j : Nat) (lt : j < 12) :
+    (i : ι) (key : i ∈ g) (j : Nat) (lt : j < 12) :
     detector.matchAt (b.d i).run (t+j) =
       sense (compareAt (present g u s) (yes g u s) (other g u s) (u.drop i) j)
         (out (b.d i).run (t+j)) := by
-  obtain ⟨y,_,_,a₄,a₅,_,pins⟩ := z.contact i j lt
+  obtain ⟨y,_,_,a₄,a₅,_,pins⟩ := z.contact i key j lt
   unfold Profile.matchAt
   rw [pins,low,pulseOn j lt]
   apply Bool.eq_iff_iff.mpr

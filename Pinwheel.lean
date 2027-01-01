@@ -402,6 +402,11 @@ import Pinwheel.Collective.InhibitSlot
 import Pinwheel.Collective.InhibitSequence
 import Pinwheel.Collective.InhibitBounds
 import Pinwheel.Collective.InhibitClear
+import Pinwheel.Collective.AdmitGreedy
+import Pinwheel.Collective.AdmitJob
+import Pinwheel.Collective.AdmitFirst
+import Pinwheel.Collective.AdmitPrice
+import Pinwheel.Collective.AdmitCircuit
 import Pinwheel.Collective.CadencePulse
 import Pinwheel.Collective.CadenceTimer
 

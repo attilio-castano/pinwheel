@@ -55,22 +55,22 @@ theorem observes (z : watch b g s t w) : observed b g t w.length = (play g s w).
     simp [observed,a.answer,ih tail,play]
 
 theorem perform (z : connect b g t w)
-    (warm : Ready b t s (plus (play g s w).relayHits r) (plus (play g s w).detectorHits d))
-    (fr : ∀ i, 0 < r i) (fd : ∀ i, 0 < d i) :
-    Ready b (t+12*w.length) (play g s w).finish r d ∧ watch b g s t w := by
+    (warm : Ready b g t s (plus (play g s w).relayHits r) (plus (play g s w).detectorHits d))
+    (fr : ∀ i ∈ g, 0 < r i) (fd : ∀ i ∈ g, 0 < d i) :
+    Ready b g (t+12*w.length) (play g s w).finish r d ∧ watch b g s t w := by
   induction w generalizing s t
   · unfold plus at warm
     simpa [play,watch] using warm
   rename_i u w ih
   obtain ⟨a,tail⟩ := z
   let x := play g (next g u s) w
-  have e : Ready b t s (creditR u s (plus x.relayHits r))
+  have e : Ready b g t s (creditR u s (plus x.relayHits r))
       (creditD g u s (plus x.detectorHits d)) := by
     simp only [play] at warm
     unfold plus creditR creditD at *
     simpa [x,Nat.add_assoc] using warm
-  obtain ⟨go,first⟩ := execute a e (fun i => Nat.add_pos_right _ (fr i))
-    (fun i => Nat.add_pos_right _ (fd i))
+  obtain ⟨go,first⟩ := execute a e (fun i key => Nat.add_pos_right _ (fr i key))
+    (fun i key => Nat.add_pos_right _ (fd i key))
   obtain ⟨endAt,seen⟩ := ih tail go
   refine ⟨?_,first,seen⟩
   simpa [Nat.mul_succ,play,Nat.add_assoc,Nat.add_comm 12] using endAt

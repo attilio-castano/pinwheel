@@ -51,16 +51,16 @@ theorem exactCredit {x : Counter ι} (le : ∀ i, x i ≤ n) :
   have := le i
   omega
 
-theorem uniform (z : connect b g t w) (warm : Ready b t s (fixed (active w)) (fixed (active w))) :
+theorem uniform (z : connect b g t w) (warm : Ready b g t s (fixed (active w)) (fixed (active w))) :
     let x := play g s w
-    Ready b (t+12*w.length) x.finish
+    Ready b g (t+12*w.length) x.finish
       (reserve (active w) x.relayHits) (reserve (active w) x.detectorHits) ∧
     watch b g s t w ∧ observed b g t w.length = x.words := by
   have R := exactCredit (fun i => (price g s w i).1)
   have D := exactCredit (fun i => (price g s w i).2)
   obtain ⟨go,trace⟩ := perform (s:=s) (r:=reserve (active w) (play g s w).relayHits)
     (d:=reserve (active w) (play g s w).detectorHits) z (by rw [R,D]; exact warm)
-    (fun _ => Nat.succ_pos _) (fun _ => Nat.succ_pos _)
+    (fun _ _ => Nat.succ_pos _) (fun _ _ => Nat.succ_pos _)
   exact ⟨go,trace,observes trace⟩
 
 end Pinwheel.Collective.Inhibit

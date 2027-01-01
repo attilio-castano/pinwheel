@@ -203,3 +203,53 @@ nominal slot counts for which the post-START assumptions
 are satisfiable. In particular a physical remaining
 field is only 16 bits. Generation, service, the parity
 reader and analog timing remain separate obligations.
+
+## Prediction for every private explanation
+
+One more possible output needs **no additional slot**.
+Suppose i is first inhibited by admission j, numbered
+from zero. The relay at i should have paid j+1 credits.
+Its detector should have paid N−j. Hence its detector
+fetch should be E+12j+4. If no earlier neighbor was
+admitted, predict E+12N+4. Try reading **the first
+blocking job** from a completion date at every port.
+Even an unrequested vertex learns the first admitted
+job that would block it in the given order. Charge a
+timing observation for this optional local output.
+No job needs to fetch the global transcript or send a
+diagnostic packet. These dates reveal private decisions
+to anyone able to observe them. Include the result
+in the previous host and pin budgets.
+
+## A local certificate at no extra slot cost
+
+[Admit.solve](../../Pinwheel/Collective/AdmitCircuit.lean)
+proves the result on a finite installed list g containing
+all N jobs. The board is indexed by natural numbers
+for convenience. Only members of g have wiring, START,
+HALT, slot or completion obligations. The minimal choice
+is g = [0,…,N−1]. An extra neutral member has an empty
+conflict row.
+
+* [The reference rule](../../Pinwheel/Collective/AdmitGreedy.lean)
+  decides requests in order and gives an independent
+  set maximal among requested jobs. Each row only needs
+  the columns to its left.
+* [One slot per job](../../Pinwheel/Collective/AdmitJob.lean)
+  implements that rule. A mute records existence of a
+  conflicting earlier admission. Vertex zero has none
+  and preserves the renewal signal.
+* Let j be the [first blocking job](../../Pinwheel/Collective/AdmitFirst.lean)
+  for i, or N if absent. The [exact bills](../../Pinwheel/Collective/AdmitPrice.lean)
+  are a = min(N,j+1) and b = N−j. Therefore every
+  detector returns the date **E+12j+4**. The sentinel
+  can be read even at a job that did not request service.
+
+The theorem gives the actual bus decisions at stride
+12, the number of ones and every first-blocker stamp.
+One final blank is included. A host observing its own
+stamp can recover its earliest blocking neighbor by
+one subtraction and a division by twelve. It needs a
+local timer or an equivalent sampling circuit to do
+that. Only the single parity bit is required for the
+one-batch comparison.
