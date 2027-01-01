@@ -442,3 +442,110 @@ and [sign](../../Pinwheel/Collective/FlowSign.lean)
 give the finite counting and composition laws.
 Local `flow-proof-101..107`. It remains to link
 the two lists to every possible program.
+
+### Exponential separation
+
+The link holds for arbitrary finite programs. Split at each
+Retire. Just afterwards X = L, so these n bits must still
+encode all 2ⁿ inputs if the final map is injective. Every
+cut is a permutation. Before the next retirement, X can
+only jump to full. If there is a Question, consider the
+last one. It leaves L either empty or equal to X. If a
+Wake has occurred, both empty and full have membership
+U here. Any other roster lifted to U would force a
+collision. With no Question, use the starting forms,
+which already have L empty or equal to X.
+
+On the free branch with a nonempty roster, each Protect
+retains the speakers if there are any, and otherwise
+everyone still free. No Wake in the suffix can intervene.
+The next Retire drops exactly the highest priority tier
+according to all these masks. On the blocked branch the
+first Wake makes precisely the missing people free.
+All old members are on B. The same rule now applies
+to the missing people and the remaining masks. Without
+a Wake the blocked branch keeps its original roster,
+as with an empty list of priorities. This proves the
+two-list premise above, including the source for the
+possibly lifted empty input. See [survivors](../../Pinwheel/Collective/FlowSurvivors.lean)
+and [last question](../../Pinwheel/Collective/FlowLastQuestion.lean).
+
+The trailing segment without a Retire can only enlarge
+membership, so on a permutation it is the identity.
+[Across cuts](../../Pinwheel/Collective/FlowPhaseCost.lean)
+the distances to fixed choices of sign add at most.
+This follows by counting exceptions, pulling the second
+exception set back along the first bijection. Compose
+the signs by XOR. No independence assumption.
+
+Thus for each bit of a reversible result there is a sign
+with ≤ **4nR** disagreements from that signed input bit,
+where R counts retirements. A conditional flip with a
+distinct control disagrees with **either** sign on
+exactly half the rows. [Four.separation](../../Pinwheel/Collective/FlowFlipGap.lean)
+proves both bounds for the same `Moves` interface. The
+lower bound even allows arbitrary final B holds if the
+membership alone has to represent the permutation.
+
+| Data bits n | Four commands, necessary Retires | One independent listener, total slots |
+| ---: | ---: | ---: |
+| 8 | 4 | 8 |
+| 12 | 43 | 8 |
+| 16 | 512 | 8 |
+| 24 | 87,382 | 8 |
+| 32 | 16,777,216 | 8 |
+
+Lower bounds are rounded up from 2ⁿ/(8n). No claim of
+tightness or that a gigantic word fits the hardware.
+Both sides have n data sites **and only these sites**.
+All bijections are available in both languages. A
+purported simplification of the interface can still
+cost exponentially much time. This is a separation
+between two source grammars on the same model.
+A controller that already knows j can simply send
+it to i. The comparison concerns internal state
+feeding another interaction at a fixed representation.
+
+Local `flow-proof-108..111`. Import and axiom check at
+111 includes `direct`, `paths_near`, `deviation`, `gap`
+and `separation` with the standard three axioms.
+
+## How sensitive is the gap to one extra site?
+
+Hold the direct representation and all the bystanders
+fixed. Allow one more voter h that starts absent and
+must end absent. The proof just given breaks. The cut
+register now need only be injective on **half** a cube.
+Try to use that half explicitly.
+
+A prospective construction uses registers a, b, h.
+Each row below is a phase ending with Retire and
+Question ∅. In the second phase select h present
+and b absent, using Question b, Question h, Question U.
+In the other phases test a or h individually with
+a Question followed by Question U.
+
+| Enabled when | Protect masks before Wake, in order | Protect mask after Wake |
+| --- | --- | --- |
+| a | {b}, {a} | U−{h} |
+| h and not b | {h} | U−{h} |
+| h | {h} | U−{a,b} |
+
+Prediction is a ← equality of a and b, b ← not a,
+h restored. Use a = control, b = target. Then move
+the target to h, the control to target and h to
+control, inverting on each move. A move with empty
+destination t is the same phase with the source as
+the condition and first protect mask, U−{t} after.
+This would take 44 commands. Check for mistakes
+and shorter words before accepting the price.
+
+Within the comparison budget search short clean
+phases on three bits. Include arbitrary other sites
+by accounting for a present and a missing bystander
+as two separate classes, including their possible
+absence. Enumerate or record the exact library and
+path metric. Compare on raw clocks and prove the
+uniform result if a short construction survives.
+This tests a change to the actual resource bound.
+No new chip behavior is assumed.
