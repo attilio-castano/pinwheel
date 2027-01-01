@@ -246,3 +246,8 @@ Direct axiom checks on `canonical`, `optimal`,
 `invitation`, `optional_min`, `mandatory_min`,
 `force_schedule`, `tradeoff` and `exact_fleet`
 give propext, Classical.choice and Quot.sound.
+
+Can the remaining populations from
+361 through 378 gain anything from the
+next-best width distribution? See the
+[unequal-width test](collective-volunteers.md).

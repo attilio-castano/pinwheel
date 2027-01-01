@@ -1,0 +1,57 @@
+# Can unequal rows buy more subscriptions?
+
+The [address compiler](collective-invitations.md)
+maximizes the number of singleton addresses. A
+fleet could trade a few of those addresses for
+many [private group choices](collective-subscriptions.md).
+That objective might prefer **unequal** widths.
+In particular the argument forcing five rows of
+three works from 379 users upward. The construction
+with eight listeners for every omitted address
+goes down to 360. Try to close the gap.
+
+## Prediction and limits
+
+Start from `3cb4e61b`. Use the existing
+[invitation limits](collective-invitations.md)
+with one proof thread and fresh
+`volunteer-proof-*` builds. Keep the original
+positive masks and unconditional waits, one
+set of masks supporting every singleton,
+25 slots including all overhead. No additional
+simulation for this step. No changes to clocks
+or chips. Count a listener once if it has
+any requirement with two or more alternatives.
+Try to prove **for all populations and schedules**
+
+    n private calls and at least c flexible listeners
+      ⇔ c ≤ n and 8n + c ≤ 3240.
+
+If correct, the same price holds when all c bits
+must be usable at once on some reserved calls
+while permitting every combination of consent.
+A common group call for everyone is a separate
+requirement. The 400-person case already gives
+a single simultaneous call for all forty.
+
+## A way to attack the gap
+
+Any competitive schedule besides five threes
+should have just one two, three threes and a
+four. If so the layer sizes are 1,15,89,261,378,216.
+Charge for every enrollment by rank as in the
+[weighted inequality](collective-invitations.md#the-weighted-bound-holds).
+At these prices near-full enrollment forces
+most of the names to have rank four.
+
+Try a second charge on the **same** enrollments.
+On rank four, each unoccupied name has at most
+nine usable neighbors. On rank three, any name
+can be extended to at least eight ordered pairs
+of neighbors, because the two unfilled rows
+admit at least two and three letters respectively.
+The number of pairs may vary. Charge a little
+less on the lower ranks to account for this
+variation. Combine the two price inequalities.
+If the estimates fail, retain both the failed
+bound and the schedule which defeated it.
