@@ -1118,3 +1118,55 @@ groups if two combinations still suffice.
 If the pair fails, identify the obstruction.
 Include possible absence of any vote in the
 budget, using the same limits.
+
+All 15 pairs of distinct ordered single-vote
+types with optional B release failed the gate.
+On a B vote we require A renewal. An instruction
+with no speakers can always be expressed at A,
+including release of both holds. At A, if B always
+releases, the next state is canonical. On a miss
+with both releases everybody becomes ready. The
+empty input therefore forces **all** other rows
+to produce a hit, since a second miss would merge
+them. At most one site can be a listener, or two
+singleton inputs would both go empty. Yet then
+there is a row collision between full and the
+set of nonlisteners, or between empty and full.
+Test this argument even when B votes before the
+release are unrestricted. Local `language-small-04`.
+
+This stronger obstruction holds at every width ≥2.
+[Both releases](../../Pinwheel/Collective/FlowDoubleRelease.lean)
+can follow **any** input encoding that holds exactly
+the original zero bits on A, even if a complex
+calculation decides which ones wait on B. Injectivity
+would require a listener hit on full, exactly one
+listener and therefore the collision described above.
+[The first early vote](../../Pinwheel/Collective/FlowTrioQuiet.lean)
+of a reversible computation cannot take that form.
+
+Allow a command at A to release the unused B.
+Count each choice of active time and the two
+renewal bits as a distinct type. A B vote in an
+ordinary ordered step still requires the A marker.
+[TrioExact](../../Pinwheel/Collective/FlowTrioExact.lean)
+proves three still necessary. If every command
+retains its unused hold, use the preceding result.
+Otherwise there must be a B command (A alone
+cannot perform this gate), an A command with A
+expiry and an A command other than double release.
+Given any A command that releases B, these force
+at least two distinct A types. The upper bound
+does not use the new option. `flow-proof-133..135`,
+at most the three standard axioms.
+
+The gate counts one broadcast per side actually
+used. A simultaneous ballot, even one with only
+two local choices, is a different question. Try
+that question separately using masks with one bit
+per site and no change to the ordered boundary.
+Enumerate command pairs and the two-site permutations
+first. Require at least one A expiry. A command
+with votes at both times must renew A. If a pair
+works, test the two-role exchanges. Use the same
+search limits and report partial cases separately.

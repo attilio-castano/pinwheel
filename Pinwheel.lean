@@ -584,6 +584,9 @@ import Pinwheel.Collective.FlowTrioTable
 import Pinwheel.Collective.FlowCrossed
 import Pinwheel.Collective.FlowTrioLimits
 import Pinwheel.Collective.FlowTrioMinimum
+import Pinwheel.Collective.FlowDoubleRelease
+import Pinwheel.Collective.FlowTrioQuiet
+import Pinwheel.Collective.FlowTrioExact
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel
