@@ -1541,3 +1541,80 @@ command model. Count all functions against all
 padded fixed schedules, holding the input and output
 conventions fixed. Do not assume that every structured
 problem is expensive. Same proof and check budgets.
+
+### A stronger falsification attempt
+
+Allow even the exceptional late vote during early
+expiry. Can **one fixed pair of renewal markers**
+suffice? For two sites, from the representative
+phases 0, 4 and 6, if the early marker is absent
+no 5 can arise. Test all 144 possible pairs of
+local choices for each late-marker setting.
+At a last step with early expiry, to deliver both
+early singletons and both sites early, we seem
+to need **both late singletons just before it**.
+Without either marker these seem unable to emerge.
+Do not simply project away phase 5. The one-step
+claim has a concrete counterexample there. Try
+proving the statement for arbitrary word length
+and every two-bit permutation.
+
+Local exploratory probes `language-fixed-01..04`
+include failed strengthenings. With variable late
+marker, a search from the representative phases
+finds 23 nonidentity permutations. This does not
+check an arbitrary incoming phase. Keep separate
+the questions of fixed markers, of one marker
+that can change and of a conventional binary
+choice between two settings. Same budgets.
+
+## Exactly two renewal patterns, even with full timing
+
+[Marker.same and Marker.needed](../../Pinwheel/Collective/FlowMarkerBound.lean)
+settle the fixed-pattern question in the stronger
+model. Use two direct bits and the same representation
+at either end. Start even just from ready and phase 4.
+No restriction on the duration, choice of masks, double
+listeners or simultaneous votes. Every surjective
+table with **one fixed pair of markers is the identity**.
+Duo gives universality with two pairs for every width.
+So the number of different public renewal settings
+for a universal family is exactly two. This says
+nothing yet about added sites, alternative encodings
+or the least number of bits to send over a wire.
+
+* With the early marker always on, no zero can
+  become a one. A permutation must be the identity.
+* With the early marker always off, look at the
+  [last step](../../Pinwheel/Collective/FlowMarkerLast.lean).
+  To produce two early holds someone must have
+  offered and listened early. To also produce the
+  pattern in which that site is free and the other
+  early, the first needs shelter in a late hold that
+  expires, and the other must **both** offer and
+  listen early. Now use the opposite output too.
+  The two opposite late singletons must both be
+  possible just before the last step and neither
+  marker is on.
+* [Marker.pulls_back](../../Pinwheel/Collective/FlowMarker.lean)
+  pulls these two patterns back all the way to the
+  input. With both markers off a late hold needs
+  a late vote. A site left free in the other run
+  cannot be listening late. Therefore it must
+  have already been late in the first run and
+  its partner supplied the required vote. This
+  argument needs the exclusion of phase 5. Indeed
+  take (5, free) and (free, 5), have both offer
+  late with no listeners and no markers. They now
+  give opposite late singletons. That exact
+  [counterexample](../../Pinwheel/Collective/FlowMarker.lean)
+  is checked as `phase_five`. With no early marker,
+  5 is unreachable from 0 and 4. The putative pair
+  of late holds is then already impossible at entry.
+
+Local `flow-proof-152..154` including `Marker.enough`,
+standard axioms only. The phase counterexample itself
+uses none. The distinction is between an identity
+and an irreversible loss **inside** the device. A
+host who kept a record of prior answers could still
+distinguish inputs afterward.
