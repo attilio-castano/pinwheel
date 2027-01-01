@@ -304,3 +304,54 @@ For the two-rate model charge the slow boot length
 then aligned 2:1 service. This assumes coordinated
 clock origins. A passed pilot will still require
 separate replay selection.
+
+## All common bills
+
+[Switch.prices_iff](../../Pinwheel/Collective/SwitchBalance.lean)
+gives a tight characterization. List the positive
+inputs in increasing order. Prescribe the same
+bill δ(i) for input i on both settings. Then
+
+    δ(i) ≥ [f(i)<i]    for every i
+
+is necessary and sufficient, even requiring **exactly
+s edits**. On both programs put the new
+[staggered waits](collective-self.md#the-cost-of-prescribing-delays)
+first. They take 1+Σ(δ(i)−[f(i)<i]) frames. Then
+use at most 2s frames for the actual transformation.
+Local check `switch-proof-18`. For the minimum bill
+omit the initial frame. For a state-independent bill
+use δ=1 everywhere. This may increase the transmitted
+length considerably. It costs zero extra voter edits.
+It gives no secrecy for intermediate pulses.
+
+### What composes
+
+Try a semantic description on a domain of positive
+phases. Forget differences in the number of ordinary
+frames only after pricing them. Keep each program's
+exact output function f and missed periods δ.
+The relative displacement measured in positions is
+
+    D(i) = K δ(i) + f(i) − i.
+
+It should be nonnegative and additive along a path.
+Thus on the periodic copies of the live positions,
+**every** function commuting with translation by K
+and moving only forward ought to be realizable.
+There is no monotonicity requirement between different
+addresses. Check this statement and faithfulness
+against actual stop times. A useful converse to test
+is whether reversible functions have an inverse up
+to a common delay, even when the bills differ.
+Relate a program, followed by an independently voted
+inverse, to an observable equality test.
+
+For sequences of voted calls on a common domain,
+seek a Lean statement from the finite tables to a
+single physical reply. Price the number of frames,
+public edits, state-independent credit budget,
+number of voters, and time allocated for the final
+drain. Use the existing host limits and fresh proof
+targets. Any additional searches or pin runners
+will be specified separately.
