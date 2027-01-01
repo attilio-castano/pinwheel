@@ -164,3 +164,12 @@ Direct axiom checks on both capacity
 theorems, `Isolates.price` and
 `Isolates.stripped` used at most the
 three foundation axioms.
+
+[StarsGates](../../Pinwheel/Collective/StarsGates.lean)
+makes the successful announcements directly into
+`Dispatch.Gate` programs. `exactly` identifies
+the selected pool with `sole` on every call.
+`price_call` counts every stop and retirement.
+Build `stars-proof-13`. The spare letter in the
+queue example leads to [voluntary group
+calls](collective-subscriptions.md).
