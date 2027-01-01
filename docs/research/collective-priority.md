@@ -307,3 +307,54 @@ high OR answers** some input requires. This does
 not count private senders or predict power.
 `flow-proof-221..223` check the rules, argument
 and matching construction with standard axioms.
+
+### Feedback attains the transcript bound on balanced policies
+
+[Choice.Witness](../../Pinwheel/Collective/FlowChoiceCount.lean)
+constructs a family of nonempty inputs that require
+distinct public transcripts. For both, combine every
+pair of witnesses. For prefer, take either a first
+witness with **every** second job requesting, or a
+second witness with no first requests. Across the two
+cases some job that wins in the second case requests
+in both. This is the key to the bound with **local**
+outputs. No assumption about OR or number of rounds
+is needed. With b fixed binary observations the
+witness size is at most 2ᵇ. A data-dependent stop
+needs to be counted in the transcript.
+
+[Choice.parallel](../../Pinwheel/Collective/FlowChoiceVote.lean)
+overlays two lists of early votes by taking the union
+of their speakers and of their listeners on disjoint
+sites. Pad a short list with silence. This works when
+one side has no live jobs, or one program is empty.
+Under prefer a single vote by P against Q establishes
+exactly that precondition. Under both, run one list
+at a time. Renew both holds throughout. No branch or
+patching by a host. Charge each site for its own
+resulting contacts even while silent.
+
+[Choice.Plan](../../Pinwheel/Collective/FlowChoiceCode.lean)
+compiles all three results together. `leaf`, `.both`
+and `.prefer` carry the one-batch list and optimality
+proof, the transcript witnesses, and the actual
+feedback votes and their cost. The
+[transcript proof](../../Pinwheel/Collective/FlowChoiceTranscript.lean)
+uses just the A component of the executed word in each
+slot. These t bits and the job's own request suffice
+to determine that grant. Every composition of products
+and equal-height preferences starting from blocks
+satisfies M = 2ᵗ. In this case no deterministic
+public communication method in the stated model
+can use fewer bits. `flow-proof-224..228`, standard
+axioms. This optimality is about the decisions
+inside an existing register. Loading, control wires,
+credit drain and reading the register are additional.
+
+For example, eight alternative banks, four independent
+lanes in each, four ordered requesters per lane, gives
+128 jobs, 2,048 maximal teams, C = 103 and T = 11.
+The first nonempty bank gets the whole resource.
+Each of its four lanes can now select its first
+requester. No other lane participates. Try this as
+a source of the voters in a calendar search.
