@@ -714,6 +714,14 @@ import Pinwheel.Collective.SubscriptionFlex
 import Pinwheel.Collective.SubscriptionDuets
 import Pinwheel.Collective.SubscriptionChoice
 import Pinwheel.Collective.SubscriptionConsent
+import Pinwheel.Collective.SubscriptionDistance
+import Pinwheel.Collective.SubscriptionRegister
+import Pinwheel.Collective.SubscriptionOwners
+import Pinwheel.Collective.SubscriptionTernary
+import Pinwheel.Collective.SubscriptionFrontier
+import Pinwheel.Collective.SubscriptionPage
+import Pinwheel.Collective.SubscriptionAudience
+import Pinwheel.Collective.SubscriptionSelect
 import Pinwheel.Collective.RectangleSum
 import Pinwheel.Collective.RectangleEnergy
 import Pinwheel.Collective.RectangleWalsh

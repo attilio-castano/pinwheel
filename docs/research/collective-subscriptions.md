@@ -327,3 +327,59 @@ the exact masks counted by the upper bound.
 The same invitation price applies. Builds
 `subscription-proof-13..15`. The four direct
 axiom checks report at most the standard three.
+
+## Attaining every point
+
+The [three-letter construction](../../Pinwheel/Collective/SubscriptionTernary.lean)
+takes the four symbols with checks 0111
+and 1012, adds one to distinguish a letter
+from a wait, then inserts a wait at each
+of five positions. The kernel checks that
+the 45 centers lie on layer four. Centers
+differ in their wait or differ on at least
+three letters. Reserve the first g, with
+0 ≤ g ≤ 45.
+
+The following are proved in Lean.
+
+* [curve](../../Pinwheel/Collective/SubscriptionFrontier.lean)
+  constructs 405−g participants. Every
+  private call still works under **every**
+  vector of consent bits. Turning them on
+  makes 8g participants flexible. This
+  saturates the bound at every integer
+  population from 360 to 405.
+* [eight](../../Pinwheel/Collective/SubscriptionAudience.lean)
+  counts the people associated to each
+  reserved call. [live](../../Pinwheel/Collective/SubscriptionPage.lean)
+  covers the 400-person pulse. The only
+  rank-four names below five 1s are the
+  first five centers. Thus the pulse
+  reaches every armed neighbor of those
+  centers at once, with no ordinary hit.
+* [selected, selected_group and
+  selected_aggregate](../../Pinwheel/Collective/SubscriptionSelect.lean)
+  identify all three pools for the actual
+  dispatch gates. Private calls, a reserved
+  address and the collective call all take
+  25 slots. The served cars can now use the
+  [existing job compiler](collective-opportunities.md).
+  In particular subscribers can compete after
+  spending their permissions without the
+  publishers knowing their consent.
+
+Local builds `subscription-proof-16..23`.
+Direct axiom checks on these results, `full`
+and `cost_group` use at most the standard
+three. The Python code orders names by
+support first. Lean numbers the layer in
+recursive order. The Python masks encode
+letter 1 in the low bit, sent last. The
+Lean invitation proof puts letter 1 first.
+These are permutations preserving who
+hears each publication. Such permutations
+can change private timing and tie breaks.
+The four raw cases above use the Python
+order throughout. They do not certify
+identical generated fields across those
+two enumerations.
