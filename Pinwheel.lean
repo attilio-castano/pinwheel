@@ -473,6 +473,10 @@ import Pinwheel.Collective.FlowDecode
 import Pinwheel.Collective.FlowLookup
 import Pinwheel.Collective.FlowWrite
 import Pinwheel.Collective.FlowTransform
+import Pinwheel.Collective.FlowPair
+import Pinwheel.Collective.FlowOne
+import Pinwheel.Collective.FlowRigid
+import Pinwheel.Collective.FlowSealed
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel

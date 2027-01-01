@@ -332,3 +332,72 @@ the right to write a one over a zero. See
 `select`. Local builds `flow-proof-11..15`.
 The programs still need a source of initial bits,
 credit, timing and a reader to be useful.
+
+### Removing operations
+
+Test necessity for this **particular** representation.
+First keep A forever. With B available for workspace,
+are deletion-only functions exactly the boundary?
+Then dispense with B altogether. Allow even a
+conditional release on a negative answer, as well
+as silence when all participants are lost. Allow
+any number of initially ready helpers, provided
+they are ready again at the end.
+
+Try to separate this last model by the **coincidence
+of pairs**. If the required outputs include a state
+where every given speaker and listener are both free,
+yet somebody else is held, a final step deleting one
+on a signal from the other looks impossible. Can the
+same reasoning be repeated backwards over the whole
+program? Try the complete three-bit register. Challenge
+any supposed bound with one and two bits, and with
+one-hot addresses, where the pairs are very different.
+No bound on raw, unstructured phase programs follows.
+Use the same proof and small-search budgets.
+
+### A forbidden pair, regardless of the number of helpers
+
+[Flow.sharp](../../Pinwheel/Collective/FlowSealed.lean)
+proves that keeping A and recycling B gives exactly
+the functions which only remove ones. They may be
+highly nonmonotone in the input set. For example
+retain a bit only if its two neighbors disagree.
+
+[Flow.thin_single and thin_comp](../../Pinwheel/Collective/FlowPair.lean)
+give a different obstruction for a single hold.
+Allow even an arbitrary oracle to choose on each
+negative answer between staying put and freeing
+everyone. Every program satisfies at least one
+of the following.
+
+* Every result is its input or the all-ready state.
+* There is a pair i,j (possibly the same site)
+  such that **no** partially held output has both
+  i and j free.
+
+For one step with a speaker i and listener j, such
+an output would imply both started free, i spoke
+and j took a hold. Contradiction. With no such
+interaction the first case holds. For composition,
+the second program either supplies the forbidden
+pair or preserves the obstruction of the first.
+[Both layouts](../../Pinwheel/Collective/FlowOne.lean)
+meet the hypothesis when the separated layout
+does not use late listening. This includes the
+empty-set revival rule in the overlapping layout.
+
+[Flow.direct_rigid](../../Pinwheel/Collective/FlowRigid.lean)
+then forces **identity** for every surjection of
+three or more direct bits, with arbitrarily many
+initially ready helpers returned ready. For any
+pair, request the two bits free with a third held.
+This works even more easily for helpers. Hence
+only the first case remains. To reach a particular
+partially held state one must have started in it.
+The all-ready input can only stay there. One-hot
+codes fail the pair test. The result explains why
+the [one-hot compiler](collective-revival.md) can
+cycle through arbitrarily many states without
+contradicting the lower bound.
+Builds `flow-proof-16..19`.
