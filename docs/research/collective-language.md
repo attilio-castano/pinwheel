@@ -1954,3 +1954,43 @@ the active replay.
 Follow this question, and the possibility of
 eliminating entire passes, in
 [What information survives a priority pass?](collective-priority.md).
+
+## When is the boundary itself programmable?
+
+The [first-silence test](collective-silence.md)
+found a useful instruction for the same register as
+the priority pass. It takes three slots to recover
+the helper on an unrestricted register of two or
+more jobs. It can load and retire other jobs for
+free *within those three slots*. Let us turn the
+boundary conditions into a usable interface.
+
+* Package a stage as a word, its two representations,
+  its mathematical function, a length and a proof
+  for every input instance. Can earlier stages be
+  joined without unfolding their implementations?
+  Carry an optional selected observation through
+  both kinds of join and keep the costs executable.
+  Test this on the queue, choice, calendars, and the
+  fixed-rhythm tables.
+* Fix the next program before learning any results.
+  It may use only the entering register. Which
+  functions of a **history** can it realize?
+  For direct inputs, try proving that equality of
+  registers is the only obstruction, at a common
+  duration depending only on width. Count code
+  loading and table construction separately.
+* When the output has a richer phase, two histories
+  can be separated in isolation. Does this mean
+  we can read **all** the phases in one run?
+  A too-early marker can erase the difference at 4
+  and 5. A late vote with no A renewal can conflate
+  5 with a late hold. Try to preserve all distinctions
+  at once with scratch sites, using the same split
+  layout. If this works it gives a stronger
+  criterion covering arbitrary phase inputs.
+* Use the same [limits](#comparison-contract).
+  Write down the simplifying assumptions, failed
+  sequences and counterexamples. Reuse the active
+  replay for identical words. Decide separately
+  before any further connected runs.
