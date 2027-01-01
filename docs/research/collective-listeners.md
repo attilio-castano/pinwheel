@@ -241,3 +241,39 @@ level both reach every drive, so this observation
 alone need not distinguish them. A sorted
 sequence with a shorter key budget may omit
 some of the tests.
+
+## Can the other questions keep running?
+
+`standing-masks-01` at `6c51d11e` checked
+the 4,680 triples of test, drive and label
+through four bits, and 98 one-hot questions
+with parity decoding. In the three-row
+[simultaneous trial](../../scripts/collective/standing_cases.py)
+the winning levels are 1, 3 and 5. One
+listener asks for 2, 2 and 4. Changing just
+the middle request to 3 changes its shortage,
+excess and mismatch from (2,1,3) to (1,1,2).
+Instead leave the plan fixed and admit that
+middle grade to the count. The count changes
+from one to two.
+
+`standing-pulses-01` gives exactly the
+same full wire in all three runs, through
+drain, with one different pair of local dates
+each time. The disabled provider holds the
+last drain pulse fixed. This does not show
+privacy from the local controller or guarantee
+the same drain on another roster.
+
+`standing-shifts-01` predicts a particularly
+important failure. Delay Y by two fast clocks.
+The RX sample comes at tick 367 with value
+one, **both correct**. All eight pairs of
+dates change. With a delay of one, six pairs
+change and RX is zero at 355. Instead delay
+X by two, and the dates are correct but RX
+is zero at 372. Include all three in the
+[connected test](collective-standings.md#first-pin-budget)
+and retain them even if the output alone
+would pass. Include X, marker and table lags
+of one together as a positive control.

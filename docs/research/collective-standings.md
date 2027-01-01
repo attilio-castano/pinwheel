@@ -361,3 +361,56 @@ Local builds `standings-proof-25..27`. For a port
 that must assess other people's results in every
 round, remove retirement at that port entirely.
 This motivates [assignment by timing](collective-assignment.md).
+
+## First checks
+
+At clean `6c51d11e`, `standing-unit-01`
+passed six tests. `standing-slots-01`
+checked all 256 subsets by nine horizons
+including zero with 32 provider roles per
+case, a total of 73,728 balance comparisons.
+For each key and horizon it compared the
+clock changes available from each possible
+single silence with the vector of prefix
+ranks. Both directions held across 450
+classes in the aggregate.
+
+`standing-pulses-01` checked twelve raw
+guard runs at 2,767,696 port-ticks, including
+the [assignment monitors](collective-assignment.md).
+The 64-member pair gives samples 7,195
+and 7,199 relative to the raw origin. RX
+goes from zero to one. `standing-faults-01`
+also found the predicted phase asymmetry.
+Swapping sides turns address 6 into 5.
+Dropping one renewal changes 5 to 6 on
+the disabled case, 6 to 5 on the temporarily
+muted case. Prematurely retiring a listener
+leaves address 21 unchanged but changes its
+private clocks. Of 81 combinations of four
+path offsets in {0,1,2}, 18 passed. A late Y
+breaks the public wave in 54, X delayed two
+fast clocks with Y on time breaks the policy
+or address in the other nine. The successful
+offsets outside the stated guarantee are for
+this one word alone.
+
+### First pin budget
+
+Use the [existing source and replay limits](collective-arbitration.md#replay-decision).
+From the verified joined boot driver, try
+`standing_small`, `standing_trio` and
+`standing_controls`. Retain the four
+program errors above and include separate
+shifted samples. Budget 1.5 million source
+chip edges. Then try `standing_rank` with 64
+providers and no cover. Budget 7.6 million
+edges. Predict 449 active slots and 14,435
+elapsed slow ticks including boot, release
+and full service. Require the single private
+data edit at bit 61 of port 63's first packet,
+64 changed ranks and the RX bit as the only
+response data difference. Verify the drain,
+markers and unused data lane as well. Stop on
+any discrepancy and schedule the full replay
+only after comparing these cases.

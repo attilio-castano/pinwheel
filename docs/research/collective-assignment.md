@@ -259,3 +259,34 @@ its fixed dimensions. For the raw checks allow
 up to 50 million port-ticks in an attempt.
 Use fresh `standing-*` tags after the pending
 comparisons. Keep digital budgets separate.
+
+## First measurements
+
+At clean `6c51d11e`, `standing-plans-01`
+checked 529,200 assignments of indexed units
+in 4,410 instances against the ordered
+calculation. This compares shortage with all
+choices. For excess and absolute mismatch it
+takes the best four units as given. The raw
+experiment also exercised the ID suffix and
+a disabled provider. [Listener masks](collective-listeners.md)
+were tested separately.
+
+In `standing-pulses-01`, make just the top
+of 32 suppliers available again. The first
+flat plan wants level one. Its shortage
+drops from 122 to 112. Each of the eight
+counters for correctly placed grades goes
+from three to four. In total 32 ranks,
+16 cost triples and eight counts change,
+along with the RX bit. Test all 56 private
+results at the pins. Hold all timings fixed.
+There are 353 slots plus the clearing slot.
+Use 177 devices, 11,747 elapsed guard clocks
+including service, and at most 5.6 million
+source chip edges across the pair. Require
+bit 61 of the private input on port 31 as
+the only change in request data. Use the
+[standing order budget](collective-standings.md#first-pin-budget)
+and separate replay decisions after the
+pilots.

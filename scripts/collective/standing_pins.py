@@ -59,6 +59,19 @@ def standing_controls(runner):
             report = exercise(runner, f"standing-{name}-{i}", tape, raw)
             report.update(broken=bool(i), correct_count=x)
             runs.append(report)
+    case = trio()
+    t = case.contest.tape()
+    base = simulate(t)
+    runs.append(play(runner, "shift-inside", case, x_delay=1, marker_lag=1, table_lag=1))
+    for y, x, sample, answer, count in ((0, 2, 372, 0, 0), (1, 0, 355, 0, 6), (2, 0, 367, 1, 8)):
+        raw = simulate(t, y_delay=y, x_delay=x)
+        require((raw.bus == base.bus) == (y == 0) and
+                len(changed(raw.dates, base.dates)) == count and
+                (raw.sample, raw.answer) == (sample, answer), "Wrong shifted observation")
+        report = exercise(runner, f"standing-shift-{y}-{x}", t, raw, y_delay=y, x_delay=x)
+        report.update(broken=True, incorrect_dates=count, correct_sample=base.sample,
+                      correct_bit=base.answer)
+        runs.append(report)
     return runs
 
 
