@@ -110,11 +110,9 @@ def groups(g=5):
     return Roster(SPACE.widths, tuple((x, owners.get(x)) for x in SPACE.layer() if x not in omitted))
 
 
-def one_call(widths, sizes):
-    """Best all-volunteer roster for a given number of highs per row.
-
-    Ignore a row with no high. For each deal-breaking mismatch, maximize
-    the remaining antichain independently. This even allows mixed ranks.
+def parts(widths, sizes):
+    """One part for each possible position of the single mismatch.
+    A publication with no high forces every subscriber to wait on that row.
     """
     require(grid(widths, sizes), "Invalid publication")
     for i, (u, s) in enumerate(zip(widths, sizes, strict=True)):
@@ -122,17 +120,36 @@ def one_call(widths, sizes):
             continue
         js = [j for j, v in enumerate(sizes) if j != i and v]
         rest = tuple(sizes[j] for j in js)
-        level = counts(rest)
-        yield i, u-s, Alphabet(rest, level.index(max(level)))
+        yield i, u-s, rest
+
+
+def layer_prices(widths, sizes):
+    """Lower and upper bounds for one-hot tests with one private extra.
+
+    A common rank suffices for simultaneous operation. Maximizing the
+    parts separately only gives an upper bound. A lower-rank listener's
+    alternate can hear an ordinary call intended for a higher-rank name.
+    """
+    layers = [0]*max(1, len(widths))
+    upper = 0
+    for _, d, rest in parts(widths, sizes):
+        sizes_by_rank = counts(rest)
+        upper += d*max(sizes_by_rank)
+        for j, count in enumerate(sizes_by_rank):
+            layers[j] += d*count
+    return tuple(layers), upper
 
 
 def boundary(widths, sizes):
-    return sum(d*a.capacity for _, d, a in one_call(widths, sizes))
+    return max(layer_prices(widths, sizes)[0])
 
 
 def willing(widths, sizes):
     rows = []
-    for i, d, a in one_call(widths, sizes):
+    layers, _ = layer_prices(widths, sizes)
+    rank = layers.index(max(layers))
+    for i, d, rest in parts(widths, sizes):
+        a = Alphabet(rest, rank)
         js = [j for j, v in enumerate(sizes) if j != i and v]
         for y in a.layer():
             x = [0]*len(widths)

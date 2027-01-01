@@ -6,7 +6,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 from collective.subscription_trials import calls, dispatch, listeners, options
-from collective.subscriptions import SPACE, Roster, bit, boundary, centers, groups, neighbors, willing
+from collective.subscriptions import SPACE, Roster, bit, boundary, centers, groups, layer_prices, neighbors, willing
 
 
 class Subscriptions(unittest.TestCase):
@@ -47,6 +47,17 @@ class Subscriptions(unittest.TestCase):
             self.assertEqual(listeners(r, word, off), ())
             self.assertEqual(listeners(r, word, on), tuple(range(len(r.entries))))
             calls(r)
+
+    def test_mixed_layer_collision(self):
+        widths = (1, 2, 3)
+        r = Roster(widths, (((0, 2, 1), (0, 1, 1)), ((0, 2, 2), (0, 1, 2)),
+                            ((0, 0, 3), (0, 0, 1))))
+        self.assertEqual(listeners(r, r.call(0), options(r)[1]), (0, 2))
+        fixed, _ = willing(widths, (0, 1, 2))
+        self.assertEqual(len(fixed.entries), 3)
+        calls(fixed)
+        layers, upper = layer_prices(SPACE.widths, (1, 1, 2, 2, 2))
+        self.assertEqual((max(layers), upper), (116, 119))
 
     def test_changed_mind(self):
         a, b = (dispatch(j).direct() for j in (False, True))

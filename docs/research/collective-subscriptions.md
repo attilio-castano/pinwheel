@@ -177,3 +177,36 @@ Local builds `subscription-proof-01..09`.
 Direct axiom checks of `Safe.budget`,
 `Safe.priced`, `Safe.trade` and `Safe.five`
 give propext, Classical.choice and Quot.sound.
+
+## When combining optimal parts fails
+
+`subscription-unit-01` at `d3b3651e` failed.
+We tried optimizing each mismatch position
+independently. For widths (1,2,3) and a common
+call with (0,1,2) highs per row, the resulting
+third listener also heard the **first** private
+call. See `subscription-conflict-01`.
+
+| Primary | Activated by opting in |
+|---|---|
+| (0,2,1) | (0,1,1) |
+| (0,2,2) | (0,1,2) |
+| (0,0,3) | (0,0,1) |
+
+Each primary has one mismatch. The spare part
+of the third row is below the first primary.
+A common rank prevents this problem. Call it
+a lower bound. The independent optimization
+still gives an upper bound because the members
+within each part form an antichain. For this
+example take (0,1,3) as the last primary with
+(0,1,1) as its alternate. Sharing an alternate
+is fine.
+
+`subscription-fix-01` predicts two gaps
+between these bounds on five rows of three.
+Try to close the overall maximum by comparing
+the two bounds at every shape. Keep the failed
+example as a regression. Rerun the corrected
+unit tests under a fresh name, then the original
+finite studies.

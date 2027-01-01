@@ -14,7 +14,7 @@ from streaming_wire_cases import require
 from .duplex_raw import simulate
 from .opportunity_cases import cascade
 from .opportunity_trials import edited
-from .subscriptions import SPACE, Roster, bit, boundary, centers, groups, neighbors, willing
+from .subscriptions import SPACE, Roster, bit, boundary, centers, groups, layer_prices, neighbors, willing
 
 
 def listeners(roster, word, consent):
@@ -80,17 +80,24 @@ def pulse_limit():
     """Each publication is equivalent to putting the highs first in each row."""
     widths = SPACE.widths
     maxima = {}
+    gaps = {}
+    limit = 0
     for sizes in product(range(4), repeat=5):
         z = boundary(widths, sizes)
+        upper = layer_prices(widths, sizes)[1]
+        limit = max(limit, upper)
+        if z != upper:
+            gaps[tuple(sorted(sizes))] = [z, upper]
         maxima.setdefault(z, []).append(sizes)
     best = max(maxima)
+    require(best == limit, "Unresolved common-call capacity")
     first = maxima[best][0]
     r, word = willing(widths, first)
     off, on = options(r)
     require(len(r.entries) == best and not listeners(r, word, off) and
             listeners(r, word, on) == r.grants, "Same-call capacity")
     totals = calls(r)
-    return dict(limit=best, checked=totals, optimal=len(maxima[best]), first=first,
+    return dict(limit=best, gaps=sorted(gaps.items()), checked=totals, optimal=len(maxima[best]), first=first,
                 shapes=sorted(set(tuple(sorted(s)) for s in maxima[best])),
                 counts={k: len(v) for k, v in maxima.items()})
 
