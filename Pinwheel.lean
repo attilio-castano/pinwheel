@@ -481,6 +481,12 @@ import Pinwheel.Collective.CancelPriority
 import Pinwheel.Collective.CancelForest
 import Pinwheel.Collective.CancelScan
 import Pinwheel.Collective.CancelCompress
+import Pinwheel.Collective.CancelSolo
+import Pinwheel.Collective.CancelSweep
+import Pinwheel.Collective.CancelExtend
+import Pinwheel.Collective.CancelChain
+import Pinwheel.Collective.CancelDemand
+import Pinwheel.Collective.CancelWorst
 import Pinwheel.Collective.AdmitGreedy
 import Pinwheel.Collective.AdmitJob
 import Pinwheel.Collective.AdmitFirst
