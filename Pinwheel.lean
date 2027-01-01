@@ -372,6 +372,7 @@ import Pinwheel.Collective.SelfClockMove
 import Pinwheel.Collective.SelfClockFiber
 import Pinwheel.Collective.SelfClockCycle
 import Pinwheel.Collective.SelfClockCompile
+import Pinwheel.Collective.SelfClockRigid
 import Pinwheel.Collective.CadencePulse
 import Pinwheel.Collective.CadenceTimer
 

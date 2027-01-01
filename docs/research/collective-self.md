@@ -235,3 +235,36 @@ come. In particular at one miss per label the width of a
 byte implies a minimum of 257 frames, already two beyond
 the 16-bit transfer limit at K=257. Compare exact charges,
 equal schedules and simply computing a value.
+
+## Exactly one empty phase
+
+[Rigid](../../Pinwheel/Collective/SelfClockRigid.lean)
+checks the converse. Label each occupied position by its
+number. If the off state is occupied give it the name
+of the sole vacant position. This describes **any**
+K-element subset of the K+1 positions up to renaming.
+
+A forced position j recaptures label j on any separated
+step. If j was occupied it retains that label. Otherwise
+the label was off. The first force must be j since any
+other forced position was already occupied. So a later
+jump from i to j would merge two labels. The only
+possible change of a named label is to go off or come
+back to its own position. Separation at the end implies
+separation throughout, since a merged state never splits
+under a common program. Thus every permutation
+on this subset is the identity. The Lean statements
+`rigid` and `full` respectively allow ⊥ in the panel,
+or require active states at both ends. Checked as
+`selfclock-proof-06`.
+
+For K≥3 this is a sharp transition from **no**
+nonidentity permutations on K states to **every**
+transformation on K−1. Using all K+1 is even stricter.
+A permutation on all states cannot contain a
+noninjective frame. Any force merges the off state
+with the first forced position, and without a force
+any closed position merges with off. This argument
+assumes fixed programs and continued credits. A host
+branching on stop time or treating remaining credit
+as extra state is a different machine.
