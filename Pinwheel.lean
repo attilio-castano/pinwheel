@@ -471,6 +471,10 @@ import Pinwheel.Collective.CancelMatch
 import Pinwheel.Collective.CancelPlan
 import Pinwheel.Collective.CancelMask
 import Pinwheel.Collective.CancelCompiler
+import Pinwheel.Collective.CancelTime
+import Pinwheel.Collective.CancelWinner
+import Pinwheel.Collective.CancelOrder
+import Pinwheel.Collective.CancelTriple
 import Pinwheel.Collective.AdmitGreedy
 import Pinwheel.Collective.AdmitJob
 import Pinwheel.Collective.AdmitFirst
