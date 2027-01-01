@@ -307,3 +307,32 @@ it as a constant when expressing the output with the
 same table as above. This result concerns the register
 after the read. Use the exact four-class interface
 inside it. `flow-proof-251..254`, standard axioms.
+
+### A pin demonstration and a sharper width test
+
+Try a load that sets the final A listener on
+**both** early inputs. When it was held by the
+first A, the last listener should be irrelevant.
+Now changing only the first A listener bit
+selects 4 or 5. Test for the same seen votes and
+coarse holds at the read boundary, different
+final register, different selected bit after the
+read and exactly one changed payload bit. Erase
+one A vote in the wait as a control. Check the
+full read against direct evaluation and the
+independent raw machine, then decide a connected
+budget with the [calendar](collective-silence.md).
+
+There is still a gap between two direct bits
+needed per phase and three sites used here.
+Search all fixed schedules on just **two sites**
+with one arbitrary input and one ready receiver.
+Are all four values readable together into these
+two bits? Keep a separate result for one extra
+pilot forced to stay ready. Use the four classes
+and distinct images of all four initial states
+as the search space. Count complete transitions
+and keep the comparison limits above. If there
+is an obstruction, see whether it scales. The
+output has to be directly usable without an
+external interpreter.
