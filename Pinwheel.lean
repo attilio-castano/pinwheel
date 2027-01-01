@@ -547,6 +547,12 @@ import Pinwheel.Collective.StandingsHorizon
 import Pinwheel.Collective.AssignmentCut
 import Pinwheel.Collective.AssignmentLayers
 import Pinwheel.Collective.AssignmentSelection
+import Pinwheel.Collective.AssignmentTier
+import Pinwheel.Collective.AssignmentContact
+import Pinwheel.Collective.AssignmentPreserve
+import Pinwheel.Collective.AssignmentListen
+import Pinwheel.Collective.AssignmentScan
+import Pinwheel.Collective.AssignmentRounds
 import Pinwheel.Collective.AdmitGreedy
 import Pinwheel.Collective.AdmitJob
 import Pinwheel.Collective.AdmitFirst
