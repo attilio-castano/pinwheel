@@ -94,3 +94,56 @@ against the closest alternatives, including direct
 interactive computation. Use the [project checks](../validation.md)
 at closeout. No layout, network service, publication,
 cleanup or submission.
+
+## The first contact and the missing state
+
+[Flow.first](../../Pinwheel/Collective/FlowContact.lean)
+is one rule for both layouts. Let p be the previous
+detector phase, zero when free. Among contacts at
+4, 5, 6 and 7 take the **first** t with
+
+    t ≥ p, the bus low, and (the private mask low or t ≤ p+1).
+
+Use zero if there is none. The last inequality is the
+detector hearing its own low. The next opportunity
+arrives twelve ticks later. `overlap` and `split`
+identify this rule with both previously checked slot
+tables. In the overlapping layout 5 is a renewal if
+anyone participated. Even a negative vote can renew.
+
+What must cross a boundary? Observe the right to speak
+after **any** allowed continuation. Keep prior output
+and accumulated charges separately. The answer depends
+on which continuations the caller may give.
+
+| Continuations | Classes of the five phases | A separating question |
+| --- | --- | --- |
+| Always renew both | 0, {4,5,6,7} | Can I speak now? |
+| Ordered releases | 0, {4,5}, {6,7} | Can I speak after releasing late holds? |
+| All | 0, 4, 5, {6,7} | What if a late vote arrives as the early hold expires? |
+
+[Flow.two, three and four](../../Pinwheel/Collective/FlowMemory.lean)
+prove equivalences, including the sufficiency direction
+for unbounded continuation lengths. These are local
+observations. A future observer of the full private pin
+history has a different interface. The separating
+questions use silence or one other free speaker.
+
+Write a, b for the early and late votes, c for the early
+renewal marker. `ordered_iff` shows the simple release
+law is exact on **all** previous phases iff a or c or
+not b. When it fails, a listener already suppressing
+itself at 5 sees the new low at 6 while a listener at 4
+may escape. If the latter also requests a late hold,
+the two phases agree again. This gives the separate
+test in `forget_iff` for discarding their distinction.
+
+The [two-site example](../../Pinwheel/Collective/FlowMemory.lean)
+`hidden` is stronger than a disagreement on a made-up
+starting state. After the first four slots the two
+public vote histories, both accumulated charges at
+both sites and all three-state summaries agree.
+One listener is held at 4 in one run, 5 in the other.
+The next two identical instructions produce different
+public answers. Try this on the actual pins.
+Local builds `build/collective/flow-proof-01..02`.

@@ -459,6 +459,8 @@ import Pinwheel.Collective.DuplexClear
 import Pinwheel.Collective.DuplexMeter
 import Pinwheel.Collective.DuplexAddress
 import Pinwheel.Collective.DuplexPolicy
+import Pinwheel.Collective.FlowContact
+import Pinwheel.Collective.FlowMemory
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel
