@@ -134,3 +134,47 @@ profile the largest d is also the minimum width.
 A single class needs no splits. The result is
 about prescribed clocks. Forgetting the clocks
 allows denser labellings of the same order.
+
+## A query preserves the election
+
+At a slot let each participant use one of two
+instructions in the [two-mask language](collective-admissions.md#two-masks-per-slot).
+
+| Instruction | Offer | Drop if yes |
+| --- | --- | --- |
+| Split | priority bit | local bit zero |
+| Field | arbitrary flag | never |
+
+[Alignment](../../Pinwheel/Collective/ElectionSlot.lean)
+requires every pair with the same earlier priority bits
+to use the same instruction. A field requires a common
+underlying priority bit among those still tied.
+The flags themselves need **no** agreement. This is
+a check on the codebook, independent of who shows up.
+Different branches can do different things in a
+single slot.
+
+[Preservation](../../Pinwheel/Collective/ElectionRun.lean)
+pairs each real participant with the corresponding
+participant in an ordinary election using only the
+priority bits. They have the same eligibility at
+each step and the same relay and detector charges.
+A query can change a losing pulse's phase from early
+to late. The proof allows that change. It can never
+change the set of surviving participants or either
+terminal date. [Election.physical](../../Pinwheel/Collective/ElectionClocks.lean)
+gives the resulting public samples and the two actual
+fetch dates with the usual `Inhibit.program` startup,
+contacts and drain. Builds `election-proof-01..04`.
+
+[Read any field](../../Pinwheel/Collective/ElectionReport.lean)
+at slot j by taking B low at offset 12j+4.
+This is the OR of all flags among the maxima of
+the j-bit priority prefixes. If the prefix has
+isolated the highest priority, these are **all**
+winning senders. A field can also intentionally
+be sent earlier, producing an aggregate over a
+coarser group. The result ignores future bits and
+every earlier field. The theorem covers the
+sampled trace. Extracting data through a packet
+interface has a separate cost.

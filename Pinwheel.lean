@@ -426,6 +426,10 @@ import Pinwheel.Collective.RadixTimed
 import Pinwheel.Collective.SplitsBook
 import Pinwheel.Collective.SplitsInterval
 import Pinwheel.Collective.SplitsCompile
+import Pinwheel.Collective.ElectionSlot
+import Pinwheel.Collective.ElectionRun
+import Pinwheel.Collective.ElectionReport
+import Pinwheel.Collective.ElectionClocks
 import Pinwheel.Collective.AdmitGreedy
 import Pinwheel.Collective.AdmitJob
 import Pinwheel.Collective.AdmitFirst
