@@ -1072,3 +1072,65 @@ The price search requires at least two
 jobs, so all those N are above the floor.
 Use the reset and service times of the
 actual schedule for other compositions.
+
+## A 400-vehicle assignment through the connected source
+
+`opportunity-source-02` at clean `45ed8116`
+took 960.484 seconds including the two
+sessions. Each reproduced 13,750,683 edges.
+In both, all 414 date pairs, public votes,
+winner strings, assignments, bills, count
+and full raw bus identity agree. The first
+packet change is the only change, bit 48 at
+port 1. RX returns zero at slow position
+4,125 then one at 4,129 with respect to the
+installed schedule, before adding the 736
+installation clocks. Of the 301 changed
+pairs, the nine changes in decoded exits
+are at ports 1 through 8 and 413.
+
+| Per cold run | Price |
+|---|---:|
+| Devices, each with its own host interface | 1,248 |
+| Devices on the slower clock | 831 |
+| Program words | 2,496 |
+| Private site nets plus two local to the controller | 416 |
+| Shared nets | 3 |
+| Total requests including installation | 18,742 |
+| Sum of transaction lengths in local port clocks | 4,629,296 |
+| TX payload bits including control streams | 788,663 |
+| Answer bits via RX | 1 |
+| Wall clocks, slow | 8,443 |
+| Wall clocks, fast | 16,886 |
+
+**50,658 < 51,200**, even charging all three
+shared wires at every fast tick including
+installation. The right hand side is the
+necessary score message for a dispatcher who
+could ask about any single vehicle or any
+reserve vector. It is a worst-case statement
+about a fixed message for a family of queries.
+The two examples are checks of the controller,
+not a claim that describing their difference
+needs 51,200 bits. The physical computation
+pays for 788,663 TX bits locally and concurrent
+service. A dispatcher allowed to send its
+query first can change this comparison
+substantially.
+
+### Replay decision
+
+[Runner](../../scripts/collective/opportunity_pins.py)
+suites `opportunity_small opportunity_controls
+opportunity_fleet` in order, clean checkout.
+Allow 28.7 million edges *per digital model*
+and for each source regeneration. Use the
+[same limits](collective-arbitration.md#replay-decision)
+as before including one source interpreter
+at a time. At most four simulator processes.
+Check both pilots field by field except
+the source flag and simulator partitioning.
+Expect 16 sessions, 28,595,892 edges and trace
+`c120dd92019f13900629313f814dfc165d396a86619a1285cd51c602593748cc`.
+Neither digital cut models physical loading,
+absolute cycle time or clock recovery.
