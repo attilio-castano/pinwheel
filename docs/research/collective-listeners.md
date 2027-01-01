@@ -173,3 +173,71 @@ pulses. Check widths for literal claims. Short
 lists are extended with false by that compiler.
 Builds `assignment-proof-13..19` and
 `listen-proof-01..08`.
+
+## Exactly the functions of a direct listener
+
+Fix k rows with levels in 1 through d, sorted
+in nondecreasing order. Assume d ≥ 1. A
+[panel](../../Pinwheel/Collective/ValuationShape.lean)
+is a binary k by d mask. On input x ask for
+each row's count through position x[j],
+then add. The load has already been subtracted.
+This is [evaluate](../../Pinwheel/Collective/AssignmentRounds.lean)
+from the assignment interface.
+
+A function F on this domain is computable as
+the **integer** charge if and only if all three
+tests pass.
+
+1. For every pair of inputs, the sum of their
+   answers equals the sum of the answers on
+   their pointwise minimum and maximum.
+2. In turn, vary only row j from 1 to d. Hold
+   all earlier rows at 1 and all later rows at
+   d. Each increment of F must be 0 or 1.
+3. The value at all ones is between 0 and k.
+
+For the **parity** of the charge with k positive,
+test 1 using XOR is the entire criterion.
+[Valuation.integerTest and parityTest](../../Pinwheel/Collective/ValuationParity.lean)
+are corollaries of [one theorem](../../Pinwheel/Collective/ValuationLimit.lean)
+for an additive price of a hit, assuming
+commutativity and cancellation. A decoder
+looking at more than that price is a different
+problem.
+
+### Why only k short chains?
+
+The sum law is necessary because min and max
+simply reorder the two entries in a row.
+[Closure](../../Pinwheel/Collective/ValuationClosure.lean)
+keeps those two shapes in the domain.
+On each chain of test 2 we are reading the
+corresponding bits of the mask, one at a time.
+
+For the converse, with x = (a, tail), take its
+minimum and maximum with (1, d, …, d). The
+minimum is (1, tail) and the maximum (a, d, …, d).
+So the difference for the first row is independent
+of the tail. [Restrict to the minimum](../../Pinwheel/Collective/ValuationGauge.lean)
+and repeat. [Put the differences](../../Pinwheel/Collective/ValuationChain.lean)
+into columns 2 through d. Split the initial cost
+between the k first positions however desired.
+[Valuation.synthesis](../../Pinwheel/Collective/ValuationSynthesis.lean)
+proves this works, including k = 0. For parity,
+an arbitrary bit change needs at most one hit.
+Local builds `valuation-proof-01..07`.
+
+For positive k the resulting numbers of different
+functions are (k+1)·2^(k(d−1)) for an integer and
+2^(1+k(d−1)) for parity. These counts follow by
+choosing the initial value and the separately
+observable increments. They apply on the full
+staircase domain. To realize that domain in a
+sort, allow enough independent ID suffixes for
+k units in **every** tier. Never drive the
+additional columns. Missing supply and the last
+level both reach every drive, so this observation
+alone need not distinguish them. A sorted
+sequence with a shorter key budget may omit
+some of the tests.

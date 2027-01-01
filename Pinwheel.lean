@@ -568,6 +568,9 @@ import Pinwheel.Collective.ValuationShape
 import Pinwheel.Collective.ValuationGauge
 import Pinwheel.Collective.ValuationChain
 import Pinwheel.Collective.ValuationSynthesis
+import Pinwheel.Collective.ValuationClosure
+import Pinwheel.Collective.ValuationLimit
+import Pinwheel.Collective.ValuationParity
 import Pinwheel.Collective.AdmitGreedy
 import Pinwheel.Collective.AdmitJob
 import Pinwheel.Collective.AdmitFirst
