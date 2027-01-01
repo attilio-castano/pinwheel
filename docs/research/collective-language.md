@@ -579,3 +579,37 @@ and suffices for the same
 [physical handoff and readout](../../Pinwheel/Collective/FlowPhysical.lean).
 The sequence in between may need all four classes.
 Builds `flow-proof-25..28`.
+
+### First executable checks
+
+Write a generator of [votes, slots and releases](../../scripts/collective/flow.py).
+`expire` explicitly allows renewal by the vote.
+`Release` requires an unconditional release. An
+offer set which is empty in today's input still
+reserves its slot. Slot ordering is checked before
+looking at any initial holds. `rounds` can transpose
+separately authored streams and share the same
+final-release rule.
+
+The [register compiler](../../scripts/collective/flow_register.py)
+and [tests](../../test/test_collective_flow_register.py)
+include all 256 maps on two bits, all splits of
+one through five bits for a chain, the one-hold
+compiler, edit coordinates and workspace reuse.
+[Contact tests](../../test/test_collective_flow.py)
+include both layouts and the timing counterexample.
+`language-unit-01` in the working tree after
+`5621f090` passed all 13 tests with
+`python3.12 -B -m unittest test.test_collective_flow test.test_collective_flow_register`.
+The independent raw-clock replay is a model,
+before loading a chip.
+
+An exploratory breadth-first check in
+`language-search-01` found a fixed eight-slot
+word supporting **all four unary maps at once**.
+It needs a simultaneous pair of public pulses.
+One pulse per slot seems unable to support even
+identity and complement together. Recheck with
+a reproducible search, including the count of
+reachable states, and test independent choices
+and charges on the witnesses.
