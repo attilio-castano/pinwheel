@@ -576,6 +576,9 @@ import Pinwheel.Collective.CheckpointContact
 import Pinwheel.Collective.CheckpointShield
 import Pinwheel.Collective.CheckpointLocal
 import Pinwheel.Collective.CheckpointRow
+import Pinwheel.Collective.CheckpointPacket
+import Pinwheel.Collective.CheckpointReading
+import Pinwheel.Collective.CheckpointClock
 import Pinwheel.Collective.AdmitGreedy
 import Pinwheel.Collective.AdmitJob
 import Pinwheel.Collective.AdmitFirst
