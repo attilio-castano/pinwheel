@@ -464,3 +464,10 @@ saves three slots, 36 clocks before closing costs.
 In both examples the actual layout, wire timing
 and cost of exporting the whole record remain
 separate questions.
+
+The one-bit price raises a new question.
+Can the other tick run an independent decision
+in the same slot? Try a
+[reciprocal handshake](collective-reciprocity.md)
+with the two offers controlling each other's
+future eligibility.
