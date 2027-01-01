@@ -670,6 +670,9 @@ import Pinwheel.Collective.DispatchQuote
 import Pinwheel.Collective.DispatchCensus
 import Pinwheel.Collective.DispatchInterior
 import Pinwheel.Collective.DispatchTwo
+import Pinwheel.Collective.DispatchCodes
+import Pinwheel.Collective.DispatchDistinct
+import Pinwheel.Collective.DispatchFlag
 import Pinwheel.Collective.RectangleSum
 import Pinwheel.Collective.RectangleEnergy
 import Pinwheel.Collective.RectangleWalsh

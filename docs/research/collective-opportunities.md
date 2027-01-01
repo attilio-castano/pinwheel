@@ -638,3 +638,108 @@ counts with the contact schedule are to avoid
 mistaking an interactive gain for a property
 of a chip and to measure the price of keeping
 all scores at their owners.
+
+## Put the answer at the end of the comparison
+
+The initial score, flag and ID layout spends one
+position on a carry in the score. Try packing
+the whole ordering together instead. Set Q = 2^s.
+Give vehicle i at score x the value i+n·x.
+Insert reservations exactly in the gaps.
+
+    bid                2·(i+n·x) + 1
+    reserve r          2·n·r
+    outside booking    2·n·Q + 1
+
+Thus the **last** comparison is the staffing
+bit, with no negation. It can go directly to
+the meter. If n < 2^a and s ≥ 1 try s+a+1
+comparisons. The all-ones word must remain
+unused. Try to show this width is optimal for
+the layout problem, allowing any fixed single
+bit to signal staffing and any code preserving
+the full order of bid types. Price a shorter
+code for jobs on which that bit is unnecessary.
+Order preservation is a restriction to be
+examined. Codes that only ever compare
+different vehicles might have more room.
+
+Prove a queue compiler from arbitrary scores,
+invitation checks, reserves and bookings to
+opportunity rounds. Connect both the public
+sample and a vehicle's own dates to that same
+queue. Test one position and a count over
+many positions. Then look for a demonstration
+with an input edit affecting the whole queue.
+Keep the same limits and separate costs for
+the order comparison, the meter and the
+hardware.
+
+## The exact price of exposing a staffing bit
+
+Let n and s be positive. Require a single
+binary maximum contest with fixed labels
+for each bid type and each fallback. A
+tie retires every maximizer. Keep one zero
+per word. Then the minimum comparison
+widths, before retirement, are
+
+| What the contest must do | Comparisons |
+| --- | ---: |
+| Award correctly | s + ⌊log₂(n+1)⌋ + 1 |
+| Also expose occupancy at one fixed comparison | s + ⌊log₂(n)⌋ + 2 |
+
+The public bit is **free** at n = 2^a−1.
+It costs one more comparison for every
+other fleet size. For example 255 vehicles
+and 32-bit scores take 41 comparisons either
+way. At 256 the prices are 41 and 42.
+
+[The two encoders](../../Pinwheel/Collective/DispatchCodes.lean)
+use the marked construction above and
+a denser unmarked code respectively. In
+the dense code bid x(n+1)+i+1. Reserve r
+uses r(n+1). A prebooking can use the
+same code as the highest reserve when
+the flag is unnecessary. The local fallback
+knows which case it supplied. The marked
+code uses the odd/even flag on the least
+significant bit. Both preserve full score
+order with larger ID breaking ties.
+
+[The lower bound](../../Pinwheel/Collective/DispatchDistinct.lean)
+needs less. Opposite sides of any price
+must compare strictly to the fallback, since
+ties would finish the wrong ports. Even two
+scores held by the *same* vehicle must be
+different words. Use the higher score as a
+reserve to separate them. Different vehicles
+must have different words because they can
+compete alone at reserve zero. Different
+reserves are separated by a bid. Thus all
+nQ bids, Q+1 reserves and the forbidden
+word take distinct positions.
+
+For a [fixed public bit](../../Pinwheel/Collective/DispatchFlag.lean),
+all bids have to share the same bit value
+because each could be a winner. Delete that
+position. One remaining string must still be
+spare. With high meaning occupied, add the
+all-ones word to the bids before projecting.
+With low meaning occupied, add the all-zero
+word. No real offer can be this small since
+even reserve zero must rank below it. Thus
+nQ < 2^(width−1). No assumption about which
+vehicle should beat which other vehicle was
+needed for either lower bound. Both proofs
+allow optional bookings, and neither one
+depends on using them.
+
+Builds `dispatch-proof-15..17`. The four
+checks of `packed`, `compact`, `optimal` and
+`dense_optimal` report only the three
+foundation axioms. This is optimality for
+a single ordered contest with these local
+codes. It does not cover other ways to
+compute occupancy across several contacts
+or several rounds.
