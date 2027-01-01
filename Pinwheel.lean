@@ -609,6 +609,8 @@ import Pinwheel.Collective.FlowEntropyBound
 import Pinwheel.Collective.FlowBinary
 import Pinwheel.Collective.FlowBinaryStep
 import Pinwheel.Collective.FlowBinarySweep
+import Pinwheel.Collective.FlowBinaryFlip
+import Pinwheel.Collective.FlowBinaryHalf
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel

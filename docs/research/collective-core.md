@@ -1822,3 +1822,41 @@ leaving X untouched. A sweep can include repeated
 indices or none at all. It uses four slots per index.
 Private loading from all ready takes A(X) A(∅).
 Local `flow-proof-158..160`, standard axioms only.
+
+### Why squaring a block exchanges two points
+
+[Binary.flip](../../Pinwheel/Collective/FlowBinaryFlip.lean)
+is A(i) B(U−i). When the flag or bit i is set, the
+first slot either returns the ordinary roster containing
+i, or adds i on late hold. The second slot therefore
+either deletes i by an early vote, or opens the flag.
+On empty with flag clear, opening the flag is the
+only effect. Starting the flip with flag set always
+works, so a clean NOT costs five slots.
+
+[Binary.half](../../Pinwheel/Collective/FlowBinaryHalf.lean)
+sweeps the other bits then flips. Thus **the only
+exception** to toggling i and recording its new value
+is (∅,0). Every other roster except the singleton i
+still has some other active bit if it had one before.
+On those inputs two halves undo each other on the
+data, no matter where the flag ends. On the small
+cycle the result differs.
+
+| Entry with flag clear | After one half | After two |
+| --- | --- | --- |
+| ∅ | (∅,1) | (i,1) |
+| i | (∅,0) | (∅,1) |
+| Other X | (X XOR i, ¬xᵢ) | (X, xᵢ) |
+
+This explains both the exchange and the assignment.
+**The order of the internal cycle differs from the
+order on ordinary data.** One implementation uses
+the very same half twice. The other returns to the
+ordinary register after one half and adds NOT.
+`Binary.swap`, `merge` and `prices` prove the two
+operations for all group sizes with a target site,
+including one, at exactly 8n−2 and 4n+5 slots.
+Local `flow-proof-161..162`, standard axioms only.
+The temporary flag at U is observationally redundant,
+as the representation law requires.
