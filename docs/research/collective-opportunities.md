@@ -122,3 +122,38 @@ million transitions or raw port ticks and 20 CPU
 minutes. Use fresh `opportunity-*` attempts and a
 separate budget before any new pin replay. Retain
 failures. Keep the chip and candidate unchanged.
+
+## One accounting rule for three roles
+
+[Opportunity.finish](../../Pinwheel/Collective/OpportunityRound.lean)
+gives the cost and next eligibility of **each**
+port other than the designated cover. A reached
+row costs exactly one silence. A missed row costs
+zero. The hypotheses are local. Bids need one
+zero somewhere, listeners need a mask one bit
+shorter than the word. Keep the cover enabled
+and idle. Even a width-zero row works if everyone
+waits. The permanent cover can represent several
+copies.
+
+For a bid, compare the ordinary ranking program.
+Substituting the listeners leaves both balances
+and the next state of every bidder unchanged.
+The telescope recovers its exact silence count.
+For a requirement, if a high first arrives on
+test j, there are j−1 offers and j unused
+detector credits on the whole row. If it never
+arrives there are d−1 offers and d−1 unused
+credits, ending muted. This also accounts for
+the tie at the final position. A waiting listener
+makes d offers and keeps d+1 unused credits.
+Only the eligibility and the silence count need
+to pass through the interface to the next row.
+
+`Opportunity.announces` gives both public answers
+for every comparison and the existence flag at
+retirement. `Opportunity.Ready.next` returns
+the initial-state contract for the next row.
+Local build `opportunity-proof-01`. Next apply
+these laws to a variable number of rows, a single
+load, meter and final pair of clock readings.

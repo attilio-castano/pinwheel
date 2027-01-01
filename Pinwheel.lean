@@ -654,6 +654,7 @@ import Pinwheel.Collective.AxesCompiler
 import Pinwheel.Collective.AxesCorner
 import Pinwheel.Collective.AxesSchedule
 import Pinwheel.Collective.AxesCompact
+import Pinwheel.Collective.OpportunityRound
 import Pinwheel.Collective.RectangleSum
 import Pinwheel.Collective.RectangleEnergy
 import Pinwheel.Collective.RectangleWalsh
