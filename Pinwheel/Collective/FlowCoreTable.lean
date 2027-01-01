@@ -1,5 +1,5 @@
 import Pinwheel.Collective.FlowPivotEdit
-import Pinwheel.Collective.FlowProgramTable
+import Pinwheel.Collective.FlowEditCompiler
 
 /-! One physical site per data bit. No helper, auxiliary state register,
 or intermediate policy read. A table contains at most 2^n edits. -/
@@ -17,32 +17,17 @@ def body (f : SetOf n → SetOf n) := (compile f).map Op.emit
 
 def tape (f : SetOf n → SetOf n) (x : SetOf n) := seed x :: body f
 
-variable {es : List (InPlace.Edit (SetOf n))}
-
-theorem sequence : run (List.finRange n) (enroll x) (es.flatMap (code (List.finRange n))) =
-    enroll (es.foldl InPlace.edit x) := by
-  induction es generalizing x
-  · rfl
-  rename_i e es ih
-  rw [List.flatMap_cons,thenDo,execute List.mem_finRange (List.nodup_finRange _),ih,List.foldl_cons]
-
 theorem universal : Moves (List.finRange n) (enroll x) (body f) (enroll (f x)) := by
-  apply moves
-  rw [compile,sequence,InPlace.edits,InPlace.eliminate]
-  exact fun j m => False.elim (m (enumerate j))
-
-theorem size : (es.flatMap (code (List.finRange n))).length ≤ (12*n+48)*es.length := by
-  induction es
-  · simp
-  rename_i e es ih
-  have u := edit_cost (g:=List.finRange n) e
-  rw [List.length_finRange] at u
-  rw [List.flatMap_cons,List.length_append,List.length_cons,Nat.mul_succ]
-  omega
+  rw [body,compile,List.map_flatMap]
+  apply InPlace.program_ok
+  intro e z
+  exact moves (execute List.mem_finRange (List.nodup_finRange _) e)
 
 theorem slots : (body f).length ≤ (12*n+48)*2^n := by
-  rw [body,List.length_map,compile,InPlace.edits,←Colors.size n]
-  exact Nat.le_trans size (Nat.mul_le_mul_left _ InPlace.budget)
+  rw [body,compile,List.map_flatMap]
+  apply InPlace.program_cost
+  intro e
+  simpa only [List.length_map,List.length_finRange] using edit_cost (g:=List.finRange n) e
 
 open Program.StreamingReady Pipeline
 

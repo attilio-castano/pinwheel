@@ -184,3 +184,119 @@ for turn, exchange, universal, slots and device. The first four
 concern the model. The last assumes the connected `Readout`
 contract including meter, tail, service and policy. Nothing
 here assumes an arbitrary length table fits one real upload.
+
+## Tightening the vocabulary
+
+Next comparison, same budget and driver. Allow just these four
+instructions. Let X be the people off A and L ⊆ X those on B.
+The free speakers are F = X−L. At a boundary L is empty.
+
+| Command | Rule |
+| --- | --- |
+| Question S | If S meets F set L to X, otherwise to empty |
+| Protect S | If S meets F add X−S to L, otherwise do nothing |
+| Wake | If F is empty set X to U |
+| Retire | Set X to L |
+
+Only one mask on a late vote. Only fixed commands on an early
+vote. The four-way choice is global. Test universality and
+irredundance **within this vocabulary**. Cost it against
+the full independent masks above. Can even enrollment be
+a fixed shape with only private input-dependent bits?
+Try Question on the zeros, Question U, Protect the zeros,
+Retire, Question empty. Read a result by sampling a late
+question and clearing, with no extra addressing modes.
+
+Also test whether independent speaker and listener masks
+on a kept B vote buy speed. Try flipping bit i when j is
+absent. Leave everyone blocked unless i is present and
+j absent. In that case hold everyone but i. Wake. Let
+j alone protect i, retire, clear. When j was originally
+present it must be on B, so it cannot add a new i. When
+both were absent j must now be free, so it can add i.
+A tempting unconditional version loses the distinction
+between the full input and the group missing just i.
+Look for a way around that obstruction, or a lower bound.
+
+## Four commands suffice, and a tiny program needs all four
+
+[Four.model](../../Pinwheel/Collective/FlowRosterState.lean)
+proves the equations in the preceding table for **every
+prefix** of a word, with the same enrollment boundary as
+before. The pair of sets is recoverable from the three
+holds and determines them. The only side on which authors
+ever select people is B. In each slot, besides the common
+opcode, a site needs at most one membership bit. This
+counts source choices. The transmitted streams on this
+chip still include all the control, guards and padding.
+
+A useful sanity check is to set any previous roster to
+the same proper nonempty Y. Five slots do it.
+
+    Retire                 everybody is on A
+    Wake                   everybody is free
+    Protect U−Y            the outsiders hold Y
+    Retire                 only Y escapes
+    Question ∅             release Y
+
+**Why five?** Start from empty and ask merely to end on
+*some* proper nonempty roster with B clear. Until Wake
+the state stays empty. Until Protect both sets are uniform
+(all or none). Until the next Retire membership X is
+uniform even if the waiting list L has become mixed.
+After that, until Question, either X is uniform or L
+is nonempty. Hence the ordered subsequence Wake, Protect,
+Retire, Question is forced. There is no length-four word
+that works for *every* starting roster. Start it on Y
+itself. Wake leaves Y free. Protect leaves at least one
+person free in Y, so Retire loses somebody, and Question
+cannot add them back. See [forced](../../Pinwheel/Collective/FlowNecessity.lean)
+and [exact_reset](../../Pinwheel/Collective/FlowResetCost.lean).
+
+This proves irredundance in the stated alphabet with a
+clean input and output. It says nothing about recoding
+the commands, using hidden phases, storing a permanent
+constant voter or allowing an external policy to write
+a new register.
+
+### The common compiler
+
+Replace the full test in the three-cycle with an AND
+of singleton questions at two slots per singleton.
+The admission loop, protection and retirement already
+fit this vocabulary. Clearing B is Question ∅. To send
+just the full roster to a proper Y, test full, Protect
+U−Y, Retire, Question ∅. A distinct identity branch
+handles Y = U. Thus [turn](../../Pinwheel/Collective/FlowFourTurn.lean)
+costs exactly 2n+2|V|+6. [One edit](../../Pinwheel/Collective/FlowFourEdit.lean)
+costs at most 18n+36.
+
+[EditCompiler](../../Pinwheel/Collective/FlowEditCompiler.lean)
+is the shared argument for both backends. Supply a table
+representation, prove one edit at an arbitrary value, and
+bound its length. The compiler obtains the whole transformation
+and price by composition. The edit itself can even be timed,
+provided it satisfies the same `Moves` contract. The
+[four-command compiler](../../Pinwheel/Collective/FlowFourTable.lean)
+proves ≤ **(18n+36)·2ⁿ** slots for the transformation.
+
+Load X from a fresh bank with the five slots proposed above.
+Each person's two mask choices that depend on data use just
+that person's input bit. If X has an outsider, the first two
+questions together leave everybody free. Protect U−X then
+saves X and the last two slots finish the transfer. If X
+is full, Protect alone would fail. The first two questions
+have already put everybody on B, so everybody survives.
+Probe a result bit by Question on its singleton, metering
+just that B time. Question ∅ restores the answer state.
+For an arbitrary concatenation this read can be omitted
+between words. [Read and restore](../../Pinwheel/Collective/FlowFourRead.lean)
+adds two slots. The final RX sample is conditional on the
+same physical premises with the selected meter time at 6.
+
+Local `flow-proof-90..100`, joint import and axiom report
+at 100. The nested-set interpreter uses propositional
+extensionality and quotient soundness. The forced order,
+five-slot optimality, two compilers, duration and device
+results use the three standard axioms. No pin replay is
+implied by this result.
