@@ -509,3 +509,8 @@ and service counts, with 24,134 TX bits and
 1,409 in both cases while masking the late
 answer. See the [combined replay](collective-rectangles.md#panel-replay)
 for the next check.
+
+The [combined result](collective-rectangles.md#panel-result)
+matches these diagnoses, individual controls,
+service costs and public outcomes on both RTL
+and gate models, including the ninth vehicle.

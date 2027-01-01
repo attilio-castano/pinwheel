@@ -247,3 +247,8 @@ costs fewer installed devices but can activate
 more of them. Both versions sample zero. The
 two-bit error and repair give zero at 589 and
 one at 593 respectively, for equal cost.
+
+The [combined result](collective-rectangles.md#panel-result)
+retains the comparison on both digital cuts,
+including the timing difference and the
+two-bit counterexample.

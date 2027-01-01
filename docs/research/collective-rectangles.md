@@ -650,3 +650,21 @@ Include the negative result for two bits. Preserve
 all five pilots with inputs, digests, status,
 timing and control results in `build/collective`.
 No physical conclusions.
+
+### Panel result
+
+Clean start `36fa638f`, `build/collective/panel-01`,
+5,480.706 seconds. All 30 sessions and
+13,522,394 chip edges on each digital cut
+agree with the trace digest above. The two
+suite result sets are identical with digest
+`3d9bd314d00dba5b12ef3b96058ab8a058b87113328f53509e9753831d36c20a`.
+All fields of the five source pilots match
+except the source-only flag and simulator
+partitions. This includes the two-bit
+counterexample and the differently priced
+repairs. The work already running at the
+[consolidation decision](collective-language.md)
+ends here. Preserve the full local run, the
+five pilots and their controls. No measured
+board timing or physical signoff.
