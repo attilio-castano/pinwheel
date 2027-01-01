@@ -669,3 +669,14 @@ Require trace
 `d7c41eee5e7aab1b2d8cf74aa141f8de92022bb0bac4d65011320fa887aef231`
 and the same results as all three pilots outside
 source flags and grouping metadata.
+
+### Decision on the witness cost
+
+The [exact bound holds](collective-survivors.md).
+Triple choices determine a parity program's
+survivors on every attendance. Keeping the
+identity can raise the minimum from n−1 to
+1+(n−1)(n−2)/2. For 16 members these are
+exactly the lengths of the two trial programs.
+Keep both compilers. The tree suffices when
+only the count or the presence matters.

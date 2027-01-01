@@ -9446,3 +9446,11 @@ context for any later host trial separately.
   of all nine new suites and 150 total.
   Preserve the 23 per-session records with
   their inputs, timings and log digests.
+
+* `cancel-proof-21..27` through `4295308e` give
+  the [matching lower bound](collective-survivors.md#why-the-bound-matches)
+  by extending the chain one star at a time.
+  `Cancel.sharp` reports only propext,
+  Classical.choice and Quot.sound. Preserve
+  the constructions in source. The local Lean
+  build logs can be regenerated.
