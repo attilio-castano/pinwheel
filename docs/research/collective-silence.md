@@ -278,3 +278,30 @@ bit by the same 2n+1 slots. No host exchange,
 new site, or separate scheduling proof is needed
 at the seam. Local `flow-proof-236..238`, standard
 axioms. These are joins of Lean models.
+
+### Can priority shorten an address?
+
+Assume all p jobs request. Compare two tasks.
+
+1. Exactly one job must hear an invitation. For
+   s fields the earlier [middle layer](../../Pinwheel/Collective/LayersDrop.lean)
+   bound suggests at most binomial(s,⌊s/2⌋) choices.
+2. Exactly one job must be **elected**. Here other
+   jobs can hear the invitation. The priority pass
+   itself may complete the address. Can we fit
+   256 jobs in nine fields? On the all-open code
+   four lanes win, so at least 257 settings are
+   needed. Try putting an entire bank in one layer
+   and sorting the banks by decreasing weight.
+   Keep the same fields for every invitation and
+   allow the controller to set an arbitrary subset
+   independently. Check all settings and all
+   single-job addresses.
+
+The lower bound for a calendar message needs only
+the second property. Test it for an arbitrary
+controller-independent message from all jobs to
+one decoder with the complete controls, including
+the date enables. Compare also the opposite
+direction and an interactive search. Do not infer
+a bound for each individual host from this test.
