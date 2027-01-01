@@ -626,6 +626,12 @@ import Pinwheel.Collective.CoincidenceBroadcast
 import Pinwheel.Collective.CoincidenceColumns
 import Pinwheel.Collective.CoincidenceShared
 import Pinwheel.Collective.CoincidenceWidth
+import Pinwheel.Collective.CoincidenceAlphabet
+import Pinwheel.Collective.CoincidenceBlocks
+import Pinwheel.Collective.CoincidenceCompile
+import Pinwheel.Collective.CoincidenceMember
+import Pinwheel.Collective.CoincidenceCompact
+import Pinwheel.Collective.CoincidenceLaunch
 import Pinwheel.Collective.RectangleSum
 import Pinwheel.Collective.RectangleEnergy
 import Pinwheel.Collective.RectangleWalsh

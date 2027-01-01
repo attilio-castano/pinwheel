@@ -18,8 +18,8 @@ variable {start : Nat}
 def issue (lhs rhs : List (Label → Bool)) (u w : Port → List Checkpoint.Test) (x y : Label) :=
   program sender reader Standings.always (data lhs rhs x y) u w
 
-theorem publication (l : Side n d (firstCode lhs) (leftTest question) u)
-    (r : Side n d (secondCode rhs) (rightTest question) w) :
+theorem publication {τ : Port → Box} (l : Side n d (firstCode lhs) (leftTest τ) u)
+    (r : Side n d (secondCode rhs) (rightTest τ) w) :
     let words := data lhs rhs x y
     let f := Standings.label (publish lhs rhs x y)
     d = words.length ∧ (∀ i, f i < 2^words.length) ∧ Standings.Same words.length f words ∧

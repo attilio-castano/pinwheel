@@ -317,3 +317,52 @@ code and 518 for one contact alone. This
 leaves a real gap. Check the price and
 validity of the shared code in Lean without
 enumerating the label space for the proof.
+
+### A shared alphabet from the blocks to RX
+
+Use a column for each possible value of each
+block. Test a specific left word by taking its
+column. On the right take a union of all columns
+of that block with the required parity, including
+zero when testing for even. This one alphabet
+[supports every question](../../Pinwheel/Collective/CoincidenceBlocks.lean)
+in both banks. [Compute the tests](../../Pinwheel/Collective/CoincidenceCompile.lean)
+by including columns contained in the target
+set. The proof uses the fact that every accepted
+word has a witness column. The [connection](../../Pinwheel/Collective/CoincidenceCompact.lean)
+only requires this for the ports actually wired.
+
+[Coincidence.launch and launchSize](../../Pinwheel/Collective/CoincidenceLaunch.lean)
+now cover the whole construction, from block
+widths, addresses and local programs to the
+physical sample conditional on the same
+premises as `Coincidence.physical`. For
+n = k(2m)+p, 0 ≤ p ≤ 2m:
+
+    w = (2m+p)2^k
+    T = 2w−2m
+    devices = 3(T+3)+6
+    slots before clearing = 1+2(w+3)+m.
+
+The factor of two on w in the slot cost
+comes from comparing two rows of equal
+width. There is no extra slot
+for a cover vote on its own. The timing proof
+takes the address of every active group into
+account. Actual bit-field lengths remain a
+separate obligation. Local builds
+`rectangle-proof-40`, `coincidence-proof-27..33`.
+
+Can a better prefix code alone reduce w while
+keeping **these** questions? Every possible
+value on every block must be detectable. A
+column shared among two such tests can occur
+only where both hold. Try choosing one word
+for each question such that no two of these
+witnesses can use the same column. Choose
+the other blocks' first bits by the order of
+the blocks. Count repeated values, not just
+nonzero ones. Check for any list of positive
+block sizes before asking whether a different
+allocation of the bank queries could do
+better. Use the same limits.
