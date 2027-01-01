@@ -333,3 +333,10 @@ the rank difference is unchanged. Price
 this change in public information and rule
 out any pollution of the early readout.
 Use the same comparison and bounds.
+
+[The spare side](collective-coincidence.md#a-spare-contact-pays-for-every-suppliers-rank)
+does preserve the ranks. It also reports whether
+anyone is left waiting. Choose that remedy if
+this information may be public. Otherwise the
+fixed cover pulse preserves both charges while
+leaving both votes free for new questions.

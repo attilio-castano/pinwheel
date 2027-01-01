@@ -58,3 +58,62 @@ then a separate raw replay and budget for
 the connected check. Retain the single OR
 comparison. Keep the physical candidate
 and layout fixed.
+
+## A spare contact pays for every supplier's rank
+
+Here is a use of B even if only the A listeners
+have questions. Sort k rounds and let the
+surviving listeners offer on A. During every
+such slot instruct **all providers to offer B**.
+Every live provider pays one more relay hit and
+keeps one more unused detector credit. A retired
+or disabled provider pays neither.
+
+[Coincidence.balanced](../../Pinwheel/Collective/CoincidenceBalance.lean)
+holds for any nonempty prefix. D′ is zero at
+exactly the same ports as before. R′+D′−N
+is invariant as a signed integer. The ordinary
+local rank therefore remains intact, including
+prefix-specific rank and clipping. This loses
+the guarantee of preserving both individual
+fees supplied by the
+[interposed cover pulse](collective-checkpoints.md#a-real-ambiguity).
+
+The new public information has a precise meaning.
+[The late vote](../../Pinwheel/Collective/CoincidenceOverflow.lean)
+is high exactly when **another distinct supply
+is available beyond the top k**. With IDs on
+otherwise tied units this means at least one
+unit in reserve. Without IDs, identical keys
+still retire together. The program can
+
+* [ignore the late response](../../Pinwheel/Collective/CoincidenceSpare.lean)
+  and pay for the same groups of early approvals,
+  or
+* [require both](../../Pinwheel/Collective/CoincidenceReserve.lean).
+  Without a reserve none of the approvals count.
+  Otherwise the approved groups count as before.
+
+This works with arbitrary checkpoint requirements.
+It does not assert that the remaining unit meets
+a further requirement of its own. With just one
+listener and one policy bit, for example, reject
+a dispatch unless the first two vehicles meet the
+requested grades in order **and** a third vehicle
+can stay behind. A change to the availability
+of a worse vehicle can change this decision without
+changing the winning sequence.
+
+The [poll operation](../../Pinwheel/Collective/CoincidencePoll.lean)
+preserves the set of live speakers. The
+[two private balances](../../Pinwheel/Collective/CoincidenceFees.lean),
+[mask address](../../Pinwheel/Collective/CoincidenceMask.lean)
+and [sampled contact result](../../Pinwheel/Collective/CoincidenceBoard.lean)
+hold for arbitrary fixed poll lists, including
+blank and single-sided readouts. Builds
+`coincidence-proof-01..08`. Next check the
+local collision example under this remedy, both
+with and without a reserve requirement. Check
+arbitrary subsets and both tie conventions.
+Compare both remedies on the same small raw
+programs under the limits above.
