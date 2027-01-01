@@ -450,3 +450,18 @@ is available. Six slots regardless of fleet size.
 Local `flow-proof-80..82`, joint import and
 standard axiom check at 82. Next ask what happens
 on [letting A expire](collective-core.md).
+
+## Executable checks after the fleet
+
+At `a0cd59fd`, `language-unit-08` (90 tests, 7.809 s)
+includes [the allocator](../../test/test_collective_flow_crews.py)
+and [screen and register tests](../../test/test_collective_flow_four.py).
+The independent shortest-path search confirms four and
+five slots for two and three required singletons. The
+small route, bid, ticket, withdrawal, veto, exact-match,
+deletion and polarity checks passed. In the ticket
+damage case altering one filler leaves the public
+answers **and** the RX decision untouched, but one
+private receipt changes. In the missed expiry case
+the RX answer itself differs. These use the independent
+raw clock model. Connected pin replay is separate.

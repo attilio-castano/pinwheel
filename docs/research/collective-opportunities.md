@@ -1134,3 +1134,34 @@ Expect 16 sessions, 28,595,892 edges and trace
 `c120dd92019f13900629313f814dfc165d396a86619a1285cd51c602593748cc`.
 Neither digital cut models physical loading,
 absolute cycle time or clock recovery.
+
+## Fleet replay on both digital models
+
+`opportunity-01` from clean `5fdaf01e` completed
+in 10,064.813 seconds. The three registered suites
+above passed on unchanged RTL and zero-delay guard-03
+gates. Each model matched the regenerated connected
+source on 28,595,892 chip edges over 16 sessions,
+with the predicted trace digest. The two result sets
+were byte-identical and both had digest
+`35491215a62d9b6bb3e3e88b4a1112e00c3e4ada6496a57bc10c160b723bf7f4`.
+Comparison with all 16 earlier source-only pilot
+records found no difference except for source-only
+status and partitioning.
+
+This closes the digital comparison, including the
+one-bit change, eight assignments, nine exit changes,
+301 changed pairs and the deliberate failures in the
+small cases. The same fixed schedule can be emitted
+by the [shared program](collective-language.md#which-callers-use-it).
+The 1,248 concurrent interfaces, shared-line
+assumptions and timing model remain essential.
+The test does not measure loaded-wire delay or the
+achievable clock of that installation.
+
+Keep `build/collective/opportunity-01` and both pilot
+directories locally, including the per-chip logs,
+source inputs, digests and full failure controls.
+The replay uses local dependencies as described in
+[the main study](collective-protocols.md#simultaneous-pin-experiments).
+No separate archive or independent recovery test.

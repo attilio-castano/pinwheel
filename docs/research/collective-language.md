@@ -1163,3 +1163,21 @@ costs only three slots and one temporary site.
 asks whether one shared failure condition can control
 a whole subsequent calculation. Try letting the
 bidders remember it themselves.
+
+## Full-scale caller replay
+
+[The fleet passed](collective-opportunities.md#fleet-replay-on-both-digital-models)
+as planned, including exact agreement of all 16 sessions
+with the pilot results beyond source-only and partition
+fields. End-to-end planning, public cost and the bound
+on the comparison model survive the switch to the common
+compiler. Installation still incurs interactive service
+on every port. All later proofs about a host-free handoff
+concern the **choice** of the next instruction.
+
+[Four commands](collective-core.md#four-commands-suffice-and-a-tiny-program-needs-all-four)
+now suffice for any direct state change. Forbidding one
+independent listener can cost exponential time. The
+[population law](collective-core.md#one-representative-per-role)
+shows when a few representatives suffice to check an
+arbitrary number of copies, including timed blocks.
