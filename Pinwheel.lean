@@ -513,6 +513,10 @@ import Pinwheel.Collective.FlowEliminate
 import Pinwheel.Collective.FlowCoordinates
 import Pinwheel.Collective.FlowEdit
 import Pinwheel.Collective.FlowProgramTable
+import Pinwheel.Collective.FlowPaths
+import Pinwheel.Collective.FlowDecision
+import Pinwheel.Collective.FlowTwigs
+import Pinwheel.Collective.FlowStatic
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel

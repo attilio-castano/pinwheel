@@ -143,3 +143,95 @@ global polarity can this realize?
 The [three-slot test](collective-polarity.md)
 succeeds and yields a different way to compute
 while retaining all the original information.
+
+## Compiling any adaptive plan
+
+A site carries a public label of d predicted
+answers and a local owner. Program its two votes
+for level k statically.
+
+| Slot | Speakers | Listeners |
+| --- | --- | --- |
+| First | Local owner would vote yes after the first k predicted answers | Predictors of zero at k |
+| Second | Predictors of zero at k | Predictors of one at k |
+
+Use only A and renew holds forever. In the
+first slot a real yes eliminates **all**
+the zero paths. If nobody speaks, at least
+one zero path must remain. The second slot
+therefore gives the exact complement. The
+survivors are precisely the copies with the
+correct prefix. No separate handler for silence.
+
+[Enough](../../Pinwheel/Collective/FlowPaths.lean)
+requires both a site on every leaf and, below
+each question, a copy of each owner that could
+answer positively there. The invariant is
+checked against the vote language. Any surviving
+copy can answer for its leaf. A final A probe
+lets the caller label leaves by arbitrary bits.
+[private_inputs and device](../../Pinwheel/Collective/FlowDecision.lean)
+identify the fixed local schedules and conditional
+RX answer at the physical boundary.
+
+### A two-sided bound with explicit assumptions
+
+With at least two owners, depth d > 0 and
+one public answer bit, put a copy of every
+owner at each of the 2^(d−1) pairs of sibling
+leaves. Put one owner on each side and the
+rest on either one. This [assignment](../../Pinwheel/Collective/FlowTwigs.lean)
+suffices. For one owner use a copy on each
+side. Depth zero needs only a constant.
+
+Let D be the minimum number of adaptive
+product questions and T the minimum number
+of split slots including public readout, with
+unbounded replication of locally available
+inputs. In the ideal slot model, for D > 0,
+
+    ⌈D/2⌉ ≤ T ≤ 2D+1.
+
+The lower bound allows arbitrary private
+computation and arbitrary decoding of the
+public answers alone. The upper bound uses
+only permanent holds, a fixed instruction per
+site and level and the final RX policy. The
+[static compiler](../../Pinwheel/Collective/FlowStatic.lean)
+needs n·2^(d−1) sites for n ≥ 2 owners.
+`dense` proves this cost necessary **for these
+certificates** when every owner can speak at
+every last internal node. These bounds do not
+assert that enough ports, credits or timing
+margin exist. Builds `flow-proof-60..63`.
+The four direct joint checks at 63 use at
+most the three standard axioms.
+
+### Can we avoid replicating the whole roster?
+
+For the same `Enough` condition, mark each pair
+(owner, prefix) where a positive answer is
+possible. One copy can serve all ancestors
+along its path. For each owner retain only
+its maximal marked prefixes. These must be
+served separately. A demand at p can use
+any leaf below p. Let C(p) be the number
+of retained demands in the subtree. Predict
+the minimum total number of copies by
+
+    W(leaf) = 1
+    W(p) = max(C(p), W(p0) + W(p1)).
+
+Both terms are lower bounds. Combine two
+optimal child books while keeping spare
+copies unassigned. Assign demands at p to
+spare leaves before adding new copies. This
+works because requirements below p have
+priority and every leaf below p will serve.
+Assign any remaining spares to an existing
+owner. Test this constructive bound against
+independent minimization. A more permissive
+compiler may remove unreachable prefixes or
+unneeded leaves, or exploit logical relations
+between the tests. Price sparse and full
+rosters on the same examples.
