@@ -116,9 +116,12 @@ class Interaction:
         require(r.finish == holds and p.questions+1 == len(self.policy)
                 and int(self.policy[r.count]) == answer, "Final register or reply differs")
         end = len(p.slots)
+        state = (r.start,)+tuple(z for _, _, z in p.events()) if dates else ()
         for c, (x, j, y) in reversed(tuple(zip(self.agenda, dates, strict=True))):
             start = end-len(c.dates)-2
             votes = r.votes[start:end]
+            require(start >= 0 and state[start] == Holds(mask(self.n) ^ x) and
+                    state[end] == Holds(mask(self.n+1) ^ y), "Calendar boundary mismatch")
             require([k for k, b in enumerate(votes) if b & 1] == [j+1], "Wrong response date")
             end = start-3
         return p.split(self.policy)

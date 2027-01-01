@@ -11,7 +11,7 @@ from . import (address_pins, admission_pins, alignment_pins, allocation_pins, ar
                barrier_pins, booking_panel, booking_pins, cadence_pins, catalan_pins,
                checkpoint_pins, compatibility_pins, context_pins, count_pins, coverage_pins, crossings,
                deadline_pins, duplex_pins,
-               final_pins, flow_pins, front_pins, hall_pins, handoff_pins, matrix_pins, opportunity_pins, option_pins,
+               final_pins, flow_example_pins, flow_pins, front_pins, hall_pins, handoff_pins, matrix_pins, opportunity_pins, option_pins,
                overlap_pins, ownership_pins, priority_pins, rank_pins, relation_pins,
                rectangle_pins, relative_pins, revival_pins, ring_pins, rule_pins, run_pins, serial_alignment_pins,
                skew_pins, stages_pins, standing_pins, statistic_pins, switch_pins, tally_pins,
@@ -128,10 +128,13 @@ OPPORTUNITY = (
 )
 FLOW = (flow_pins.flow_drain, flow_pins.flow_repair, flow_pins.flow_controls,
         flow_pins.flow_chain, flow_pins.flow_tables)
+INTERACTIONS = (flow_example_pins.timing_cells, flow_example_pins.appointments,
+                flow_example_pins.appointment_controls, flow_example_pins.calendar_matrix)
 ALL = (SHORT + LARGE + TIMESTAMPS + BOOKING + CATALAN + FRONTS + ALIGNMENTS
        + VETO + RELATIONS + TURNS + CONTEXTS + OPTIONS + SKEW + STATISTICS + ALLOCATION + HALL
        + TIMED + TEAM + ADDRESS + OVERLAP + TALLY + STAGES + CADENCE + ARBITRATION + ADMISSIONS
-       + REVIVAL + HANDOFF + SWITCH + PRIORITY + DUPLEX + DEADLINES + STANDING + PANEL + OPPORTUNITY + FLOW)
+       + REVIVAL + HANDOFF + SWITCH + PRIORITY + DUPLEX + DEADLINES + STANDING + PANEL + OPPORTUNITY + FLOW
+       + INTERACTIONS)
 SUITES = {f.__name__: f for f in ALL}
 require(len(SUITES) == len(ALL), "Repeated network suite")
 

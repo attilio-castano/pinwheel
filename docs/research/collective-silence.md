@@ -593,3 +593,29 @@ These independent emissions compare the compilers
 on selected inputs. The transport protocol,
 simultaneous connections and gates are a later
 check.
+
+### Source pilot
+
+The [four suites](../../scripts/collective/flow_example_pins.py)
+are `timing_cells appointments appointment_controls calendar_matrix`.
+Run in that order with `scripts/check-collective.py`,
+`--source-only --tag language-scenes-source-01`, and
+one `--suite` per name. Expect **17 sessions and
+20,977,395 edges**, within the 23 million limit.
+Keep the two intentionally changed programs
+separate from the three failed deliveries.
+Use the [existing bank replay rules](collective-arbitration.md#replay-decision).
+
+Local `language-scan-04..09`. The raw sweep
+finds the same 14 common successes out of 81
+settings for each pair of short timing and double
+appointment cases. Private TX on time, select at
+most one fast tick late and skew at most one slow
+tick between final marker and table. Check each
+input individually too. Attempt 08 tried a damaged
+election which also changed the final register.
+09 replaces job 2 with job 3 when only job 0 will
+remain. This preserves the final register and count.
+The [intermediate check](../../test/test_collective_flow_examples.py)
+alone catches the wrong team in this example.
+Twenty focused tests pass.
