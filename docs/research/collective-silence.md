@@ -83,3 +83,47 @@ in jobs and using 256 dates for a larger test
 if the entire installation and timing fit.
 A deadline, skew or high fan-out problem must
 be shown even when the last RX bit looks right.
+
+## One pulse, two uses
+
+[Silence.acts](../../Pinwheel/Collective/FlowSilence.lean)
+gives the helper the following transition table.
+The next permission is independent of any later
+date.
+
+| Before | A | After a veto or closure | After an opening | Effect on any job |
+| --- | --- | --- | --- | --- |
+| B-held | 0 | B-held | ready | none |
+| ready | 1 | A-held | A-held | keep only if allowed on the previous date |
+| A-held | 0 | A-held | A-held | none |
+
+[Silence.armed](../../Pinwheel/Collective/FlowEcho.lean)
+checks all d+2 slots, including when d is zero.
+Let k be the number of dates before the first
+acceptable one, d for none. Read the A bits.
+
+    0^(k+1)  1  0^(d−k)
+
+The helper pays **one** relay credit and **d+1**
+detector credits. The job register x leaves as
+x intersected with the permissions of date k.
+The timing of the pulse is the address. No countdown,
+comparison against k or memory of all the previous
+answers is required at a job. Every job follows its
+own fixed list of instructions.
+
+[Silence.witness and fallback](../../Pinwheel/Collective/FlowEcho.lean)
+give a selected observation in the same run.
+Sampling the very last A bit active low means
+“at least one date was acceptable”. This leaves
+the register for another action. Include a
+separate presence check if an empty team counts
+as failure. Later B bits may describe the **new**
+team. Interpreting them all as votes of the old
+team would be incorrect.
+
+`flow-proof-229..230` checked in Lean with
+standard axioms. This is an ordered macro.
+The [observation contract](../../Pinwheel/Collective/FlowListen.lean)
+still requires a timing environment and a
+detector and policy that can finish.

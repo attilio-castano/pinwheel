@@ -663,6 +663,8 @@ import Pinwheel.Collective.FlowChoiceCount
 import Pinwheel.Collective.FlowChoiceVote
 import Pinwheel.Collective.FlowChoiceCode
 import Pinwheel.Collective.FlowChoiceTranscript
+import Pinwheel.Collective.FlowSilence
+import Pinwheel.Collective.FlowEcho
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel
