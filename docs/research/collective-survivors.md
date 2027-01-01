@@ -424,3 +424,43 @@ The [search](../../scripts/collective/survivor_search.py)
 is limited to eight members with additional
 state and transition limits. The ordinary decoder
 needs no search.
+
+## Census decision
+
+Keep the shortest compiler. Use the largest
+available cut only as a cheap upper bound.
+At clean `6c51d11e`, `survivor-unit-01`
+passed all six tests including the comparison
+against direct truth maps. `survivor-five-01`
+gave 7,425 feasible policies in both the
+59,049-table census and the independent
+44,803-vector pass. The exact solvers agreed
+for every orbit. The comparison spent
+4,196,610 cut attempts including the greedy
+controls.
+
+| Minimum slots | Classes under renaming | Labelled |
+| ---: | ---: | ---: |
+| 4 | 3 | 105 |
+| 5 | 19 | 1,740 |
+| 6 | 36 | 4,140 |
+| 7 | 12 | 1,440 |
+
+Of the labelled inputs, the deterministic
+largest-cut control ties on 6,138, loses one
+on 1,197 and loses two on 90. Packed code
+324928 gives six slots by search and seven
+by the control. Renaming can change the
+control's tie breaking.
+
+`survivor-scale-01` tested 20 attendances
+each at sizes 4, 8, 16, 32, 64, 128 and 256.
+The last priority profile used 260,920 bits
+across 32,640 base-255 digits. Its decoding
+was 32,386 slots long. For comparison the
+tree has length 255 and can choose different
+witnesses. The long schedule exceeds a single
+tape. Only the smaller selected examples have
+[RTL and gate evidence](collective-reciprocity.md#both-digital-replays).
+The finite trial logs under `build/collective`
+can be recreated using the commands above.

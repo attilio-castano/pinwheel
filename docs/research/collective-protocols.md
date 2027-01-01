@@ -815,3 +815,30 @@ edges per digital model to check equal-length replay
 if needed. Require exact earlier observations apart
 from authenticated driver provenance. Retain any
 disagreement, stop and inspect before larger runs.
+
+### Check of the idle prefix
+
+At `5a5cb3c7` the joined boot inserts exactly
+the waits proposed above. The [two equalities](../../Pinwheel/Collective/BankIdle.lean)
+hold for any number of waits and any remaining
+upload. The control check and initialized
+loader state are unchanged. The runner checks
+the entire padded upload. This also leaves
+the split-boot path and its initial low levels
+unchanged. Each clock divider still applies
+**after** the common install.
+
+`bank-proof-01` built the lemmas and
+`mixed-bank-01` passed seven portable tests.
+`mixed-baseline-01` compared
+`admissions_small`, `admissions_controls` and
+`admissions_pilot` with `admissions-source-01`,
+and all five `cadence-margin-3-*` traces with
+`cadence-source-01`. Every report field agreed
+except the source driver hash, independently
+checked against `c61a5968`, `2c122095` and
+`5a5cb3c7`. All 615,304 chip edges share
+trace identity
+`0863bbd68c56eec9ea6c4ced4a1856dab465be4fc042e90080fa75332d74c57b`.
+Keep the fresh local comparisons with those
+pilots. Proceed with [mixed deadlines](collective-deadlines.md#pin-selection).

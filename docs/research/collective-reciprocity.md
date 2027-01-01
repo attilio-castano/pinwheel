@@ -729,3 +729,25 @@ why persistence of the private states is
 another real premise. These receipts assume
 the timing contracts and an honest source of
 the local pin traces.
+
+## Both digital replays
+
+`reciprocal-01` ran at clean `91412211` in
+1,401.750 s. All 23 sessions matched. Each
+digital cut used 3,416,197 device edges from
+reset, including service, the reserved credits
+and shutdown. The simultaneous source trace
+matches the [prior prediction](#replay-decision).
+Both result sets are byte-identical per suite.
+Their common digest is
+`4986b4c8ec2bbbdaa415190b8c0eec33b02bfdbc0de7cf6ce261926703336f32`.
+Each field matches the three source pilots
+apart from replay markers and partitioning.
+That includes the induced failures and the
+64 changed private receipts.
+
+Keep the public records and the pilot JSON in
+`build/collective`. The 198-device example
+used timed input replay and checked resolution
+of all outputs in software. Real wire loading
+and phase margin remain unmeasured.
