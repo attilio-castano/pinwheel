@@ -542,3 +542,19 @@ chip edges and trace digest
 `12d5bc6de98c9bd703036c9d4e33d6ac03b3169898ef6630b68f33cddf3fe913`.
 Allow 400,000 chip edges per model and source
 regeneration under the [same comparison rules](collective-arbitration.md#replay-decision).
+
+### Digital comparison
+
+`priority-01` at `e87db762` took 208 seconds.
+All 12 sessions, the predicted trace digest
+and 357,689 device edges matched. Compared
+the suite files byte for byte across RTL and
+zero-delay guard-03 gates. All results matched
+the earlier source pilot outside the source
+flag and partitioning. Result digest
+`78b5c08edc3aedb3e71450b35e0adceba28b143b9dc8b4c4a83a8c29f9ef7714`.
+The deliberately incorrect comparison was
+reproduced too. Retain the local
+`build/collective/priority-01/passed.json`,
+suite JSON files and pilot. This tests none
+of the physical margins.
