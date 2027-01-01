@@ -184,3 +184,56 @@ on each sample. The first raw trigger lies in the
 last two ticks of that three-tick interval. No such
 allowance applies to the feedback wires or to X.
 A shift of X can change the selected predicate.
+
+## A separation test
+
+Fix the group, including any extra initially
+ineligible members. Start each of three runs with
+just A available, just B, or both. Can a *word*
+from [the earlier one-vote language](collective-revival.md)
+(including blanks) take those to A alone, B alone
+and neither, respectively? Compare at a slot
+boundary with the same fixed word in all three
+runs. Test output eligibility, with the same
+positive credit reserve. Ignore private dates
+and transcript. In this model an unforced return
+from an empty group revives everybody.
+
+Look at the first change of *any* of the three
+sets. A blank merges them. If a vote removes
+one from the pair, the other endpoint should
+be indistinguishable from its singleton. If
+both are removed, one of the removed parties
+must have been the speaker, hence should also
+remove itself when alone. Try to prove that two
+of the three images always coincide after such
+a change. This leaves open a live auxiliary
+member, a second network, changing the encoding
+of a state, branching on receipts or a new way
+of using the primitives.
+
+### Three distinct outputs force the identity
+
+[Obstruction.frozen](../../Pinwheel/Collective/ObstructionPair.lean)
+establishes the stronger claim. For any two members
+x,y of any fixed group, if the final live sets from
+{x}, {y}, {x,y} are pairwise distinct, each of the
+three inputs is unchanged. The proof factors out
+the temporal phases using
+[Revival.through](../../Pinwheel/Collective/RevivalLive.lean).
+After the first collision that theorem rules out
+using an earlier or later renewal to split a state
+again. It does **not** imply that the private
+completion dates agree.
+
+Try an extra initially live member. In the old
+language search the exact map on all four starts
+∅, A, B, AB with h further live helpers. Project
+the result back to A and B. Also ask to reclaim
+all helpers live, or leave them all muted.
+Run breadth first for h up to two, splitting
+larger enumerations when necessary under the
+abstract budget above. Verify constructive words
+and seek a small invariant or finite certificate
+for the lower bounds. Do a separate comparison
+if the initial empty case is omitted.
