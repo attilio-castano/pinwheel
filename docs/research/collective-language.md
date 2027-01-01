@@ -1517,3 +1517,43 @@ choosing controls. Same raw limits as above. Allow
 up to 14 million chip edges in source-only pilots
 under the [existing rules](collective-overlap.md#replay-decision)
 and choose a replay separately. No RTL change.
+
+### Put a table after arbitration
+
+[on](../../scripts/collective/flow_route.py) injects
+a program into a larger set of sites. On other sites,
+silence and no listening leave ready sites ready.
+An early hold may lapse on those same sites if the
+program releases A. The [negative test](../../test/test_collective_flow_route.py)
+rules out treating the untouched space as ordinary RAM.
+`unmetered` removes questions from the meter while
+preserving all votes. `handoff` appends an arbitrary
+fixed-duration [register table](collective-core.md).
+It assumes a ready/early register on the named sites.
+It loads nothing, even when many inputs give the same
+meter result.
+
+`language-pin-plan-01` sweeps all 81 combinations
+of delays 0,1,2 on the private TX and select lines
+(fast ticks) and on the final sample marker and table
+(slow ticks), for each eight-job input on shared sites.
+For private delay zero, select ≤ 1, final skew ≤ 1
+all 14 combinations work on each input. Another
+four work only for the clean input. With private
+delay one the grant wave can collapse to a single
+first grant. At nominal other timings this yields
+a wrong answer on the clean input and a **correct
+answer with the wrong register** on the vetoed input.
+Neither is a timing guarantee. Attempts 02 and 03
+check composition and the exact delay examples.
+
+Attempt 04 failed a preflight assertion requiring
+the new drain positions at the very end. 05 found
+the common marker at tick 57, after both of them.
+06 checks the ordered union. The six four-bit cases
+match the Lean emitter across 513,897 TX bits and
+4,889,640 raw port ticks. The [suites](../../scripts/collective/flow_pins.py)
+predict **18 sessions, 12,249,978 edges**. Run
+`flow_drain flow_repair flow_controls flow_chain flow_tables`
+in order with the source-only driver. Preserve the
+active vote errors and both post-blank differences.
