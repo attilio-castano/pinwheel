@@ -20,7 +20,8 @@ from streaming_wire_cases import require
 from .admissions import Jobs
 from .flow import A, B, Program, Slot, Vote, natural
 from .flow_register import mask
-from .flow_tap import record
+from .flow_place import pack
+from .flow_tap import listener, record
 
 
 def sources(rows, j):
@@ -88,10 +89,11 @@ class Queue:
         p = self.send()
         if separate:
             return record(p, ((B, j) for j in range(self.n)))
-        return Program(p.sites, tuple(
-            Slot(a=Vote(s.a.speakers, mask(j)),
-                 b=Vote(s.b.speakers, 1 << j) if s.b else None,
-                 expire=s.expire) for j, s in enumerate(p.slots)))
+        possible = (p.group ^ mask(j) for j in range(self.n+1))
+        streams = (listener(self.n+1, B, j) for j in range(self.n))
+        result, layout = pack(p, possible, streams)
+        require(layout.assignment == tuple(range(self.n)), "Unexpected retry layout")
+        return result
 
     def program(self, *, separate=False, sample=None):
         """Record and then grant without reading the register at the seam."""

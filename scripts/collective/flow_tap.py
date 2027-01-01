@@ -38,16 +38,21 @@ def tap(p, listeners, *, local_enables=False):
     streams = tuple(tuple(s) for s in listeners)
     require(all(len(s) == len(p.slots) and all(natural(b) and b <= BOTH for b in s)
                 for s in streams), "Provide all listening times")
+    sites = p.sites+len(streams)
+    return _place(p, streams, range(p.sites, sites), sites)
+
+
+def _place(p, streams, assignment, sites):
     slots = []
     for j, op in enumerate(p.expanded()):
         a = b = 0
-        for i, s in enumerate(streams, p.sites):
+        for i, s in zip(assignment, streams, strict=True):
             if s[j] & A:
                 a |= 1 << i
             if s[j] & B:
                 b |= 1 << i
         slots.append(replace(op, a=_listeners(op.a, a), b=_listeners(op.b, b)))
-    return Program(p.sites+len(streams), tuple(slots))
+    return Program(sites, tuple(slots))
 
 
 def events(marks, flags):

@@ -1464,3 +1464,56 @@ new sites. Verify against exhaustive assignments
 and recover the repair layout from the same rule.
 This is a static criterion, independent of current
 data. Keep the earlier proof and host limits.
+
+### Deadlines suffice
+
+[pack](../../scripts/collective/flow_place.py) takes a
+block, public masks of *possible* offers and a list
+of streams. Start ready, reserve sites that already
+listen and take at most one new stream per remaining
+site. Include idle sites with last offer −1 and a
+never-used stream with first contact at the end.
+
+Match the earliest listen to the earliest available
+last offer. If no eligible site remains, open one
+new site. At the last such opening, all original
+sites eligible at that cut have already been used.
+So the prefix up to and including that stream is
+short by exactly the total number of openings.
+Including the rest of that deadline can only raise
+the lower bound, which cannot exceed the feasible
+solution. This proves the max deficit formula,
+including the case with no openings. Sorting takes
+O((s+k) log(s+k)) for s sites and k streams.
+This is exact under the stated sharing contract.
+Knowing more about holds could permit other sharing.
+
+The [tests](../../test/test_collective_flow_place.py)
+check all 6,240 deadline instances with 0–3 original
+sites, last offers in {reserved,−1,0,1,2}, 0–3 streams
+and first contacts at 0,1,2 against all injections.
+They compare 150 timed programs against fresh sites
+and replay the first 24. Attempt `language-horizon-11`
+correctly rejected a test issuing an unordered step
+before the quiet A had taken effect. Keep that step
+ordered too. Attempt 12 passes. The repair generator
+now uses the placement operation. Attempts 13–16
+repeat the four partitions with the same outcomes.
+
+### Choose connected cases
+
+Compare folded and independent repair sites for the
+eight-job path on both inputs. Keep a working and
+a failing delay in the connected set if possible.
+Measure the extra drain after passive observations.
+Then compile two three-job repairs with the grant
+register driving a common-duration three-bit lookup.
+Include different functions, with fixed public tapes.
+Also measure four bits at the current fixed duration
+against unpadded and spatial alternatives. Record
+the full register, private dates, raw and independent
+pin costs. Check where offered timings break before
+choosing controls. Same raw limits as above. Allow
+up to 14 million chip edges in source-only pilots
+under the [existing rules](collective-overlap.md#replay-decision)
+and choose a replay separately. No RTL change.
