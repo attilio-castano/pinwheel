@@ -239,3 +239,36 @@ three-term mean inequality on 207m+192p,
 All inequalities are over integers.
 Builds `rectangle-proof-01..16`. The estimate
 leaves room for better groupings and constants.
+
+## Exact endpoints for inner product
+
+The single group bound can be sharpened from
+a constant-factor comparison to equality.
+For an OR of rectangles no rejected input pair
+may trigger any rectangle. Each speaker's
+entire rectangle is therefore inside the set
+of ones.
+
+Write A × B for one such rectangle and
+f(x) for the signed sum of H(x,y) over B.
+It is −|B| throughout A. Add a fixed member
+of A to every x by bitwise XOR. This
+[translation](../../Pinwheel/Collective/RectangleShift.lean)
+is a permutation and reverses the sign of f.
+If B is nonempty the translated copy of A
+is disjoint from A. Thus 2|A|·|B|² ≤ ∑ f² =
+n·|B| by the same orthogonality as before.
+[Each speaker](../../Pinwheel/Collective/RectangleSingle.lean)
+can cover at most n/2 accepted pairs. Empty
+rectangles satisfy the bound too.
+
+The signed sum of H is n. This leaves
+n(n−1)/2 accepted pairs to cover. There must
+be at least n−1 speakers, even with arbitrary
+subsets. One per nonzero row attains this.
+[Rectangle.exactGroup](../../Pinwheel/Collective/RectangleCover.lean)
+includes the construction. At the other end
+k = 1, m = b, p = 0 in the block construction
+give b speakers in b slots. The signature bound
+is tight as well. Local builds
+`rectangle-proof-17..19`.

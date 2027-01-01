@@ -601,6 +601,9 @@ import Pinwheel.Collective.RectangleRatio
 import Pinwheel.Collective.RectangleSeven
 import Pinwheel.Collective.RectangleBlock
 import Pinwheel.Collective.RectanglePlan
+import Pinwheel.Collective.RectangleShift
+import Pinwheel.Collective.RectangleSingle
+import Pinwheel.Collective.RectangleCover
 import Pinwheel.Collective.AdmitGreedy
 import Pinwheel.Collective.AdmitJob
 import Pinwheel.Collective.AdmitFirst
