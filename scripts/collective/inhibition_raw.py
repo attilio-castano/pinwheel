@@ -69,8 +69,8 @@ class Contacts:
 def simulate(*tapes):
     """Return per-bank trials. With two banks a single chosen position is monitored."""
     rows = resolve(*tapes)
-    require(sum(t.count for t in tapes) > 0 and
-            (len(tapes) == 1 or sum(t.count for t in tapes) == 1), "Invalid reader selection")
+    require(tapes[0].count and (len(tapes) == 1 or
+            tapes[0].count == 1 and tapes[0].reads == tapes[1].reads), "Invalid reader selection")
     banks = [Contacts(t) for t in tapes]
     for t in range(tapes[0].close):
         for bank in banks:

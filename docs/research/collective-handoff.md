@@ -333,3 +333,36 @@ all four shared lines. A faster fixed transmitter,
 distributed side information or feedback changes the
 comparison. There is no elapsed-time bound on a
 processor with direct access to the tables.
+
+## Host checks to run
+
+Use the [two-bank compiler](../../scripts/collective/handoff.py),
+[raw model](../../scripts/collective/inhibition_raw.py)
+and [host tests](../../test/test_collective_handoff.py).
+Enumerate every three-hop binary table sequence and
+every query, then every two-hop ternary sequence and
+initial address with selected queries. Include these
+two one-bit faults in a three-hop binary walk.
+
+* Suppress the reverse pulse one slot early. The
+  nonaddressed party should wake early and combine
+  its incompatible row with the selected answer.
+* Keep the reverse pulse in the last slot. The old
+  sender should retain just one address instead of
+  all. It can then lose every address and fail
+  to answer its next query.
+
+Also probe a single intermediate row change. Try two
+large trials with private table data fixed. Use
+fifteen permutations and one deliberately noninvertible
+table. Fix the last table so the two chosen initial
+addresses yield complementary labels. This gives a
+clear two-packet comparison (one data request and
+one reply changed), independent of the lower bound
+for arbitrary inputs. Expect a two-bit change at
+TX positions 12 and 15 on the request port, giving
+different addresses after each hop. The query reads
+bit zero of the last label. Check strobe selection
+and both idle markers. The
+[pin schedules](../../scripts/collective/handoff_pins.py)
+remain unregistered until the host checks.
