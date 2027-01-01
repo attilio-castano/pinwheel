@@ -487,3 +487,25 @@ checks, identical 32 requester diagnoses per
 pair, the one enable edit on port 8, and
 an address change of four only with the reserve
 requirement. Schedule digital replay separately.
+
+### The ninth vehicle
+
+At clean `d04a6dc9` the joined source pilot
+`checkpoint-source-01` used 4,799,831 edges.
+All fields of the raw cases agree, accounting
+for the 350-clock origin and separate release
+time. The dispatch costs 1,065 commands,
+262,140 aggregate fast service clocks, 23,777
+TX bits and 3,683 elapsed slow clocks. The
+ninth vehicle's single input bit changes RX
+from zero at 1,377 to one at 1,393. No other
+response data changed. All eight winning words
+and all 32 individual diagnoses stayed put.
+A repeated key left the answer at zero.
+
+The sealed program spent the same command
+and service counts, with 24,134 TX bits and
+3,711 elapsed clocks. It returns one at
+1,409 in both cases while masking the late
+answer. See the [combined replay](collective-rectangles.md#panel-replay)
+for the next check.

@@ -231,3 +231,19 @@ For the challenger, the new samples are 1,151
 and 1,155. Same two answers **32 raw clocks
 earlier**. Check [elapsed time with service](collective-rectangles.md#connected-comparison)
 before inferring how much of this saving survives.
+
+### The cost with service
+
+At `d04a6dc9` the simultaneous source model
+confirmed a 32-clock change in the sample
+and **56 elapsed guard clocks** saved on
+each competing input. See the
+[comparison](collective-rectangles.md#panel-replay).
+With only two publishers and x = 15,
+y = 255 both public responses are still
+(A,B) = (0,1). Instead of 2 listeners
+the shared flag now leaves 14 eligible. It
+costs fewer installed devices but can activate
+more of them. Both versions sample zero. The
+two-bit error and repair give zero at 589 and
+one at 593 respectively, for equal cost.

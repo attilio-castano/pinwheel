@@ -595,3 +595,58 @@ inputs with the original and shared zero flags.
 Retain the two-bit error. Record the local changes
 even when both public votes match. Do not attempt
 the 780 and 783 device runs on this budget.
+
+## Panel replay
+
+Four simultaneous source pilots at clean
+`d04a6dc9`. Each file records the full host
+traffic. The corresponding 16 raw cases match
+field by field including the 350-clock offset.
+`separate-zero` is additional. It checks both
+votes against `axes-15-255` while requiring
+a change to the individual results. The
+[checkpoint pilot](collective-checkpoints.md#the-ninth-vehicle)
+has 13 more agreements with the raw cases.
+
+| Local attempt | Sessions | Chip edges |
+| --- | ---: | ---: |
+| rectangle-source-01 | 7 | 1,037,797 |
+| rectangle-source-02 | 4 | 1,768,076 |
+| rectangle-source-03 | 4 | 3,974,060 |
+| rectangle-source-04 | 2 | 1,942,630 |
+
+For x = 165 and y = 51,55 the result is
+zero,one. In the last two rows 55 challenges
+51 by changing only bit 61 of a private input
+packet. The first three are two-publisher
+runs. Elapsed time is in guard clocks,
+service in aggregate fast clocks.
+
+| Program | Devices | Commands | TX bits | Service | Elapsed | Samples |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Eight OR | 39 | 265 | 3,548 | 65,135 | 2,731 | 841,845 |
+| Two OR | 105 | 849 | 20,120 | 208,977 | 3,795 | 1,473 and 1,469 |
+| Two paired | 99 | 698 | 11,458 | 171,619 | 3,011 | 1,025 and 1,021 |
+| One paired | 204 | 1,708 | 40,961 | 420,524 | 3,907 | 1,533 and 1,537 |
+| One shared flag | 198 | 1,658 | 38,701 | 408,214 | 3,851 | 1,501 and 1,505 |
+
+Both simultaneous contacts help when the number
+of export slots is fixed. With unrestricted
+exports the elementary eight-term parity has
+less work throughout this comparison.
+
+### Replay decision
+
+Run the six registered suites from `PANEL` in
+order on a clean commit. `panel-suites-01`
+found all 165 suite names distinct. Allow 13.6
+million chip edges per cut and simultaneous
+source regeneration under the usual
+[comparison rules](collective-arbitration.md#replay-decision).
+Require 30 sessions, 13,522,394 edges and
+trace digest
+`2d32152fbc99ef55bbef355f65bac985cbedf1bab0d2fd07f0f4763999fa25f9`.
+Include the negative result for two bits. Preserve
+all five pilots with inputs, digests, status,
+timing and control results in `build/collective`.
+No physical conclusions.
