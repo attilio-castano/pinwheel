@@ -302,3 +302,8 @@ the only different response data bit is RX.
 The two private dates at each port are decoded
 from **timing**. This pilot covers the joined
 Lean pin model.
+
+[Both digital replays](collective-standings.md#replay-at-both-digital-cuts)
+at clean `8d02faf3` reproduced this pair,
+including all 56 changes and the full
+packet schedules.

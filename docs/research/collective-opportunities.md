@@ -1043,3 +1043,32 @@ data and a 542-bit margin. Keep the
 301-versus-nine distinction visible. Stop on
 disagreement or resource pressure. Decide
 digital replay after these results.
+
+## The receiver sets a floor
+
+`opportunity-source-01` at clean `45ed8116`
+passed 14 sessions and 1,094,526 edges.
+On comparing all seven ordinary cases with
+the raw pilot, an extra check on elapsed
+clocks caught the case with **no gates or
+jobs**. It takes 1,983 slow clocks, 92 more
+than extrapolating from the long tape. Its
+sample, receipts and releases are correct.
+
+In the [joined schedule](../../scripts/collective/duplex_pins.py)
+the receiver asks to start at clock 261.
+The request finishes at 506. It cannot
+collect until this happens and the release
+deadline of 386+28N arrives. Collection,
+acknowledgment and release take 248+248+245
+more clocks. Include 736 for installation.
+The resulting receiver cost is
+
+    736 + max(506,386 + 28N) + 741
+      = max(1983,1863 + 28N).
+
+This matches the seven elapsed counts.
+The price search requires at least two
+jobs, so all those N are above the floor.
+Use the reset and service times of the
+actual schedule for other compositions.
