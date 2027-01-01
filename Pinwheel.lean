@@ -656,6 +656,9 @@ import Pinwheel.Collective.FlowSweep
 import Pinwheel.Collective.FlowCut
 import Pinwheel.Collective.FlowCutOrder
 import Pinwheel.Collective.FlowCutVote
+import Pinwheel.Collective.FlowChoice
+import Pinwheel.Collective.FlowChoiceCost
+import Pinwheel.Collective.FlowChoiceBatch
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel

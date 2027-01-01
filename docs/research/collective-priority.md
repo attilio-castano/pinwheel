@@ -256,3 +256,54 @@ RX and actual host traffic separately. Count
 the installation of any decision table. Keep
 earlier failed delays. Use the same small-run
 limits, then decide separately on pin evidence.
+
+### A batch costs exactly the number of preferences
+
+[Choice.Exact.pair](../../Pinwheel/Collective/FlowChoiceBatch.lean)
+attains C. In one simultaneous batch, ask
+whether there is any demand under each preferred
+left child. A job can determine its own grant
+by combining its private bit with the answers
+where it lies on the right. Any nonempty subtree
+has a winner. No query is needed at a block or a
+both node. Add one query over all jobs if a public
+observer also wants the presence of any demand.
+
+[The lower bound](../../Pinwheel/Collective/FlowChoiceCost.lean)
+allows arbitrary per-job Boolean offers in each
+position. The [local information condition](../../Pinwheel/Collective/FlowChoice.lean)
+only says that equal words and the same private
+bit at a job give that job the same result.
+There is no independent decoder of the whole
+assignment. Here is the induction for C.
+
+1. Without the extra question some **nonempty**
+   input lights at least C positions. With that
+   question some input lights at least C+1.
+   At a block the two inputs empty and full
+   must differ on at least one position if the
+   extra question is asked.
+2. Consider the positions offered by Q alone.
+   They suffice for Q since P could be empty.
+   An observer can supply P's contributions on
+   that known input, even if P sends on absence.
+   Pick an input y to Q with the guaranteed
+   number of positions lit. They stay lit
+   whatever P does.
+3. P's contributions on the remaining positions
+   suffice for P. Under prefer they also determine
+   presence at P. If Q has requests, use a job
+   that wins there. With y fixed, its grant
+   tells us whether P is empty. If Q has none,
+   the extra question was asked, so it tells
+   us the same thing.
+4. Apply the induction to those remaining
+   positions. The charges add, including the
+   extra one exactly at prefer. Without an
+   extra question, y already ensures nonemptiness.
+
+The result even bounds how many **simultaneous
+high OR answers** some input requires. This does
+not count private senders or predict power.
+`flow-proof-221..223` check the rules, argument
+and matching construction with standard axioms.
