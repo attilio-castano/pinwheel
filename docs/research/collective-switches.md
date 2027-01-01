@@ -227,3 +227,35 @@ The execution statement concerns the observer.
 It requires external control waveforms and enough
 credits. There is no assertion about capacitance,
 reliable clocks or a real 30-way bus.
+
+## Packing and running the edits
+
+Compile to a sequence of visits (position, idle action,
+active action). Append an ordinary open test at every
+skipped position. Pack consecutive visits in the same
+frame exactly when their indices increase strictly.
+A combined frame simply skips a suffix and prefix of
+identities. Check **both** accumulated bills again,
+since omitting a boundary with an input at ⊥ would
+be observable. Here packing across whole moves or the
+restored scratch should find no input at ⊥.
+
+For up to five labels check every function on every
+start and both choices against an independent raw-clock
+calculation. Extend the frame model to six labels.
+Stress both extremes of a full byte, including reverse,
+cyclic shifts, a merger and a table with many separate
+two-cycles. Check composition by having several private
+teams control successive rotations and read the total
+modulo the panel size. Count *all* positions and TX
+copies, including initialization, masks, voters and
+any subdivisions. A single selected function can
+cost much more than reading its table at a known
+address. The distinctive case is when the address
+itself is an evolving private result.
+
+Use the [self-clock](collective-self.md#scope)
+bounds for each check here and the switch scope
+above. Compare the packed length with the uncompressed
+one and the lower bound from distinctness of the
+answer. Reserve a subsequent search for shorter words.
