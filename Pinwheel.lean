@@ -509,6 +509,10 @@ import Pinwheel.Collective.FlowOverrides
 import Pinwheel.Collective.FlowParityRows
 import Pinwheel.Collective.FlowMark
 import Pinwheel.Collective.FlowRestore
+import Pinwheel.Collective.FlowEliminate
+import Pinwheel.Collective.FlowCoordinates
+import Pinwheel.Collective.FlowEdit
+import Pinwheel.Collective.FlowProgramTable
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel

@@ -1150,3 +1150,11 @@ A lower bound applies to every local encoder, including
 programs with the extra phase. Test where it is sharp
 and where changing the representation defeats a
 different lower bound.
+
+At linear width, [three broadcasts](collective-inplace.md)
+can exchange **any** two register states. This
+gives another universal compiler and a very
+different time and space tradeoff. For a short
+fixed program with no need for arbitrary updates,
+[conditional inversion](collective-polarity.md)
+costs only three slots and one temporary site.
