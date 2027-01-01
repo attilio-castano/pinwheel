@@ -2056,3 +2056,62 @@ The criterion also excludes a handoff that depends on
 raw phase, terminal RX, remaining credits, drain dates or
 separate storage. Existing work on these interfaces has
 different tests. `flow-proof-234..235`, standard axioms.
+
+## Both replays preserve the handoff and the failures
+
+`language-pins-02` at clean `e4c04b6a` finished in
+5,912.142 seconds. The five suites and commands
+are in the [replay decision](#replay-decision) and
+the [driver](../../scripts/check-collective.py).
+All 18 records agree individually with the source
+pilot except for run mode and partitioning. Every
+RTL report matches its gate file byte for byte.
+All 18 RTL and the nine completed gate cases from
+the interrupted run agree too. 12,249,978 chip
+edges per model. Same trace as the pilot. Both
+report hashes are
+`4a9cb4bac4fe61d421155f336de4305d04c579a99c43787aab5478279a905a08`.
+The independent model predicts the entire execution
+before the comparison. No hardware exercised.
+
+| Schedule | Slots | Sites | Devices | Nets | TX bits | Commands | Service | Wall |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Two votes | 2 | 2 | 12 | 7 | 126 | 68 | 16,684 | 1,983 |
+| With direct record | 2 | 5 | 21 | 10 | 213 | 116 | 28,453 | 1,983 |
+| Repair with separate receivers | 17 | 17 | 57 | 22 | 2,916 | 346 | 84,953 | 2,339 |
+| Repair using the reporters | 17 | 9 | 33 | 14 | 1,724 | 202 | 49,601 | 2,339 |
+| Three jobs and lookup | 1,937 | 4 | 18 | 9 | 102,739 | 1,702 | 421,826 | 56,099 |
+| Four-bit slice | 23 | 24 | 78 | 29 | 5,237 | 499 | 122,582 | 2,507 |
+| Duo | 205 | 4 | 18 | 9 | 10,943 | 266 | 65,698 | 7,603 |
+| Trio | 314 | 4 | 18 | 9 | 16,720 | 357 | 88,266 | 10,655 |
+| Binary | 1,161 | 4 | 18 | 9 | 61,611 | 1,059 | 262,362 | 34,371 |
+| Periodic | 2,135 | 4 | 18 | 9 | 113,233 | 1,868 | 462,994 | 61,643 |
+| Padded periodic | 5,775 | 4 | 18 | 9 | 306,153 | 4,882 | 1,210,466 | 163,563 |
+
+[Installation](../../scripts/collective/duplex_install.py)
+uses two words and one host port per device.
+Service sums transaction ticks at each port's
+own clock. Wall is cold slow ticks with concurrent
+ports and 2:1 clocks. One RX bit. Neither the
+shortest wire word nor the fewest devices minimize
+all costs together. E.g. Duo takes over three times
+as long as the slice but needs much less service.
+The four-bit table is a comparison on one function,
+input and output bit.
+
+* One edited veto payload bit reverses all eight
+  grants, 170 to 85, in both placements. One
+  private fast tick late collapses both to the
+  same grant wave. Both RX bits read zero, the
+  right answer on the second case. Tapping a
+  direct record separately changes drain ticks
+  45 and 48 even with matching votes.
+* In the three-job computation both inputs yield
+  two winners. The lookup sees **6 and 5**, giving
+  3 and 6 and reporting the low bit. It would be
+  impossible to choose this bit from the earlier
+  count. Change the table and probe at the same
+  duration and the second team yields 4, reporting
+  bit 2. No host read between computations. A host
+  that already knew every row could do all of this
+  locally in a few operations.
