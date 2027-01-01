@@ -221,3 +221,82 @@ Existence of an efficient representation does
 not imply cheap upload of that many bits on
 today's interface. Measure the compiled size
 separately.
+
+### How the counts recover the names
+
+The storage prediction holds. Suppose a pair
+somehow lost a triple to a different pair while
+its count did not decrease. It must have taken
+a triple it used to lose. But the old winner of
+that triple occurred strictly **earlier** in the
+original program. Choosing the earliest pair to
+suffer a loss gives a contradiction. In fact even
+a coordinatewise increase is impossible.
+See [Cancel.decode](../../Pinwheel/Collective/CancelDecode.lean).
+The [canonical encoding](../../Pinwheel/Collective/CancelCode.lean)
+lists scores in order of the pairs in the given
+roster. Equality is equivalent to agreement on
+all final survivor names between valid programs.
+
+### Nearly optimal storage, even for a single question
+
+There is a simpler large family than a recursive
+grid. Member zero ranks everyone later in the
+queue, then member one ranks everyone after one,
+and so on. In queue order let each still free
+member claim its favorite remaining partner.
+Program the row by visiting its pairs in order.
+A triple with i first and either j or k later
+reveals whether i prefers j to k. The preferred
+one leaves with i. The other is the survivor.
+No two profiles agree on every such question.
+
+For n members write M = C(n,2). Give a decoder
+the triple and a nominee. It needs just **one**
+answer bit, whether the nominee remains. Give
+the sender the entire rule and no information
+about that later question. Any fixed b-bit
+description meeting this specification satisfies
+
+    ∏(r!, 1 ≤ r < n) ≤ 2^b.
+
+The [proof](../../Pinwheel/Collective/CancelNominee.lean)
+even restricts the sender to reciprocal programs
+at the **same** length, by compressing each
+[ranking profile](../../Pinwheel/Collective/CancelMenus.lean)
+first. It applies to an arbitrary encoder and any
+decoder allowed to see only that description and
+the question. It does not bound an interactive
+conversation, public preprocessing of a known
+rule or a question known to the sender.
+
+Packing the M scores into [one integer](../../Pinwheel/Collective/CancelRadix.lean)
+in base n−1 costs at most b+3M−(n−1) bits.
+At n = 2 the single possible digit is zero.
+For the inequality use (n−1)^r ≤ r! times
+the number of nondecreasing lists of length r
+over n−1 alternatives. Such a list takes at
+most r+n−1 binary positions by marking items
+and separators. Multiply over the rows. The
+[integer proof](../../Pinwheel/Collective/CancelSpace.lean)
+uses the same Pascal recurrence as the
+[one-batch bound](collective-rounds.md) on a
+different problem.
+
+| Members | Bits forced by rankings | Bits sufficient by scores | Raw triple choices |
+| ---: | ---: | ---: | ---: |
+| 4 | 4 | 10 | 4 |
+| 8 | 37 | 79 | 56 |
+| 16 | 256 | 469 | 560 |
+| 32 | 1,494 | 2,458 | 4,960 |
+| 64 | 7,941 | 12,051 | 41,664 |
+| 128 | 39,786 | 56,805 | 341,376 |
+| 256 | 191,572 | 260,936 | 2,763,520 |
+
+The last column counts ternary decisions. The [64-member row](../../Pinwheel/Collective/CancelStorage.lean)
+has direct kernel checks for both prices.
+Consequently the leading storage cost is
+M log₂ n, with linear uncertainty in M.
+The same count encoding does **not** specify
+the actual matching schedule or preserve its
+timestamps.

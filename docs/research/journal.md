@@ -9462,3 +9462,20 @@ context for any later host trial separately.
   `Cancel.acceptedAt` use only the earlier three
   axioms. The per-target logs in `build/collective`
   can be recreated from this commit.
+
+* `cancel-proof-34..36` at `2157cab2` and
+  `cancel-proof-37..43` at `47119fb1` cover
+  [score recovery and the storage gap](collective-survivors.md#how-the-counts-recover-the-names).
+  The 64-member row uses kernel reduction.
+  `Cancel.equivalent`, `Cancel.space`,
+  `Cancel.encoding`, `Cancel.floor64` and
+  `Cancel.ceiling64` report at most propext,
+  Classical.choice and Quot.sound. Keep the
+  proof sources, rebuild the local logs as needed.
+
+* `cancel-proof-44..49` through `b95640c5` cover
+  the [ordered matching theorem](collective-reciprocity.md#what-equal-dates-certify).
+  `Cancel.matching` and `Cancel.singlePartner`
+  report the same three axioms. Keep the digital
+  replay status separate. These local build
+  receipts are reproducible from the branch.

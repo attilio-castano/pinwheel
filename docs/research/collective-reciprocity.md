@@ -680,3 +680,52 @@ identity can raise the minimum from n−1 to
 exactly the lengths of the two trial programs.
 Keep both compilers. The tree suffices when
 only the count or the presence matters.
+
+## What equal dates certify
+
+The target allocation is the familiar ordered
+[greedy maximal matching](https://www.cs.cmu.edu/~guyb/papers/BFS12.pdf#page=1)
+on those edges for which both parties consent.
+An earlier proposal takes precedence. No claim
+of maximum cardinality or welfare. The
+[implementation](../../scripts/collective/agreements.py)
+uses an initialization slot followed by one
+two-offer slot per edge. Absence, refusal,
+previous commitments and repeated proposals
+all matter. A local receiver who knows the
+queue can recover its own partner by timing
+one completion.
+
+For L slots including initialization and a
+particular participating port i, put d(i) in
+the range 0 through L. This is the index
+encoded by a detector HALT fetch at E+12d(i)+4.
+[Cancel.matching](../../Pinwheel/Collective/CancelCommit.lean)
+links the ordered matching to actual guard
+transitions under the same [fixture](../../Pinwheel/Collective/CancelPhysical.lean)
+as the witness program.
+
+* d(i) = 0 exactly for an absent port.
+* d(i) = L exactly for a member left free.
+* For distinct i,j, [they are partners](../../Pinwheel/Collective/CancelPartners.lean)
+  **iff** 0 < d(i) = d(j) < L. A date strictly
+  between the sentinels belongs to just those
+  two endpoints if that proposal was accepted
+  and belongs to no one otherwise.
+* The shared meter addresses the number of
+  accepted pairs. Twice that number plus the
+  free members recovers the initial attendance.
+  No offered, mutually willing pair remains
+  among the free members.
+
+For instance, if a,b,c,d are all willing and the
+proposal order is bc,ab,cd, only b,c pair. With
+order ab,bc,cd both ab and cd pair. In the
+first run a,d share the final date without
+having committed to each other. This is why
+an equal date alone cannot serve as evidence.
+The [missed renewal](#joined-pilot) explains
+why persistence of the private states is
+another real premise. These receipts assume
+the timing contracts and an honest source of
+the local pin traces.
