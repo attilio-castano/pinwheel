@@ -1860,3 +1860,45 @@ Use a fresh run of both models. The prior
 run lacks the completed receipt needed by
 `--against-rtl`. Check all completed reports
 against the interrupted attempt as well.
+
+### Route a calculation into a larger register
+
+An address assigns each installed site either a role or
+nothing. Each used role must occur. Mark unused sites
+ready on both sides of the interface. Then
+[Route.covers.realizes](../../Pinwheel/Collective/FlowRoute.lean)
+lifts the whole report. The public answers and length
+are unchanged. Copy each role's two charges to the sites
+assigned to it. The others pay zero active charges.
+All sites still have upload and drain costs. The proof
+combines two earlier operations, copying and passive
+listening. A recipient with no role listens to nothing.
+A held outsider does not satisfy this contract.
+
+Route before or after concatenating two stages.
+Route twice by following the addresses once, stopping
+on the first missing role. This gives identical code,
+registers and prices, including for repeated roles.
+Covering the first register and then the second covers
+their composite. These identities let a library author
+name local sites without fixing their installation.
+
+[Chain.after](../../Pinwheel/Collective/FlowChain.lean)
+uses the rule with an arbitrary preceding calculation.
+Give it a direct register x and a map f. It applies f,
+probes bit i, and leaves f(x) where x was. It assumes
+no extra initial load. The guard-03 device corollary
+for the queue has the same environment hypotheses as
+the repair sample. At three bits the first seven slots
+grant jobs, 1,920 evaluate the table and ten report
+one bit, using slot 1,931 counting from zero.
+`flow-proof-214..215` check these conclusions.
+
+**Check the cost at the interface.** Prove when the
+public TX strings are independent of the distributed
+inputs as well as the table and selected bit. Test
+equality of every TX bit with an independent emission
+from Lean for the queue and the chain. The priority
+row and vetoes for site i should be usable without
+learning any other row. Keep the table itself public
+to the offline compiler. Same small-run limits.

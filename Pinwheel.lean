@@ -649,6 +649,8 @@ import Pinwheel.Collective.FlowCriterion
 import Pinwheel.Collective.FlowQueue
 import Pinwheel.Collective.FlowGrant
 import Pinwheel.Collective.FlowRepair
+import Pinwheel.Collective.FlowRoute
+import Pinwheel.Collective.FlowChain
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel
