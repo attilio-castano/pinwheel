@@ -115,3 +115,65 @@ with all width-three publications. Require
 private inputs, contact widths and costs in
 each experiment. Decide any connected runs
 separately. No new chip changes.
+
+## Why the rank-four bound survives arbitrary waits
+
+At the level of names the tradeoff holds.
+See [Safe.five](../../Pinwheel/Collective/SubscriptionTrade.lean).
+A volunteer x has an alternate signature h
+changing a single positive coordinate to
+another positive letter. No enrolled signature
+can contain h. Different volunteers can share
+the very same alternate.
+
+Count **ordered pairs** of adjacent rank-four
+names. There are 405·8 such pairs. Focus on
+those whose first name contains an enrolled
+signature or one of its alternates. The
+[counting argument](../../Pinwheel/Collective/SubscriptionBudget.lean)
+uses three disjoint sets of pairs.
+
+1. A rank-four enrollment uses all eight
+   pairs starting there.
+2. Its subscription uses the extra pair
+   (h,x). Only x is enrolled.
+3. Every rank-three name above or equal to
+   an enrollment uses twelve pairs. Fill
+   one of its two unfilled positions in
+   two different ways, giving 2·3·2 choices.
+   Both endpoints already contain an
+   enrollment below rank four. Neither
+   can be enrolled. The original rank-three
+   name is recovered by erasing the differing
+   position, so there is no double counting.
+
+Below this step the ordinary fraction argument
+applies. Twelve times 270, the number on rank
+three, gives exactly 3,240. Above it use the
+fraction argument again, keeping **both**
+ordinary and alternate names in the upward
+closure. Every rank besides four has room for
+a price of nine per enrollment, including
+any possible extra bit. Even an unusually
+expensive set of short or long names cannot
+evade the count.
+
+[Safe.priced](../../Pinwheel/Collective/SubscriptionCharge.lean)
+and `Safe.trade` give the parametric version.
+For r rows of u letters, use rank k ≥ 1 with
+d = k(u−1) and sizes W. Check the rank price
+inequalities (d+1) Wⱼ ≤ d Wₖ away from k and
+d Wₖ ≤ (r−k+1) u (u−1) Wₖ₋₁. Then
+
+    d n + c ≤ d Wₖ.
+
+This is a statement about incomparable
+primary names and one usable extra neighbor
+per volunteer. It does not require identical
+ranks or distinct alternates. The connection
+to arbitrary masks is a separate step.
+
+Local builds `subscription-proof-01..09`.
+Direct axiom checks of `Safe.budget`,
+`Safe.priced`, `Safe.trade` and `Safe.five`
+give propext, Classical.choice and Quot.sound.

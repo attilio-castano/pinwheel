@@ -703,6 +703,11 @@ import Pinwheel.Collective.SubscriptionList
 import Pinwheel.Collective.SubscriptionLetters
 import Pinwheel.Collective.SubscriptionForks
 import Pinwheel.Collective.SubscriptionNeighbors
+import Pinwheel.Collective.SubscriptionRelief
+import Pinwheel.Collective.SubscriptionDirected
+import Pinwheel.Collective.SubscriptionBudget
+import Pinwheel.Collective.SubscriptionCharge
+import Pinwheel.Collective.SubscriptionTrade
 import Pinwheel.Collective.RectangleSum
 import Pinwheel.Collective.RectangleEnergy
 import Pinwheel.Collective.RectangleWalsh
