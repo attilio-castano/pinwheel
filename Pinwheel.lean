@@ -496,6 +496,13 @@ import Pinwheel.Collective.CancelAttendance
 import Pinwheel.Collective.CancelScore
 import Pinwheel.Collective.CancelDecode
 import Pinwheel.Collective.CancelCode
+import Pinwheel.Collective.CancelRanking
+import Pinwheel.Collective.CancelSerial
+import Pinwheel.Collective.CancelMenus
+import Pinwheel.Collective.CancelNominee
+import Pinwheel.Collective.CancelSpace
+import Pinwheel.Collective.CancelRadix
+import Pinwheel.Collective.CancelStorage
 import Pinwheel.Collective.AdmitGreedy
 import Pinwheel.Collective.AdmitJob
 import Pinwheel.Collective.AdmitFirst
