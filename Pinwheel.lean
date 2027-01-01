@@ -645,6 +645,15 @@ import Pinwheel.Collective.AxesRetain
 import Pinwheel.Collective.AxesEarly
 import Pinwheel.Collective.AxesMonotone
 import Pinwheel.Collective.AxesBound
+import Pinwheel.Collective.AxesZero
+import Pinwheel.Collective.AxesValues
+import Pinwheel.Collective.AxesSquare
+import Pinwheel.Collective.AxesMarkers
+import Pinwheel.Collective.AxesFilters
+import Pinwheel.Collective.AxesCompiler
+import Pinwheel.Collective.AxesCorner
+import Pinwheel.Collective.AxesSchedule
+import Pinwheel.Collective.AxesCompact
 import Pinwheel.Collective.RectangleSum
 import Pinwheel.Collective.RectangleEnergy
 import Pinwheel.Collective.RectangleWalsh

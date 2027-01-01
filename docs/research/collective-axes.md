@@ -153,3 +153,62 @@ zero. Contradiction. This prices **one more
 column** beyond the sum of the separate
 one-sided lower bounds. Local builds
 `axes-proof-01..08`.
+
+## An exact match
+
+For every split with positive d,e use one
+position per **nonzero** block word, and a
+[shared zero flag](../../Pinwheel/Collective/AxesZero.lean).
+The positive bank is unchanged. In the
+negative bank keep one listener for each
+nonzero word v of each block i. Give it
+precisely these two requests.
+
+    On x accept if xᵢ = v or Z(x).
+    On y accept if dot(v,yᵢ) = 0 or Z(y).
+
+If no flags are set, each block can answer
+its own [even test](../../Pinwheel/Collective/AxesValues.lean).
+If only the right flag is set, any matching
+left block suffices. With the left flag set
+we need a nonzero v with even intersection.
+There [always is one](../../Pinwheel/Collective/AxesSquare.lean)
+on any block of two or more bits. Thus the
+[public bank responses](../../Pinwheel/Collective/AxesMarkers.lean)
+are unchanged entry by entry.
+
+### A two-bit exception
+
+When d = e = 1, take x = 10 and y = 11.
+Both possible nonzero values have odd
+intersection. The uncorrected rule answers
+zero instead of one. In [this case](../../Pinwheel/Collective/AxesCorner.lean)
+give the two late listeners the tests Z(x)
+and Z(y) respectively, accepting any value
+on the other side. This keeps the same
+width and payment.
+
+[Axes.solution and optimal](../../Pinwheel/Collective/AxesSchedule.lean)
+show correctness, sufficiency of the code
+and minimum data width for fixed A. The
+witnesses for the actual masks work on
+[both banks](../../Pinwheel/Collective/AxesCompiler.lean).
+[Axes.execute](../../Pinwheel/Collective/AxesCompact.lean)
+gives the receiver sample subject to the
+standard connection assumptions. Builds
+`axes-proof-09..17`.
+
+| For d = e = 4 | Original | Shared flag |
+|---|---:|---:|
+| Data positions | 32 | 31 |
+| Comparisons per row | 34 | 33 |
+| Programmed offers | 62 | 60 |
+| Devices with two publishers and a cover | 201 | 195 |
+| Slots through readout | 72 | 70 |
+
+Compare the projected table in each bank
+on every eight-bit pair, including the zero
+cases. The same output can now involve a
+different number of active questions, hence
+different private signals and possibly a
+different drain.
