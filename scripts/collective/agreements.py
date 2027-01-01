@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from streaming_wire_cases import require
 
 from .arbitration import PERIOD
-from .duplex import duel, initialize, parity
+from .flow import BOTH, Slot, Vote, schedule
 
 
 @dataclass(frozen=True)
@@ -19,8 +19,12 @@ class Edge:
     left: bool = True
     right: bool = True
 
+    def slot(self):
+        a, b = int(self.left) << self.i, int(self.right) << self.j
+        return Slot(Vote(a, b), Vote(b, a), sample=BOTH)
+
     def op(self):
-        return duel(int(self.left) << self.i, int(self.right) << self.j)
+        return self.slot().lower()
 
 
 @dataclass(frozen=True)
@@ -37,9 +41,17 @@ class Offers:
                 all(type(x) is int and 0 <= x < self.teams for x in (e.i, e.j)) and
                 type(e.left) is type(e.right) is bool for e in self.edges), "Bad endpoint")
 
+    def flow(self):
+        group = (1 << self.teams)-1
+        # The initial BOTH question always fails. Keep the original count address.
+        load = Slot(Vote(group, group ^ self.start), sample=BOTH)
+        return schedule(self.teams, (load, *(e.slot() for e in self.edges)))
+
+    def policy(self):
+        return "".join(str(i % 2) for i in range(len(self.edges)+2))
+
     def tape(self):
-        init = initialize(self.teams, self.start)
-        return parity(self.teams, (init,)+tuple(e.op() for e in self.edges))
+        return self.flow().split(self.policy())
 
     def greedy(self):
         """Reference matching. Time zero is initialization, last is the unpaired sentinel."""
@@ -53,7 +65,7 @@ class Offers:
         return tuple(matches), tuple(n if r is None else r for r in receipt)
 
     def check(self, tape, trace):
-        count = trace.check(tape)
+        count = self.flow().check(tape, trace, self.policy()).count
         matches, receipt = self.greedy()
         decoded = []
         for i, (_, stop) in enumerate(trace.dates):

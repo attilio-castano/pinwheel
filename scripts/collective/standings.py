@@ -11,8 +11,8 @@ from typing import NamedTuple
 from streaming_transport import MAX_BITS
 from streaming_wire_cases import require
 
+from . import flow
 from .arbitration import PERIOD
-from .duplex import Action, Tape
 
 
 class Balance(NamedTuple):
@@ -107,21 +107,6 @@ def cover(d, k):
         yield 0, 0
 
 
-def column(local, keep):
-    a = b = early = late = 0
-    for i, (offer, drop) in enumerate(local):
-        mask = 1 << i
-        if offer == 1:
-            a |= mask
-        if offer == 2:
-            b |= mask
-        if drop & 1:
-            early |= mask
-        if drop & 2:
-            late |= mask
-    return Action(a, b, early, late, keep)
-
-
 @dataclass(frozen=True)
 class Contest:
     width: int
@@ -147,19 +132,21 @@ class Contest:
                     all(isinstance(q, Query) and all(natural(x) and x < 1 << d for x in q)
                         for q in listener), "Invalid listener queries")
 
-    def tape(self):
+    def flow(self):
         d, k = self.width, self.rounds
         programs = [p.local(d, k) for p in self.providers]
         programs += [observe(qs, d) for qs in self.listeners]
         if self.covered:
             programs.append(cover(d, k))
-        keep = (3,)+((3,)*d+(1,))*k
-        grid = zip(*programs, strict=True)
-        actions = tuple(column(v, m) for v, m in zip(grid, keep, strict=True))
-        select = (3,)+((0,)*d+(1,))*k
-        table = "0"*(d*k)+(self.policy or "0"*k+"1")
-        # Address N is unreachable, but is physically present in the table.
-        return Tape(len(programs), actions, select, table+"0")
+        rows = (flow.Round(d, decision=flow.A) for _ in range(k))
+        return flow.rounds(programs, rows, initial=flow.BOTH)
+
+    def addresses(self):
+        # The setup BOTH sample cannot succeed. Its extra address is still present.
+        return (self.policy or "0"*self.rounds+"1")+"0"
+
+    def tape(self):
+        return self.flow().split(self.addresses())
 
     def public(self, votes):
         d, k = self.width, self.rounds
@@ -180,12 +167,12 @@ class Contest:
         return tuple(out)
 
     def check(self, tape, trace, marker_lag=0):
-        count = trace.check(tape, marker_lag)
+        count = self.flow().check(tape, trace, self.addresses(), marker_lag).count
         d, k = self.width, self.rounds
         roster = sorted({p.key for p in self.providers if p.enabled}, reverse=True)
         winners = tuple(roster[:k])
         votes = tuple(trace.bus[j+4]+2*trace.bus[j+6] for j in range(0, tape.period, PERIOD))
-        require(self.public(votes) == winners and count == d*k+len(winners),
+        require(self.public(votes) == winners and count == len(winners),
                 "Incorrect order or count")
         policy = self.policy or "0"*k+"1"
         require(trace.answer == int(policy[len(winners)]), "Incorrect count policy")

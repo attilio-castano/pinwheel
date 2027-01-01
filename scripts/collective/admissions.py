@@ -3,7 +3,8 @@ from dataclasses import dataclass
 
 from streaming_wire_cases import require
 
-from .inhibition import Mask, Tape, live, resolve
+from .flow import Ballot, Vote, schedule
+from .inhibition import live, resolve
 from .inhibition_raw import simulate
 
 
@@ -37,21 +38,26 @@ class Jobs:
                 admitted |= 1 << i
         return admitted, tuple(blockers)
 
+    def flow(self, neutral=False):
+        # Each destination knows only its own private row. Requests stay at the veto port.
+        def ballot(j):
+            listeners = sum((e >> j & 1) << i for i, e in enumerate(self.rows))
+            return Ballot(Vote(1 << j, listeners), bool(self.requests >> j & 1))
+
+        return schedule(self.n+int(neutral), map(ballot, range(self.n)))
+
     def compile(self, neutral=False):
-        # Column j assembles bit j of each participant's private row.
-        # No input except the strobe mask depends on the requests.
-        commands = tuple(Mask(1 << j, sum(((e >> j) & 1) << i
-                              for i, e in enumerate(self.rows)), bool(self.requests >> j & 1))
-                         for j in range(self.n))
-        return Tape(self.n+int(neutral), commands, tuple(range(self.n)))
+        return self.flow(neutral).overlap()
 
     def verify(self, neutral=False):
-        t = self.compile(neutral)
+        program = self.flow(neutral)
+        t = program.overlap()
         grant, first = self.schedule()
         slots, = resolve(t)
         require(all(live(s.phase) & 1 for s in slots), "First vertex failed to maintain renewal")
         require(grant == sum(s.early << i for i, s in enumerate(slots)), "Wrong decisions")
         trial, = simulate(t)
+        program.check_overlap(t, trial)
         require(grant.bit_count() % 2 == trial.exported, "Wrong admission parity")
         expected = first+(self.n,)*int(neutral)
         for (a, b), j in zip(trial.dates, expected, strict=True):

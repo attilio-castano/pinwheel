@@ -613,3 +613,45 @@ identity and complement together. Recheck with
 a reproducible search, including the count of
 reachable states, and test independent choices
 and charges on the witnesses.
+
+## Which callers use it?
+
+| Protocol | What the author supplies | What the common layer supplies |
+| --- | --- | --- |
+| [Admission](../../scripts/collective/admissions.py) | Each earlier job offers. Its conflicting later neighbors listen. The request stays at a separate port. | Ballots, renewal test, overlapping timing, parity and clock check |
+| [Mutual commitment](../../scripts/collective/agreements.py) | Each volunteer votes and listens for the other side. | Paired sample, policy address, counts and private clocks |
+| [Standing orders](../../scripts/collective/standings.py) | A stream per site. Sample the decision at each rank. | Transposition, setup, comparisons, decision and B release |
+| [Mixed roles](../../scripts/collective/opportunities.py) | A stream per site. Select the last comparison on particular jobs. | The very same round scheduler, with different measurement positions |
+
+The last two no longer maintain parallel lists
+of renewal markers, policy offsets and actions.
+There is one shared check of lengths and quiet
+late windows. Each caller still checks its own
+independent domain oracle. A trace agreement
+against the new slot model alone would be weak.
+
+[The four callers](../../test/test_collective_flow_callers.py)
+preserve the following streams relative to
+`04cd9b99`. The fingerprints include dimensions,
+private words, public strobes, measurements
+and policies. They exclude upload framing and
+any results.
+
+| Family | Programs | TX bits |
+| --- | ---: | ---: |
+| Admissions | 2,196 | 307,610 |
+| Paired offers | 1,024 | 296,960 |
+| Standings | 672 | 197,040 |
+| Mixed roles including both fleet cases | 1,305 | 2,080,523 |
+| Total | 5,197 | 2,882,133 |
+
+See `language-before-02` and `language-after-01`.
+The first pilot `language-before-01` omitted the
+derived parity table. Preserve it separately.
+The last two checks include that table.
+`language-unit-02..03` passed 50 tests, then 51
+including all four fingerprints. The callers
+use their regular methods and unchanged examples.
+The fourth family includes [dispatch](collective-opportunities.md)
+as an existing client. Its planned full replay
+is also the migration check.

@@ -121,6 +121,7 @@ class Flow(unittest.TestCase):
             t = p.overlap()
             r, = overlap_clock(t)
             self.assertEqual(r.exported, x.count % 2)
+            self.assertEqual(p.check_overlap(t, r), x)
             self.assertEqual(t.replies, tuple(a & A for a in x.votes))
             self.assertEqual(r.dates, tuple((t.period+4*(t.active-a)+4, t.clear+12*(t.active-b)+4)
                                              for a, b in zip(x.offers, x.holds, strict=True)))

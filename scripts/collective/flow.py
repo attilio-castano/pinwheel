@@ -211,6 +211,22 @@ class Program:
                                        tape.clear + 12*(tape.active-d)+4), "Private dates differ")
         return x
 
+    def check_overlap(self, tape, trace):
+        """Verify shared answers, parity, private holds and both completion dates."""
+        require(tape == self.overlap(), "Unexpected overlap lowering")
+        x = self.report()
+        votes = tuple(trace.broadcast[k+4] for k in range(0, tape.period, 12))
+        require(votes == tuple(v & A for v in x.votes)+(0,), "Public answers differ")
+        require(trace.sample == tape.period+7+4*(self.questions-x.count) and
+                trace.exported == x.count % 2, "Wrong overlap sample")
+        for i, (r, d) in enumerate(zip(x.offers, x.holds, strict=True)):
+            # A hit at 4 or 5 in the last data slot drives the detector at 9.
+            require(trace.detector[i][12*(tape.active-1)+9] == (x.finish.early >> i & 1),
+                    "Wrong final inhibition")
+            require(trace.dates[i] == (tape.period + 4*(tape.active-r)+4,
+                                       tape.clear + 12*(tape.active-d)+4), "Private dates differ")
+        return x
+
     def overlap(self):
         """One answer, separate veto port, parity of sampled answers and a single clock."""
         require(self.slots and self.questions and all(isinstance(s, Ballot) for s in self.slots),

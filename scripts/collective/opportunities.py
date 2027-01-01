@@ -11,9 +11,9 @@ from typing import NamedTuple
 from streaming_transport import MAX_BITS
 from streaming_wire_cases import require
 
+from . import flow
 from .arbitration import PERIOD
-from .duplex import Tape
-from .standings import Balance, Provider, bits, column, natural, word
+from .standings import Balance, Provider, bits, natural, word
 
 
 @dataclass(frozen=True)
@@ -132,18 +132,13 @@ class Program:
     def site(self, i):
         return local(self.enabled[i], ((r.width, r.roles[i]) for r in self.rows))
 
+    def flow(self):
+        streams = (self.site(i) for i in range(len(self.enabled)))
+        rows = (flow.Round(r.width, last=flow.B if r.select else 0) for r in self.rows)
+        return flow.rounds(streams, rows)
+
     def tape(self):
-        q = len(self.enabled)
-        grid = zip(*(self.site(i) for i in range(q)), strict=True)
-        keep = [3]
-        select = [0]
-        for r in self.rows:
-            keep.extend([3]*r.width + [1])
-            select.extend([0]*(r.width+1))
-            if r.select:
-                select[-2] = 2
-        return Tape(q, tuple(column(a, k) for a, k in zip(grid, keep, strict=True)),
-                    tuple(select), "0"*(self.slots-self.questions)+self.policy)
+        return self.flow().split(self.policy)
 
     def oracle(self):
         active = {i for i, b in enumerate(self.enabled) if b}
@@ -174,11 +169,11 @@ class Program:
         yield 0
 
     def check(self, tape, trace, lag=0):
-        count = trace.check(tape, lag)
+        count = self.flow().check(tape, trace, self.policy, lag).count
         want = self.oracle()
         votes = tuple(trace.bus[j+4]+2*trace.bus[j+6] for j in range(0, tape.period, PERIOD))
         require(votes == tuple(self.votes(want.winners)), "Wrong comparison or retirement")
-        require(count == self.slots-self.questions+want.count and
+        require(count == want.count and
                 trace.answer == int(self.policy[want.count]), "Wrong policy")
         read = tuple(Balance.read(tape, d) for d in trace.dates)
         require(read == want.bills and tuple(map(decode, read)) == want.exit, "Wrong private clocks")
