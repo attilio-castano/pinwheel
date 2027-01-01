@@ -173,3 +173,76 @@ the selected pool with `sole` on every call.
 Build `stars-proof-13`. The spare letter in the
 queue example leads to [voluntary group
 calls](collective-subscriptions.md).
+
+## The schedule is forced at 400
+
+[invitation](../../Pinwheel/Collective/StarsOptimum.lean)
+gives the exact capacity for **any slot
+budget**, with and without permission to
+wait. To maximize the number of addresses
+at budget s, try every row count r from
+zero to ⌊s/3⌋. For r positive divide s−2r
+into r widths as evenly as possible. Use the
+best layer for optional checks and layer r
+for compulsory checks. Pick the first row
+count maximizing that number. The empty
+list supports a single address.
+
+To see why this search suffices, let P be
+the generating polynomial of the remaining
+rows. Replace two widths a+2 and b by a+1
+and b+1, with a ≥ b. The new polynomial
+minus the old one is
+
+    (a+1−b) X² P(X).
+
+All coefficients improve weakly. The sum of
+squares strictly decreases, so this gives
+[termination](../../Pinwheel/Collective/StarsEqualize.lean).
+The [balanced shape](../../Pinwheel/Collective/StarsEven.lean)
+is then determined up to order. Extra
+letters can always be spent in a nonempty
+schedule. Zero-width gates can be removed
+before comparing with the optimum.
+
+| Slots | Optional | Compulsory |
+|---|---:|---:|
+| 24 | 297 | 256 |
+| 25 | 405 | 320 |
+| 26 | 513 | 400 |
+
+All six values agree in the independent
+integer-partition check. [StarsFleet](../../Pinwheel/Collective/StarsFleet.lean)
+checks the four values needed at population
+400 in the kernel. [force_schedule](../../Pinwheel/Collective/StarsForced.lean)
+shows that **every** schedule with room for
+379 or more users under the 25-slot budget
+has precisely five rows of width three.
+Any different row count gives at most 378.
+Given one non-three width, balance the four
+remaining rows. Even this relaxation gives
+at most 378. A row with no letters would
+leave too few slots for the rest.
+
+This also determines the cost of private
+[subscriptions](collective-subscriptions.md).
+Call a participant flexible if at least one
+of its tests admits two different letters.
+For n ≥ 379 and at most 25 slots, the exact
+criterion for n single calls with at least
+c flexible participants is
+
+    8n + c ≤ 3240.
+
+See [tradeoff and exact_fleet](../../Pinwheel/Collective/StarsTight.lean).
+Thus the forty at n = 400 survive comparison
+with **all** width choices and all wait
+patterns in this language. No restriction
+on the number of high bits a publisher may
+send in any of the single calls.
+
+Builds `stars-proof-14..22`.
+Direct axiom checks on `canonical`, `optimal`,
+`invitation`, `optional_min`, `mandatory_min`,
+`force_schedule`, `tradeoff` and `exact_fleet`
+give propext, Classical.choice and Quot.sound.

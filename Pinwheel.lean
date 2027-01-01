@@ -699,6 +699,15 @@ import Pinwheel.Collective.StarsFees
 import Pinwheel.Collective.StarsCode
 import Pinwheel.Collective.StarsCapacity
 import Pinwheel.Collective.StarsGates
+import Pinwheel.Collective.StarsMove
+import Pinwheel.Collective.StarsEqualize
+import Pinwheel.Collective.StarsEven
+import Pinwheel.Collective.StarsBudget
+import Pinwheel.Collective.StarsChoose
+import Pinwheel.Collective.StarsOptimum
+import Pinwheel.Collective.StarsFleet
+import Pinwheel.Collective.StarsForced
+import Pinwheel.Collective.StarsTight
 import Pinwheel.Collective.SubscriptionList
 import Pinwheel.Collective.SubscriptionLetters
 import Pinwheel.Collective.SubscriptionForks
