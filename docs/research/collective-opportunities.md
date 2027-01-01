@@ -965,3 +965,81 @@ programs down to all local offer, drop and
 keep fields and the controller schedule
 and compare the executable compiler on
 the same inputs.
+
+## Tests before installation
+
+Clean `8c2197cf`, [trial driver](../../scripts/collective/opportunity_trials.py)
+under `build/collective/opportunity-MODE-01`.
+The command for an individual mode is
+`PYTHONPATH=scripts python3.12 -B -m collective.opportunity_trials MODE`.
+The unit test command is
+`python3.12 -B -m unittest test.test_collective_opportunities`.
+
+| Mode | Observation |
+|---|---|
+| unit | Seven tests pass, including malformed offers |
+| roles | 5,184 two-row programs, all 16 pairs of exits, 124,416 port steps |
+| queues | 32,768 binary queues with all enabled sets, price pairs and probes, 2,359,296 port steps |
+| isolation | All 400 singletons before and after the mask change, 1.6 million row tests budgeted |
+| layers | 2,745 unordered width lists through 32 slots, both price rules match |
+| search | 1,015,808 dimensions, 408,610 strictly clear the three-net price |
+| pulses | Nine raw traces, 5,506,152 port ticks |
+| faults | Three paired program errors, all detected as predicted |
+| soundings | 195,449 local action fields and 568 contacts plus policies match Lean |
+
+For **last job only**, minimizing chip edges
+among positive margins at these dimensions
+gives n = 348, m = 2, s = 53 and a six-bit
+margin. With m ≥ 8 and s ≤ 16, the winner
+is 396 vehicles, eight jobs and 16 bits.
+Its margin is 30. These optimize the specific
+[search](../../scripts/collective/summons.py)
+using a shortest invitation with ties as
+implemented. Keep the 400-vehicle demonstration,
+including all clocks. A compulsory test on
+every row takes at least 26 slots in the finite
+search against 25 with optional checks.
+See the [invitation theorem](collective-invitations.md).
+The extra row saves one slot at the expense of
+three more devices and ports for their hosts.
+
+In the raw pair, a one-bit edit at (1,15)
+moves the answer from zero at 3775 to one at
+3779. The scores, prices and all time positions
+for inputs are unchanged. Jobs first use
+vehicles 1 through 7 with no last award, then
+vehicles 0 through 7. **301** pairs of dates
+change. Only **nine** decoded exits change,
+those of the eight vehicles and the final
+reserve. Losing a contest earlier or later
+affects both dates without changing the
+eventual assignment.
+
+A missing silence changes only port 1's dates
+with RX one at 163. A late entrant changes
+two ports' dates, the public word and RX.
+Selecting the wrong contact changes RX
+without changing the public word or any
+port dates. In all three cases compare with
+a correct partner.
+
+### Connected source decision
+
+Use the existing joined driver and
+[replay limits](collective-arbitration.md#replay-decision)
+for two fresh source pilots. First allow
+1.5 million chip edges for `opportunity_small`
+and `opportunity_controls`, 14 sessions
+including one inside the delay allowance.
+Then allow 27.6 million total for the two
+`opportunity_fleet` sessions, predicting
+13,750,683 each. Use a single Lean thread
+per source generation with the existing
+900-second per-session timeout. One session
+at a time. Check memory before the second
+pilot. Require all contacts, counts, dates,
+the one-bit edit, the sole change in response
+data and a 542-bit margin. Keep the
+301-versus-nine distinction visible. Stop on
+disagreement or resource pressure. Decide
+digital replay after these results.
