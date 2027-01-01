@@ -9196,3 +9196,20 @@ and [4,429-position bound](collective-rounds.md#4429-positions-for-one-bit).
 only the standard axioms. Keep the regenerable
 local build logs. This bound only applies to a fixed
 one-shot OR encoder at each party.
+
+### Single wire, self feedback and renewed losses
+
+The [single wire](collective-one-wire.md#result-on-both-digital-models)
+run launched December 31 and completed during an
+interruption. On resuming January 1 checked the
+status, both model outputs and all pilot fields
+under `build/collective/`. Keep `tally-01/passed.json`
+and traces with both sets of pilots. Same dependency
+on local models and functional gate limits as stages.
+`selfclock-proof-01..05` are reproducible checks
+of the [minimum charge construction](collective-self.md#minimum-charge-vector-in-the-frame-model).
+`arbitration-test-01` has the mistaken oversized offer
+expectation. [Corrected](collective-arbitration.md#offer-limit-check)
+in `arbitration-test-02` with six passing groups
+including the misplaced clock. Keep both logs.
+These last checks concern the host model only.

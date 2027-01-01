@@ -68,8 +68,10 @@ class Arbitration(unittest.TestCase):
         c = Contest(48, ((0, 0), (1, 1)))
         self.assertEqual((c.offers, c.slots, c.active), (394, 98, 96))
         self.assertEqual(736+340+c.close+245, 4055)
+        self.assertEqual(Contest(32, ((0,)*500,)).offers, 65504)
+        self.assertEqual(Contest(16382, ((0,),)).offers, 65535)
         for width, rows, flags in ((0, ((1,),), ()), (2, ((4,),), ()), (1, ((-1,),), ()),
                                    (1, ((1,), (0, 1)), ()), (1, ((0,),), ("11",)),
-                                   (32, ((0,)*500,), ())):
+                                   (32, ((0,)*501,), ()), (16383, ((0,),), ())):
             with self.assertRaises(RuntimeError):
                 Contest(width, rows, flags)

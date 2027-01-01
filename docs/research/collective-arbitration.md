@@ -220,3 +220,14 @@ Investigate [self feedback](collective-self.md)
 in its own right. The two overlapping ticks that
 renew a losing phase may also let a single observer
 reorder its own state.
+
+### Offer limit check
+
+`arbitration-test-01` had one failed assertion in
+`test_size`. I had classified 500 words of 32 bits as
+oversized. Their encoded cost is 131×500+4 = 65,504
+which fits. Keep this as a positive case alongside
+a single width of 16,382 (exactly 65,535 offers).
+Expect both one more 32-bit contest and one more
+bit in the single contest to exceed capacity.
+Rerun the same small cases within the original allowance.

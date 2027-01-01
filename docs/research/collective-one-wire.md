@@ -440,3 +440,17 @@ functional gates plus the two fresh source generations.
 Use the same ordering, resource cap and source field
 comparison as the [overlap replay](collective-overlap.md#replay-decision).
 Keep the exact alias and silent failure.
+
+### Result on both digital models
+
+`tally-01` ran all 17 cases at clean `c4fce399`.
+The trace matched the prediction at both cuts, as
+did the 7,616,950 edges per model. Model JSON was
+byte-identical (SHA-256
+`5484a192e1063a9768d947c6f51066682f1b3932bab8e40aa221f34e69d6afe7`).
+All fields matched the pilots `tally-source-01`
+and `tally-source-02` except the source-only flag
+and replay partitions. This includes the intended
+wrong answer. The single-wire advantage is the
+simpler connection. The measured service and wall
+times favor short overlap in this comparison.
