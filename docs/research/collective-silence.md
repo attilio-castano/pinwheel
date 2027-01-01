@@ -619,3 +619,23 @@ remain. This preserves the final register and count.
 The [intermediate check](../../test/test_collective_flow_examples.py)
 alone catches the wrong team in this example.
 Twenty focused tests pass.
+
+### Connected decision
+
+The pilot at `282751c5` passed in 793.664 seconds.
+All 17 cases, 20,977,395 edges, trace digest
+`9ba4fed0d45f289389fedd723654c368485977bff70d1622d95971c8a1887d89`.
+Use `language-scenes-01` with the same four
+suites, no `--source-only`, the verified
+guard-03 netlist and models as in the
+[earlier check](collective-protocols.md#simultaneous-pin-experiments).
+Allow 21 million edges each for regeneration,
+RTL and zero-delay gates, one attempt, at most
+four simulator processes, one concurrent proof
+thread. Preserve all observations. Require both
+digital results to match byte for byte and match
+the pilot allowing just source mode and bank
+partition metadata. Keep a changed result or
+a failed delivery in the negative controls.
+Stop on disagreement or resource pressure.
+No local change to the candidate, PDK or driver.
