@@ -487,6 +487,12 @@ import Pinwheel.Collective.CancelExtend
 import Pinwheel.Collective.CancelChain
 import Pinwheel.Collective.CancelDemand
 import Pinwheel.Collective.CancelWorst
+import Pinwheel.Collective.CancelReceipt
+import Pinwheel.Collective.CancelPairs
+import Pinwheel.Collective.CancelRead
+import Pinwheel.Collective.CancelPhysical
+import Pinwheel.Collective.CancelProbe
+import Pinwheel.Collective.CancelAttendance
 import Pinwheel.Collective.AdmitGreedy
 import Pinwheel.Collective.AdmitJob
 import Pinwheel.Collective.AdmitFirst
