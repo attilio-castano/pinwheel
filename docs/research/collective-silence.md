@@ -468,3 +468,45 @@ The backward cost with 256 dates is therefore
 **exactly 265 bits** under the stated assumptions.
 The forward message costs 65,536 bits. These
 numbers will price the installed demonstration.
+
+### Decide how to compare the compilers
+
+At `b099d807` compile identical source descriptions
+independently in Lean and Python. Give Lean a tree
+of blocks and the actual inputs. Use the existing
+Plan proofs, label the jobs by left-to-right
+position and check all private and shared TX
+strings. Give it the same queues and tables as in
+the [first replay](collective-language.md#both-replays-preserve-the-handoff-and-the-failures).
+Include the [two-site timing read](collective-readback.md#a-two-site-reader-reaches-both-minima).
+Keep the same partition limits. No new protocol
+facts or host results should enter either compiler.
+
+Try three demonstrations.
+
+1. The single listener edit after 0 and 64 waits.
+   Include the silent wait corruption, or a delay
+   that breaks its promised register.
+2. Two appointments using the **same** helper.
+   The first should succeed on both inputs, write
+   different teams and change the second answer.
+   Also replace the initial election by repair.
+   Test a missing response. Sweep all four old
+   delay axes on a smaller instance.
+3. 256 jobs and 256 dates. One adjacent input
+   changes feasibility on the last date. Use all
+   nine invitation fields and all 15 election
+   slots. Count three public nets at every fast
+   tick from cold boot, as for the
+   [fleet comparison](collective-opportunities.md#try-the-400-vehicle-fleet).
+   Compare to both directions, an interactive
+   alternative and a host with local data.
+
+Measure all clocks, controls, payments and the
+cost of landing on the deployed packet interface.
+After validation consider a source-only pilot up
+to 23 million chip edges in total, on the existing
+bank with up to four processes. Revisit the digital
+replay budget separately. Stop on mismatched
+lowerings or broken comparisons. No new board
+assumptions or device changes.
