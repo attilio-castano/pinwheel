@@ -698,6 +698,7 @@ import Pinwheel.Collective.StarsTests
 import Pinwheel.Collective.StarsFees
 import Pinwheel.Collective.StarsCode
 import Pinwheel.Collective.StarsCapacity
+import Pinwheel.Collective.StarsGates
 import Pinwheel.Collective.RectangleSum
 import Pinwheel.Collective.RectangleEnergy
 import Pinwheel.Collective.RectangleWalsh
