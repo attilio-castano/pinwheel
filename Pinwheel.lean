@@ -678,6 +678,8 @@ import Pinwheel.Collective.DispatchPorts
 import Pinwheel.Collective.DispatchHire
 import Pinwheel.Collective.DispatchJobs
 import Pinwheel.Collective.DispatchReceipts
+import Pinwheel.Collective.DispatchLastBit
+import Pinwheel.Collective.DispatchCount
 import Pinwheel.Collective.RectangleSum
 import Pinwheel.Collective.RectangleEnergy
 import Pinwheel.Collective.RectangleWalsh

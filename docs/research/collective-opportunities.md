@@ -743,3 +743,60 @@ a single ordered contest with these local
 codes. It does not cover other ways to
 compute occupancy across several contacts
 or several rounds.
+
+## What each site can read
+
+[Dispatch.hire](../../Pinwheel/Collective/DispatchHire.lean)
+identifies the highest local word with the
+unique appointment, or the reserve or booking
+if there is none. Give each job its own desk
+playing the fallback. Job j can refer only to
+its own fallback. It can lose temporarily to
+a bidder. It then waits through every later
+job. With the next job comes a fresh desk.
+
+[Dispatch.issued](../../Pinwheel/Collective/DispatchReceipts.lean)
+proves four readings from the same tape,
+for any valid choice of format per job.
+Assume an earlier prefix of t rounds has
+made exactly the right vehicles eligible.
+Number the m jobs from zero.
+
+* The vehicle was eligible for the queue
+  exactly if its receipt exceeds t.
+* It got job j exactly at t+j+1.
+* It finishes looking for work exactly at
+  t+m+1.
+* Desk j gets t+m+1 if a vehicle was hired
+  and t+j+1 otherwise. It can distinguish a
+  booking from an unfilled job using just
+  its own program.
+
+Thus even unmarked jobs have a **local**
+answer. No global reader is required at
+each site. Builds `dispatch-proof-18..23`,
+including the import cleanup in 21.
+`issued` has only the three foundation
+axioms.
+
+[The meter](../../Pinwheel/Collective/DispatchCount.lean)
+tests B only at the last comparison of each
+selected job. Give all other slots the empty
+mask. Select only jobs with a flagged format.
+Let C be the number of selected jobs, S the
+number of those staffed including bookings,
+N the total active slot count including
+load. Then the sampled address is
+
+    N − C + S.
+
+`one_job` specializes the count to exactly
+the desired occupancy bit. `all_jobs` counts
+all the work. Supply a policy on that shifted
+range. Builds `dispatch-proof-24..25`. Next
+check the bridge through the guarded clock
+and RX, qualify the initial fleet and prove
+that the instructions at any one port can
+be computed **without** the other inputs.
+Compare that local program to the executable
+compiler under the same search limits.
