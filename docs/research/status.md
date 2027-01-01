@@ -21,22 +21,14 @@ shuttle integration.
 
 ## Research beyond the entry
 
-For [collective protocols](collective-protocols.md#choosing-the-demonstration),
-demonstrate how decisions made on a shared wire can control
-the next sample. [Repeated arbitration](collective-arbitration.md#both-digital-replays-agree)
-now has a strict elapsed-time comparison against fixed OR
-encoders at both digital cuts. The [phase register](collective-switches.md#exact-action-on-a-periodic-timeline)
-gives an exact algebra of programs on the same device.
-Lead with [the 256-job schedule](collective-admissions.md#both-replays-reproduce-the-full-cascade).
-[Revival](collective-revival.md#digital-result) also passed both
-digital models. Compare [private table lookup](collective-handoff.md),
-[phase permutations](collective-switches.md), [field layouts](collective-prefixes.md)
-and [bilateral commitments](collective-reciprocity.md) next.
-Check the [shortest schedule compiler](collective-survivors.md#finite-checks-before-adoption)
-against direct execution. Charge cold upload, service, all shared
-lines and each local controller.
-Keep timing failures visible. None of these digital networks changes
-the competition candidate or establishes physical fan-out.
+Consolidate [collective protocols](collective-protocols.md)
+around [which replies can drive another interaction](collective-language.md).
+Test a common program and cost model on admission, commitments
+and assignment. Preserve timing counterexamples and digital
+trace identity. The [25-slot address bound](collective-volunteers.md#exact-including-useful-calls)
+is closed. Keep local research on `codex/collective-protocols`
+and the [full history](collective-review.md) intact.
+No change to the competition candidate or physical claims.
 
 **Can a chip that chooses its next action from a device reply fit in the
 same 8×4 area?** The [entry’s I²C program](../jane-street-8x4-entry.md#the-architecture)
