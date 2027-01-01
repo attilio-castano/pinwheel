@@ -420,6 +420,9 @@ import Pinwheel.Collective.RadixXor
 import Pinwheel.Collective.RadixBalance
 import Pinwheel.Collective.RadixSeason
 import Pinwheel.Collective.RadixClocks
+import Pinwheel.Collective.RadixCompare
+import Pinwheel.Collective.RadixDepth
+import Pinwheel.Collective.RadixTimed
 import Pinwheel.Collective.AdmitGreedy
 import Pinwheel.Collective.AdmitJob
 import Pinwheel.Collective.AdmitFirst

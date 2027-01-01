@@ -455,3 +455,45 @@ TX and strobe contacts, connections and closing
 levels of `Inhibit.program`. It does not prove the
 host or the reader. The pin runs check those layers
 for the selected tapes.
+
+## Two exact interfaces
+
+[Radix.classify](../../Pinwheel/Collective/RadixCompare.lean)
+identifies two contests whenever they have the same
+survivors on *every* participating list and starting
+state with at least one live entry. Equivalently
+they order every pair identically, including ties.
+All two-party tests with fresh entrants suffice.
+Concatenating contests with no intervening blank
+refines ties in lexicographic order. The identities
+xx=x and xyx=xy hold for this observation, even in
+longer words (`Radix.substitute`).
+
+Keep instead the width of the program and the
+two private charges at every participant. For any
+one initially live pair the loser tells us
+how many slots remain, inclusive, at its first
+difference. Write this number as d(i,j), zero on
+ties. Then [Radix.classify_timed](../../Pinwheel/Collective/RadixTimed.lean)
+says two programs are interchangeable **exactly**
+when their lengths, orders and all d agree.
+These charges already determine the survivors by
+balance. Conversely take any surviving j.
+For each initially live i its charge b is d(i,j).
+Initially muted participants pay one detector hit
+per bit. Balance recovers the relay charges.
+
+The [composition law](../../Pinwheel/Collective/RadixDepth.lean)
+on each pair is
+
+    d(xy) = d(x) + length(y)  if x separates the pair
+            d(y)              otherwise.
+
+It preserves equivalence in every larger word.
+Compare 00 against 01 and then 00 against 10.
+The second entrant wins both. Width is two in
+each case. The first entrant pays one detector hit
+in the former, two in the latter. Even an ignored
+suffix has a cost here. The quoted equivalences
+ignore the actual public bit values, which could
+also be observed. Builds `radix-proof-07..09`.
