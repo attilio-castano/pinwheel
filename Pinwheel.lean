@@ -721,6 +721,9 @@ import Pinwheel.Collective.FlowMetersTwo
 import Pinwheel.Collective.FlowMetersNeed
 import Pinwheel.Collective.FlowMetersEnd
 import Pinwheel.Collective.FlowMetersBound
+import Pinwheel.Collective.FlowMetersScore
+import Pinwheel.Collective.FlowMetersSave
+import Pinwheel.Collective.FlowMetersThree
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel

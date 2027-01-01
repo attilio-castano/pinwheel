@@ -323,3 +323,40 @@ This bound allows a decoder of the full counts and
 records. A dedicated memory for every time would
 defeat step 2. Local `flow-proof-282..287`,
 standard axioms.
+
+### Where the third sum changes the answer
+
+The [conversion](../../Pinwheel/Collective/FlowMetersScore.lean)
+takes one meter's masks and the same detector
+contacts into the original passive model.
+[One and two sums](../../Pinwheel/Collective/FlowMetersSave.lean)
+reuse `Cover.correct` there. Use the **first** job
+as the distinguished job. This leaves the entire
+ordinary monitor on a suffix and costs no extra
+initial holds. Sample just A and just B respectively
+on the first job. No standby listener for it.
+On all remaining jobs both masks ask for both
+votes. If D is the number of duplicates on those
+jobs, the sum of the two counts is
+
+    A₀ + B₀ + 2D.
+
+Require one, and require all remaining standby
+sites to be held. This forces the first job to
+have exactly one grant, D to be zero and no
+other job to have been missed.
+
+[Three sums](../../Pinwheel/Collective/FlowMetersThree.lean)
+require **no passive sites**. Ask for A, B and both
+on every job. The number with exactly one grant
+is the first sum plus the second minus twice the
+third. This also explains why adding one event
+predicate to the meter is worth considering.
+A running count of **A XOR B** directly replaces
+all three sums and their joint decoder when the
+question is exact coverage. It does not tell the
+next stage *which* jobs to repair. We would need
+to preserve A until B, count once for the selected
+relation and discharge at a specified time. No
+area or timing estimate for that change. Local
+`flow-proof-288..290`, standard axioms.
