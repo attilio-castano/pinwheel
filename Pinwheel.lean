@@ -512,6 +512,13 @@ import Pinwheel.Collective.CancelStrip
 import Pinwheel.Collective.CancelClause
 import Pinwheel.Collective.CancelResidual
 import Pinwheel.Collective.CancelSchedule
+import Pinwheel.Collective.CancelFrontier
+import Pinwheel.Collective.CancelPeel
+import Pinwheel.Collective.CancelCounter
+import Pinwheel.Collective.CancelStall
+import Pinwheel.Collective.CancelUnpack
+import Pinwheel.Collective.CancelMeasure
+import Pinwheel.Collective.CancelCertificate
 import Pinwheel.Collective.AdmitGreedy
 import Pinwheel.Collective.AdmitJob
 import Pinwheel.Collective.AdmitFirst
