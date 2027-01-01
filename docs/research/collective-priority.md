@@ -420,3 +420,46 @@ the reachable blocked cases, and counting the
 genuinely different ways of adding a job. Include
 the unrestricted final reporter test above.
 Keep the same comparison limits.
+
+### One plan, two programs, one cheap verifier
+
+[Rule](../../scripts/collective/flow_choice.py)
+takes block sizes, `both` and `prefer`.
+`batch` emits the C simultaneous questions with
+their destinations. `program()` emits T early votes
+with real feedback. Use
+[`infer(p, expected)`](../../scripts/collective/flow_cut.py)
+for the graph test. Leave out `expected` to recover
+the only possible graph. A failure returns a request
+and affected job. In particular `fuse` drops all
+grant samples and returns either an unsampled pass
+or a witness against the union.
+
+The first test `language-choice-01` caught an
+interface error. Priority samples all winners by
+default. Calling `unmetered` explicitly before
+fusion keeps counts out of this claim. Attempt 02
+checks every expression through five jobs, including
+different block sizes, against all requests, the
+graph oracle, the simultaneous plan and the Flow
+report. It also checks both bank prices.
+
+Attempt 03 checks all labeled rectangles at two
+sizes, including self contacts. Run
+[`exhaustive(n,t)`](../../test/test_collective_flow_choice.py)
+to compare the inferred graph against *every*
+possible priority function by its entire truth
+table. Also test each rejection against the empty
+graph with the returned witness for that target,
+and each triple against the unique pair candidate.
+
+| n,t | Programs | Valid | Self | Reverse | Missing shortcut |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 3,3 | 262,144 | 8,706 | 214,193 | 39,139 | 106 |
+| 4,2 | 65,536 | 2,380 | 53,200 | 9,923 | 33 |
+
+All verdicts agree. About 12.1 CPU seconds total.
+These are register checks. Different pulse patterns
+or retention costs remain visible to a physical
+observer. At 256 jobs we can now check all requests
+of the 15-slot schedule statically against its graph.
