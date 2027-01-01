@@ -192,3 +192,42 @@ Next construct that offer count using the two
 different questions about each block. Keep
 the zero word for the negative group. Pay for
 both its position in the encoding and its port.
+
+## A program within six of the optimum
+
+[Build two complementary groups](../../Pinwheel/Collective/CoincidenceOpposite.lean)
+for a block of width d. The first, with
+2^d−1 rectangles, asks for odd intersection.
+The second, with 2^d rectangles, asks for
+even intersection. In both, use exact equality
+to one of the possible left words and test the
+parity of its intersection with the right.
+The zero left word needs only an even test.
+
+For adjacent blocks with parities P and Q,
+pool both odd groups on A and both even
+groups on B. Now both contacts fire exactly
+when P and Q differ. [Pair all the blocks](../../Pinwheel/Collective/CoincidenceBlock.lean)
+in order and take parity over slots. Each
+coordinate contributes once. Widths can
+vary, including among pairs.
+
+[Coincidence.withinSix](../../Pinwheel/Collective/CoincidencePlan.lean)
+takes M = 2m, n = kM+p as above. Give p
+blocks width k+1, the rest k. The payment is
+exactly 2(M+p)2^k−M, hence at most six
+times that of **any** m-slot program in this
+model. The six-factor assertion uses n ≥ 2m.
+When there are more slots the ordinary
+one-sided plan is also available on this
+machine. Counting blank second contacts as
+positive would give an incorrect result.
+
+At n = 8 the dual construction costs 62
+offers in one slot, 28 in two, 26 in three
+or 24 in four. Single-bank offers at the
+same slot counts cost 255, 30, 17 or 12
+for the block construction. So the second
+contact really helps at short horizons.
+The general bounds leave the exact minimum
+open. Builds `coincidence-proof-15..17`.
