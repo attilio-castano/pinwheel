@@ -2225,3 +2225,29 @@ delayed TX for the fixed-duration compiler.
 These results constrain a prospective serializer. They
 do not add one to the chip. Local `flow-proof-185`
 built and checked the declarations with standard axioms.
+
+Local `language-tapes-01..03` reached complete stream
+agreement on the first five modes at widths one and
+two (1,300 requests, 119,221 slots, 5,854,559 TX
+cells in 03). In 04 some Duo programs of fifty
+slots took seconds to emit, while longer fixed-clock
+ones took hundredths. The initial probe had no
+per-case timing. Logging added to the Python driver
+during the first already-loaded comparison applies
+to later processes. Measure the cost of using values
+instead of functions for compile-time labels. A new
+path must first agree with the definition and then
+pass the same comparison, under the same limits.
+
+[Relabel](../../Pinwheel/Collective/FlowRelabel.lean)
+and [Labels](../../Pinwheel/Collective/FlowLabels.lean)
+allow running both algorithms on concrete bit vectors.
+An injection e and the law h(e x) = e(f x) suffice.
+Elimination has the same edits in order. For the
+central walk the missing label, branches, trace and
+last exchange all transport. Store the second fixed
+point of a merge once. The cached step is definitionally
+equal to the original. After decoding, `edits_eq` and
+`compile_eq` give literal list equality, including
+every lowerer's choice of commands. Local builds
+`flow-proof-186..187`, standard axioms only.
