@@ -150,3 +150,74 @@ and a single proof thread with fresh
 domains and predicted checks here before running.
 Prefer a structural proof to exhaustive tests
 at larger sizes.
+
+### What the guard can observe
+
+The [receipt rule](../../Pinwheel/Collective/CancelReceipt.lean)
+is more general than parity. In any program with
+full renewal the detector spends a credit for
+every slot from the first loss through the end.
+Its balance after the blank therefore gives the
+index of first loss (or length for no loss).
+[Conservation](../../Pinwheel/Collective/CancelPairs.lean)
+needs the extra assumption of reciprocal slots
+with at most one effective pair per step.
+
+[Cancel.attendance](../../Pinwheel/Collective/CancelAttendance.lean)
+combines these facts with the
+[digital premises](../../Pinwheel/Collective/CancelPhysical.lean).
+Start from a nonempty group and load any subset
+of size k. Run the cancellation program and
+a one-sided probe. If the length of this entire
+program is L, the first detector stop for an
+absent member has index zero. Members paired at
+slot j have index j. At index L an odd input has
+exactly one remaining member, the requested
+witness. Index j means the detector fetches HALT
+at raw tick E+12j+4, with E the end of private
+TX. The probe returns the low bit of k and the
+policy lookup uses address ⌊k/2⌋.
+
+These are model deductions, conditional on
+prepared guards, the contact streams, clear
+drain, passive lines and a connected RX with
+stable table data. The packet loader, board
+capacitance and physical sampling margins are
+outside this theorem.
+
+## How much description does a rule need?
+
+One integer per pair may be enough. Record
+only how often the pair cancels first in a
+triple, with values 0 through n−2. This is the
+in-degree vector of an acyclic orientation of
+a hypergraph. Its vertices are **pairs** and
+its hyperedges are the three pairs in each
+triple. See the discussion of
+[hypergraphic polytopes in Section 3.2](https://tmuetze.de/papers/jump5.pdf#page=19).
+The representation has a second purpose here.
+Try using the same counters to find the next
+legal instruction.
+
+Start with the complete graph. At edge xy
+compare the stored number to the number of
+**common neighbors** still adjacent to x and y.
+If equal, try removing xy. Never decrement any
+stored number. All the triangles this removes
+were supposed to choose xy anyway. Repeating
+this should either realize the vector or find
+a contradiction. For a parallel instruction,
+every newly visited pair must pass this test.
+The new pairs in a legal cut must avoid hitting
+the same remaining triangle twice.
+
+The candidate storage cost is about
+C(n,2) log₂ n bits. Try for a matching lower
+bound by choosing a separate permutation for
+each row of a rectangular grid, doing all
+cross pairs first, then recursively making
+independent choices in **both** halves.
+Existence of an efficient representation does
+not imply cheap upload of that many bits on
+today's interface. Measure the compiled size
+separately.

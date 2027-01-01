@@ -9454,3 +9454,11 @@ context for any later host trial separately.
   Classical.choice and Quot.sound. Preserve
   the constructions in source. The local Lean
   build logs can be regenerated.
+
+* At `3719ee3e` the [loaded attendance rule](collective-survivors.md#what-the-guard-can-observe)
+  links triple choices to raw samples, RX and
+  detector balances. `cancel-proof-28..33`
+  complete. Both `Cancel.attendance` and
+  `Cancel.acceptedAt` use only the earlier three
+  axioms. The per-target logs in `build/collective`
+  can be recreated from this commit.

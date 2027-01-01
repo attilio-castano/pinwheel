@@ -493,6 +493,9 @@ import Pinwheel.Collective.CancelRead
 import Pinwheel.Collective.CancelPhysical
 import Pinwheel.Collective.CancelProbe
 import Pinwheel.Collective.CancelAttendance
+import Pinwheel.Collective.CancelScore
+import Pinwheel.Collective.CancelDecode
+import Pinwheel.Collective.CancelCode
 import Pinwheel.Collective.AdmitGreedy
 import Pinwheel.Collective.AdmitJob
 import Pinwheel.Collective.AdmitFirst
