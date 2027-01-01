@@ -369,3 +369,27 @@ encoded before the independent controls, even on the
 all-requesting slice. `flow-proof-239..241` check
 the access, equivalence, lower bounds and the
 matrix round trip in Lean with standard axioms.
+
+### Can one bit and a clock do it?
+
+Consider just the helper as a deterministic reader
+of a binary stream. A one means the date is allowed
+and unopposed. Keep the instruction to pulse **one
+slot later, just once**. Stop after two inputs.
+Now feed two more ones.
+
+| Prefix | Needed suffix | Current hold |
+| --- | --- | --- |
+| 00 | 01 | B |
+| 01 | 10 | ready |
+| 10 | 00 | A |
+
+[Silence.required](../../Pinwheel/Collective/FlowEchoStates.lean)
+proves any summary at this cut contains an injection
+of the three holds. They suffice as well. Even a
+different program at every date cannot make do with
+one bit when that bit is its entire memory across
+the cut. It could instead get help from another
+site or a restricted input family. The argument
+does not impose a size on such designs.
+`flow-proof-242`, no axioms.
