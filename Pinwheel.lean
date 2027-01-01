@@ -680,6 +680,8 @@ import Pinwheel.Collective.FlowEchoStates
 import Pinwheel.Collective.FlowRaw
 import Pinwheel.Collective.FlowSweepPhase
 import Pinwheel.Collective.FlowReadPhase
+import Pinwheel.Collective.FlowNamed
+import Pinwheel.Collective.FlowAllPhases
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel

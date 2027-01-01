@@ -94,3 +94,47 @@ needs at most 2n+3 credits for the active word,
 plus provision for its continuation and the tail.
 The pilot offers in **every slot**. Local
 `flow-proof-243..245`, standard axioms.
+
+## All fixed continuations
+
+For each history x give n sources the phases s(x).
+The fresh sites and pilot start ready. Let f(x) be
+any desired direct output on the 3n+1 sites. Give
+the continuation **only** those starting phases,
+with common duration and common code. Then
+
+    some fixed word produces f
+      iff equal vectors after identifying 6 and 7 imply equal f.
+
+The necessity follows by carrying equality of
+the four classes through arbitrary simultaneous
+offers and contacts. In fact the reports also
+agree, by [report_synced](../../Pinwheel/Collective/FlowAlign.lean).
+For sufficiency first run the two sweeps and three
+pulses. Route the register adapter over those same
+sites. There is a [named adapter](../../Pinwheel/Collective/FlowNamed.lean)
+for every list containing each role exactly once.
+[Capture.complete and iff_any](../../Pinwheel/Collective/FlowAllPhases.lean)
+prove the result for arbitrary history types. The
+common upper bound is
+
+    2n + 3 + 5 × Periodic.limit(3n + 1).
+
+The first summand is the read. The exponentially
+costly second summand is one possible computation
+on the results. A short continuation can instead
+work on the three columns directly. For example,
+each old copy can propose a still-pending job and
+the last column can veto a repeat. No inverse
+lookup is required to read “was the phase 5?”.
+
+This interface is **stronger at entry** than
+[Stage](collective-language.md#the-price-of-an-adapter).
+Code with that coarser contract must also work
+if 4 is replaced by 5. A release with no A vote
+before capture can lose exactly this information.
+All statements here concern the mathematical word
+under the specified pulse layout. They do not
+imply that a long word meets hardware limits, or
+that the required timing is tolerant of a shifted
+edge. Local `flow-proof-246..247`, standard axioms.
