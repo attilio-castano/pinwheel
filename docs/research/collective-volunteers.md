@@ -55,3 +55,28 @@ less on the lower ranks to account for this
 variation. Combine the two price inequalities.
 If the estimates fail, retain both the failed
 bound and the schedule which defeated it.
+
+## Both prices hold
+
+[VolunteerLayer](../../Pinwheel/Collective/VolunteerLayer.lean)
+proves a stronger tradeoff than required on the mixed grid.
+Let A and B be enrollments and flexible enrollments at rank
+four respectively, C the flexible enrollments overall. Then
+
+    261 A + 378 (n − A) ≤ 261 × 378
+    9 A + 8 (n − A) + B ≤ 9 × 378
+    C − B ≤ n − A.
+
+The first line comes from the sizes of the largest layer
+and its largest rival. The second line needs legal replacement
+letters. [Count the ordered pairs](../../Pinwheel/Collective/VolunteerPools.lean)
+at their common partial name and again at their destination.
+[Eight and nine](../../Pinwheel/Collective/VolunteerTarget.lean)
+are checked on individual names. [The transfer](../../Pinwheel/Collective/VolunteerRates.lean)
+charges any antichain without enumerating sets of addresses.
+
+For n ≥ 361 the first line forces n − A ≤ 37. Thus
+8n + C ≤ 3402 − n + 2(n − A) ≤ **3115**. This is
+a ceiling. No claim that it can be attained. Local single-thread
+builds `build/collective/volunteer-proof-01` through `06`
+check these lemmas.
