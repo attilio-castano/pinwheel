@@ -268,3 +268,58 @@ number directly with one extra event predicate.
 Include the zero-job and single-job boundaries.
 Continue with the same local proof and small
 comparison budgets.
+
+### Why the second counter buys at most one site
+
+[Counters.two](../../Pinwheel/Collective/FlowMetersBound.lean)
+proves that n jobs require at least n−1 **ready**
+sites. It even allows additional initially occupied
+sites and knowledge of all the individual detector
+bills. The proof keeps an explicit count of the
+remaining sites at each decision. Call a site fresh
+when still ready. We construct prefixes with exactly
+one grant per job.
+
+1. If B would occupy anyone fresh, issue B. Failing
+   that, try A. Each such grant spends a fresh site.
+   The answer rule has to work for the entire suffix.
+   [Solves.tail and decreases](../../Pinwheel/Collective/FlowMeters.lean)
+   justify the induction, including the charges.
+2. Suppose neither vote at a job before the last
+   could occupy a fresh site. With a final B vote
+   [erasing](../../Pinwheel/Collective/FlowMetersSeal.lean)
+   the 4 versus 5 difference, both meters are forced.
+   One must sample A alone, one B alone. Otherwise
+   they miss a deletion. So this job can conceal
+   an error of one count in **either** counter.
+   Use a correct single grant here in the good
+   word and add the missing vote here in the
+   faulty word.
+3. [Strengthen](../../Pinwheel/Collective/FlowMetersTwo.lean)
+   the induction hypothesis. Start the suffix
+   following B at the untouched job. On continuations
+   ending without an A vote, even a loss of **one**
+   in one counter with no other difference can no
+   longer separate a valid and an invalid word.
+   When some site is already at 4, this restriction
+   on the end of the word matters.
+4. Hence every later job where no fresh listener
+   could see B [requires both meters to sample B
+   alone](../../Pinwheel/Collective/FlowMetersNeed.lean).
+   Continue spending sites, preferring B. If an
+   earlier job required no fresh listener, every
+   later job must spend one, even the last.
+5. [The last step](../../Pinwheel/Collective/FlowMetersEnd.lean)
+   needs care. After B there is no remaining phase 4.
+   If nobody is fresh, both meters must sample B.
+   Adding A to the last B now goes unseen. When we
+   had to choose A just before the end, assume all
+   listeners were spent by then. Both last jobs
+   must sample B alone on both meters. The collision
+   **A, B** versus **both, neither** from the first
+   proof applies directly.
+
+This bound allows a decoder of the full counts and
+records. A dedicated memory for every time would
+defeat step 2. Local `flow-proof-282..287`,
+standard axioms.
