@@ -693,6 +693,11 @@ import Pinwheel.Collective.StarsMass
 import Pinwheel.Collective.StarsShadow
 import Pinwheel.Collective.StarsCharges
 import Pinwheel.Collective.StarsSperner
+import Pinwheel.Collective.StarsSignals
+import Pinwheel.Collective.StarsTests
+import Pinwheel.Collective.StarsFees
+import Pinwheel.Collective.StarsCode
+import Pinwheel.Collective.StarsCapacity
 import Pinwheel.Collective.RectangleSum
 import Pinwheel.Collective.RectangleEnergy
 import Pinwheel.Collective.RectangleWalsh

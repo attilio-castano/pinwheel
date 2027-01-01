@@ -122,3 +122,45 @@ Classical.choice and Quot.sound. This
 result so far concerns signatures. The
 next step is to prove what it buys for
 arbitrary positive mask tests.
+
+## A singleton leaves an antichain witness
+
+Take n fixed local masks per gate, allowing
+each listener to skip any subset of gates.
+Supply one publication per gate for each
+singleton. An all-high row, an empty mask,
+several high bits in both operands and unequal
+numbers of skipped rows are all legal here.
+The masks are independent of the desired
+singleton. Enable everyone for the comparison.
+
+For vehicle i, on its own successful call,
+record one shared high in every checked row.
+Use zero whenever it ignores a row. If the
+record for i is below the record for j, the
+publication intended only for j also activates
+i. Thus i = j. Every witness choice works.
+The rank counts exactly the number of non-idle
+tests, regardless of which high was chosen.
+A zero-width row has every listener idle or
+some listener can never pass. It can be
+removed without changing the result.
+
+See [Cert.deliver](../../Pinwheel/Collective/StarsTests.lean),
+[Isolates.signatures, price and limit](../../Pinwheel/Collective/StarsFees.lean).
+For the reverse direction, [code](../../Pinwheel/Collective/StarsCode.lean)
+uses at most one high for each publication,
+one-hot requirements and idle for each zero.
+Hearing a publication is precisely inclusion.
+Take any n names from one layer. They work.
+[exact_capacity and value_of_layer](../../Pinwheel/Collective/StarsCapacity.lean)
+give the if and only if and attain the weighted
+bound. Vehicle identities, enabled bits and
+the channels are fixed. Changing those as
+part of the publication can exceed this bound.
+
+Attempts `stars-proof-08..12` built.
+Direct axiom checks on both capacity
+theorems, `Isolates.price` and
+`Isolates.stripped` used at most the
+three foundation axioms.
