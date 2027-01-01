@@ -272,3 +272,48 @@ one, including the stop and priority bits.
 Try mixing a single OR with dual slots under
 the same parity table. Determine which to
 use at each horizon. Keep the same budgets.
+
+### The price of columns
+
+Use the same physical input alphabet for
+the two banks of each slot and across slots.
+Let w be its number of selectable left columns,
+excluding the last one and any fixed priority
+prefix. A left predicate should be a union
+of those w columns or always true. A pair of
+banks therefore shares at most w singletons
+and w(w−1)/2 unordered pairs of **different**
+columns. Try proving, with no bound on ports,
+
+    2^n−1 ≤ w(w+1)/2                       for one slot
+    2^n ≤ (3 + 6(1+w(w+1)/2))^m           for m slots.
+
+The first bound uses a zero entry in every
+column of the target. If a fixed column pair
+appears in both orders its right-hand predicate
+can take their union. At n = 8 the first
+inequality would require w ≥ 23. Check the
+construction with w = 32 at the same level
+of generality. Use the existing proof limits.
+
+The bounds hold. [Collect](../../Pinwheel/Collective/CoincidenceColumns.lean)
+the single columns and their distinct unordered
+pairs, then [expand](../../Pinwheel/Collective/CoincidenceShared.lean)
+two unions by distributivity. An accepted cell
+has a witness in that basis. Constant true also
+suffices when both left predicates are universal.
+For one slot this last witness can be discarded.
+A whole column of ones cannot occur in inner
+product. [Compression](../../Pinwheel/Collective/CoincidenceWidth.lean)
+now gives both inequalities, against **any**
+choice of right predicates or number of
+ports. Local builds `coincidence-proof-24..26`.
+
+The w ≥ 23 bound for one slot at eight bits
+is on the information columns. With the fixed
+prefix and stop, d ≥ 25 and at least 54 slots
+before clearing. Compare 72 from a shared
+code and 518 for one contact alone. This
+leaves a real gap. Check the price and
+validity of the shared code in Lean without
+enumerating the label space for the proof.

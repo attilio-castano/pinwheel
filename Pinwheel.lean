@@ -623,6 +623,9 @@ import Pinwheel.Collective.CoincidenceReceiver
 import Pinwheel.Collective.CoincidenceWiring
 import Pinwheel.Collective.CoincidenceInstall
 import Pinwheel.Collective.CoincidenceBroadcast
+import Pinwheel.Collective.CoincidenceColumns
+import Pinwheel.Collective.CoincidenceShared
+import Pinwheel.Collective.CoincidenceWidth
 import Pinwheel.Collective.RectangleSum
 import Pinwheel.Collective.RectangleEnergy
 import Pinwheel.Collective.RectangleWalsh
