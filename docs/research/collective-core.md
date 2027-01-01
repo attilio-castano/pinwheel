@@ -2181,3 +2181,25 @@ does not establish them on a board.
 Local `flow-proof-181..184a`, standard axioms only.
 184a includes the exact earlier zeros in the
 active-low policy required by the split emitter.
+
+The [Python authoring interface](../../scripts/collective/flow_binary.py)
+uses `Write`, `Instruction`, `branch` and `lookup`. Use
+`compile` for a stream with a shared flag. Use `+` on
+complete programs to start again with flag true.
+Local `language-clock-15` ran the complement map for
+all inputs at widths one through four, both marker
+modes, through the raw wire model. At four, 1,240
+and 2,215 slots including load and observation, using
+the actual walk without worst-case padding.
+`language-clock-16` passed ten focused tests,
+`language-unit-10` all 111 in the combined selection.
+
+For the next check compare the complete emitted private
+and public bit strings against the Lean definitions,
+including release, selection and policy. Reuse existing
+matched limits with up to 2,000 compilations per batch.
+Exercise contrasting table implementations including
+extra sites and direct readout. Keep the raw-clock
+checks separate. Bit string equality on selected
+programs cannot establish compiler correctness for
+arbitrary input or the timing assumptions of a wire.
