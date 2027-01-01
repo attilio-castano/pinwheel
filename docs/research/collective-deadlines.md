@@ -614,3 +614,25 @@ the three pilots and trace
 This checks the aligned mixed cold uploads as
 well as the old direct ones. No claim about
 board timing or load.
+
+### First reply and look-up verified together
+
+At clean `6679f93b` the joined replay
+`deadline-pins-01` finished in 2,791.634 s.
+All 12 sessions, 9,640,730 edges per digital
+model and the expected source trace matched.
+Per-suite files are byte-identical between
+RTL and the functional guard-03 gates.
+Common result digest
+`617bda68fd566bbba2ce22d29c92c4c5a6088c21e8d8d1677fc8da1259ed8723`.
+Compared each case to the corresponding
+source pilot outside source flag and partition
+metadata. The wrong answer at 35,286 is
+reproducible too. Real skew remains unmeasured.
+
+The initial command with `deadline-01` stopped
+at the freshness check. Keep that earlier Lean
+build log untouched. Preserve the fresh
+`build/collective/deadline-pins-01/passed.json`,
+suite files and pilot records. Reproduction
+needs the [local digital inputs](collective-arbitration.md#replay-decision).

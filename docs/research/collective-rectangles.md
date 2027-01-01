@@ -545,3 +545,53 @@ both forms on one packet. The ordering of
 block positions is a choice of indexing.
 Parity is invariant under simultaneously
 permuting coordinates on both sides.
+
+## Eight bits with full tables
+
+At `4199209e`, run
+`PYTHONPATH=scripts python3.12 -B -m collective.rectangle_trials NAME`.
+Logs in `build/collective/rectangle-NAME-01`.
+The `tables` pass compares each installed
+listener to its rectangle, and each of 22
+programs to its target on all 65,536 inputs.
+The largest partition prices 33,883,136
+operations. The independent little-endian
+row digests distinguish inequality
+(`917bcd2d…`) from inner product
+(`ef4c5cf8…`). Each agrees across every
+program for its target.
+
+| Program | Offers | Data columns | Active slots | Devices |
+| --- | ---: | ---: | ---: | ---: |
+| Inequality, one OR | 11 | 11 | 30 | 48 |
+| Inequality, one at a time | 256 | 256 | 775 | 783 |
+| Inner product, one OR | 255 | 255 | 518 | 780 |
+| One coincidence | 62 | 32 | 72 | 201 |
+| Two ORs | 30 | 30 | 69 | 105 |
+| Two coincidences | 28 | 16 | 41 | 99 |
+| Eight ORs | 8 | 8 | 31 | 39 |
+
+`slots` checked 3,776 full cases up to four
+bits, 1,197,948 port transitions. `pulses`
+checked 17 raw cases at 19,577,992 port ticks.
+Adding a challenger costs another three devices
+and a seal slot. Revealing 55 in place of 51
+at fixed x = 165 changes the sampled answer
+from zero to one, at 1,183 and 1,187 raw ticks.
+Compare the [shared flag](collective-axes.md)
+on exactly this input.
+
+### Connected comparison
+
+Run [rectangle_small, rectangle_costs,
+rectangle_gain and rectangle_zero](../../scripts/collective/rectangle_pins.py).
+Allow 1.6, 2.1, 4.5 and 2.2 million source
+chip edges respectively at a clean commit
+under the [usual conditions](collective-arbitration.md#replay-decision).
+Expect 7, 4, 4 and 2 sessions. Compare the two
+unequal labels and eight-slot intersection, both
+programs using two slots, and the same competing
+inputs with the original and shared zero flags.
+Retain the two-bit error. Record the local changes
+even when both public votes match. Do not attempt
+the 780 and 783 device runs on this budget.

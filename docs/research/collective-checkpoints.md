@@ -444,3 +444,46 @@ The different relay dates can alter the
 drain wave, so this is local decoding, with
 no claim of secrecy. Builds
 `checkpoint-proof-24..29`.
+
+### First experiments
+
+`checkpoint-tests-01` ran the initial five
+tests at `3f9690e4`. At `4199209e`,
+`checkpoint-unit-01` passed all 16 checkpoint,
+rectangle and shared flag tests. Run
+`PYTHONPATH=scripts python3.12 -B -m collective.checkpoint_trials NAME`.
+Local logs under `build/collective/checkpoint-NAME-01`.
+
+| Name | Checks | Port transitions or ticks |
+| --- | ---: | ---: |
+| rows | 4,954 | 29,544 |
+| orders | 184,320 | 6,043,392 |
+| pairs | 7,680 | 104,520 |
+| pulses | 13 | 566,384 |
+
+There is a correction to the dispatch prediction.
+9 providers + 32 requesters + cover is **42**
+ports, hence 132 devices. All the behavioral
+predictions hold. With the late reserve, the
+policy changes from zero at 1,027 to one at
+1,043 relative to the raw origin. A repeated
+unit with no new ID gives zero at 1,027. Either
+ordinary program reads one both times, at 1,043
+when exposing the backup and 1,059 with the
+seal. Every requester's two dates stay put
+within each pair. Three of the first four
+matching groups could be identified by finding
+the 9 among the first twelve relay results.
+The fourth is the 9 at requester 13, one-based.
+
+### Pin budget
+
+Run [checkpoint_ranks and checkpoint_dispatch](../../scripts/collective/checkpoint_pins.py)
+with the joined simultaneous driver at a clean
+commit. Budget 5.6 million source edges total
+under the [usual replay rules](collective-arbitration.md#replay-decision).
+Require all 13 raw outcomes, full contact
+checks, identical 32 requester diagnoses per
+pair, the one enable edit on port 8, and
+an address change of four only with the reserve
+requirement. Schedule digital replay separately.

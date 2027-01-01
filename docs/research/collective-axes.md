@@ -212,3 +212,22 @@ cases. The same output can now involve a
 different number of active questions, hence
 different private signals and possibly a
 different drain.
+
+### Testing both bank votes
+
+At `4199209e`, `axes-tables-01` checks every
+split through five bits and the 4+4 split.
+The two bank values agree at every input.
+At eight bits the joint truth table read in
+row order has SHA-256
+`ef4c5cf8bbf721e6a45d62f954aa0734a1d67c24d432877058de2100fff4a859`.
+`axes-slots-01` covers all 912 cases through
+four bits at 379,408 port transitions.
+`axes-pulses-01` checks ten raw traces at
+1,019,552 port ticks including both two-bit
+programs. Reproduce each NAME with
+`PYTHONPATH=scripts python3.12 -B -m collective.axes_trials NAME`.
+For the challenger, the new samples are 1,151
+and 1,155. Same two answers **32 raw clocks
+earlier**. Check [elapsed time with service](collective-rectangles.md#connected-comparison)
+before inferring how much of this saving survives.
