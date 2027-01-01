@@ -656,6 +656,8 @@ import Pinwheel.Collective.AxesSchedule
 import Pinwheel.Collective.AxesCompact
 import Pinwheel.Collective.OpportunityRound
 import Pinwheel.Collective.OpportunityProgram
+import Pinwheel.Collective.DispatchQueue
+import Pinwheel.Collective.DispatchFixed
 import Pinwheel.Collective.RectangleSum
 import Pinwheel.Collective.RectangleEnergy
 import Pinwheel.Collective.RectangleWalsh

@@ -208,3 +208,170 @@ a proof that a particular host emitted those
 programs. Build `opportunity-proof-02`. Direct
 axiom checks of all three theorems report at
 most propext, Classical.choice and Quot.sound.
+
+## Does asking about the last job price the entire table?
+
+A dispatcher with just one yes/no output may
+care only about **the last vacancy**. A direct
+threshold query there would price just one
+column. But earlier work consumes staff.
+Try using the *absence* of a bidder at the last
+job to test any earlier price.
+
+Give the controller at each job three options.
+
+* Hold it vacant by setting a reserve too high
+  for any bidder.
+* Prebook outside staff, filling just that job
+  and taking no participating vehicle.
+* Compare against any reserve, down to admitting
+  every offer. An award removes the best invited
+  bidder still available. Ties go to the larger
+  ID. A bidder can work only once.
+
+A reserve r ∈ [0,2^s] admits exactly scores at
+least r. Give a bidder with score x the binary
+fields (x+1, 0, ID). Give the reserve (r, 1, 0).
+Give a booking (2^s, 0, all ones), above all
+bidders since the last ID is reserved. The middle
+bit is vacancy. Every word has a zero if IDs have
+positive width. Use one static fallback port per
+job in all three cases.
+
+Take **any** function f of the ordered occupancy
+bits. A position is sensitive if toggling it can
+ever change f. Let L be the last such position,
+one-based, or zero for a constant. Predict an
+**exact** price of n·L·s for a fixed score message
+to a dispatcher who knows all the other inputs,
+even with arbitrary joint processing of all
+scores and a single output bit.
+
+1. For a sensitive column, invite only i. Set
+   every other job to a booking or vacancy
+   realizing a sensitive context. Use the
+   column's reserve as the threshold.
+2. For an earlier **insensitive** column, use
+   the same threshold there. Make L open.
+   Set each other bit to a sensitive context
+   for L. If and only if the threshold fails,
+   i can now work at L. The changed earlier
+   occupancy itself is irrelevant.
+3. Transmit only the prefix ending at L for
+   the upper bound. No later action can affect
+   an earlier assignment.
+
+Test this in Lean and against full small tables
+using the same limits. The chip need only run
+the last-bit test or a fixed policy of selected
+contacts. A policy of an arbitrary ordered vector
+is an additional decoding resource for the
+comparison theorem. The prescribed upper bound
+is for the fixed-message model. Compare
+interactive communication separately.
+
+## How short can the invitation be?
+
+Require only the ability to invite everyone
+and to isolate each participant individually.
+Let u be the number of usable comparison bits
+in a qualification row. The last comparison
+and retirement cost two more. A passing check
+has a witness letter among u positions. Waiting
+has the wildcard 0. If everyone must check on
+every row this immediately gives a product of
+the widths u. **Optional** checks lead to a
+different object.
+
+For every participant's singleton invitation
+record one witness per check and zero for each
+wait. If x's witnesses are contained in y's
+in all non-wait positions, x would pass y's
+invitation. The signatures must be an antichain
+in the product of stars with one bottom and
+u incomparable leaves. Conversely let everyone
+check exactly their letters or wait at wildcards.
+Publish just the selected signature's letters.
+All highs invite everyone. This identifies
+capacity with the width of this poset.
+
+The natural prediction is the largest coefficient
+of the product of (1+uX) over the rows. This
+is a known property of
+[star products, Engel, Sperner Theory](https://www.cambridge.org/core/books/abs/sperner-theory/macaulay-posets/58D60B61C4CF0C633C56FF35BAB8D0EC).
+Seek a direct proof and an actual compiler.
+Do equal-size rows still optimize capacity for
+a given number of slots? The values u = 4
+without waits and u = 3 with waits look especially
+promising. Check exact prices before rounding.
+This question restricts bidders to waiting or
+using one positive checkpoint on each invitation
+row. It allows arbitrary preprocessing at the
+dispatcher. No budget for a new device.
+
+## Exact one-message price
+
+**n·s bits per earlier job, even if only
+the last vacancy matters.** The
+[queue model](../../Pinwheel/Collective/DispatchQueue.lean)
+takes an arbitrary score for every vehicle
+and job. The maximum rule orders score first,
+then ID. A booking occupies a job permanently,
+with no local vehicle. The score entries for
+later jobs may have no relation to earlier
+ones. Each invitation and reserve schedule is
+independent of that table.
+
+`Dispatch.last_iff` shows that the last
+sensitive position is precisely the least prefix
+length on which the answer depends. Zero means
+a constant. `visible` and `score` give the two
+probes above, including a test at an *irrelevant*
+column by depletion. Thus two different table
+prefixes cannot have the same message. This is
+for exact deterministic computation. The
+decoder need only work for a singleton
+invitation. It can know which vehicle was
+invited, every reserve and every booking.
+
+[Fixed.lower](../../Pinwheel/Collective/DispatchFixed.lean)
+prices the whole prefix by an injection, while
+`enough` transmits that prefix and supports
+**any** invited set. For just the last job,
+`vacancy` proves the full price even forbidding
+all prebookings. Close all the unused jobs
+with unaffordable reserves. For the fixed-batch
+OR comparison give the receiver the OR of
+just the score-side words. It can reconstruct
+the other contributions itself (`batch`).
+No claim for randomized error, correlated scores
+or an encoder that already saw the invitation.
+
+Local builds `dispatch-proof-01..02`.
+`last_iff`, `Fixed.lower`, `enough` and
+`vacancy` have only propext, Classical.choice
+and Quot.sound as axioms. The model of the job
+queue and the semantics of the rounds are
+separate so far. Check their agreement too.
+
+### What about interactive communication?
+
+For the last-job policy, isolate one vehicle.
+Each of the first m−1 positions must reject it
+and the last must accept it. This is a conjunction
+of m inequalities with one facing the other way.
+For each sequence of s-bit scores let the reserves
+be one greater than each earlier score, then
+exactly the final score. All diagonal answers
+should be yes. Two different strings cannot
+also give yes for *both* cross combinations.
+Try to prove a worst-case m·s-bit bound on
+interactive binary conversations and a bound
+of 3^d ≥ 2^(m·s) for d adaptive ORs between
+the two sides. Include arbitrary termination
+and a local decoder. Compare to a public
+interactive procedure revealing the invitation,
+reserves and a final bit, with all vehicle
+scores available jointly. Charge the cost
+of exposing that information. Use the existing
+limits.
