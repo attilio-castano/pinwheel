@@ -708,6 +708,8 @@ import Pinwheel.Collective.FlowPrelude
 import Pinwheel.Collective.FlowExhibit
 import Pinwheel.Collective.FlowWarmup
 import Pinwheel.Collective.FlowWarmupLength
+import Pinwheel.Collective.FlowLane
+import Pinwheel.Collective.FlowLanes
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel

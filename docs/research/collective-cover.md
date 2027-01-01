@@ -55,3 +55,36 @@ check every boundary and both sets of charges,
 and run independent raw-clock and timing controls.
 Keep a separate connected decision for later, after
 seeing costs. No hardware change.
+
+## Moving a program across the slot
+
+[Lane.retime](../../Pinwheel/Collective/FlowLane.lean)
+takes any list of votes, including a separate
+keep or expire choice for each. Use only A and
+only the three incoming states ready, 4 and 5.
+Move the offers, listeners and markers to B.
+Move 4 to 6 and 5 to 7. Every output vote moves
+accordingly. Both charges stay exactly the same.
+
+Now try simultaneous operation on one line.
+Given equal lengths and the corresponding start
+conditions on each side,
+[Lane.rule](../../Pinwheel/Collective/FlowLanes.lean)
+gives the exact obstruction with the two original
+marker choices.
+
+* Some A site is at 5.
+* No A vote arrives and A expires.
+* A B vote arrives.
+
+That vote holds the A site at 6 just when it
+should become ready. In the opposite direction
+the same problem never occurs. This explains why
+swapping the **roles** can be an optimization
+even though running alone each side can do the
+same work. `Lane.result` uses the sharing theorem
+to preserve all reads on the respective sides,
+all phases and each site's two bills. For words
+without expiry, `Lane.direct` needs no dynamic
+test or enumeration of possible inputs.
+Local `flow-proof-275..276`, standard axioms.
