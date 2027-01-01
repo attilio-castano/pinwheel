@@ -591,6 +591,12 @@ import Pinwheel.Collective.RectangleWalsh
 import Pinwheel.Collective.RectangleBox
 import Pinwheel.Collective.RectanglePrice
 import Pinwheel.Collective.RectangleGroup
+import Pinwheel.Collective.RectangleMix
+import Pinwheel.Collective.RectangleBound
+import Pinwheel.Collective.RectanglePairs
+import Pinwheel.Collective.RectangleMean
+import Pinwheel.Collective.RectangleTotal
+import Pinwheel.Collective.RectangleRows
 import Pinwheel.Collective.AdmitGreedy
 import Pinwheel.Collective.AdmitJob
 import Pinwheel.Collective.AdmitFirst
