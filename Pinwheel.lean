@@ -461,6 +461,10 @@ import Pinwheel.Collective.DuplexAddress
 import Pinwheel.Collective.DuplexPolicy
 import Pinwheel.Collective.FlowContact
 import Pinwheel.Collective.FlowMemory
+import Pinwheel.Collective.FlowProgram
+import Pinwheel.Collective.FlowPhysical
+import Pinwheel.Collective.FlowOverlap
+import Pinwheel.Collective.FlowExamples
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel

@@ -147,3 +147,69 @@ One listener is held at 4 in one run, 5 in the other.
 The next two identical instructions produce different
 public answers. Try this on the actual pins.
 Local builds `build/collective/flow-proof-01..02`.
+
+## When the connection works
+
+[Flow.run](../../Pinwheel/Collective/FlowProgram.lean)
+reads the existing `Duplex.Action` as a pair of polls on
+**the same initial set**. A person offers on at most
+one side. If free, take a hold at the first positive
+vote you listen for. Otherwise renew your own hold on
+a positive vote or its marker. A missing renewal frees
+you for the *following* slot. To enforce ordering without
+inspecting any outcomes, keep the early marker whenever
+a late vote is possible.
+
+The state handed on is the function assigning each
+participant its current hold. At each step record a
+pair of votes. Charge an offer to every speaker and
+a detector hit to everyone held **after** the step.
+At a join, feed the final state to the next program,
+concatenate the votes and add the two charges pointwise.
+`compose` and `funded` give the laws, including a
+bound of one credit per guard per slot. Reserve one
+more for draining the whole program.
+
+[handoff](../../Pinwheel/Collective/FlowPhysical.lean)
+starts at a supported guard boundary. After exactly
+12 ticks per slot the same physical state satisfies
+the contract for the next program with the remaining
+credits. `physical` carries the report through the last
+blank and derives both dates and the RX sample under
+[the existing hypotheses](collective-reciprocity.md#what-the-theorem-checks).
+None of these steps feeds the host any intermediate
+answers. They require timely scheduled service. The
+readout can depend on the entire program, so closing
+a prefix and treating its RX bit as a new input is
+a separate operation.
+
+### One question under two layouts
+
+[match_overlap](../../Pinwheel/Collective/FlowOverlap.lean)
+sends a negative vote on behalf of each ready person
+who does not vote yes. In separated time the late
+vote can be ignored. In overlapping time it supplies
+the very pulse sustaining the early holds. If each
+data step starts with a nonempty pool, both programs
+agree on final availability, all primary answers,
+every offer count and every detector count. The
+lengths and their costs in TX cells need separate
+accounting. An external veto may only be moved to
+the local encoders if they know it.
+
+A single never-targeted participant suffices.
+[decisions and dispatch](../../Pinwheel/Collective/FlowExamples.lean)
+verify this condition for greedy admission and the
+ordering condition for every mixed-role dispatch,
+respectively. Even turning every listener into a
+speaker on a later row needs no new state.
+Remove the condition on presence and have one
+participant vote itself out three times. The
+overlapping layout gives **101**, the other **100**.
+The [revival compiler](collective-revival.md)
+needs precisely the discrepancy.
+
+Local single-thread builds `flow-proof-03..06`.
+Direct checks of `four`, `hidden`, `handoff`, `physical`,
+`match_overlap`, `decisions` and `reported` use at most
+propext, Classical.choice and Quot.sound.
