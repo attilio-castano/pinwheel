@@ -1,0 +1,124 @@
+# How much can the right to wait buy?
+
+Start at `6bce91ab` from the
+[invitation problem](collective-opportunities.md#how-short-can-the-invitation-be).
+Keep the same proof and trial limits. Use one
+proof thread, fresh `stars-proof-*` attempts,
+no new chip. The associated executable trials
+use the `opportunity-*` limits. Before looking
+at the results, try to prove which invitations
+are optimal for any widths and how to choose
+the widths. The goal is to address every
+participant, including support for each
+singleton. No requirement to represent all
+subsets.
+
+## Why should waiting help?
+
+In five rows of three choices each, a
+participant that always needs a witness can
+get one of 243 different names. Give each
+the right to wait at **exactly one** row.
+There are five choices of when, and 81
+choices of what to check elsewhere, for 405
+possible names. A publisher can omit a row
+from a name by offering nothing in that
+row. A listener can have several acceptable
+letters. It may have a different number of
+requirements from everyone else. Is 405
+still the limit?
+
+In the product of stars order a zero below
+each of the u distinct letters of a row.
+Count rank by the number of letters that
+are present. The natural capacity formula
+is the largest coefficient of
+
+    ∏ (1 + uᵢ X).
+
+See the earlier note on [star products in
+Engel's Sperner Theory](https://www.cambridge.org/core/books/abs/sperner-theory/macaulay-posets/58D60B61C4CF0C633C56FF35BAB8D0EC).
+Try an independent proof with exact natural
+counts. Use the fraction of each rank covered
+by all names so far. Show that the fraction
+can only increase on going up one step. Then
+charge the new names coming in at that step.
+This would also tell us when adjoining more
+requirements stops helping.
+
+At fixed row count and number of slots,
+balancing two widths seems to increase every
+coefficient weakly. Try to prove the exchange
+and get a finite optimal compiler. For many
+slots, compare the bases of exponential
+growth with and without compulsory checks.
+Check both upper and lower bounds. Include
+the constant cost of stopping and retiring
+each row, even if nobody is listening.
+
+## Can we price each rank separately?
+
+The maximum number of names is only one
+objective. Rank k means k private requirements
+per participant. Try assigning each name at
+rank k an arbitrary nonnegative integer value
+v(k). The stronger prediction is
+
+    ∑ v(rank of name) ≤ maxₖ v(k)·number(k)
+
+for every list of names that can be isolated,
+where number(k) counts signatures of rank k.
+A full layer would then also solve the weighted
+problem. This is a direct form of the Lubell
+inequality. It would allow testing the price
+of sparse checks, requiring no fractions in
+the kernel. Check where it applies if a
+participant can supply several different
+witness letters. Keep the same limits.
+
+## The weighted bound holds
+
+For positive widths the [kernel proof](../../Pinwheel/Collective/StarsSperner.lean)
+works even if the largest weights and the
+largest layers occur in different places.
+`chosen_optimum` bounds the value by the
+value of one specific full layer.
+`layer_exact`, `distinct` and `mem_layer`
+make that layer a valid antichain.
+`sperner` is the unit-price case.
+
+Here is the key counting step. Suppose the
+tail has z, x, y signatures on three
+consecutive levels. Split a set on the
+middle level of the extended order into
+p names that wait on the new row and r that
+check. Count q and s respectively on the
+next level in any set containing everything
+strictly above. Induction gives
+
+    p y ≤ q x      r x ≤ s z.
+
+There are u ways to fill an empty position,
+so u p ≤ s. The tail satisfies z y ≤ x².
+Write s = u p + a. This pays for the
+crossing terms, giving
+
+    (p+r)(y+u x) ≤ (q+s)(x+u z).
+
+See [merge](../../Pinwheel/Collective/StarsFraction.lean)
+and [fraction](../../Pinwheel/Collective/StarsMass.lean).
+It follows that the fraction occupied by
+the upward closure increases by at least
+the fraction newly enrolled at each step.
+An antichain ensures no new name was
+already covered. Charge the new enrollment
+at the best layer price, clear the
+denominators, and the claim follows.
+
+Attempts `stars-proof-01..07` built.
+Direct axiom checks on `chosen_optimum`,
+`sperner` and `majorize` give propext,
+Classical.choice and Quot.sound. This
+result so far concerns signatures. The
+next step is to prove what it buys for
+arbitrary positive mask tests.

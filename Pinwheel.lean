@@ -686,6 +686,13 @@ import Pinwheel.Collective.DispatchAdmission
 import Pinwheel.Collective.DispatchSession
 import Pinwheel.Collective.DispatchLocal
 import Pinwheel.Collective.DispatchLayout
+import Pinwheel.Collective.StarsLevel
+import Pinwheel.Collective.StarsRanks
+import Pinwheel.Collective.StarsFraction
+import Pinwheel.Collective.StarsMass
+import Pinwheel.Collective.StarsShadow
+import Pinwheel.Collective.StarsCharges
+import Pinwheel.Collective.StarsSperner
 import Pinwheel.Collective.RectangleSum
 import Pinwheel.Collective.RectangleEnergy
 import Pinwheel.Collective.RectangleWalsh
