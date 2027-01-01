@@ -268,3 +268,77 @@ any closed position merges with off. This argument
 assumes fixed programs and continued credits. A host
 branching on stop time or treating remaining credit
 as extra state is a different machine.
+
+## Shared execution proof to attempt
+
+The [guard clock](../../Pinwheel/Collective/GuardClock.lean)
+has the correct counter and polarity of the guard.
+Its existing output waveform sinks on HIGH. Try
+generalizing just its one-step proof to arbitrary
+base pins. Specialize the old theorem and continue
+checking its downstream callers. For LOW with a sink
+on pin zero and HIGH released, track a triple
+
+    (q, b₀, b₁) at raw t
+    q = number of raw ticks to the next test
+    b₀, b₁ = sink enables at t and t+1.
+
+At t+2 the topology of the countdown forces the
+output to equal [1 ≤ q ≤ LOW+1]. Advance the
+countdown using the **old** b₀, shift the two bits,
+and count the credit on a successful test. First
+prove this while there is still one spare credit
+and then check the different final pulse. Try a
+closed-loop lifting rule for arbitrary finite
+networks of these triples, as the
+[arbitration](collective-arbitration.md) circuit
+uses both of the same two feedback ticks.
+
+For frames the desired invariant at the start is
+q=wi with b₀=[wi+2 ≤ LOW+1], b₁=[wi+1 ≤ LOW+1].
+Use zero and two false bits for ⊥. For the renewed
+loss circuit use q=4 or q=5 with two true bits
+and the same ⊥ for an active participant. Keep the
+source's exact raw waveforms as hypotheses, test
+their realizability separately and require digital
+gate replay on the strongest examples.
+
+### From a sampled Ready execution
+
+[Profile.advanceWith](../../Pinwheel/Collective/GuardClock.lean)
+generalizes the earlier single clock theorem. The
+needed spare credit is at the HIGH-to-boundary
+transition. All other steps allow zero **logical**
+credit after the last hit, while the hardware may
+still show one. The old `advance` statement is
+unchanged.
+
+* [Start.blank](../../Pinwheel/Collective/SinkStart.lean)
+  gives the empty state after the initial LOW and
+  two misses. It assumes the fetch and the specified
+  pins around START.
+* [On.step](../../Pinwheel/Collective/SinkClock.lean)
+  proves the three-component recurrence and its
+  charge on a raw match.
+  [On.normal](../../Pinwheel/Collective/SinkPulse.lean)
+  proves every pin value from two ticks past the
+  hit up to and including one tick past the next
+  eligibility. A nonfinal hit at raw t begins
+  sinking at t+HIGH+3 and holds for LOW+1 ticks.
+  `On.fade` proves that two successive misses at
+  the renewal window give the empty state.
+* [On.last](../../Pinwheel/Collective/SinkFinal.lean)
+  covers every HIGH setting including one.
+  The terminal hit has just one tick of LOW from
+  the fetch, followed by the configured idle pins.
+  [Sink.read](../../Pinwheel/Collective/SinkDrain.lean)
+  locates the BUSY fall precisely when every test in
+  the drain succeeds. Its stronger premise can be
+  weakened to just the eligible tests by `drain`.
+
+Local checks `pulse-clock-01..02` and `sink-proof-01..06`.
+No change to execution semantics. Each theorem is
+about an ordinary unbounded guard at PC 0 in a runtime
+execution, with the stated credits. A timing assumption
+on the inputs is still a hypothesis until discharged
+by the wiring and other programs.

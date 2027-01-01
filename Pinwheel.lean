@@ -373,6 +373,11 @@ import Pinwheel.Collective.SelfClockFiber
 import Pinwheel.Collective.SelfClockCycle
 import Pinwheel.Collective.SelfClockCompile
 import Pinwheel.Collective.SelfClockRigid
+import Pinwheel.Collective.SinkClock
+import Pinwheel.Collective.SinkPulse
+import Pinwheel.Collective.SinkStart
+import Pinwheel.Collective.SinkFinal
+import Pinwheel.Collective.SinkDrain
 import Pinwheel.Collective.CadencePulse
 import Pinwheel.Collective.CadenceTimer
 

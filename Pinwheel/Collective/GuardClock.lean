@@ -2,8 +2,8 @@ import Pinwheel.Collective.Fuel
 import Pinwheel.Collective.Pipeline
 
 /-! From an unbounded, guarded Ready stream to the phase recurrence.
-The guard has no TX or RX in this cell. Its high pins hold line 0
-low and its low pins release it. Index a phase by the raw test,
+The guard has no TX or RX in this cell. The standard profile holds line 0
+low on HIGH. The single-step proof also permits arbitrary pin masks. Index a phase by the raw test,
 two clocks before the decision in the engine. -/
 namespace Pinwheel.Collective.Cycle
 
@@ -51,11 +51,21 @@ private theorem decrease {x : BitVec 8} (pos : 1 ≤ x.toNat) :
   subst x
   simp at pos
 
+/-- Generalize the output pins without changing the countdown or guard. -/
+def instructionWith (c : Profile) (base top : Pins) : Instruction :=
+  .stream {lowDuration := c.lo, highDuration := c.hi, lowPins := base, highPins := top}
+    (some c.guard)
+
+def liveWith (c : Profile) (base top : Pins) (s : State a) (q n : Nat) : Prop :=
+  s.current = c.instructionWith base top ∧ q < c.stride ∧ s.phase = c.stage q ∧
+  s.remaining.toNat = n + (if c.lo.val+3 ≤ q then 1 else 0) ∧
+  s.countdown.toNat = c.down q ∧ s.pins = if c.releases q then base else top
+
 /-- The engine decrements the physical remaining count at the end
 of high. A logical hit consumes its credit as soon as it matches. -/
-theorem advance (pos : 0 < n)
-    (ok : c.live (h.state (t+2)) q ((q == 0 && c.matchAt h t).toNat+n)) :
-    c.live (h.state (t+1+2)) (tick c.stride q (c.matchAt h t)) n := by
+theorem advanceWith {base top : Pins} (spare : q = c.lo.val+3 → 0 < n)
+    (ok : c.liveWith base top (h.state (t+2)) q ((q == 0 && c.matchAt h t).toNat+n)) :
+    c.liveWith base top (h.state (t+1+2)) (tick c.stride q (c.matchAt h t)) n := by
   obtain ⟨op, bound, ph, rem, cd, pins⟩ := ok
   have busy : (h.state (t+2)).phase.busy := by rw [ph]; unfold stage; repeat' first | split | rfl
   rw [show t+1+2 = t+2+1 by omega, ticking h busy]
@@ -65,8 +75,8 @@ theorem advance (pos : 0 < n)
     cases bit : c.matchAt h t
     all_goals rw [bit] at rem
     all_goals unfold matchAt guard at bit
-    all_goals simp [live, tick, clock, engine, op, ph, pins, down, v, stage,
-      stride, releases, instruction, State.waitReady, Instruction.guard, Instruction.isStream,
+    all_goals simp [liveWith, tick, clock, engine, op, ph, pins, down, v, stage,
+      stride, releases, instructionWith, State.waitReady, Instruction.guard, Instruction.isStream,
       sampling, bit, State.enterHigh, State.captureData, Instruction.cell, guard, WaitLimit.expires,
       WaitLimit.poll] at rem ⊢
     all_goals grind
@@ -79,23 +89,23 @@ theorem advance (pos : 0 < n)
     by_cases last : q = 1
     · subst q
       have v : (h.state (t+2)).countdown = 0 := BitVec.eq_of_toNat_eq cd
-      simp [live, clock, engine, op, ph, v, stage, down, releases, stride, instruction,
+      simp [liveWith, clock, engine, op, ph, v, stage, down, releases, stride, instructionWith,
         State.highPins, State.lastCell, Instruction.guard, Instruction.isStream,
         Instruction.hasHighGuard, Instruction.cell, guard, WaitLimit.initialCountdown,
-        Program.Streaming.Cell.dataPins, Program.Streaming.Cell.basePins, held] at rem ⊢
+        Program.Streaming.Cell.dataPins, Program.Streaming.Cell.basePins] at rem ⊢
       exact rem
     obtain ⟨nz, sub⟩ := decrease (x := (h.state (t+2)).countdown) (by omega)
-    simp [live, clock, engine, op, ph, nz, sub, cd, pins, stage, down, releases]
+    simp [liveWith, clock, engine, op, ph, nz, sub, cd, pins, stage, down, releases]
     grind
   rw [stage, if_neg z, if_neg low] at ph
   rw [down, if_neg low] at cd
   by_cases boundary : q = c.lo.val+2
   · rw [if_pos boundary] at ph
     subst q
-    simp [live, clock, engine, op, ph, stage, down, releases, stride, instruction,
+    simp [liveWith, clock, engine, op, ph, stage, down, releases, stride, instructionWith,
       State.canReserve, State.txReady, State.rxReady, Instruction.isStream,
       Instruction.cell, State.lastCell, Program.Streaming.Cell.dataPins,
-      Program.Streaming.Cell.basePins, held] at rem ⊢
+      Program.Streaming.Cell.basePins] at rem ⊢
     omega
   rw [if_neg boundary] at ph
   rw [if_pos (show c.lo.val+3 ≤ q by omega)] at rem
@@ -105,13 +115,18 @@ theorem advance (pos : 0 < n)
       BitVec.eq_of_toNat_eq (by simpa using cd)
     have sub := BitVec.toNat_sub_of_le (x := (h.state (t+2)).remaining) (y := 1#16)
       (by change 1 ≤ (h.state (t+2)).remaining.toNat; omega)
-    simp [live, clock, engine, op, ph, zero, sub, stage, down, releases, stride, instruction,
+    simp [liveWith, clock, engine, op, ph, zero, sub, stage, down, releases, stride, instructionWith,
       rem, Instruction.isStream, Instruction.cell, State.lastCell,
-      Program.Streaming.Cell.basePins, held]
+      Program.Streaming.Cell.basePins]
     omega
   obtain ⟨nz, sub⟩ := decrease (x := (h.state (t+2)).countdown) (by omega)
-  simp [live, clock, engine, op, ph, nz, sub, cd, pins, stage, down, releases]
+  simp [liveWith, clock, engine, op, ph, nz, sub, cd, pins, stage, down, releases]
   grind
+
+theorem advance (pos : 0 < n)
+    (ok : c.live (h.state (t+2)) q ((q == 0 && c.matchAt h t).toNat+n)) :
+    c.live (h.state (t+1+2)) (tick c.stride q (c.matchAt h t)) n := by
+  exact advanceWith (base := {}) (top := held) (fun _ => pos) ok
 
 def sees (c : Profile) (h : Execution a p) (t : Nat) : List Bool → Prop
   | [] => True

@@ -9222,3 +9222,13 @@ at `d3f0ab00` with pending changes to both bank
 drivers. Keep these receipts with the stages and
 cadence pilots. Earlier programs must use their
 original driver for bit-identical metadata.
+
+### Pins behind a counter, January 1
+
+`selfclock-proof-06` gives the sharp
+[full-panel obstruction](collective-self.md#exactly-one-empty-phase).
+`pulse-clock-01..02` and `sink-proof-01..06`
+in `build/collective/` checked the
+[spare and terminal cases](collective-self.md#from-a-sampled-ready-execution).
+These are regenerable Lean builds. Keep their logs
+locally. No qualification result is affected.
