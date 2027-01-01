@@ -544,6 +544,9 @@ import Pinwheel.Collective.StandingsInterface
 import Pinwheel.Collective.StandingsProvisional
 import Pinwheel.Collective.StandingsEstimate
 import Pinwheel.Collective.StandingsHorizon
+import Pinwheel.Collective.AssignmentCut
+import Pinwheel.Collective.AssignmentLayers
+import Pinwheel.Collective.AssignmentSelection
 import Pinwheel.Collective.AdmitGreedy
 import Pinwheel.Collective.AdmitJob
 import Pinwheel.Collective.AdmitFirst
