@@ -556,6 +556,11 @@ import Pinwheel.Collective.AssignmentRounds
 import Pinwheel.Collective.AssignmentPlan
 import Pinwheel.Collective.AssignmentSolve
 import Pinwheel.Collective.AssignmentClock
+import Pinwheel.Collective.ListenDecision
+import Pinwheel.Collective.ListenRelay
+import Pinwheel.Collective.ListenLiteral
+import Pinwheel.Collective.ListenBasis
+import Pinwheel.Collective.ListenParity
 import Pinwheel.Collective.AdmitGreedy
 import Pinwheel.Collective.AdmitJob
 import Pinwheel.Collective.AdmitFirst
