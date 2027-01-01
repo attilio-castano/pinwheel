@@ -1840,3 +1840,23 @@ pin timing, clear, still, counter and policy
 hypotheses. These Lean results in
 `flow-proof-209..213` use the standard axioms.
 They do not establish the clocks or wire delays.
+
+### Preserve the interrupted replay
+
+At 20:38 UTC, `language-pins-01` at clean
+`c3f56363` has all five RTL reports, hash
+`4a9cb4bac4fe61d421155f336de4305d04c579a99c43787aab5478279a905a08`.
+The first three gate reports match (nine
+sessions, 894,531 edges). Execution stopped
+during the chain suite. Its last partial
+partition was `gates/duplex-flow-chain-1-0`.
+There is no passing receipt. Keep the entire
+attempt, including the partial binaries.
+
+Repeat once as `language-pins-02` with the
+same five suites, unchanged inputs and limits
+from the [replay decision](#replay-decision).
+Use a fresh run of both models. The prior
+run lacks the completed receipt needed by
+`--against-rtl`. Check all completed reports
+against the interrupted attempt as well.
