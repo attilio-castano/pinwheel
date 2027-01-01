@@ -1618,3 +1618,45 @@ uses none. The distinction is between an identity
 and an irreversible loss **inside** the device. A
 host who kept a record of prior answers could still
 distinguish inputs afterward.
+
+## Are exponential schedules a failed compilation strategy?
+
+For **unstructured** maps, the worst case really is
+Θ(2ⁿ) slots. Fix the data sites, starting convention,
+slot geometry and output convention. The schedule
+depends on the desired function. Inputs may select
+their own initial bits but cannot program the schedule.
+No auxiliary sites, host feedback or decoding a
+register from the meter.
+
+There are 2^(n·2ⁿ) tables and at most (k+1)^t words
+of length through t on k instructions, allowing an
+unused position. Each word on canonical inputs
+produces at most one such table. This even applies
+when ordered steps are abandoned inside a block.
+[Entropy.capacity](../../Pinwheel/Collective/FlowEntropy.lean)
+uses the actual execution on raw phases for the
+uniqueness argument. [The instruction counts](../../Pinwheel/Collective/FlowEntropySize.lean)
+are k = 3·2ⁿ, 2ⁿ+3ⁿ or 4·12ⁿ respectively. The
+last permits three offer options and four listening
+options at each site, and two independent marker
+bits globally.
+
+| Fixed alphabet | Necessary worst-case slots | At n=8 | Sufficient at n=8 |
+| --- | --- | ---: | ---: |
+| Trio | n·2ⁿ/(n+2) | 214 | 7,424 |
+| Duo with fixed listener rule | 2ⁿ/2 for n ≥ 2 | 161 | 4,608 |
+| Any split action | 2ⁿ/4 for n ≥ 5 | 67 | 4,608 |
+
+[EntropyBound](../../Pinwheel/Collective/FlowEntropyBound.lean)
+checks the first two upper bounds, tighter integer
+counts for the byte lower bounds, and a consequence.
+Even allowing the whole 8,190-slot tape for the body,
+there is **no** universal direct compiler for n ≥ 14
+on either small alphabet, or n ≥ 15 on full split
+actions. Where capacity ends between the upper
+and lower results remains open. Devices, upload
+geometry and programming assumptions matter here.
+It is perfectly possible to compile a particular
+large structured function in very few slots.
+Local `flow-proof-155..157`, standard axioms only.

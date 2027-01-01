@@ -603,6 +603,9 @@ import Pinwheel.Collective.FlowListenRole
 import Pinwheel.Collective.FlowMarker
 import Pinwheel.Collective.FlowMarkerLast
 import Pinwheel.Collective.FlowMarkerBound
+import Pinwheel.Collective.FlowEntropy
+import Pinwheel.Collective.FlowEntropySize
+import Pinwheel.Collective.FlowEntropyBound
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel
