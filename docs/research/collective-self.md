@@ -396,3 +396,45 @@ A [collective switch](collective-switches.md) can aim
 to implement f and identity together, using one changed
 test per moved label and the very same minimum miss
 vector on both branches.
+
+## The cost of prescribing delays
+
+[Switch.bill](../../Pinwheel/Collective/SwitchCapacity.lean)
+counts misses across all hypothetical starts of
+**one** program. If the final phases are live and
+distinct, two starts cannot use the same state
+after any prefix. So at most one can miss per
+boundary, and no one can miss on the last frame.
+For L frames and a bill δ this proves
+
+    Σ δ(i) ≤ max(0, L−1).
+
+[Switch.optimal_wait](../../Pinwheel/Collective/SwitchStagger.lean)
+achieves equality on the identity for **every**
+nonnegative vector. A positive debt of t+1 for i
+costs a shut at i followed by t more shuts. Use the
+first shut also to force the previous debtor back.
+[Wait](../../Pinwheel/Collective/SwitchWait.lean)
+checks that increasing order prevents either action
+from interfering with the other. End with a final
+force. The construction takes one frame if nobody
+owes anything. Then the empty word works too.
+Local checks `switch-proof-13..15`.
+
+### Is there any time for computation at capacity?
+
+Prediction for phases 1 through N at K=N+1. If the
+sum of the bills reaches the upper bound, the only
+permutation is the identity. Every internal boundary
+must then have a waiting input at ⊥. If another
+input occupied zero, shutting zero would merge
+these two. Zero could **never be cleared again**
+and no result is supposed to end there.
+Try adjoining a ghost label at zero. First force
+zero to stay put without changing the action on
+other states. If the actual computation never uses
+zero, apply the full-panel rigidity theorem with
+this extra label. Expect a nontrivial permutation
+of the positives to need at least Σδ+2 frames.
+Check when this stronger bound is attainable and
+whether several disjoint cycles require more slack.

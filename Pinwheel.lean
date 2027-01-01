@@ -390,6 +390,9 @@ import Pinwheel.Collective.SwitchTrim
 import Pinwheel.Collective.SwitchLoop
 import Pinwheel.Collective.SwitchOptimal
 import Pinwheel.Collective.SwitchVoters
+import Pinwheel.Collective.SwitchCapacity
+import Pinwheel.Collective.SwitchWait
+import Pinwheel.Collective.SwitchStagger
 import Pinwheel.Collective.SinkClock
 import Pinwheel.Collective.SinkPulse
 import Pinwheel.Collective.SinkStart
