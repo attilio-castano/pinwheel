@@ -1482,3 +1482,62 @@ choice even when the listening time is known silent.
 Use the [language comparison contract](collective-language.md#comparison-contract).
 Charge the private load and the selected observation,
 as well as the blanks, readout and service at installation.
+
+### What a byte actually cost in the first replay
+
+Use [Rows](../../scripts/collective/flow_rows.py).
+Its ordered dictionary follows Lean's low-bit-first
+order without repeatedly scanning all labels. The
+input bit number is still the mask index. The
+[common scheduler](../../scripts/collective/flow.py)
+now accepts **Quiet** for listeners at a statically
+silent time. It preserves those listener bits on the
+pins. An input Vote with value zero still cannot
+establish a quiet seam.
+
+[Tests](../../test/test_collective_flow_rows.py)
+compare the two algorithms and three encodings on
+all two-bit functions, every three-bit edit and
+raw-clock replays with an observation followed by
+a bitwise complement. Local `language-walk-02..04`
+and `language-unit-09` (99 tests). A shell delimiter
+error preceded the first small probe, with no run.
+For the two large replays use n=8, x=110 decimal,
+load, table, observe all eight singletons in order,
+meter parity. Rows below show **two different
+workloads**, chosen to stress the two prices.
+
+| Price | Trio, constant 1 | Duo, x xor 1 |
+| --- | ---: | ---: |
+| Previous table compiler | 11,726 | 4,581 |
+| Walking the center | 7,390 | 4,581 |
+| With load and eight tests | 7,415 | 4,598 |
+| Output, count, parity | 1, 1, 1 | 111, 6, 0 |
+| Longest private TX | 59,333 | 36,797 |
+| All TX bits | 630,405 | 390,960 |
+| Requests incl. upload | 10,012 | 6,263 |
+| Fast service clocks | 2,429,987 | 1,511,147 |
+| Slow service clocks | 52,539 | 41,627 |
+| Elapsed slow clocks | 209,483 | 130,607 |
+
+Both have 30 devices, 60 words, 13 nets, 11 fast
+and 19 slow service ports, 90 boot commands and
+one RX bit. Costs here use the fixed installation
+plan. The bus, private pulses, dates and RX result
+were checked by the raw model. The full bank has
+yet to run on these words. Both functions have
+far cheaper structured implementations. Even among
+literal table compilers there is no saving on the
+second example. These are stress cases for the
+compiler, poor reasons to use a physical network.
+
+### Which costs are fundamental?
+
+Try proving that two renewal settings really are
+needed for valid ordered actions, even with arbitrary
+masks. Then ask whether the exponential slot count
+for unstructured functions is intrinsic to the
+command model. Count all functions against all
+padded fixed schedules, holding the input and output
+conventions fixed. Do not assume that every structured
+problem is expensive. Same proof and check budgets.

@@ -12,7 +12,7 @@ Use Program(sites, tuple(pulses)) for an explicitly timed block.
 The extra phase is local to it. Blocks and ordinary schedules compose with +.
 """
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 
 from streaming_wire_cases import require
 
@@ -36,6 +36,17 @@ class Vote:
 
 
 @dataclass(frozen=True)
+class Quiet(Vote):
+    """Static silence. Preserve listener bits even when nobody can speak."""
+    speakers: int = field(init=False, default=0)
+
+
+def quiet(v):
+    # Vote(0) may be a private input and cannot authorize an optimization.
+    return v is None or isinstance(v, Quiet)
+
+
+@dataclass(frozen=True)
 class Pulse:
     """A fully timed interaction inside a checked block. Use Slot for ordinary votes."""
     a: Vote | None = None
@@ -51,7 +62,7 @@ class Pulse:
 
     @property
     def ordered(self):
-        return not self.expire & A or self.b is None
+        return not self.expire & A or quiet(self.b)
 
     def lower(self):
         a, b = self.a or Vote(0), self.b or Vote(0)
@@ -67,9 +78,8 @@ class Slot(Pulse):
         require(self.ordered, "Late vote during early expiry")
 
     def permits(self, release):
-        # None is a static absence. Vote(0) can be an empty *input*.
         # An early release must also avoid a late pulse (Flow.hidden).
-        return self.b is None and (self.a is None or release == B)
+        return quiet(self.b) and (quiet(self.a) or release == B)
 
 
 @dataclass(frozen=True)
@@ -166,7 +176,7 @@ class Program:
             if isinstance(op, Pulse):
                 # Flow.certified. Silence at A must be a declaration, independent of data.
                 require(aligned or op.ordered, "Declare a quiet A before crossing phases")
-                aligned |= op.a is None
+                aligned |= quiet(op.a)
             for v in (op.yes,) if isinstance(op, Ballot) else (op.a, op.b):
                 require(v is None or (v.speakers | v.listeners).bit_length() <= self.sites,
                         "Unknown participant")
