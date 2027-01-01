@@ -623,6 +623,7 @@ import Pinwheel.Collective.FlowPeriodicClock
 import Pinwheel.Collective.FlowPeriodicTable
 import Pinwheel.Collective.FlowPeriodicRead
 import Pinwheel.Collective.FlowPeriodicDevice
+import Pinwheel.Collective.FlowPacket
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel

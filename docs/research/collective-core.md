@@ -2203,3 +2203,25 @@ extra sites and direct readout. Keep the raw-clock
 checks separate. Bit string equality on selected
 programs cannot establish compiler correctness for
 arbitrary input or the timing assumptions of a wire.
+
+### Bits on the transmitter
+
+[Packet](../../Pinwheel/Collective/FlowPacket.lean) indexes the
+five types of digital stream in the ordinary split lowering.
+`stream_bit` reads the j-th TX cell of slot k, for j < 6.
+Private release is the complement of `pull` at tick 2j.
+The delayed renewal driver sends the complement of
+`marker` at 2j+1. Enable and meter use the even ticks.
+The policy is indexed by the final count.
+For N active slots the lengths including blank and drain
+are 8N+13 per local site, 8N+12 renewal, 6N+6 enable,
+6N+7 meter and N+1 policy. Installation has other costs.
+
+For either binary compiler, `packed` proves the entire
+private TX is obtained by mapping 0 to `100111` and 1
+to `011011`, then `001111` and 2N+7 releases.
+`fixed_renewal` also removes all program data from the
+delayed TX for the fixed-duration compiler.
+These results constrain a prospective serializer. They
+do not add one to the chip. Local `flow-proof-185`
+built and checked the declarations with standard axioms.
