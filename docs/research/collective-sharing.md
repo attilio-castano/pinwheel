@@ -306,3 +306,45 @@ shared word can preserve exact states from cold
 while failing to run from all incoming encodings.
 If the compiler has to insert a slot to recover an
 ordinary program, give the condition and charge it.
+
+### Two sites, two inputs
+
+We can drop the first of the three proposed private
+cases. When measuring A let the other site issue
+a B vote if B **can** vote. When measuring B do
+the reverse. During its own test each side votes
+only if forced. The following two-site program
+has the same public prefix for every pair of codes
+and every private bit. One site is the gauge. The
+other stays ready for all three preparation slots.
+Keep every marker in these slots.
+
+| Slot | Public votes | What the gauge does |
+| --- | --- | --- |
+| 1 | A and B | Offers A. Listens to A for a desired 5, B for a desired 7 |
+| 2 | Neither | The two markers move 4 to 5 and 6 to 7 |
+| 3 | A | Listens to A for a desired 4 |
+
+For A, use phase 4 to allow just 0 or just 1,
+and phase 5 for 12. For B, use 7 in all three
+cases. On either side turn off the marker only
+for 0. In the probe slot make the ready partner
+listen to B to narrow 12 to 1 when needed.
+On either side obtain 01 by a ready listener
+alone and 012 with no listeners. A forced vote
+needs no sleeper. Votes during the *other* test
+impose no extra listening requirement here.
+
+[Prelude](../../Pinwheel/Collective/FlowPrelude.lean)
+proves the cold start, public preparation and
+probe votes. [Exhibit](../../Pinwheel/Collective/FlowExhibit.lean)
+proves `Share.complete`. **All 121 combinations**
+are possible without protecting any reads. The
+input type has two elements. Both phase precisions
+work, including 7 as distinct from 6. This also
+realizes all 64 combinations of the smaller keys.
+We can vary either axis of a distinguishing partner
+while putting empty space on the other. For the
+prescribed-marker test, choose any legal setting of
+the other axis when comparing. Local
+`flow-proof-271..272`, standard axioms.
