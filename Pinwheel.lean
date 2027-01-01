@@ -632,6 +632,11 @@ import Pinwheel.Collective.CoincidenceCompile
 import Pinwheel.Collective.CoincidenceMember
 import Pinwheel.Collective.CoincidenceCompact
 import Pinwheel.Collective.CoincidenceLaunch
+import Pinwheel.Collective.CoincidenceToken
+import Pinwheel.Collective.CoincidenceWitness
+import Pinwheel.Collective.CoincidenceDiagonal
+import Pinwheel.Collective.CoincidenceBasis
+import Pinwheel.Collective.CoincidenceNecessary
 import Pinwheel.Collective.RectangleSum
 import Pinwheel.Collective.RectangleEnergy
 import Pinwheel.Collective.RectangleWalsh

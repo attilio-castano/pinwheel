@@ -366,3 +366,48 @@ nonzero ones. Check for any list of positive
 block sizes before asking whether a different
 allocation of the bank queries could do
 better. Use the same limits.
+
+## The code is optimal for these questions
+
+Fix the **requests** of the paired construction.
+Keep every block length positive. Re-encode
+the left inputs any way you want, change the
+checkpoint programs, reuse columns across
+blocks. The least possible w is still the sum
+of 2^d over block widths d. In particular
+w = 32 for two blocks of four. Closing the gap
+between 23 and 32 requires a different family
+of queries or a different readout contract.
+
+Here is a small fooling set. A [token](../../Pinwheel/Collective/CoincidenceToken.lean)
+is one block position and one of its values.
+This equality question occurs on the left
+of a negative-bank listener, even for the
+zero value. Choose a [witness input](../../Pinwheel/Collective/CoincidenceWitness.lean)
+by putting the target word in that block.
+Copy the first bit of the word into all
+positions **after** it. Fill all positions
+**before** it with the opposite bit.
+
+The question is nonconstant. On this input it
+needs a high column that implies the question.
+If two tokens could use the same column, each
+would have to accept both inputs. Two different
+values for the same block can't do this. And
+if one block precedes the other, the two first
+bits would have to agree in one direction and
+disagree in the other. [This contradiction](../../Pinwheel/Collective/CoincidenceDiagonal.lean)
+requires **one distinct column per token**.
+It holds for any collection of disjoint
+positive-width blocks.
+
+[Coincidence.optimalLetters](../../Pinwheel/Collective/CoincidenceBasis.lean)
+proves the count for arbitrary positive block
+lists. [Coincidence.leastColumns](../../Pinwheel/Collective/CoincidenceNecessary.lean)
+infers the full test set from the actual bank
+program, strips the fixed priority bit and
+reserves the last comparison. It matches the
+width in `launchSize` without assuming that
+the replacement alphabet is one-hot or
+a function of each block separately. Builds
+`coincidence-proof-34..38`.
