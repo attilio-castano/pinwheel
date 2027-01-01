@@ -8,7 +8,8 @@ Both votes see the same initial set. A wins on a double hit.
 
 Write a generator of Slot, Release and Ballot instructions. schedule() is
 static. report() predicts effects without running the physical transducers.
-Only the lowerings to duplex or overlapping time are used to drive chips.
+Use Program(sites, tuple(pulses)) for an explicitly timed block.
+The extra phase is local to it. Blocks and ordinary schedules compose with +.
 """
 
 from dataclasses import dataclass, replace
@@ -35,7 +36,8 @@ class Vote:
 
 
 @dataclass(frozen=True)
-class Slot:
+class Pulse:
+    """A fully timed interaction inside a checked block. Use Slot for ordinary votes."""
     a: Vote | None = None
     b: Vote | None = None
     sample: int = 0
@@ -46,16 +48,28 @@ class Slot:
                 all(natural(x) and x <= BOTH for x in (self.sample, self.expire)), "Bad slot")
         require(not (self.a and self.b and self.a.speakers & self.b.speakers),
                 "A site cannot offer twice")
-        require(not self.expire & A or self.b is None, "Late vote during early expiry")
+
+    @property
+    def ordered(self):
+        return not self.expire & A or self.b is None
+
+    def lower(self):
+        a, b = self.a or Vote(0), self.b or Vote(0)
+        return duplex.Action(a.speakers, b.speakers, a.listeners, b.listeners, BOTH ^ self.expire)
+
+
+@dataclass(frozen=True)
+class Slot(Pulse):
+    """One order-preserving step. The three states suffice at either end."""
+
+    def __post_init__(self):
+        super().__post_init__()
+        require(self.ordered, "Late vote during early expiry")
 
     def permits(self, release):
         # None is a static absence. Vote(0) can be an empty *input*.
         # An early release must also avoid a late pulse (Flow.hidden).
         return self.b is None and (self.a is None or release == B)
-
-    def lower(self):
-        a, b = self.a or Vote(0), self.b or Vote(0)
-        return duplex.Action(a.speakers, b.speakers, a.listeners, b.listeners, BOTH ^ self.expire)
 
 
 @dataclass(frozen=True)
@@ -96,6 +110,12 @@ class Holds:
 
     def step(self, group, slot):
         """One simultaneous step. Return the vote, speakers and resulting holds."""
+        require(slot.ordered, "Need the phase inside a block")
+        word, speakers, result, _ = self._tick(group, slot, 0)
+        return word, speakers, result
+
+    def _tick(self, group, slot, at_five):
+        """Flow.after allows merging phases 6 and 7. Keep one mask for phase 5."""
         ready = self.ready(group)
         a = ready & slot.a.speakers if slot.a else 0
         b = ready & slot.b.speakers if slot.b else 0
@@ -105,7 +125,12 @@ class Holds:
             early |= ready & slot.a.listeners
         if b:
             late |= ready & slot.b.listeners & ~early
-        return bool(a)+2*bool(b), a | b, Holds(early, late)
+            if not a and slot.expire & A:
+                # At 5 the old self-pulse still meets B. At 4 a B listener is required.
+                late |= at_five | (self.early & slot.b.listeners)
+        if not a:
+            at_five = early
+        return bool(a)+2*bool(b), a | b, Holds(early, late), at_five
 
 
 @dataclass(frozen=True)
@@ -131,12 +156,17 @@ class Report:
 @dataclass(frozen=True)
 class Program:
     sites: int
-    slots: tuple[Slot | Ballot, ...]
+    slots: tuple[Pulse | Ballot, ...]
 
     def __post_init__(self):
         require(natural(self.sites) and self.sites and type(self.slots) is tuple, "Bad program")
+        aligned = False
         for op in self.slots:
-            require(isinstance(op, (Slot, Ballot)), "Unscheduled operation")
+            require(isinstance(op, (Pulse, Ballot)), "Unscheduled operation")
+            if isinstance(op, Pulse):
+                # Flow.certified. Silence at A must be a declaration, independent of data.
+                require(aligned or op.ordered, "Declare a quiet A before crossing phases")
+                aligned |= op.a is None
             for v in (op.yes,) if isinstance(op, Ballot) else (op.a, op.b):
                 require(v is None or (v.speakers | v.listeners).bit_length() <= self.sites,
                         "Unknown participant")
@@ -161,8 +191,10 @@ class Program:
         """No initial offers, automatic trailing blank or installation included."""
         group = self.group
         require(isinstance(start, Holds) and (start.early | start.late) <= group, "Unknown initial site")
+        # Starting all early holds at 4 is one representative of the input pool.
+        at_five = 0
         for op in self.expanded():
-            word, speakers, start = start.step(group, op)
+            word, speakers, start, at_five = start._tick(group, op, at_five)
             yield word, speakers, start
 
     def report(self, start=Holds()):
@@ -193,8 +225,7 @@ class Program:
 
     def check(self, tape, trace, policy, marker_lag=0):
         """Compare both clocks, all votes and the independent RX bit, starting free."""
-        require(self.slots and tape.teams == self.sites and tape.active == len(self.slots),
-                "Wrong dimensions or empty measurement")
+        require(tape.teams == self.sites and tape.active == len(self.slots), "Wrong dimensions")
         count = trace.check(tape, marker_lag)
         x = self.report()
         expected = len(self.slots)-self.questions+x.count
@@ -255,6 +286,7 @@ def schedule(sites, instructions, *, fuse=True):
                     slots[-1] = replace(last, expire=op.side | last.expire)
                     continue
             op = Slot(expire=op.side)
+        require(isinstance(op, (Slot, Ballot)), "Use Program directly for timed blocks")
         slots.append(op)
     return Program(sites, tuple(slots))
 

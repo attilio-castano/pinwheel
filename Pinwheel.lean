@@ -485,6 +485,7 @@ import Pinwheel.Collective.FlowSchedule
 import Pinwheel.Collective.FlowOrder
 import Pinwheel.Collective.FlowPublic
 import Pinwheel.Collective.FlowMacro
+import Pinwheel.Collective.FlowAlign
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel

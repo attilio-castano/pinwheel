@@ -6,7 +6,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 from collective import duplex, duplex_raw, inhibition
-from collective.flow import (A, B, BOTH, Ballot, Holds, Program, Release, Round, Slot, Vote,
+from collective.flow import (A, B, BOTH, Ballot, Holds, Program, Pulse, Release, Round, Slot, Vote,
                              from_sites, rounds, schedule)
 from collective.inhibition_raw import simulate as overlap_clock
 
@@ -32,6 +32,12 @@ class Flow(unittest.TestCase):
             b = duplex_raw.simulate(whole)
             a.check(prefix)
             b.check(whole)
+            timed = Program(2, tuple(Pulse(Vote(v.a, v.d) if v.a or v.d else None,
+                                           Vote(v.b, v.e) if v.b or v.e else None,
+                                           sample=m, expire=BOTH ^ v.keep)
+                                     for v, m in zip(ops, whole.select, strict=True)))
+            self.assertEqual(timed.split("01"), whole)
+            self.assertEqual(timed.check(whole, b, "01").count, b.answer)
             reports.append((a.dates, a.bus, tuple(prefix.run())[-2].phase, b.answer))
         self.assertEqual(reports[0][:2], reports[1][:2])
         self.assertEqual([r[2:] for r in reports], [((0, 5), 0), ((0, 4), 1)])
@@ -43,22 +49,48 @@ class Flow(unittest.TestCase):
             if a & b:
                 continue
             for keep in range(4):
-                if not keep & A and (b or e):
-                    continue
-                op = Slot(Vote(a, d) if a or d else None, Vote(b, e) if b or e else None,
-                          expire=BOTH ^ keep)
+                op = Pulse(Vote(a, d) if a or d else None, Vote(b, e) if b or e else None,
+                           expire=BOTH ^ keep)
                 for x, y in product((0, 4, 5, 6, 7), repeat=2):
                     def marked(p, q):
                         return Holds((p in (4, 5))+2*(q in (4, 5)),
                                      (p in (6, 7))+2*(q in (6, 7)))
-                    word, speakers, result = marked(x, y).step(3, op)
+                    old = marked(x, y)
+                    word, speakers, result, carried = old._tick(3, op, (x == 5)+2*(y == 5))
+                    if op.ordered:
+                        self.assertEqual(old.step(3, op), (word, speakers, result))
                     active = inhibition.live((x, y))
                     left, right = bool(active & a), bool(active & b)
                     self.assertEqual((word, speakers), (left+2*right, active & (a | b)))
                     raw = duplex.Action(a, b, d, e, keep)
                     self.assertEqual(raw, op.lower())
-                    self.assertEqual(result, marked(raw.next_phase(0, x, left, right),
-                                                    raw.next_phase(1, y, left, right)))
+                    u = raw.next_phase(0, x, left, right)
+                    v = raw.next_phase(1, y, left, right)
+                    self.assertEqual(result, marked(u, v))
+                    self.assertEqual(carried, (u == 5)+2*(v == 5))
+
+    def test_seams(self):
+        cross = Pulse(b=Vote(1), expire=A)
+        for make in (lambda: Program(2, (cross,)),
+                     lambda: Program(2, (Slot(a=Vote(0)), cross)),
+                     lambda: schedule(2, [Slot(), cross]),
+                     lambda: Holds().step(3, cross)):
+            with self.assertRaises(RuntimeError):
+                make()
+        p = Program(2, (Slot(), cross))
+        self.assertEqual(p.report(Holds(2)).finish, Holds(0, 2))
+        prior = schedule(2, [Slot(Vote(1, 2))])
+        later = schedule(2, [Release(B), Slot(Vote(2), sample=A)])
+        part = prior.report()
+        middle = p.report(part.finish)
+        full = prior+p+later
+        self.assertEqual(part.followed_by(middle).followed_by(later.report(middle.finish)),
+                         full.report())
+        t = full.split("01")
+        self.assertEqual(full.check(t, duplex_raw.simulate(t), "01").count, 1)
+        empty = Program(1, ())
+        t = empty.split("1")
+        self.assertEqual(empty.check(t, duplex_raw.simulate(t), "1"), empty.report())
 
     def test_fusion_and_dates(self):
         steps = (Slot(b=Vote(1, 2)), Slot(a=Vote(4, 1), sample=A), Release(B),
