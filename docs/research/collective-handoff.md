@@ -395,3 +395,49 @@ too much turned a zero into a one. Extending it
 one slot too far turned a one into a zero. Both
 are accepted transcripts. Erasing the old state
 at just the last slot is part of the protocol.
+
+## Source comparison with all 16 hops
+
+`handoff-source-02` (schedules from `9ccbd629`)
+passed in 637 seconds. Each trial had 1,520 devices
+and independent host ports. Each cost 13,171 commands,
+3,243,608 transaction clocks summed over ports and
+347,618 TX bits. The four global lines and 507 local
+connections stayed fixed. Elapsed time from reset
+through release was **6,115** clocks per trial,
+9,294,800 device clocks. Two changes in one request
+selected different addresses at every step.
+
+```
+  0 →   0 →   6 → 138 → 109 → 118 → 169 → 129 → 145
+    →  12 →  86 → 203 → 213 → 171 → 132 → 128 →   0
+  1 → 215 → 117 →  79 → 249 → 189 → 192 →  61 → 227
+    →  70 →  27 → 137 →  18 →  94 → 216 →  98 → 251
+```
+
+The query at the end reads the first label bit.
+The first sample took place at clock 2,403 after
+installation, the second at 2,399. Only one RX
+reply changed. In the source model the earlier
+marker selects the other result by changing the
+sampling time. The data stored at the reader are
+identical. This achieves the predicted **2,331**
+position margin against the fixed-message bound.
+The bound concerns the whole family. The two
+examples illustrate propagation with a fixed service
+schedule. Directly reading a known row locally
+would be much cheaper if the address were available.
+
+### Replay decision
+
+Select `handoff_small handoff_faults handoff_row
+handoff_panel` in that order. Predict 11 sessions,
+18,970,288 chip edges, trace
+`4f3515d4680fb4455b43362bb981cc0d79c29058b2b9dcb089eefd6dc88ca517`.
+Allow 19.1 million chip edges per digital model and
+per regenerated source comparison. Use the same
+[replay rules](collective-arbitration.md#replay-decision).
+Require all fields of both source pilots apart
+from the expected source flag and partitioning and
+identical RTL and guard-03 functional reports.
+Include the two deliberate reverse timing errors.

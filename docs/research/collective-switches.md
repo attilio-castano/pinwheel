@@ -460,3 +460,37 @@ The Lean existence bound uses uncompressed words.
 Run from the checkout with
 `python3.12 -B -m unittest test.test_collective_switches`.
 See also the separate [TX schedule](../../scripts/collective/switch_pins.py).
+
+## A residual pulse at startup
+
+`switch-source-01` at `6b787c0e` passed the twelve
+small cases, then failed during the delay controls.
+The raw simulator predicted a BUSY fall at 422
+after installation, and the guard finished at
+**402** with accepted packets. Keep the log,
+reports and six full traces. `switch-diagnosis-01`
+initially misassigned the vote wire to B in the
+trace inspection. The corrected
+`switch-diagnosis-02` matched every raw sample
+in the inspected interval 330..429 with one
+tick of feedback delay, zero veto delay and
+the vote on Y. The initial LOW is still sinking at
+349. It returns at the first open test at 350.
+In `switch-diagnosis-03`, adding just that returned
+low to the prediction reproduced every open test
+and drive. The hit offsets are **0,16,32,48**
+instead of 8,36,52,68. The answer moves to the
+spare phase zero, with no missed frame.
+
+Advance the guard START by one tick so there is
+one complete released tick before the first open
+test. Close three preceding tests. For W=2 prime
+the gate with two closed positions. At maximum
+width the new START lands on tick zero. Keep the
+late START as an explicit negative control, and
+retain the separate W=2 failure with the corrected
+startup. Retry all short cases within a fresh
+one-million-edge limit and the earlier host bounds.
+Require the late START to reproduce **the original
+traces** before accepting the correction. The byte
+budget has not yet been used.
