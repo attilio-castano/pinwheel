@@ -1143,3 +1143,10 @@ malformed namespace footer in the first move build,
 import. The corrected joint check at 45 includes
 both layouts, final readout and certificate uniqueness.
 Only the three standard axioms appear.
+
+The [cost of a shared question](collective-questions.md)
+connects this language to adaptive decision trees.
+A lower bound applies to every local encoder, including
+programs with the extra phase. Test where it is sharp
+and where changing the representation defeats a
+different lower bound.
