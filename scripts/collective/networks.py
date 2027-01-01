@@ -14,7 +14,8 @@ from . import (address_pins, admission_pins, alignment_pins, allocation_pins, ar
                final_pins, front_pins, hall_pins, handoff_pins, matrix_pins, option_pins,
                overlap_pins, ownership_pins, priority_pins, rank_pins, relation_pins,
                relative_pins, revival_pins, ring_pins, rule_pins, run_pins, serial_alignment_pins,
-               skew_pins, stages_pins, statistic_pins, switch_pins, tally_pins, team_pins,
+               skew_pins, stages_pins, standing_pins, statistic_pins, switch_pins, tally_pins,
+               team_pins,
                timed_pins, triangle_pins, turn_pins, veto_pins, vote_pins, weighted_pins,
                window_pins)
 
@@ -112,10 +113,14 @@ DEADLINES = (
     deadline_pins.deadlines_small, deadline_pins.deadlines_direct, deadline_pins.deadlines_dense,
     deadline_pins.deadlines_count,
 )
+STANDING = (
+    standing_pins.standing_small, standing_pins.standing_trio, standing_pins.standing_controls,
+    standing_pins.standing_rank, standing_pins.standing_market,
+)
 ALL = (SHORT + LARGE + TIMESTAMPS + BOOKING + CATALAN + FRONTS + ALIGNMENTS
        + VETO + RELATIONS + TURNS + CONTEXTS + OPTIONS + SKEW + STATISTICS + ALLOCATION + HALL
        + TIMED + TEAM + ADDRESS + OVERLAP + TALLY + STAGES + CADENCE + ARBITRATION + ADMISSIONS
-       + REVIVAL + HANDOFF + SWITCH + PRIORITY + DUPLEX + DEADLINES)
+       + REVIVAL + HANDOFF + SWITCH + PRIORITY + DUPLEX + DEADLINES + STANDING)
 SUITES = {f.__name__: f for f in ALL}
 require(len(SUITES) == len(ALL), "Repeated network suite")
 

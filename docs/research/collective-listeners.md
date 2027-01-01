@@ -277,3 +277,13 @@ is zero at 372. Include all three in the
 and retain them even if the output alone
 would pass. Include X, marker and table lags
 of one together as a positive control.
+
+The [joined Lean pilot](collective-standings.md#connected-pilots-and-replay-decision)
+preserves the complete wire through the two
+one-bit listener edits. The unshifted trio
+samples one at 717. The three outside controls
+give zero at 722, zero at 705 and one at
+717 respectively for (Y,X) delays (0,2),
+(1,0) and (2,0). The last still changes all
+eight private pairs. Keep these controls for
+both digital cuts.

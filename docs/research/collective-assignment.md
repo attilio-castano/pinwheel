@@ -290,3 +290,15 @@ the only change in request data. Use the
 [standing order budget](collective-standings.md#first-pin-budget)
 and separate replay decisions after the
 pilots.
+
+The [connected pilots](collective-standings.md#connected-pilots-and-replay-decision)
+reproduce every predicted result. The
+availability pair takes 3,571 commands,
+882,953 fast service clocks, 169,148 TX bits
+and 11,747 elapsed slow ticks each. RX is
+zero at 6,009 then one at 6,013. All 56
+private results change at once even though
+the only different response data bit is RX.
+The two private dates at each port are decoded
+from **timing**. This pilot covers the joined
+Lean pin model.

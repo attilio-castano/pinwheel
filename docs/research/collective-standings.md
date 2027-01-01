@@ -414,3 +414,43 @@ response data difference. Verify the drain,
 markers and unused data lane as well. Stop on
 any discrepancy and schedule the full replay
 only after comparing these cases.
+
+### Connected pilots and replay decision
+
+The [driver](../../scripts/collective/standing_pins.py)
+compared full pin responses against one
+simultaneous source execution, with the slow
+sample 350 clocks after its raw coordinate.
+All twelve unshifted positive cases also
+match the earlier raw bus digests, ranks,
+listener fees and results, winner sequences
+and dates. Retain the four damaged programs
+with their good partners and all four delay
+experiments.
+
+| Source attempt | Commit | Sessions | Chip edges |
+|---|---|---:|---:|
+| `standing-source-01` | `3f9690e4` | 20 | 1,289,060 |
+| `standing-source-02` | `f5a0aaf0` | 2 | 7,551,926 |
+| `standing-source-03` | `f5a0aaf0` | 2 | 5,479,758 |
+
+The last used the same source driver with
+unrelated proof development in progress.
+The 64-port pair takes 4,791 commands,
+1,185,198 fast service clocks, 240,175 TX
+bits and 14,435 elapsed slow ticks each.
+One data bit changes all 64 ranks. RX
+changes from zero at 7,545 to one at 7,549.
+
+Use these same five suites at a clean head,
+`standing_small standing_trio standing_controls
+standing_rank standing_market`. Allow 14.4
+million chip edges each for source regeneration
+and each digital cut, under the
+[existing replay limits](collective-arbitration.md#replay-decision).
+Require all three pilot comparisons, 24
+sessions, 14,320,744 edges and trace
+`a4d1a482aba7b34ce38ba6fa77125adf9da4325c2004ce1807eb568455f7c2f2`.
+This tests the two ranking conventions, listener
+output and the controls, including the case
+where only the private clocks are wrong.
