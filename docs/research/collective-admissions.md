@@ -175,3 +175,31 @@ neutral party as a control. These proofs concern
 interior slots. They assume exact digital contacts
 and do not prove the TX generator or a connected
 host installation.
+
+## From START to the two private dates
+
+[Inhibit.program](../../Pinwheel/Collective/InhibitClear.lean)
+now proves the whole recurrence on arbitrary lists of
+commands ending in a blank. Assume the guards have the
+specified cells, post-START fetch states, quiet startup
+tests, raw contacts and fixed end conditions. At every
+slot both guard traces match. Reading the actual bus at
+tick four of each slot gives the computed decision word.
+
+[Concatenation](../../Pinwheel/Collective/InhibitSequence.lean)
+threads the last state of the first program through the
+next and adds their per-party bills. With N data slots,
+[N+1 credits](../../Pinwheel/Collective/InhibitBounds.lean)
+per guard suffice independent of the inputs. For final
+balances N+1−a and N+1−b, T the tick following the blank
+and E=T+4N+14, the last busy ticks are
+
+    relay       T + 4(N−a) + 4
+    detector    E + 12(N−b) + 4.
+
+The proof keeps each detector connected to its own
+output while the relay drains. It covers arbitrary
+nominal slot counts for which the post-START assumptions
+are satisfiable. In particular a physical remaining
+field is only 16 bits. Generation, service, the parity
+reader and analog timing remain separate obligations.

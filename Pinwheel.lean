@@ -399,6 +399,9 @@ import Pinwheel.Collective.InhibitRun
 import Pinwheel.Collective.InhibitTable
 import Pinwheel.Collective.InhibitWiring
 import Pinwheel.Collective.InhibitSlot
+import Pinwheel.Collective.InhibitSequence
+import Pinwheel.Collective.InhibitBounds
+import Pinwheel.Collective.InhibitClear
 import Pinwheel.Collective.CadencePulse
 import Pinwheel.Collective.CadenceTimer
 
