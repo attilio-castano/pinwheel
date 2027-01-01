@@ -1411,3 +1411,56 @@ Measure a probe of the full record separately from a
 single scalar query. Compare co-location with separate
 senders and a host that already knows the inputs.
 Use the same local search limits. Preserve timing misses.
+
+[Queue](../../scripts/collective/flow_repair.py) first
+uses one site per reporter and one for the cumulative
+marks. Reporter i may flag any j ≤ i. Store only the
+n data positions. The final mark, at n, commits all
+positions unless vetoed. In a second pass, every ready
+job speaks once in order. Its later neighbors listen
+for their own conflicts. A job still ready at the end
+has won. The policy can inspect any one grant or a
+function of their number. The program never calls the
+software scheduler.
+
+Separate receivers take 2n+1 sites. Put each listener
+on its own reporter to get n+1. Its first opportunity
+to be held is at its last possible offer. With a
+conflict path on eight jobs and just a mark at one,
+grant 1,3,5,7. Have reporter 7 now flag job 0. Grant
+0,2,4,6 instead. [The test](../../test/test_collective_flow_repair.py)
+finds **one changed EXCHANGE64 payload bit** at site 7,
+with the same images, wiring, host request times and
+budget. Grant counts agree. The selected bit changes.
+
+`language-horizon-05..06` exercise both variants.
+07..10 cover all 8,192 three-job cases, 16,384 raw
+replays. Each of the four partitions used 21,381,120
+raw port ticks. Reproduce from the root with
+
+```sh
+python3.12 -B -m unittest test.test_collective_flow_tap test.test_collective_flow_repair
+python3.12 -B -c 'from test.test_collective_flow_repair import compare3; print([compare3(i) for i in range(4)])'
+```
+
+**A failed placement.** Reporter 0 flags 0 then
+tries to flag 1. Co-location puts it on B hold
+before that second offer. With a final mark at two,
+the visible words are 2,0,1 instead of 2,2,1.
+The separate version still works. Both traces are
+preserved as a negative test.
+
+### Turn placement into an operation
+
+Hold the source program, observation roles and slot
+order fixed. Count one site per listener stream.
+Allow a source with no previous listening role to
+host a stream if its last *possible* offer is at or
+before the first listen. For each cut, count the
+listeners that must already have started minus the
+sites that could have stopped offering. Try to
+attain the largest deficit as the exact number of
+new sites. Verify against exhaustive assignments
+and recover the repair layout from the same rule.
+This is a static criterion, independent of current
+data. Keep the earlier proof and host limits.
