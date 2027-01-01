@@ -434,6 +434,12 @@ import Pinwheel.Collective.LayersCover
 import Pinwheel.Collective.LayersSperner
 import Pinwheel.Collective.LayersDrop
 import Pinwheel.Collective.LayersLabels
+import Pinwheel.Collective.PointerSwap
+import Pinwheel.Collective.PointerClass
+import Pinwheel.Collective.PointerBatch
+import Pinwheel.Collective.PointerLabels
+import Pinwheel.Collective.PointerIndex
+import Pinwheel.Collective.PointerSample
 import Pinwheel.Collective.CadencePulse
 import Pinwheel.Collective.CadenceTimer
 

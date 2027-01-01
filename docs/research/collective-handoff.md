@@ -282,3 +282,54 @@ one common outcome per position and fixed private
 permission bits independent of the queried address.
 A local release of selected old losers or a separate
 deletion triggered by a zero changes these premises.
+
+## Certified comparison for a single query
+
+[Pointer.exampleCost](../../Pinwheel/Collective/PointerSample.lean)
+connects the network and fixed-message models. For
+252 addresses, a start x, 16 arbitrary tables, any
+hop i from 0 to 15 and any label position j from
+0 to 9, take the OR of the low indicators on both
+buses at
+
+    t + 12(10(i+1)+j) + 4.
+
+This gives bit j of the label of fᵢ(…f₀(x)).
+[Only one bank](../../Pinwheel/Collective/PointerIndex.lean)
+can answer yes at this instant. Both counters can
+therefore use **one shared local select clock**.
+Keep the data wires separate. Only after counting
+do the independent idle markers share a connection.
+This reduces the prediction to 1,520 devices, counting
+all 1,512 private devices and eight others (two
+strobes, request, select, two counters, table and RX).
+The theorem ends at the two sampled buses.
+
+For a [fixed b-bit message](../../Pinwheel/Collective/PointerBatch.lean)
+prepared from the sequence of tables, the decoder
+may use x,i,j for free. Answers to all such questions
+determine every prefix map. The first fifteen
+permutations can be chosen independently. Their
+successive compositions reach every possible row,
+so **all** last tables can also be distinguished.
+The [permutation construction](../../Pinwheel/Collective/PointerSwap.lean)
+inserts one new input and exchanges its output with
+an old one or itself. The [class proof](../../Pinwheel/Collective/PointerClass.lean)
+recovers these choices and the final arbitrary rows.
+The numeric labels follow
+[lexicographic order](../../Pinwheel/Collective/PointerLabels.lean).
+
+Lean checked both strict inequalities
+
+    2^26790 < (252!)^15 × 252^252 < 2^26791.
+
+Consequently **26,791 bits or more** are required
+in that model, even for a one-bit answer with all
+three query fields at the decoder. This is a lower
+bound, with no claim of optimality over sequences
+including early mergers. At 6,115 wall clocks there
+would be a margin of **2,331 positions** after charging
+all four shared lines. A faster fixed transmitter,
+distributed side information or feedback changes the
+comparison. There is no elapsed-time bound on a
+processor with direct access to the tables.
