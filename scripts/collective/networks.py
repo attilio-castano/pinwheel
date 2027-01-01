@@ -7,14 +7,14 @@ from hashlib import sha256
 
 from streaming_wire_cases import require
 
-from . import (address_pins, alignment_pins, allocation_pins, arbitration_pins, barrier_pins,
-               booking_panel, booking_pins, cadence_pins, catalan_pins,
-               compatibility_pins, context_pins, count_pins, coverage_pins, crossings, final_pins, front_pins, hall_pins,
-               matrix_pins, option_pins, overlap_pins, ownership_pins, rank_pins, relation_pins, relative_pins,
-               ring_pins, rule_pins, run_pins, serial_alignment_pins, skew_pins,
-               stages_pins, statistic_pins, tally_pins, team_pins, timed_pins,
-               triangle_pins, turn_pins, veto_pins, vote_pins,
-               weighted_pins, window_pins)
+from . import (address_pins, admission_pins, alignment_pins, allocation_pins, arbitration_pins,
+               barrier_pins, booking_panel, booking_pins, cadence_pins, catalan_pins,
+               compatibility_pins, context_pins, count_pins, coverage_pins, crossings, final_pins,
+               front_pins, hall_pins, handoff_pins, matrix_pins, option_pins, overlap_pins,
+               ownership_pins, rank_pins, relation_pins, relative_pins, revival_pins, ring_pins,
+               rule_pins, run_pins, serial_alignment_pins, skew_pins, stages_pins, statistic_pins,
+               switch_pins, tally_pins, team_pins, timed_pins, triangle_pins, turn_pins, veto_pins,
+               vote_pins, weighted_pins, window_pins)
 
 SHORT = (
     rank_pins.rank, rank_pins.rank_controls,
@@ -82,9 +82,26 @@ ARBITRATION = (
     arbitration_pins.arbitration_flags, arbitration_pins.arbitration_pilot,
     arbitration_pins.arbitration_panel,
 )
+ADMISSIONS = (
+    admission_pins.admissions_small, admission_pins.admissions_controls,
+    admission_pins.admissions_pilot, admission_pins.admissions_panel,
+)
+REVIVAL = (
+    revival_pins.revival_cycle, revival_pins.revival_control, revival_pins.revival_enable,
+    revival_pins.revival_series,
+)
+HANDOFF = (
+    handoff_pins.handoff_small, handoff_pins.handoff_faults, handoff_pins.handoff_row,
+    handoff_pins.handoff_panel,
+)
+SWITCH = (
+    switch_pins.switch_small, switch_pins.switch_controls, switch_pins.switch_teams,
+    switch_pins.switch_byte,
+)
 ALL = (SHORT + LARGE + TIMESTAMPS + BOOKING + CATALAN + FRONTS + ALIGNMENTS
        + VETO + RELATIONS + TURNS + CONTEXTS + OPTIONS + SKEW + STATISTICS + ALLOCATION + HALL
-       + TIMED + TEAM + ADDRESS + OVERLAP + TALLY + STAGES + CADENCE + ARBITRATION)
+       + TIMED + TEAM + ADDRESS + OVERLAP + TALLY + STAGES + CADENCE + ARBITRATION + ADMISSIONS
+       + REVIVAL + HANDOFF + SWITCH)
 SUITES = {f.__name__: f for f in ALL}
 require(len(SUITES) == len(ALL), "Repeated network suite")
 

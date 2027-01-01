@@ -494,3 +494,79 @@ one-million-edge limit and the earlier host bounds.
 Require the late START to reproduce **the original
 traces** before accepting the correction. The byte
 budget has not yet been used.
+
+### Clearing one more tick
+
+`switch-test-02` passed all six tests and
+`switch-source-02` passed 23 sessions (402,686
+chip edges) at `6ddb6bed`. `switch-compare-01`
+reassembled the original failure in source order,
+matching the full trace digest for the late-START
+control `488f2176e0bc3c058beb981a63fe1eef11d0ad0e37cb289458ecac26b340c408`
+over 9,186 chip edges. The four combinations of zero
+or one tick feedback delay and zero or one tick
+veto delay all stop at 422 after the change. With
+the faster two-tick test spacing the fresh failure
+is 384 instead of 388. Even the phase is plausible
+there (3 instead of 1).
+
+One additional vote in the third of four teams changes
+the sum modulo seven from the phase 4 to 3. The private
+phase starts at 6. The preselected increments are
+3,2,6,4 with 3 and 2 already enabled. One extra vote
+modifies seven positions at one port. The BUSY
+transitions are 1,650 and 1,614 after installation.
+The bills are 3 and 2. At each call the two branches
+have the same bill on a **fixed incoming phase**.
+Subsequent calls can now see different phases and
+incur different bills. A uniform charge per call
+would remove this dependence. This run uses 21 devices,
+36 sweeps, and 2,712 wall clocks. Reading the
+timestamp is external.
+
+### A byte held in one guard
+
+`switch-source-03` passed the two long source cases
+in 189 seconds at `6ddb6bed`. Starting in phase 256,
+no vote leaves the phase at 256. A vote wraps it
+to 1. The last guard BUSY fall moves from 134,247 to
+133,737 observer ticks after installation, exactly
+255 phase spacings. Both pay one missed frame.
+All packet responses agree, including across the
+65,535-bit seams. This realizes the predicted **byte
+state**, with one spare phase and a two-word guard
+image. Its program is largely external.
+
+| Per trial | Cost |
+| --- | ---: |
+| Half-rate guard devices | 1 |
+| Full-rate TX devices | 9 |
+| Edited TX data bits | 256 |
+| Total TX bits | 264,712 |
+| Commands with cold installation | 4,191 |
+| Transaction clocks summed in local units | 1,039,218 |
+| Fast ticks from reset through release | 271,490 |
+| Local chip edges | 2,572,531 |
+
+The hardware register costs one guard, the full
+operation ten devices and two lines. A CPU with
+the value in hand can increment a byte trivially.
+The useful operation here is a **vote on a
+phase unknown to the voters**, with no feedback
+of that phase into the schedules.
+
+### Replay decision
+
+Select `switch_small switch_controls switch_teams
+switch_byte` in order for the digital run. Predict
+25 sessions, 5,547,748 chip edges per model,
+trace `727a2e8d843bdef282ce41c91fdc7970a33caa20e1764d68847cc258ba919c28`.
+Allow 5.7 million edges per model and regenerated
+source comparison. Match all reports to the two
+passing pilots outside model flag and partitioning
+and match RTL to guard-03 functional gates as in
+[arbitration](collective-arbitration.md#replay-decision).
+Keep both timing failures including their wrong
+answers. The aligned clocks use a fixed 2:1 ratio
+or equal rate. No skew outside the chosen cases
+or physical loading is covered.
