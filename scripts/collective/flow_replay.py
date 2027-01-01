@@ -99,8 +99,8 @@ def _json(data):
     return json.dumps(data, sort_keys=True, separators=(",", ":"))
 
 
-def verify(specs, *, raw=False, functional=False):
-    """First build the imports, then stream one table at a time."""
+def verify(specs, *, raw=False, functional=False, request=asdict):
+    """Build the imports, then stream one high-level request at a time."""
     env = dict(os.environ, LEAN_NUM_THREADS="1")
     deps = [line.split()[1] for line in SCRIPT.read_text().splitlines()
             if line.startswith("import Pinwheel.")]
@@ -114,7 +114,7 @@ def verify(specs, *, raw=False, functional=False):
     with subprocess.Popen(args, cwd=ROOT, env=env, text=True, stdin=subprocess.PIPE,
                           stdout=subprocess.PIPE) as job:
         for spec in specs:
-            s = _json(asdict(spec))
+            s = _json(request(spec))
             started = perf_counter()
             try:
                 p = spec.build()

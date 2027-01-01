@@ -510,3 +510,37 @@ bank with up to four processes. Revisit the digital
 replay budget separately. Stop on mismatched
 lowerings or broken comparisons. No new board
 assumptions or device changes.
+
+### Two compilers on the same description
+
+[Choice.Tree](../../Pinwheel/Collective/FlowPolicyTree.lean)
+takes a block of n+1 tied jobs, a concurrent
+award to both children, or a preference. Its
+plan carries the three prices and correctness
+arguments. `order` and `bijection` verify the
+left-to-right wire numbering, including unbalanced
+trees and ties. [Tree.roundTrip](../../Pinwheel/Collective/FlowPolicyCode.lean)
+proves a postfix interchange format. Local
+`flow-proof-260..261`, standard axioms.
+
+[The example driver](../../scripts/collective/flow_examples.py)
+sends a tree or the repair rows, fields, requests
+and calendar contents to the
+[existing emitter](../../scripts/CollectiveFlow.lean).
+It can also send the choice of timing bit and
+wait or a full register of phases. No computed
+votes or TX strings enter Lean. Check that every
+public and private TX bit agrees, including the
+selection mask and the drain tail. Compare the
+packed result against raw clock replay separately.
+
+Preserve this version of `Library.chain` for the
+first comparison, `language-circuits-01`. The
+first case took 0.899 seconds including startup.
+The run is slow at larger requests. The library
+still uses [function labels](collective-core.md#full-split-comparison).
+Try using the existing verified relabelling inside
+`Adapter.table` too. Keep the same instructions
+and the original proof that the queue program is
+identical to the earlier lowering. Use the small
+limits above.
