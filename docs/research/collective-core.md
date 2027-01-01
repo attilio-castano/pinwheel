@@ -2057,3 +2057,51 @@ Close with A(∅). Thus k instructions use exactly
 including entry and return. Loading can be folded
 into entry. No instructions is an identity frame.
 Local `flow-proof-170..174`, standard axioms.
+
+### Two votes can choose the entire write
+
+[Periodic.guard](../../Pinwheel/Collective/FlowPeriodicGroup.lean)
+generalizes a single test to a nonempty list S.
+Choose its head j. For each remaining k test k
+then j without writing. The flag becomes
+(b AND NOT xₖ) OR xⱼ. End with the ordinary
+instruction at j, with the two writes. Its selector
+is now **NOT b OR any(S)**. Price 2|S|−1 instructions.
+
+Take any two nonempty groups S and T. Let F be
+four arbitrary masks indexed by two bits. Let M
+be the sites to overwrite. Start with the flag set.
+
+1. Test S. The flag is now a = any(S). Write
+   F(a,1) to M. This is the provisional outcome.
+2. Test T twice. Each time write only on failure.
+   If T is present, both tests pass. If absent,
+   the flag flips twice and exactly one fails.
+   The first fails for a = 1, the second for a = 0.
+   Give them F(1,0) and F(0,0), respectively.
+
+The result on M is precisely F(a,t), with the
+others unchanged. Here **t is the answer on the
+provisional roster**. If M avoids T, t = any(T)
+on the original data. Overlap with S is fine.
+The final flag is a OR t. `feedback` proves the
+general case. `alias` checks what fails if this
+distinction is dropped. On two empty sites use the
+second site for T and M and copy t to it. The
+provisional one makes the final one inevitable.
+A programmer expecting to copy the original bit
+would get the wrong result.
+
+[Periodic.gate](../../Pinwheel/Collective/FlowPeriodicGate.lean)
+specializes S = M = {i}. It assigns **any** Boolean
+function of bit i and the OR of the other selected
+sites. With a single other site it costs 20 slots
+including entry and exit. In general the lookup
+costs 5(2|S|+4|T|−2) slots. An empty second group
+in the one-bit gate takes just ten. To exchange ∅
+and i, toggle i exactly when all other bits are
+absent. To merge instead, set it on that condition.
+`edge` checks both cases including n=1. These are
+the same edits as in the programmable binary
+library. Local `flow-proof-175..176`, standard
+axioms, none for the aliasing counterexample.
