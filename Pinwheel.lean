@@ -423,6 +423,9 @@ import Pinwheel.Collective.RadixClocks
 import Pinwheel.Collective.RadixCompare
 import Pinwheel.Collective.RadixDepth
 import Pinwheel.Collective.RadixTimed
+import Pinwheel.Collective.SplitsBook
+import Pinwheel.Collective.SplitsInterval
+import Pinwheel.Collective.SplitsCompile
 import Pinwheel.Collective.AdmitGreedy
 import Pinwheel.Collective.AdmitJob
 import Pinwheel.Collective.AdmitFirst

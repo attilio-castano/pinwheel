@@ -92,3 +92,45 @@ and direct clock checks. Register the connected
 and digital pilots separately after costing them.
 The compact schedule is a workload prediction,
 with no change to the instruction set or layout.
+
+## Which schedules can actually occur?
+
+The condition in item 1 is exact. For example
+the adjacent remaining widths 1,3,2,1 fit in
+three bits. A least realization reads
+
+    000   001   100   110   111
+
+For the first and last class the loser pays three
+detector hits. Restrict to the last three and it
+pays two. The profile 2,1,2 fails at the full
+interval. The shared middle segment would have
+to be above the first split and below the second
+one at the **same level**.
+
+[Splits.Book](../../Pinwheel/Collective/SplitsBook.lean)
+uses zero-based k=d−1. A cut fixes a zero on the
+left, a one on the right, and equality above k.
+This is equivalent to strict order and the prescribed
+private charge. [Every interval](../../Pinwheel/Collective/SplitsInterval.lean)
+has a single peak by concatenating its cuts.
+Two successive intervals cannot have equal peak
+height since they share an endpoint. The larger
+of the two determines the comparison of the
+extremes (`Displays.query`).
+
+[The compiler](../../Pinwheel/Collective/SplitsCompile.lean)
+starts with all zeroes on the left. At boundary
+k, set bit k and clear every less significant
+bit. Leave the higher bits unchanged. If k were
+already one there would have been two equal
+peaks with no higher one in between. Thus every
+cut is correct. Every one the algorithm writes
+is required in **every** realization, since it
+persists until a higher cut. This proves feasibility
+(`possible`) and componentwise minimality
+(`least_bit`, `least_code`). For a nonempty
+profile the largest d is also the minimum width.
+A single class needs no splits. The result is
+about prescribed clocks. Forgetting the clocks
+allows denser labellings of the same order.
