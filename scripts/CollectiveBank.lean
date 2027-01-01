@@ -1,5 +1,6 @@
 import Pinwheel.Collective.Bank
 import Lean.Data.Json
+import Std.Data.HashMap
 
 /-! A network with integral clock dividers, before any RTL or gate replay.
 Input contains words, wiring and host drives only. Emit cold uploads
@@ -11,7 +12,7 @@ private structure Lead where
   chip : Nat
   pin : Nat
   delay : Nat
-  deriving Lean.FromJson, BEq
+  deriving Lean.FromJson, BEq, Hashable
 
 private structure Spec where
   words : List Nat
@@ -108,6 +109,19 @@ private def input (x : UInt8) (raw : BitVec 2) : Session.Pins :=
   let code := x.toNat - 48
   {csn := code.testBit 5, sck := code.testBit 4, mosi := BitVec.ofNat 4 code, rawInputs := raw}
 
+-- Resolve a broadcast once, even when each receiver has a private second line.
+-- The key includes every delay. Retain the checked tap list from prepare.
+private structure Lines where
+  index : Std.HashMap (List Lead) Nat := {}
+  taps : Array (Line Nat) := #[]
+
+private def Lines.add (ls : Lines) (key : List Lead) (line : Line Nat) : Nat × Lines :=
+  match ls.index[key]? with
+  | some i => (i, ls)
+  | none =>
+    let i := ls.taps.size
+    (i, ⟨ls.index.insert key i, ls.taps.push line⟩)
+
 private def run (specs : List Spec) : IO Unit := do
   let n := specs.length
   let some first := specs.head? | throw (IO.userError "No devices")
@@ -116,14 +130,18 @@ private def run (specs : List Spec) : IO Unit := do
     throw (IO.userError "Joined boot needs a common length on every device")
   let ticks := first.host.toUTF8.size * first.period?.getD 1
   let devs ← IO.ofExcept (specs.mapM (prepare n))
-  let some ref := devs.head? | throw (IO.userError "No wires")
-  let shared := specs.all (fun s => s.x == first.x && s.y == first.y)
+  let mut lines : Lines := {}
+  let mut inputs := #[]
   let out ← IO.getStdout
   let mut states : Array (Session.State 1) := #[]
   let mut offsets := #[]
   let mut window := 0
-  for dev in devs do
+  for dev in devs, spec in specs do
     unless dev.host.size * dev.period == ticks do throw (IO.userError "Unequal host lengths")
+    let (x, ls) := lines.add spec.x dev.wires.x
+    let (y, ls) := ls.add spec.y dev.wires.y
+    lines := ls
+    inputs := inputs.push (x, y)
     for tap in dev.wires.x ++ dev.wires.y do
       window := max window tap.delay
     let (bytes, s) := boot first.joined dev.upload
@@ -136,14 +154,13 @@ private def run (specs : List Spec) : IO Unit := do
     let shots := states.map (fun s => s.core.pins) :: past
     let get := fun d j => ((shots.getD d #[]).getD j {})
     let mut after := #[]
-    -- Avoid quadratic work on a single line with hundreds of taps.
-    let common := if shared then sample ref.wires get else 0
-    for dev in devs, s in states, start in offsets do
+    let levels := lines.taps.map (fun line => (high get line).toNat)
+    for dev in devs, s in states, start in offsets, pair in inputs do
       if (t+1) % dev.period != 0 then
         after := after.push s
         continue
       let localTick := t / dev.period
-      let raw := if shared then common else sample dev.wires get
+      let raw := BitVec.ofNat 2 (levels[pair.1]! + 2*levels[pair.2]!)
       let pin := input dev.host[localTick]! raw
       let cmd := (s.command pin).runtime
       if cmd.initialize || cmd.command == 15 || cmd.command == 1 || cmd.command == 2 then

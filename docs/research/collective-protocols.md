@@ -722,3 +722,20 @@ Use the same source identities and the same
 per-clock trace format. Allow 125,000 source edges
 for the check. Keep failures. This affects the
 cost of simulation only.
+
+### Decision on shared nets
+
+Adopt the change. The seven selected source cases
+in `lines-source-01` reproduced every observation,
+including the delays and the 56,080 full chip-edge
+records as checked by the trace hashes. The first
+literal JSON comparison differed at `script_sha256`.
+That field identifies the driver being replaced.
+Checked that every old value was the digest of
+`scripts/CollectiveBank.lean` at `d3f0ab00`
+(`fae6f3060339…`), every new value the new driver
+(`f640ffbc5f22…`), and there were no further
+differences. Repeat this check on the cadence replay.
+Keep all other input and result digests in the
+comparison. No hardware timing or throughput
+conclusion follows from the replay change.

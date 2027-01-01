@@ -276,3 +276,9 @@ fresh source generations. Require agreement with the
 source observations and identity of the model reports,
 including both silent errors. Keep the same number of
 simulators, limits and physical scope.
+
+The [shared-net optimization](collective-protocols.md#decision-on-shared-nets)
+changes the identity of the source driver between
+the initial pilot and the two replays. Check that
+digest separately against both versions. Keep every
+other comparison and the trace digest unchanged.

@@ -209,16 +209,20 @@ def connected(traces, wires, periods=None):
         return 1
 
     lines = {}
-    for i, (tr, (x, y)) in enumerate(zip(traces, wires, strict=True)):
-        require(all(d.chip < len(traces) for d in (*x, *y)), "Unknown chip")
-        p = periods[i]
-        key = tuple(x), tuple(y), p
+
+    def samples(line, p):
+        key = tuple(line), p
         if key not in lines:
-            lines[key] = bytes(level(x, t) | (level(y, t) << 1) for t in range(p-1, n, p))
+            require(all(d.chip < len(traces) for d in line), "Unknown chip")
+            lines[key] = bytes(level(line, t) for t in range(p-1, n, p))
+        return lines[key]
+
+    for i, (tr, (x, y)) in enumerate(zip(traces, wires, strict=True)):
+        p = periods[i]
         actual = tr.column(19)
-        expected = lines[key]
+        expected = bytes(a | (b << 1) for a, b in zip(samples(x, p), samples(y, p), strict=True))
         if actual != expected:
-            t = next(j for j in range(n) if expected[j] != actual[j])
+            t = next(j for j in range(len(actual)) if expected[j] != actual[j])
             raise RuntimeError(f"Chip {i} clock {t}: resolved {expected[t]}, supplied {actual[t]}")
 
 

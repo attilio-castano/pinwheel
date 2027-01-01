@@ -9213,3 +9213,12 @@ expectation. [Corrected](collective-arbitration.md#offer-limit-check)
 in `arbitration-test-02` with six passing groups
 including the misplaced clock. Keep both logs.
 These last checks concern the host model only.
+
+### Line lookup, January 1
+
+`build/collective/lines-source-01` records the
+[seven source comparisons](collective-protocols.md#decision-on-shared-nets)
+at `d3f0ab00` with pending changes to both bank
+drivers. Keep these receipts with the stages and
+cadence pilots. Earlier programs must use their
+original driver for bit-identical metadata.
