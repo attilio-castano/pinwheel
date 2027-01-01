@@ -624,6 +624,11 @@ import Pinwheel.Collective.RectanglePanel
 import Pinwheel.Collective.RectangleSides
 import Pinwheel.Collective.RectangleReadout
 import Pinwheel.Collective.RectangleRoster
+import Pinwheel.Collective.RectanglePorts
+import Pinwheel.Collective.RectangleInstall
+import Pinwheel.Collective.RectanglePublish
+import Pinwheel.Collective.RectangleBroadcast
+import Pinwheel.Collective.RectangleUniversal
 import Pinwheel.Collective.AdmitGreedy
 import Pinwheel.Collective.AdmitJob
 import Pinwheel.Collective.AdmitFirst

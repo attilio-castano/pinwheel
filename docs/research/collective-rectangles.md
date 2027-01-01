@@ -432,3 +432,43 @@ listener per occurrence with no sharing.
 Count every device. Use the one-hot code
 as a universal starting point. Share column
 tests later whenever feasible.
+
+### A total construction
+
+[Rectangle.universal](../../Pinwheel/Collective/RectangleUniversal.lean)
+takes *any* static schedule of rectangles and
+any two b-bit labels. It gives the sampled
+answer under the stated hardware contract.
+There are no side conditions on the shape
+of the rectangles or which labels can win.
+Even empty groups and repeated questions
+are allowed.
+
+For T occurrences in m groups install T+3
+independent port groups. Two publish, one
+covers, the rest listen. Each occurrence has
+[a different name](../../Pinwheel/Collective/RectanglePorts.lean)
+even if ordering the entries a different way
+would leave the answer unchanged.
+[Grouping](../../Pinwheel/Collective/RectangleInstall.lean)
+them at the end recovers the exact original
+list. A [pair of publishers](../../Pinwheel/Collective/RectanglePublish.lean)
+can select any ordered pair without changing
+the list, cover, questions, timings or table.
+In the two-rate fixture this is 3(T+3)+6
+devices, including a TX, relay and detector
+per port, three shared control sources,
+the meter, table TX and receiver.
+
+The universal code uses one high per label,
+separate priority and stop bits. The number
+of slots is 1+2(2^b+3)+m, plus the usual
+clearing slot and drain. Use the
+[general construction](../../Pinwheel/Collective/RectangleBroadcast.lean)
+with other valid codes to reduce this length.
+The abstract roster enumerates possible keys
+only to specify the result. No controller
+does that enumeration. Logical length is
+unbounded in this theorem. Actual tapes are
+limited by their TX and counter fields.
+Local builds `rectangle-proof-34..38`.
