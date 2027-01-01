@@ -138,3 +138,32 @@ under the specified pulse layout. They do not
 imply that a long word meets hardware limits, or
 that the required timing is tolerant of a shifted
 edge. Local `flow-proof-246..247`, standard axioms.
+
+### Is this space actually writable and durable?
+
+The read takes arbitrary starting phases. Try to
+produce all four classes **independently** at n
+sites from a cold register. Give each site only
+its own two bits. Try three rounds of A, B, A in
+which everybody ready makes an offer. The pilot
+should not be needed for loading. Show what goes
+wrong in two rounds.
+
+Then keep the data for some positive number of
+additional slots. No new information in the
+later commands. How many words can still be told
+apart? With a pilot expect 4ⁿ for arbitrary n.
+For a **closed** population, conjecture
+
+    4ⁿ − 3ⁿ + 2ⁿ.
+
+The all-held part of the cube has 3ⁿ points. When
+no site can make an offer, an early hold at 4 and
+an early hold at 5 meet after the next slot.
+Only their coarse class can survive. Try a single
+retention command repeated arbitrarily often, and
+compare equality of all possible closed continuations
+with this storage bound. Keep the distinction between
+a fresh site wired in in advance and a population
+with no other source of pulses. Use the same limits
+including a separate charge for each slot of waiting.
