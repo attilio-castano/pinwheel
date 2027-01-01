@@ -391,3 +391,76 @@ answer, a helper changing masks in response to
 the trace, or a protocol allowed to drop a tied
 winner is outside the argument. Local builds
 `anchor-proof-01..06`.
+
+## The exact price
+
+[Priority.optimal](../../Pinwheel/Collective/PriorityTrials.lean)
+combines this lower bound with a compiler. Given
+the payload widths r in **increasing** priority
+order, start E=0. For each class reserve the block
+
+    q = 2^r
+    B = q · ceil(E/q)
+    E = B + q
+
+Then w slots are possible precisely when E ≤ 2^w,
+including a zero-width answer if E=1. Cost is in
+public answer positions, one per twelve-clock data
+slot. Keep local masks and the common strobe fixed
+in advance, arbitrary sets of participants, all
+winning ties eligible and one bit of observation
+per slot. Earlier losses can depend on payloads.
+
+* [Emit](../../Pinwheel/Collective/PriorityProgram.lean)
+  the w−r high bits of B as ordinary comparisons
+  and the r low positions as arbitrary local flags
+  with no new drop. This is local computation. Each
+  position can have different roles for different
+  participants. There is no need for a feedback
+  path into the TX schedule.
+* [Align](../../Pinwheel/Collective/PriorityAlign.lean)
+  the uses of each column along every live branch.
+  A prefix with k bits remaining compares
+  [the bases divided by 2^k](../../Pinwheel/Collective/PriorityOrder.lean).
+  By the time any field is reached, all lower
+  priorities have lost. Any highest priority
+  sender remains eligible throughout.
+* [Read the same samples](../../Pinwheel/Collective/PriorityPublic.lean).
+  At the winner's priority levels take its base
+  bits. At its field levels take the OR of all
+  flags there among **all** tied senders.
+  [Decode](../../Pinwheel/Collective/PriorityDecode.lean)
+  by finding the unique block containing the public
+  number. The low r bits give the payload. In
+  particular when one tied sender has no flags,
+  the entire payload of its peer is recovered, so
+  the construction meets the lower-bound challenges.
+
+The equivalence itself uses exactly the nested tests
+in `Anchor.Works`. Every solution of the full OR
+problem must pass those tests, and the construction
+works on **all** nonempty groups. The lower bound
+does not require recovery of the priority itself,
+which the construction provides anyway. Builds
+`priority-proof-01..07`, standard axioms only.
+
+### Two small optima
+
+| Payload widths in priority order | Blocks in decimal | Width |
+| --- | --- | ---: |
+| 0, 1, 0 | [0,1), [2,4), [4,5) | 3 |
+| Fifteen zeroes and a four | [0,1), …, [14,15), [16,32) | 5 |
+
+In the second case use `0xxxx` for a lower
+priority and `1ffff` for the highest with the
+four requested flags. The word `01111` is
+unused. Participants with the top priority and
+flags `0101` and `1010` should give `11111`.
+A decoder treating the payload itself as priority
+would get `11010` and discard the other winner.
+A fixed four-bit priority followed by four flag
+positions costs eight slots. The one-sample optimum
+saves three slots, 36 clocks before closing costs.
+In both examples the actual layout, wire timing
+and cost of exporting the whole record remain
+separate questions.

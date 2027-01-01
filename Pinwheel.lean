@@ -441,6 +441,13 @@ import Pinwheel.Collective.AnchorStay
 import Pinwheel.Collective.AnchorChange
 import Pinwheel.Collective.AnchorTest
 import Pinwheel.Collective.AnchorLower
+import Pinwheel.Collective.PriorityProgram
+import Pinwheel.Collective.PriorityOrder
+import Pinwheel.Collective.PriorityAlign
+import Pinwheel.Collective.PriorityDigits
+import Pinwheel.Collective.PriorityPublic
+import Pinwheel.Collective.PriorityDecode
+import Pinwheel.Collective.PriorityTrials
 import Pinwheel.Collective.AdmitGreedy
 import Pinwheel.Collective.AdmitJob
 import Pinwheel.Collective.AdmitFirst
