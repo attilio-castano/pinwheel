@@ -127,3 +127,19 @@ standard axioms. This is an ordered macro.
 The [observation contract](../../Pinwheel/Collective/FlowListen.lean)
 still requires a timing environment and a
 detector and policy that can finish.
+
+### Reuse decision
+
+Do not accumulate a spent helper at every stage.
+Try to return the helper to ready without changing
+one bit of the permission register. Park the live
+jobs on B, clear A and use the newly available helper
+to recreate precisely the retired set while B clears.
+Try proving or beating three slots for this interface.
+Test zero, one and at least two job sites separately.
+Allow arbitrary legal offers and listeners fixed before
+the register is known. Test removing the arming vote
+by using a ready helper just as a listener on the
+first date. Account for where closed dates are
+specified and for all detector and relay charges.
+The limits above apply.
