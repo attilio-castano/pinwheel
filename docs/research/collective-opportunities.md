@@ -485,3 +485,31 @@ Local builds `dispatch-proof-03..05`. The
 three direct checks on `feedback`, `solves`
 and `optimum` report only propext,
 Classical.choice and Quot.sound.
+
+### Use almost every subset
+
+Improve the invitation term in the vacancy
+construction. Use *every* invited set S
+of size at least m. Choose any m distinct
+members as the named vehicles. A vehicle
+excluded from S still has zero score on
+earlier jobs and maximum on the last. Thus
+on a cross between different sets, whoever
+has been newly invited cannot be used up
+early. One crossed schedule staffs the
+last position regardless of how the m
+members were chosen. Try to prove the
+stronger factor
+
+    number of accepted invitation sets · (2^s−1)^m
+
+whenever all those sets have size at least
+m. A convenient explicit family partitions
+the fleet into m groups and requires each
+group to invite someone. Its size for equal
+groups of b vehicles is (2^b−1)^m. For s
+and b both at least log₂(4m), check for
+a serial lower bound n+ms and an upper
+bound within two bits. Also test a
+two-group selection with little room to
+spare. Use the same proof and host limits.

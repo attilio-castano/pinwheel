@@ -661,6 +661,9 @@ import Pinwheel.Collective.DispatchFixed
 import Pinwheel.Collective.DispatchDialogue
 import Pinwheel.Collective.DispatchSingleton
 import Pinwheel.Collective.DispatchQuestion
+import Pinwheel.Collective.DispatchMaximum
+import Pinwheel.Collective.DispatchRoster
+import Pinwheel.Collective.DispatchSets
 import Pinwheel.Collective.RectangleSum
 import Pinwheel.Collective.RectangleEnergy
 import Pinwheel.Collective.RectangleWalsh
