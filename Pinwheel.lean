@@ -563,6 +563,13 @@ import Pinwheel.Collective.FlowSurvivors
 import Pinwheel.Collective.FlowLastQuestion
 import Pinwheel.Collective.FlowPhaseCost
 import Pinwheel.Collective.FlowFlipGap
+import Pinwheel.Collective.FlowCopy
+import Pinwheel.Collective.FlowPopulation
+import Pinwheel.Collective.FlowAmbient
+import Pinwheel.Collective.FlowFourRoles
+import Pinwheel.Collective.FlowSpare
+import Pinwheel.Collective.FlowSpareWord
+import Pinwheel.Collective.FlowHelp
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel

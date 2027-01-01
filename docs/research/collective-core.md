@@ -601,3 +601,69 @@ the cost of wiring or servicing extra copies separate.
 Use this on the spare-site problem. Realize every
 distinguished role once and represent all other sites
 by at most one present and one missing bystander.
+
+### One representative per role
+
+The law holds under precisely stated coverage and input
+assumptions. A map from participants to roles must have
+image **equal to the roster being simulated**. Each copy
+receives its role's commands and initial three-state hold.
+The endpoints may have **different** five-state phases
+within that hold.
+
+Suppose the small program has a `Realizes` report.
+Consider its entire family of initial phase assignments.
+Each copy agrees with some assignment at its label.
+There is also one assignment selecting a representative
+from every label. The public vote is constant across the
+family. Any positive contribution from a copy therefore
+implies a positive in that common vote. Conversely the
+representative assignment witnesses every positive for
+the expanded group. Since the next local step sees that
+same vote, these correspondences remain true inductively.
+This preserves both charges **at each copy**, the public
+words and the final holds. The length stays unchanged.
+Extra devices and concurrent host service still cost.
+The proof uses universal agreement of the report,
+including intermediate answers. Checking one choice
+of phases does not give this guarantee.
+
+[Replay](../../Pinwheel/Collective/FlowCopy.lean),
+[population](../../Pinwheel/Collective/FlowPopulation.lean)
+and [local check](../../Pinwheel/Collective/FlowAmbient.lean)
+work even on timed schedules. For Four, write masks on
+named roles and a single unnamed rest. The rest may
+contain any mixture of people initially in and out.
+Test both types of bystanders, either alone, and neither.
+[Four.populations](../../Pinwheel/Collective/FlowFourRoles.lean)
+makes these four checks sufficient at each input.
+Only represented labels have to finish correctly.
+No branching on the input is added to the code.
+
+### One extra bit already breaks the bound
+
+The first three phases above describe the right circuit.
+The move order in the proposal was wrong. At control
+and target both zero the proposed order leaves control
+one and target zero, exactly reversed. Keep
+[the counterexample and correction](../../Pinwheel/Collective/FlowSpareWord.lean).
+After the equality circuit move **control to spare,
+target to control, spare to target**. The target
+receives the equality bit, hence flips exactly when
+control is zero. Control receives two inversions of
+its original bit. The extra voter starts and ends absent.
+
+The [gate test](../../Pinwheel/Collective/FlowSpare.lean)
+and [reuse result](../../Pinwheel/Collective/FlowHelp.lean)
+give a 44-command implementation at every width with
+one extra site, using the four commands alone. At 16 bits
+this is already strictly faster than the lower bound
+without the extra site. For gated circuits the bit
+can be reused after each gate. Local `flow-proof-112..118`.
+The finite kernel tests report only propositional
+extensionality. The general proof uses only the three
+standard axioms. `language-kernel-01` records the first
+rejection. An attempted interpreted diagnostic of four
+prefixes in 02 reached its 24 CPU second limit with
+no output (exit 152). The corrected kernel decision
+succeeded at 03 and is now in the tracked source.
