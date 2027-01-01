@@ -176,3 +176,54 @@ cycle. [Task](../../Pinwheel/Collective/SwitchTask.lean)
 checks leaf removal and the remaining permutation.
 `switch-proof-04..07`. The closing argument still
 has to account for every parked state at once.
+
+## Exact cost and a real observer
+
+[Switch.optimal](../../Pinwheel/Collective/SwitchOptimal.lean)
+proves the full prediction. This includes constant
+functions and all noninvertible tables. Here N is
+the number of named positive phases, g can also
+target other positive phases within the register,
+and s is the number of changed inputs in the named
+domain. The same result works if some positive
+phases are deliberately protected.
+
+1. Remove leaves as above, compiling them **after**
+   their targets. Once every source is a target the
+   remainder really is a permutation.
+2. Park the largest x in zero. Start the cycle with
+   its predecessor, saving at least one frame.
+   [Trim](../../Pinwheel/Collective/SwitchTrim.lean)
+   compiles every path escaping the residual set.
+   It leaves all remaining cycles and the scratch
+   alone. No target already placed can occur in
+   those cycles, by injectivity on the permutation.
+3. [Close](../../Pinwheel/Collective/SwitchLoop.lean)
+   the cycle with f(x) earlier than x and compile
+   the remaining cycles. The saved frame pays
+   exactly for closing. The charge of every input
+   on **both** schedules equals the unavoidable
+   charge for the active one.
+
+The lower and upper bounds agree on edits. This
+does not say the length bound 2s is optimal.
+
+[Voters](../../Pinwheel/Collective/SwitchVoters.lean)
+proves the meaning of a list of private votes.
+Each voter who wants the operation sinks the
+indicated B or Y bit at every edit. Other voters
+release there. No position edits both. `Choice.reply`
+takes this vote, the raw mask condition on a
+running Ready guard, an initialization frame and
+two drain periods. A **single common decoder**
+recovers the selected output and the minimum charge.
+A changed control bit counts once in the joint
+mask. If 30 voters express the same yes this can
+mean 30 local bits. All the intervening slots must
+also be served.
+
+`switch-proof-08..12` checked the construction.
+The execution statement concerns the observer.
+It requires external control waveforms and enough
+credits. There is no assertion about capacitance,
+reliable clocks or a real 30-way bus.

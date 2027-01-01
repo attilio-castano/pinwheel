@@ -9256,3 +9256,13 @@ pilots. The branch advanced on unrelated switch proofs.
 Keep the 11 JSON results and pilot logs. In these trials
 the wires were connected through cold boot. Source-only
 elapsed clocks do not qualify a physical network.
+
+### A vote inside one register, January 1
+
+`build/collective/switch-proof-01..12` checked
+[the exact number of control edits](collective-switches.md#exact-cost-and-a-real-observer).
+`Switch.lower` and `Switch.optimal` use only the
+standard axioms. Keep these regenerable local proof
+logs. The active and inactive schedules have the
+same charges per input. Those charges can still
+depend on the unknown phase.
