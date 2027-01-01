@@ -845,3 +845,79 @@ premises include installation and the exact
 contact, clock, drain and policy conditions.
 No gate-level or electrical result follows
 from naming this theorem physical.
+
+## Whose input goes where?
+
+[Opportunity.independent](../../Pinwheel/Collective/OpportunitySite.lean)
+projects the whole action list down to the
+give, drop and keep settings at one port.
+Its executable compiler needs the initial
+enable and a list of just three kinds of
+jobs. Supply a bit string to compete, a mask
+to require, or a width to wait. An idle
+cover uses the same wait code. This includes
+the comparison after the last test and
+every retirement.
+
+[Dispatch.Session.owner](../../Pinwheel/Collective/DispatchLocal.lean)
+proves the projected program is obtained
+by concatenating the owner's Gate and Job
+choices. Supply public widths, clocks,
+identities, row types and codebooks. A vehicle
+uses its own enable, masks and scores. A
+publisher uses its own word. A reserve
+desk uses its own option and price.
+`Session.controller` needs gate widths,
+formats and selections for the controls
+and table shift. In particular the apparent
+use of all prices in the semantic score
+matrix does not leak into a vehicle's TX.
+The public results can reveal private
+inputs. There is no secrecy claim.
+Builds `opportunity-proof-03` and
+`dispatch-proof-29`. Direct checks of the
+three projection theorems report at most the
+three foundation axioms.
+
+### Experimental decision
+
+At `397d09ee`, after completing the proofs,
+try these independent checks under the limits
+above. Compare the Python compiler with the
+Lean local programs and a reference dispatch
+by enumerating live vehicles, scoring the
+original values and explicitly removing winners.
+Check charges from event positions, poll
+positions and both dates. A malformed mask,
+width or code must be rejected. Give a case
+where just one local outcome changes while
+the controller succeeds.
+
+Search for a demonstration which can absorb
+all of the following costs against the
+one-message lower bound. Count **all three
+shared nets** (bus and both strobes), once
+per **fast** tick of the whole cold session.
+Thus require
+
+    nms > 6 · (28N + 1863).
+
+The three nets have fixed identities. Ignore
+no idle time. Account separately for private
+links, RX, meter, host traffic, programs and
+total chip edges. The policy and table lines
+are within the controller. Require support
+for every singleton using the same code and
+wiring. Use non-overlapping digit groups or
+an antichain as above, a last-job policy,
+at least eight jobs with at most 16-bit
+scores as the first target, and also check a
+larger score size. Limit the initial parameter
+search to 512 vehicles, 32 jobs and 64-bit
+scores. Allow variants of that same family
+selecting just one vehicle. Seek a pair of
+fixed schedules with a one-bit private edit
+causing every award to change. Include
+scaled controls where either the public answer
+or the receipts fail. Decide connected replay
+budgets separately after the measurements.

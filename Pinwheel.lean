@@ -684,6 +684,7 @@ import Pinwheel.Collective.DispatchCount
 import Pinwheel.Collective.DispatchInvite
 import Pinwheel.Collective.DispatchAdmission
 import Pinwheel.Collective.DispatchSession
+import Pinwheel.Collective.DispatchLocal
 import Pinwheel.Collective.RectangleSum
 import Pinwheel.Collective.RectangleEnergy
 import Pinwheel.Collective.RectangleWalsh
