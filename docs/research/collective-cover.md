@@ -129,3 +129,51 @@ collision of the final registers **and** all
 counts. Try to invalidate the argument if exact
 private pulses, other markers or more meter
 information are available.
+
+### An n-site lower bound even with arbitrary decoding
+
+[Cover.bound](../../Pinwheel/Collective/FlowCoverLast.lean)
+proves the conjecture, for all lengths including
+zero. [The observation](../../Pinwheel/Collective/FlowCover.lean)
+uses the four continuation classes. Exact detector
+output times, in particular the distinction between
+6 and 7, are outside this interface. Every site
+is initially ready. All observations are of the
+same n grant slots with both markers kept. Any
+answer rule that is correct on arbitrary pairs of
+grant strings and depends only on the specified
+data needs at least n sites. There is no running
+time bound on the answer rule.
+
+1. [Invisible deletions](../../Pinwheel/Collective/FlowCoverBlind.lean).
+   At each earlier job use the grant whose removal
+   leaves the meter unchanged, as proposed above.
+   A site already occupied before a deleted vote
+   remains occupied on the same side. It pays the
+   same bill. A difference between 4 and 5 disappears
+   at the final B vote. A difference between 6 and 7
+   can never influence the specified observation.
+   If nobody has their first hit at the missing job,
+   even this rich decoder cannot tell that it is gone.
+2. [Charge a site](../../Pinwheel/Collective/FlowCoverCount.lean).
+   Each earlier grant must therefore strictly increase
+   the number of occupied sites. There are at least
+   n−1 of them. If someone is still ready, we are done.
+3. Assume everyone has already been occupied before
+   the last job. If the last meter mask differs from
+   B alone, remove the final B grant. If it asks for
+   B alone and the preceding one does too, change
+   the last two responses from **A, B** to **both,
+   neither**. The meter still sees one B in total.
+   Otherwise change **B, B** to **B, both**. A site
+   already occupied at the end of the penultimate
+   slot gives the same continuation class and the
+   same bill in each corresponding pair. The three
+   alternatives are exhaustive (`occupied`). The
+   one-job case follows by deleting the unseen vote.
+
+One implication for architecture is that replacing
+the table at the end by an arbitrarily powerful
+decoder does nothing to this bound. We would need
+to change what information reaches that decoder.
+Local `flow-proof-277..280`, standard axioms.
