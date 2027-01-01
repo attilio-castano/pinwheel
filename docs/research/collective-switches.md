@@ -355,3 +355,53 @@ number of voters, and time allocated for the final
 drain. Use the existing host limits and fresh proof
 targets. Any additional searches or pin runners
 will be specified separately.
+
+## Exact action on a periodic timeline
+
+Keep the positive phases 1,…,n, delete zero and
+repeat with period K=n+1. Associate to input i
+returning j with r misses the following action.
+
+    F(i + uK) = j + (r+u)K      for all u ≥ 0.
+
+[Switch.forward_iff](../../Pinwheel/Collective/SwitchForward.lean)
+proves the characterization. The functions on these
+positions realized by a single finite word are **all**
+the functions satisfying
+
+    F(t) ≥ t
+    F(t+K) = F(t)+K.
+
+Indeed the first inequality on fundamental inputs is
+precisely the bill constraint. Compile the remainder
+and quotient of F(i) with `prices_iff`. Even an
+independently selected table is possible with the
+minimum public edits. Lean uses natural-number functions
+whose values on deleted multiples of K are ignored.
+This is an unbounded word and credit theorem.
+
+For example at K=4 take i=1,2,3 to 3,2,5 respectively
+and extend periodically. This swaps the order of
+the first two outputs and charges only input 3 a
+period. The phase of the third answer equals that
+of the second. They can have the same future in
+the register and still be distinguished when it
+finishes.
+
+[Switch.Acts.seq](../../Pinwheel/Collective/SwitchForward.lean)
+composes these functions literally. The duration
+of each additional program is still charged separately.
+[Switch.word_action, Acts.unique and Acts.date](../../Pinwheel/Collective/SwitchDate.lean)
+show that a word returning live answers determines
+one such action on the retained positions. At the
+guard, under the installed execution and mask premises,
+the stop is exactly
+
+    T + W F(i) + HIGH + 3.
+
+Here T includes the initialization and all ordinary
+sweeps, and HIGH counts actual ticks. Different actions
+on live positions must differ in an observable normalized
+date on some initial phase. The required clock
+resolution still matters. Local checks
+`switch-proof-19..20`.
