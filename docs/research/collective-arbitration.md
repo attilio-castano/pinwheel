@@ -422,3 +422,36 @@ prove both equations, including on an empty word.
 These are per-word consequences of the guard
 transition. They concern the credits before the
 closing drain. Local builds `radix-proof-01..04`.
+
+### From the first bit to both fetches
+
+[Composition](../../Pinwheel/Collective/RadixSeason.lean)
+allows any nonempty series of columns of possibly
+different widths. A blank after each column makes
+the public words concatenate and the charges add.
+Let T be the first tick after the final blank and
+E=T+4N+14. For one participant, let b be the sum
+of XOR bit lengths and L its number of losses.
+With N total data bits and N+1 credits per role,
+[Radix.physical](../../Pinwheel/Collective/RadixClocks.lean)
+derives the entire public answer and the two fetches
+
+    T + 4(b−L) + 4      E + 12(N−b) + 4.
+
+Also L ≤ b ≤ N. Thus, after subtracting the two
+origins and scaling, the numbers read are the
+number of bits strictly *after* losing, and the
+number of matching leading bits, summed over the
+columns. Their sum subtracted from N gives L.
+No need for a per-contest output log to recover
+both statistics. This measures a private BUSY
+transition with a known origin. A host sampling
+BUSY only at arbitrary packet boundaries cannot
+assume these exact dates.
+
+Local builds `radix-proof-05..06`. The theorem uses
+the installed guards, continuing clocks, private
+TX and strobe contacts, connections and closing
+levels of `Inhibit.program`. It does not prove the
+host or the reader. The pin runs check those layers
+for the selected tapes.
