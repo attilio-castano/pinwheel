@@ -336,3 +336,120 @@ and keep the comparison limits above. If there
 is an obstruction, see whether it scales. The
 output has to be directly usable without an
 external interpreter.
+
+## A two-site reader reaches both minima
+
+For **one** original site S and one fresh site R
+the read shrinks to three slots. No pilot. One
+site cannot return four different direct results.
+No number of other sites can reduce the time to
+two under this fixed code, direct output rule.
+
+| Slot | Offer A | Offer B | Listen A | Listen B | Markers |
+| --- | --- | --- | --- | --- | --- |
+| Record | R | S | — | R | A |
+| Exchange | S | R | S,R | — | — |
+| Read | S | — | R | — | A |
+
+Every offer still depends on being ready at the
+start of its slot. The first slot releases B
+exactly when S was unavailable. If it was ready,
+R caught its B vote. The second slot sends the
+old early phases through the exceptional B test.
+The third makes the result directly available.
+An observer can sample A there without any
+additional step.
+
+| Incoming S | After record (S,R) | After exchange | Output bits (S,R) |
+| --- | --- | --- | --- |
+| Ready | ready,B | A,ready | 0,1 |
+| 4 | 4,ready | ready,ready | 1,0 |
+| 5 | 5,ready | B,ready | 1,1 |
+| B | ready,ready | A,A | 0,0 |
+
+[PairCode.reads, all and full](../../Pinwheel/Collective/FlowReadPair.lean)
+give a bijection on the four classes.
+[Readout.minimum](../../Pinwheel/Collective/FlowReadLimit.lean)
+works for arbitrary surrounding states. Compare 4,
+5 and 6 at just one site. None can speak. After
+one step either 4 and 5 still have the same
+coarse register, or 5 and 6 coincide completely.
+In the former case one more step could expose a
+difference only by leaving a late hold somewhere.
+In the latter no suffix could separate the two.
+We exclude late holds at a direct boundary. This
+argument is independent of the coding of the bits.
+
+The [search](../../test/test_collective_flow_capture.py)
+that found the word discarded only collisions,
+permutations of the four inputs and duplicate
+transformations on the sixteen two-site states.
+It found a shortest word in 13,930 transitions
+with 199 distinct actions. With an extra always
+ready pilot it took 41,230 transitions with 310
+actions. `language-capture-01`. The search turned
+off the first A marker too. R is always ready at
+that slot, so leaving A on simplifies the program.
+
+Do **not** put two copies on the same bus by
+overlaying them. For example B at one source
+and 5 at the other both start silent. On the
+exchange S in the first pair offers A, suppressing
+the second pair's special read of 5. The raw test ends with all four
+sites on hold, losing both bits of the second pair.
+
+### One bit changes only time at the interface
+
+[PairCode.heldBack and bit](../../Pinwheel/Collective/FlowReadBit.lean)
+prove a stronger demonstration. Use R as the
+speaker and S as memory. On the first slot R
+offers B. S listens at B iff the chosen bit is
+one. R offers A, then nothing, then A again.
+S listens at both As. Renew both throughout
+except B in the quiet slot.
+
+* Zero gives S the history ready, 4, 5, 5.
+* One gives S the history 6, 7, ready, 4.
+
+Both have three detector credits spent and no
+relay hits at S. R stays ready. Keep the value
+for any fixed number of slots with the retention
+operation above. The **entire** ordinary report
+at the cut agrees, including both bills at both
+sites and every public answer. The very same
+read instructions now yield the input bit on the
+last A and leave (1, complement of input) in the
+register. All differences in the private program
+are behind us. No decoder gets those instructions
+as additional data. The earlier individual detector
+hit times can still reveal which case occurred.
+`flow-proof-257..259`, standard axioms.
+
+[The executable versions](../../scripts/collective/flow_capture.py)
+use the same ordinary split compiler. Cases include
+zero waits and 64 waits, raw clock checks, an
+erased A, the bad overlay and the three-site
+version with redundant final listener enabled.
+`language-capture-02..07`. The wide checks cover
+all 4ⁿ inputs, widths one to six and waits of
+zero, one and four, 16,380 cases in total.
+
+On those cases swapping the dedicated pilot
+for borrowed votes never changes **detector**
+charges. Only the exceptional B vote can differ
+publicly. It occurs iff some input was early.
+Let e be the number early, f the number at 5,
+r the number ready, t the wait. The measured
+difference in total relay charges for the entire
+schedule is
+
+    borrowed − dedicated = 3n + 2e − f − r − 6 − t.
+
+Every second copy now offers three times and
+twice more for an early input. At the last step
+n−f originals and n−r first copies also offer.
+Remove the dedicated 2n+6+t pulses. At width
+six with the waits tested, total relay use
+**increases** by two to 24. Size, total work
+and individual credit limits are different
+optimization goals.
