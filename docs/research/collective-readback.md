@@ -254,3 +254,24 @@ so one must also account for any observation at
 that instant. A preinstalled pilot already provides
 that behavior. No device or hardware change is
 assumed in these proofs.
+
+### Try lending the pilot job to the receivers
+
+At `db8fa99e`, keep the same two sweeps and three
+pulses. Can we remove the dedicated pilot and its
+ports? On a sweep ask second copy i to make the
+A offer on date i, before it could have listened.
+Require distinct dates. The release between sweeps
+has a ready second copy whenever n is positive.
+
+The exceptional B pulse is harder. Let all second
+copies make that offer. In any case that actually
+needs it, an original A hold, its second copy should
+still be free. If no vote arrives, account for every
+difference in the state and costs. A similar test
+applies at the final A vote. Compare final registers,
+all public words and charges. Do not claim that this
+preserves intermediate observations or drain dates
+without checking them. Try using the same fresh sites
+through loading and waiting. Use the comparison
+limits above.
