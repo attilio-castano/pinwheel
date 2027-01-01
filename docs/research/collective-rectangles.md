@@ -308,3 +308,29 @@ and slots. It is a bound on serial parity
 of live membership bits, with no extra
 label-dependent contribution. Local builds
 `rectangle-proof-20..23`.
+
+## The wire bringing in the labels
+
+Can more speakers buy back the two rows of
+comparison time? Fix d positions describing
+a label. Every time a particular left label
+wins, assume its same d bits reach all listeners.
+Permit arbitrary fixed codes on the two sides,
+including common extra positions. Keep the
+public readout of this study.
+
+Before the first D, a listener can only listen
+for some subset of highs. With no D it passes
+every label. Try compressing **all** listeners
+in a group to one speaker per source position
+in a mathematical comparison with unrestricted
+rectangles. Keep one constant for unconditional
+passes. If that works, any offer bound applies
+to the compressed groups as well. In a single
+positive slot with a zero in every column,
+even the constant should disappear. Include
+the final position that is too late to test.
+Assess the consequence for skewing the code
+or installing more devices. Count the ordering
+prefix separately in any upper bound. Use the
+proof budget above.
