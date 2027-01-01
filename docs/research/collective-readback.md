@@ -48,3 +48,49 @@ pulse at A in the first sweep. Try removing an
 observation or moving a release. Use the existing
 [comparison contract](collective-language.md#comparison-contract).
 No extra connected runs planned here.
+
+## The exceptional slot is a read instruction
+
+It works on every width. Here is the direct output
+in the order **original, first copy, second copy**.
+One means ready. Zero means an A hold.
+
+| Incoming phase | Original | First | Second |
+| --- | ---: | ---: | ---: |
+| Ready | 0 | 1 | 1 |
+| 4 | 0 | 0 | 0 |
+| 5 | 1 | 0 | 0 |
+| 6 or 7 | 0 | 0 | 1 |
+
+The first copy records “ready now”, the second
+“ready after B is released”. The original asks
+“was I held at 5?” The pilot ends ready.
+
+[Capture.sweep](../../Pinwheel/Collective/FlowSweepPhase.lean)
+keeps an actual A pulse active, which preserves 4
+and 5 separately. A marker alone could make both 5.
+During the second sweep, the first copy listens too.
+It can enter B exactly if it was released in the
+first sweep. A first copy of a source originally on
+B is held at 4 and cannot switch.
+
+The single pulse with no A renewal was the bad
+case in [the three-state rule](collective-language.md#the-first-contact-and-the-missing-state).
+Nobody asks to listen at B. At phase 5 the old
+detector still supplies its own low at tick 6,
+so it catches the B pulse. At 4 it has stopped
+in time to miss it. The old B sources have already
+released. The two saved copies survive this step
+because a B pulse renews B holds.
+
+The final A against the three data sites with
+simultaneous B release converts just this B set
+to direct ones. [Capture.code and capture](../../Pinwheel/Collective/FlowReadPhase.lean)
+prove the table and the equality criterion for
+the full vector. Their [intermediate interface](../../Pinwheel/Collective/FlowRaw.lean)
+retains all four classes. The three-hold contract
+alone cannot support this conversion. Each guard
+needs at most 2n+3 credits for the active word,
+plus provision for its continuation and the tail.
+The pilot offers in **every slot**. Local
+`flow-proof-243..245`, standard axioms.
