@@ -549,3 +549,55 @@ path metric. Compare on raw clocks and prove the
 uniform result if a short construction survives.
 This tests a change to the actual resource bound.
 No new chip behavior is assumed.
+
+### Planned reproducible checks
+
+Run [the small searches](../../scripts/collective/four_search.py)
+from the project root after the fleet.
+
+```sh
+PYTHONPATH=scripts python3.12 -B -m collective.four_search
+python3.12 -B -m unittest test.test_collective_flow_four
+```
+
+For two sites enumerate all injective intermediate maps,
+including mixed holds, by BFS. Compare forced expiry on
+the chosen side, optional expiry, and Four. For each of
+1..4 sites enumerate priority lists by the function
+sending every subset to its top tier, then all distinct
+assignments of the two allowed results on nonempty
+rosters. Give the leftover output to empty if reachable
+from any source.
+
+For the spare-site search restrict phases to a prefix
+of questions on the three distinguished sites or U,
+then zero to two Protects selecting local subsets,
+optionally Wake and one Protect excluding a local
+subset, then Retire and Question ∅. Require an early
+positive selection on the free branch, so present
+bystanders are retained even if absent bystanders exist.
+On the blocked branch, adding anything must be possible
+even with no absent bystanders. Full-group questions
+with no member may act on a fictitious flag. This makes
+no difference since any input with no local members
+must take the blocked branch. Quotient question prefixes
+by truth tables. Use Dijkstra on ordered four-row codes
+and count every closing question. Only this library is
+being searched. Each search partition uses the earlier
+limits. Check examples separately in the slot and raw
+interpreters, and try a uniform Lean proof.
+
+### Can we check all population sizes on a small roster?
+
+A site that offers and listens exactly like another site
+with the same input state might be replaceable by a
+single representative. Try the law on **all** timed words
+that satisfy `Realizes`. The copies can have different
+incoming phases even when all are on the same hold.
+Picking one copy per role is justified only if every
+such choice predicts the same public words. Try proving
+the public trace and both charges at each copy, keeping
+the cost of wiring or servicing extra copies separate.
+Use this on the spare-site problem. Realize every
+distinguished role once and represent all other sites
+by at most one present and one missing bystander.
