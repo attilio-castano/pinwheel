@@ -115,3 +115,120 @@ Use `assignment-*` tags. Record the pin targets
 before measuring. No change to the installed
 instruction set, candidate, layout or external
 services.
+
+## The assignment result
+
+[Assignment.assign](../../Pinwheel/Collective/AssignmentClock.lean)
+derives all three answers from a single
+sampled execution.
+
+* Each provider gets its local rank in the
+  first k, with a separate code for absence
+  and one for still waiting.
+* Public data gives the actual sorted prefix.
+  The meter addresses a Boolean decision about
+  its length.
+* Each listener decodes its own optimal costs
+  for its private plan from two local dates.
+  No common record of the plans is an input to
+  the proof. Listeners may disagree.
+
+For example, suppose the winning levels are
+1, 3 and 5 and a plan asks for 2, 2 and 4.
+Then the delivered total is 9. The shared
+amount is 1+2+4 = 7. The listener reports
+shortage 2, excess 1 and mismatch 3. Changing
+the plan to 1, 3 and 4 keeps the two totals
+9 and 8. It changes the shared amount to 8,
+shortage to 1, excess to 0 and mismatch to 1.
+A change in the overlap says something about
+the *shape* of the two lists that knowing both
+totals alone cannot tell us.
+
+### Why optimal?
+
+At level j any request at j or better must
+receive a unit at j or better or pay one unit
+of shortfall for crossing that threshold. If
+there are B such requests and A such units,
+at least max(0, B−A) pairs must cross. Sorting
+attains that number exactly. Each list has all
+its qualifying entries first. Sum this equality
+over thresholds. With the two lists exchanged
+the same argument gives least excess. Adding
+them gives least absolute distance for that
+fixed supply, the unnormalized one-dimensional
+earth mover's cost.
+
+[The cut bound](../../Pinwheel/Collective/AssignmentCut.lean),
+[simultaneous minimization](../../Pinwheel/Collective/AssignmentLayers.lean)
+and [best subset for shortage](../../Pinwheel/Collective/AssignmentSelection.lean)
+include arbitrary permutations and allow
+repeated levels. If only one unit is needed at
+level 2 from {1, 2}, the strongest has zero
+shortage but one excess. The weaker has zero
+of both. This is why only shortage has the
+extra subset guarantee. For an empty pool the
+chosen list is entirely level d+1. The missing
+unit penalty is part of the model and may be
+inappropriate if each failure has a fixed fee.
+
+### How it gets there
+
+1. [The ordinal code](../../Pinwheel/Collective/AssignmentTier.lean)
+   makes the position of the first high bid
+   the level. [Assignment.mirror](../../Pinwheel/Collective/AssignmentPreserve.lean)
+   preserves both votes and every original
+   port's charges with one A cover. This
+   statement ends before the closing drain.
+2. [A listener](../../Pinwheel/Collective/AssignmentListen.lean)
+   can only move from live to late until the
+   exit. [One scan](../../Pinwheel/Collective/AssignmentScan.lean)
+   charges the relay on the intersection of
+   the live prefix and the private mask. The
+   detector leaves one credit per position
+   reached and an extra one if B never came.
+3. [Assignment.reader](../../Pinwheel/Collective/AssignmentRounds.lean)
+   sums this for arbitrary binary masks.
+   [The compiler](../../Pinwheel/Collective/AssignmentPlan.lean)
+   chooses the first p positions. The resulting
+   overlap is exactly min(s,p), even on a
+   missing unit. [Assignment.solve](../../Pinwheel/Collective/AssignmentSolve.lean)
+   then proves both decoders and the optimality
+   claims. After a query the listener needs
+   N, the two dates with their known origins
+   and units, and its requested sum for excess.
+
+Budget d+1 slots per round plus the load,
+one clearing slot and the standard drain.
+The same [clock assumptions](collective-standings.md#one-local-program-per-member)
+apply. An extra listener needs its own TX,
+two guards and a private Y net. It adds no
+slot or public line to a covered sort. The
+proof assumes sorted local demand plans and
+counts distinct keys. The top tier has more
+space for distinct low IDs than the lowest
+tier. Reserve a suffix wide enough for the
+largest required multiplicity. The formal
+formula gives an actual zero the same level
+as a missing unit. Exclude zero when using
+that distinction for supply. Local Lean builds
+`assignment-proof-01..12` include the
+composition theorem. No digital pin result
+is inferred from it.
+
+## A larger question for the listener
+
+One listener can choose every cell of a k by d
+binary mask. Look at column l. Its live entries
+should form a suffix of the k rows, since the
+winning levels are nondecreasing. This suggests
+a reusable primitive. Represent a question as a
+sum of functions of counts beyond thresholds.
+Try to characterize **all** functions obtainable
+by one relay hit count, both as integers and
+modulo two. Account for arbitrary binary masks,
+the padded tail, boundaries and the limits of the
+decoder. Try to find a small additional operation
+if the algebra has a strict obstruction. Use the
+existing proof budget and small-instance limits.

@@ -553,6 +553,9 @@ import Pinwheel.Collective.AssignmentPreserve
 import Pinwheel.Collective.AssignmentListen
 import Pinwheel.Collective.AssignmentScan
 import Pinwheel.Collective.AssignmentRounds
+import Pinwheel.Collective.AssignmentPlan
+import Pinwheel.Collective.AssignmentSolve
+import Pinwheel.Collective.AssignmentClock
 import Pinwheel.Collective.AdmitGreedy
 import Pinwheel.Collective.AdmitJob
 import Pinwheel.Collective.AdmitFirst
