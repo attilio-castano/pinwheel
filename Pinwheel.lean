@@ -536,6 +536,13 @@ import Pinwheel.Collective.FlowFlagRead
 import Pinwheel.Collective.FlowVeto
 import Pinwheel.Collective.FlowExact
 import Pinwheel.Collective.FlowRemove
+import Pinwheel.Collective.FlowCore
+import Pinwheel.Collective.FlowOpening
+import Pinwheel.Collective.FlowPermission
+import Pinwheel.Collective.FlowDivert
+import Pinwheel.Collective.FlowExchange
+import Pinwheel.Collective.FlowPivotEdit
+import Pinwheel.Collective.FlowCoreTable
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel

@@ -80,3 +80,107 @@ times, a broadcast convention and the direction
 in which a release is allowed. No claim about
 unbounded physical size or a programming language
 with dynamic host decisions.
+
+### A simplification before coding
+
+Try dropping i **entirely**. Use step 1. At step 2
+have everyone offer A, nobody listen, and expire A.
+Then step 3 gives
+
+| Original X | Present membership | Free to speak |
+| --- | --- | --- |
+| Empty | U | Nobody |
+| U | U | Everybody |
+| Proper nonempty X | X | Nobody |
+
+Step 4 stands. In step 5 let outsiders hold **all**
+of V, then retire all free and release B. Predict
+the cycle 0 → U → V → 0 for **any** proper nonempty
+V, the exchange of 0 and U for empty V. Following
+the cycle with the latter exchange swaps just U
+and V. This is simpler than juggling a single
+bidder's position. Test it first.
+
+## The three-cycle works
+
+Use the simplified construction. The four-way proposal above is
+unnecessary and untested. In fact steps 3 and 4 start with two
+inversions that cancel. Here is the whole program. Each row in
+the pseudocode consumes one slot unless expanded.
+
+    B test full exactly, all free on success        ≤ n+2
+    B expire U → U                                 invert
+    A expire U → 0                                 wake
+    B expire (U−V) → U                             admit
+    for i in V
+        B expire {i} → U
+        B expire U → U
+    B keep (U−V) → V                               protect
+    A keep U → U                                   retire
+    B expire 0 → 0                                 clear
+
+A positive answer is OR over **free speakers**. All free listeners
+go on the named hold. Existing holds stay. On silence the
+named holds all clear if the instruction says expire. There
+is never a second effective vote in these instructions.
+The exact test uses the [pivot construction](collective-crews.md).
+Every vote in it also uses just B. Stripping the A fillers
+preserves the states, **possibly changing the bill**.
+
+| Input | After wake | After admit and the loop | After protect | Final |
+| --- | --- | --- | --- | --- |
+| Empty | U free | U blocked | U blocked | U |
+| U | U blocked | U free | V blocked, outsiders free | V |
+| Proper nonempty V | V free | V free | V free | Empty |
+| Other nonempty X | X free | X blocked | X blocked | X |
+
+A blocked roster has all members on B and nonmembers on A.
+There are two distinguishable versions of U after wake.
+An outsider question has a positive answer on free U, hence
+puts it on B. Blocked U is silent and wakes up instead.
+For any other X this same question and the following loop
+leave X free exactly when there are no outsiders and all the
+members of V are there. A loop iteration is an AND with one
+membership bit on the permission to speak. At protect time the
+outsiders of V save V from retirement only in the original
+full case. Silent blocked groups stay blocked at this step.
+Finally retirement removes every speaker and clear frees
+those on B. For V empty omit its own row of the table.
+
+The resulting word `turn V` costs at most `n+2|V|+8`.
+Define `star V` as `turn V` followed by `turn 0`, dropping
+the first word at V = 0 and both at V = U. This exchanges
+U and V in ≤ `4n+16` slots. A one-way change of U to Y is even
+simpler. Test full exactly, retire U−Y, then clear.
+For any edit at a, exchange a and U, act on U with the
+transported destination, exchange back. This covers a directed
+collapse as well as a transposition, including coincidences.
+
+Apply [the existing elimination algorithm](collective-inplace.md#the-coordinate-calculation)
+without changing its decisions. At most one edit per row gives
+a word of ≤ **(12n+48)·2ⁿ** slots on **n** sites for *any*
+map from n bits to n bits. Enrollment and a single output probe
+take two more slots. The map itself can feed another map
+directly, with no enrollment or probe between them. This
+uses no extra voters. The existing clock, keep controls,
+meter and readout infrastructure still cost something.
+The direct binary representation has no spare bit at a
+boundary. Three internal states per site give it room during
+a computation. No minimum site count for other encodings is implied.
+
+| Claim | Lean entry point |
+| --- | --- |
+| One vote and bridge to ordered words | [Core](../../Pinwheel/Collective/FlowCore.lean) |
+| First lapse | [Opening](../../Pinwheel/Collective/FlowOpening.lean) |
+| Permission with two versions of U | [Permission](../../Pinwheel/Collective/FlowPermission.lean) |
+| Protect and retire | [Divert](../../Pinwheel/Collective/FlowDivert.lean) |
+| Permutations and costs | [Exchange](../../Pinwheel/Collective/FlowExchange.lean) |
+| Conjugation, including collapse | [PivotEdit](../../Pinwheel/Collective/FlowPivotEdit.lean) |
+| Table and final sample | [CoreTable](../../Pinwheel/Collective/FlowCoreTable.lean) |
+
+Local `build/collective/flow-proof-{83..89}/` builds.
+The last import check reports only the three standard axioms
+for turn, exchange, universal, slots and device. The first four
+concern the model. The last assumes the connected `Readout`
+contract including meter, tail, service and policy. Nothing
+here assumes an arbitrary length table fits one real upload.
