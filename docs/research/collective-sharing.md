@@ -172,3 +172,41 @@ The proof so far is local to one voting time. The
 next question is whether the profiles at each time
 can be obtained from isolated runs.
 Local `flow-proof-263..265`, standard axioms.
+
+## Isolated execution suffices
+
+Yes. [Event](../../Pinwheel/Collective/FlowEvent.lean)
+builds a row at each time from one isolated input,
+using the actual phase, offers, listeners and read
+requirements. `left_sound` and `right_sound`
+supply the interval contracts above for a nonempty
+input type with fixed local markers. The proof
+permits masks that vary across the inputs. Whether
+a particular meter can obtain those bits is an
+additional obligation.
+
+[SharedStep](../../Pinwheel/Collective/FlowSharedStep.lean)
+uses disjoint sets of sites, both banks of offers,
+their own listeners and one new marker pair.
+[SharedWord](../../Pinwheel/Collective/FlowSharedWord.lean)
+does this at every slot, with **one** local input
+chosen for the entire program. It can determine all
+the actions on that side. The chosen markers are
+the same for all inputs. All schedules here are
+aligned and have the same finite duration.
+
+* `Share.independent` is an equivalence. The two
+  local summaries at each time accept a prescribed
+  placement iff running the joint word preserves
+  every chosen read and the projected state of every
+  site after every slot, over all pairs of inputs.
+  The projection is either exact or the four
+  continuation classes. This equivalence alone
+  needs no restriction on the isolated markers.
+* `Share.outputs` gives both charges for every site,
+  both final projections and the pointwise union of
+  public words. This is a theorem about `Duplex.play`.
+  Apply the existing credit, duration, lowering and
+  wiring checks before installing a shared run.
+
+Local `flow-proof-266..268`, standard axioms.
