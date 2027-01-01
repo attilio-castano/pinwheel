@@ -378,3 +378,79 @@ Also test [programmable strobes](collective-strobes.md)
 as a way to lift the distinct-rate hypothesis, with
 the same decision and a shorter offer code. That
 version needs its own clock sources.
+
+## Shortest common origin with one extra word
+
+Can all the slack above be removed? For observer
+i write P=4(A+i), h≥i+1, and l for the **encoded**
+LOW field. Its range is
+
+    a = max(0,P−259) ≤ l ≤ z = min(255,P−4).
+
+With a compulsory idle pulse lasting 4 through 514
+ticks the smallest possible Q is at least
+
+    max_i P_i (i+1) + 4 − z_i − b_i
+
+where the maximum covers the entire expression.
+Test exact attainment simultaneously. Choose the
+largest h with P h+4≤Q+b_i+z. Take l=z, pulse
+length Q+b_i+z−P h. This is at most P+3. A length
+of 515 occurs only at P=512, where one can reduce
+both l and the pulse by one. Verify with a general
+Lean proof and test through the maximum period.
+Enforce credit fit separately. Compare with *no*
+pulse by scanning Q from the corresponding lower
+bound to 2,048 more ticks. A missing solution in
+this interval does not rule out later solutions.
+
+Use private offers with dates relative to the
+reference deadline A. Try m=15,16,22,23,31 at the
+frontier parameters, and an explicit small test with
+A=5 and m=4. Use a direct search over matchings for
+all tiny merged rows. Check independent integer
+predictions, offers, pulses, dates, sample, and response.
+Compare the same profiles on the sponsor table cost.
+At gap two, assign the consecutive windows on shortage
+one to short TX streams of stride three and let the
+other windows use stride four. Use a public schedule
+per policy owner that can realize any policy without
+varying packet times. Seek fewer ports if possible.
+Do this within the earlier host allocation. Require
+all independent predictions to agree except specific
+margin controls, before budgeting pin work.
+
+### Include the upper credit limit
+
+For each observer separately, 2n+1 must fit. Let
+H=65535−2n+i. The clock inequality also needs
+Q+b_i+a_i ≤ P_i H+514. Test whether these three
+conditions are **exact**. Clamp h to H and reduce
+l for any requested pulse above 514, so long as
+l≥a_i. The intervals for neighboring h overlap or
+touch on the integer line since 511+z_i−a_i≥P_i.
+An exact result would be about fields and credits.
+The TX words and budget for the rest of the system
+can impose stricter limits.
+
+### Exact timer result
+
+[Deadline.exact_range](../../Pinwheel/Collective/DeadlineFit.lean)
+proves the three predicted inequalities are both
+necessary and sufficient. This includes credit
+saturation at the top. [Deadline.choose_count](../../Pinwheel/Collective/DeadlineTune.lean)
+constructs both duty fields and both pulse fields.
+All channels can apply the theorem independently
+at the **same** Q. The minimum is therefore the
+maximum lower endpoint, provided it is no greater
+than any upper endpoint. Tested in
+`deadline-proof-17..18`. An attempted import of Fit's
+dependency before the first build finished lacked
+its object file. It loaded normally after that build.
+
+These are exactly the `Config` constraints for a pulse.
+The waveform must still provide the required lead.
+A longer LOW can increase that startup time. Aim
+for 350 ticks from boot through the first raw test.
+The time-saving comparison must also pay for cold
+upload. The no-pulse model is assessed separately.

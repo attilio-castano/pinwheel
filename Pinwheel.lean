@@ -352,6 +352,8 @@ import Pinwheel.Collective.DeadlineLimits
 import Pinwheel.Collective.DeadlineFrontier
 import Pinwheel.Collective.DeadlineRead
 import Pinwheel.Collective.DeadlineMeter
+import Pinwheel.Collective.DeadlineTune
+import Pinwheel.Collective.DeadlineFit
 import Pinwheel.Collective.DeadlineWinner
 import Pinwheel.Collective.DeadlineLine
 import Pinwheel.Collective.DeadlinePolicy
