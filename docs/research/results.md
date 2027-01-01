@@ -98,6 +98,26 @@ for this one-bit question. Compare one shared data signal
 per tick. The clock schedule is public. This saving uses
 feedback and costs 1,541 devices.
 
+In [greedy admission](collective-admissions.md#both-replays-reproduce-the-full-cascade),
+each participant can learn the first job that blocked it.
+One edge change reversed 255 decisions at both digital cuts.
+The two public lines cost 17,046 positions through release.
+A fixed binary message about an arbitrary 256-job graph to a
+collector who alone knows the requests needs 32,640 positions
+for admission parity. The example used **774 parallel hosts**
+and 265,992 TX bits. [Removing the last speaker](collective-revival.md#digital-result)
+can itself implement a state change, sensitive to an unexpected
+extra participant.
+
+[Reciprocal offers](collective-reciprocity.md#what-equal-dates-certify)
+give a different output, a matching encoded in the participants'
+completion dates. The [selection rule](collective-survivors.md)
+for a remaining member on odd inputs has an exact cost in the
+fully renewed, two-offer model. Parity alone takes n−1 slots.
+Some names require 1+(n−1)(n−2)/2 slots, the sharp worst case.
+Both statements are mathematical, with the implementation
+requiring the specified initial conditions and timing.
+
 These are conditional digital results. Reopen the timing conclusions
 for other skew, load, host service or observation models.
 

@@ -300,3 +300,100 @@ M log₂ n, with linear uncertainty in M.
 The same count encoding does **not** specify
 the actual matching schedule or preserve its
 timestamps.
+
+## Two compiler interfaces
+
+**Partial requests.** For each port keep its left
+offer exactly when its right-response mask would
+inhibit it. Make the symmetric change to right
+offers and replace the drops by the reciprocal
+masks. [Cancel.normalForm](../../Pinwheel/Collective/CancelStrip.lean)
+proves this local operation preserves length,
+first conflict times, final live sets and detector
+indices on every attendance for a parity program.
+It may change an unproductive pulse. For example
+one slot with both sides offering and neither
+dropping would disappear electrically. That can
+change a raw meter value or relay date.
+
+Represent a step now by disjoint sets A,B and
+charge one slot. The conflicts are exactly the
+pairs with one endpoint in each set. Remember
+only which pairs have already met. For every
+triple still containing three fresh pairs,
+check that at most one is visited now. If the
+triple has a request, forbid visiting either
+of its other two pairs first. Finally require
+every pair to have met. For every slot budget
+[Cancel.search](../../Pinwheel/Collective/CancelSchedule.lean)
+gives both directions of this test. Moreover
+when one legal cut visits a superset of the
+fresh pairs of another, it can replace that
+smaller cut with the same continuation. This
+justifies considering only inclusion-maximal
+choices. It does not justify choosing any one
+of them.
+
+**Complete rule in counters.** Let xy be a
+fresh pair. A triple originally choosing xy
+must still be untouched, so its counter c(xy)
+is a lower bound on the number of remaining
+common neighbors. If equal, **all** remaining
+triples containing xy choose it. This is the
+[test for the whole next cut](../../Pinwheel/Collective/CancelPeel.lean)
+on a realizable vector. Only the pairs it
+visits for the first time need pass that test.
+[Cancel.budget](../../Pinwheel/Collective/CancelCounter.lean)
+gives the same optimum as original programs
+for every such rule.
+
+To recognize a vector with no promise of
+realizability, use single edges. Any equality
+allows a choice. [No valid vector can stall](../../Pinwheel/Collective/CancelStall.lean)
+while a pair remains. Every step lowers the
+[number of remaining pairs](../../Pinwheel/Collective/CancelMeasure.lean).
+Conversely [a completed single-pair pass](../../Pinwheel/Collective/CancelCertificate.lean)
+certifies a valid rule. For example three
+zero counters on three members cannot start.
+Three ones give a first choice but then get
+stuck. A bare sum check cannot detect every
+invalid vector.
+
+## Finite checks before adoption
+
+Use the earlier [search limits](collective-reciprocity.md#limits)
+per attempt with fresh `survivor-*` tags.
+The following apply to source algorithms, with
+no new device replay. Keep the earlier 16-port
+cases as the first connection to measurements.
+
+1. Check packed and unpacked scores for every
+   pair order on four members. Independently
+   simulate *all* masks with full renewal through
+   three members and all cuts on four. Work with
+   actual maps on subsets. Discard a prefix only
+   on a collision between odd and even inputs,
+   a duplicate state or at the length bound.
+   Compare every partial request on up to four
+   with the shortest such implementation.
+2. Consider all 3^10 = 59,049 full tables on
+   five members, separately all in-range score
+   vectors of the right sum. Require exact
+   agreement on feasibility, encoding and
+   winner recovery. Compare shortest costs by
+   permutation classes. Predict exactly 105
+   labelled tree policies at length four (seven
+   places to insert the fifth leaf into each
+   of 15 trees). The maximum must be seven.
+   Look for a failure of taking a largest cut.
+3. Try specific harder and easier cases beyond
+   five. For graph search count every attempted
+   cut, stop well before the resource bound and
+   give an explicit failure instead of a partial
+   optimum. For the non-search decoder charge a
+   visit per pair and per deleted triangle, and
+   a separate check after emission. Try rank
+   profiles through 256 members. Predict
+   quadratic storage with no table of triples.
+   A decoding at this size may exceed the TX
+   capacity of a single actual program.

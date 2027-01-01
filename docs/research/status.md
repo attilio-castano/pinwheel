@@ -1,6 +1,6 @@
 # Research status
 
-Updated 2026-12-30. This page owns the **active decision and next evidence
+Updated 2027-01-01. This page owns the **active decision and next evidence
 gates**. Read [results](results.md) for conclusions, [journal](journal.md) for
 receipts and linked studies for measurements and reproduction.
 
@@ -27,9 +27,14 @@ the next sample. [Repeated arbitration](collective-arbitration.md#both-digital-r
 now has a strict elapsed-time comparison against fixed OR
 encoders at both digital cuts. The [phase register](collective-switches.md#exact-action-on-a-periodic-timeline)
 gives an exact algebra of programs on the same device.
-Next test [admission](collective-admissions.md), [revival](collective-revival.md)
-and [private table lookup](collective-handoff.md) at the pins. Charge
-cold upload, service, all shared lines and each local controller.
+Lead with [the 256-job schedule](collective-admissions.md#both-replays-reproduce-the-full-cascade).
+[Revival](collective-revival.md#digital-result) also passed both
+digital models. Compare [private table lookup](collective-handoff.md),
+[phase permutations](collective-switches.md), [field layouts](collective-prefixes.md)
+and [bilateral commitments](collective-reciprocity.md) next.
+Check the [shortest schedule compiler](collective-survivors.md#finite-checks-before-adoption)
+against direct execution. Charge cold upload, service, all shared
+lines and each local controller.
 Keep timing failures visible. None of these digital networks changes
 the competition candidate or establishes physical fan-out.
 

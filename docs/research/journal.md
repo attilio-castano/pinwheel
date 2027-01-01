@@ -9479,3 +9479,14 @@ context for any later host trial separately.
   report the same three axioms. Keep the digital
   replay status separate. These local build
   receipts are reproducible from the branch.
+
+* At `983224a6` and `10f90b63`,
+  `cancel-proof-50..53` and `54..60` give
+  [the two compiler rules](collective-survivors.md#two-compiler-interfaces).
+  Direct axiom checks include `Cancel.normalForm`,
+  `Cancel.search`, `Cancel.superset`,
+  `Cancel.budget`, `Cancel.recognition` and
+  `Cancel.noStall`. All use at most propext,
+  Classical.choice and Quot.sound. Rebuild the
+  per-target logs from source. The finite trials
+  are separately specified in that study.
