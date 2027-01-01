@@ -1,0 +1,166 @@
+# Every member learns its own rank
+
+Can a common wire sort the distinct priorities
+and at the same time give each participant a
+different answer, without a host following
+the comparisons? Try using **the position of a
+silence** to choose which answer a member wants.
+A port may want its global rank, while another
+wants only its rank in a range of priorities.
+Tie all participants at the same priority.
+Charge the shared data wire, both strobes,
+the private pins and every host port separately.
+
+An application is a set of controllers offering
+a service. One area can volunteer many copies.
+First ask whether enough **different** priority
+classes are available. At the same time each
+controller needs to know when it should take
+over. A common priority prefix can mean a region.
+Two devices with the same priority might want
+different local answers.
+
+There is precedent for bitwise contests in
+[CAN arbitration](https://www.ti.com/lit/an/sloa101b/sloa101b.pdf#page=4)
+and for [sorting on broadcast channels](https://ftp.cs.ucla.edu/tech-report/198_-reports/850002.pdf#page=3).
+Here the target is a timing program on
+[the tested contacts](collective-reciprocity.md#a-slot-with-two-decisions).
+The private answer should follow from a pair
+of guard balances even with no direct record
+of the order or values at that port.
+
+## The proposed program
+
+Apply a load slot. Everyone offers A. Only
+an absent participant drops on A. Then repeat
+the same d+1 slots k times. d is the key width.
+
+* **Compare** from most to least significant.
+  A one offers B. A zero offers A except at
+  marked positions, where it is silent. Only
+  a high B presence removes the zeros. Their
+  detectors now renew in the **late** phase.
+  Keep both markers.
+* **Retire** by having every remaining contender
+  offer A. Set the early drop on every port.
+  Keep only the early marker. Live winners
+  leave together into the **early** phase.
+  The late losses hear neither B nor its marker
+  and return at once. Earlier winners and absent
+  ports stay in the early phase. Repeat, without
+  a blank, reset, branch or reprogramming.
+
+The asymmetry is deliberate. An early loss at
+tick 5 can fall through to a B pulse, but a late
+loss cannot see the earlier A pulse again.
+Swapping A and B everywhere is a negative control.
+
+The B samples should give the winning word in
+each round. A at retirement distinguishes an
+empty round from a winner with value zero. Set
+each meter mask to neither side in a comparison
+(a constant one), to A at retirement and to
+both sides in the load (zero). The address should
+be d·k plus the number of nonempty rounds.
+Use a single RX to ask a policy of this address.
+
+## A second use for an apparently redundant offer
+
+For N slots, let R and D be the private relay
+and detector hits. Let Z count slots where the
+participant was **live at entry and silent**.
+The relay fires for every other live entry. The
+detector fires for every muted exit. This suggests
+a telescope, valid for arbitrary duplex programs.
+
+    R + D + Z + muted(start) = N + muted(finish).
+
+This should give a local programmable counter
+for free in an already running program whenever
+one offer can be omitted without changing the
+useful transition. Charge instead for any
+synchronization, extra drives and drains.
+
+For rank, mark the **first zero** in each
+repetition. A still participating member cannot
+lose on any earlier bit, so every round until
+it wins, inclusive, costs one silence. Its
+later rounds cost none. An all-ones member
+wins immediately and never needs a silence.
+A participant which is never selected pays k.
+This avoids a dummy silent slot every round.
+
+Let R' = N−R and D' = N−D be decoded from the
+two HALT dates with their known origins and
+steps 4 and 12. Predict, for k positive,
+
+| Condition | Local result |
+| --- | --- |
+| D' = 0 | Absent |
+| D' > 0 and R'+D' = N−1 | First, all ones |
+| D' > 0 and R'+D' = N+r−1 | Selected at dense rank r, for 1 ≤ r ≤ k |
+| D' > 0 and R'+D' = N+k | Outside the first k distinct values |
+
+Dense rank is one plus the number of **distinct**
+greater active keys. k+1 is the last returned
+code even for a much lower priority.
+
+### What else should fit?
+
+Move the marked silence to the first zero *after*
+a local prefix. A higher winner outside this
+prefix beats the member before that silence.
+A winner within the prefix cannot beat it any
+earlier. For a complete sort, expect the rank
+**within that prefix** at the same cost. With
+several marked zeros, predict an additive count
+of prefix agreements with all earlier winners
+and the member's own tie class.
+
+A separate, never-selected A speaker could keep
+A constant during every comparison. Disconnect
+it from both drop masks, make it silent at
+retirement and keep it live in the load. Now
+changing which counter is read might not
+change **any public sample**. Check drain
+leakage too. This is an equality comparison on
+specific traces, not a confidentiality guarantee.
+
+### How much state matters?
+
+Try to force three different futures for one
+and the same participant at the same instant
+with identical local data. One bit of residual
+state cannot distinguish an old winner, a
+temporary loser and a continuing contender if
+all three have different future duties on the
+same subsequent observations. Check two-bit
+keys and three rounds under the comparison
+cover above. This would give a small state
+requirement at this interface, subject to
+precisely what an alternative port must emit.
+Compare with any method of computing rank.
+Do not assume those alternative methods need
+to implement the same per-slot rule.
+
+## Limits and first checks
+
+Start at `4f75d179`. Use one Lean thread on
+the unmodified Ready semantics and apply the
+[existing resource limits](collective-reciprocity.md#limits)
+to subsequent abstract checks. Use fresh
+`standing-*` or `standings-*` tags. Keep
+device tests sequential with the earlier
+digital replays. Check all small rosters,
+disabled members, all zeros, all ones, ties,
+empty rounds, reversal of phase roles and
+early marker failures. Compare against
+independent sorting and against the two raw
+completion clocks. For a larger test choose
+64 members with distinct six-bit keys and
+ask for 64 ranks. Change only the eligibility
+of the highest key. Expect all 64 private
+reports and one RX data bit to change. Budget
+the public trials and negative controls here
+after checking the raw results. Use no other
+hardware, layout or external services.
