@@ -1021,3 +1021,100 @@ axiom reports in 126 and 129 use at most the
 three standard axioms. At this point the result
 is mathematical. CPU implementation, receiver,
 pin replay and physical conditions are separate.
+
+### A two-site obstruction to fewer command types
+
+The width-two permutation search found only identity
+and exchange of empty with full in mandatory-expiry
+Core. A pair of inputs may suffice. In
+`language-small-01..03`, from empty and any
+other input a pair of opposite singleton rosters
+never emerged. The seven missing oriented pairs
+out of 72 for one starting orientation suggest a
+law. At a common hold time, one run holds just
+the left site and the other just the right.
+
+Try proving that an oriented pair like this at the end
+had to exist at the start, possibly at the other
+hold time. Use that a vote creating or retaining
+these holds has an actual ready speaker in each
+of the two runs. If expiry at A is unavailable,
+empty cannot be changed. If expiry at B is unavailable,
+a clean permutation never uses B. On two direct
+bits any first nonidentity A-only command should
+already destroy injectivity. Keep the claim about
+fixed choice of time and renewal per opcode. Check
+whether releasing the unused time or richer pulse
+codes would fall outside that statement.
+
+## An exact minimum in the single-vote model
+
+Count a command type by the time it uses and
+whether a missing vote at **that** time releases
+its hold. The other hold always renews. Allow
+arbitrary masks, even independent speaker and
+listener masks. Require the ordinary enrollment
+boundary before and after, at **every** width
+with no helpers. **Three types are necessary
+and sufficient.** The upper bound even uses
+just one mask bit per site. A common instruction
+with no site distinction could never break
+symmetry starting from empty.
+
+The proof uses just the two-site permutation
+that flips the first site if the second is absent.
+
+1. A expiry has to exist. The empty input changes.
+2. B expiry has to exist. If missing, no clean
+   permutation ever enters B, since it could
+   never leave. Any first change on two sites
+   would already merge inputs. The
+   [local kernel test and induction](../../Pinwheel/Collective/FlowTrioLimits.lean)
+   check one command on the four inputs. The
+   conclusion holds for words of any length.
+3. Some active vote must admit renewal on silence.
+   Draw two rows for two runs. A crossing at A
+   has just the second site on A in the first
+   row and just the first site on A in the
+   second row. At B reverse the orientation.
+   With mandatory expiry, every crossing
+   requires a prior crossing.
+
+For the last claim, changing the other hold leaves
+the crossing intact. At the crossing time itself,
+each row must have had a ready speaker or the
+hold would have vanished. If either desired hold
+was there before, the other site on its row had
+to be ready and avoided that hold, so cannot
+be a listener. Thus its counterpart on the
+other row already had the desired hold too.
+If both desired holds are new, both sites listen.
+The two sites escaping the common action must
+already have been on the **other** hold,
+giving precisely the reversed crossing there.
+This argument uses two sites in an essential way.
+
+Apply this to empty and the singleton containing
+the second site. They do not cross. Their images
+are exactly the opposite singleton rosters.
+See the [crossing invariant](../../Pinwheel/Collective/FlowCrossed.lean)
+and [minimum, including a witness](../../Pinwheel/Collective/FlowTrioMinimum.lean).
+`flow-proof-130..132`, at most the three
+standard axioms. This is a minimum number of
+time and renewal combinations, **not** a bound on
+ISA opcodes, post-scheduling releases, other
+encodings or auxiliary memory.
+
+### What if we relax the quiet side?
+
+The premise about the unused hold is consequential.
+Try two combinations where A always releases the
+unused B. On a B vote the A marker is mandatory
+for the single-step ordered model. Also allow
+one globally silent command if necessary. Run
+all two-site gates through independent masks,
+then try to realize the short basis on entire
+groups if two combinations still suffice.
+If the pair fails, identify the obstruction.
+Include possible absence of any vote in the
+budget, using the same limits.
