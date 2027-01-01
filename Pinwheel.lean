@@ -486,6 +486,11 @@ import Pinwheel.Collective.FlowOrder
 import Pinwheel.Collective.FlowPublic
 import Pinwheel.Collective.FlowMacro
 import Pinwheel.Collective.FlowAlign
+import Pinwheel.Collective.FlowCircle
+import Pinwheel.Collective.FlowCuts
+import Pinwheel.Collective.FlowTwoValues
+import Pinwheel.Collective.FlowShapes
+import Pinwheel.Collective.FlowNormal
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel

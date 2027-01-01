@@ -959,3 +959,66 @@ at arbitrary width and follow a few short chains
 through the pins. Treat fixed-word synthesis,
 per-site updates and generation of the shared
 word as separate obligations.
+
+## The whole local algebra
+
+Place the four continuation classes on a circle in the order
+**ready, 4, 5, 6**. State 7 belongs with 6. A continuation
+with a fixed public word and a fixed listener asks whether
+this site will be held. Which subsets of the circle can
+possibly answer yes?
+
+**Exactly the 14 circular intervals**, counting everything
+and nothing. An alternating set, for instance ready and 5
+without 4 and 6, is impossible. The test for being held
+itself picks three consecutive points. The inverse image
+of any interval by any contact is again an interval.
+[Arc.pull](../../Pinwheel/Collective/FlowCircle.lean)
+proves the finite step. Induct backwards over a word.
+[ask](../../Pinwheel/Collective/FlowCuts.lean) compiles all
+14 tests to at most three contacts.
+
+There is more structure. Here is the full list of maps of
+future state under a single local word.
+
+| Distinct outputs | Choice | Maps |
+| ---: | --- | ---: |
+| 1 | Any constant | 4 |
+| 2 | Cut two of the four gaps, choose the two labels in order starting with the block containing ready | 6 × 12 |
+| 3 | Seven exceptions | 7 |
+| 4 | Identity | 1 |
+
+For two outputs, distinguish the labels by a later question.
+This is possible by [four](../../Pinwheel/Collective/FlowMemory.lean).
+The pullback must cut the circle into two intervals. Conversely
+[steer](../../Pinwheel/Collective/FlowTwoValues.lean) tests
+the interval, turns all holds into ready and ready into 4,
+then sends that pair to any two prescribed labels.
+[wide](../../Pinwheel/Collective/FlowShapes.lean) lists
+the identity and seven words of length at most two.
+Prepending any contact either stays in this list up to
+equivalence or drops to at most two outputs. Prepending
+cannot increase image size.
+
+This gives a [normal form and a compiler](../../Pinwheel/Collective/FlowNormal.lean).
+Every local transformation has a representative of length
+at most 13, with no minimality claim for that compiler.
+`flow-proof-30..34` check the arguments in Lean. The count
+4 + 72 + 7 + 1 = **84** agrees with the independent
+first-contact enumeration. Replacing a site by a shorter
+representative may change the public word, other sites,
+charges and timing. The theorem does **not** license
+that optimization in a group.
+
+A useful corollary is [no_toggle](../../Pinwheel/Collective/FlowCircle.lean).
+Change one side in one slot, even its renewal marker,
+with the same listening times. The two inverse images
+of any interval in that slot are nested. The common prefix
+preserves inclusion. Hence any starting states whose
+answers change have to change in the **same direction**.
+XOR and equality require opposite directions. Two pulses
+together, or a change of pulse position, escape this
+bound. A machine that observes a decision once as a
+single pulse has less control over a bit than one that
+can also echo that decision. The two scratch sites
+supply that difference on this chip.
