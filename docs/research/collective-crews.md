@@ -286,3 +286,63 @@ eligibility bit at each site. No setup in between.
 `flow-proof-70..73`, joint import and axiom checks
 at 73 include `guarded`, `transition`, `duration`,
 `announces`, `staffed`, `top` and `unique`.
+
+## Two clocks for an assignment and one bit for the fleet
+
+[Fee](../../Pinwheel/Collective/FlowFee.lean) puts the
+existing [silence law](../../Pinwheel/Collective/StandingsSilence.lean)
+at the composition boundary. For each participant
+
+    offers + holds + voluntary silences + free at end
+      = slots + free at entry.
+
+It counts silence only when free to offer. Values
+add across `Moves`, even through a timed block.
+The ordinary readout of a program of N slots from
+all free gives two balances r and d excluding the
+drain reserve. They are obtained by subtracting
+the respective fixed offsets and dividing by 4
+and 12. [The dispatch decoder](../../Pinwheel/Collective/OpportunityProgram.lean)
+r+d+1−N returns voluntary silences plus final freedom.
+Use the actual scheduled N. The last blank is extra.
+
+Give a person outside the first role a silence on
+the first check. If in the first role, offer there.
+Stay silent instead on the **first of the two P
+checks**. At most P can be held among the entrants
+at this point and the roles are disjoint. Pay on A
+at every other available opportunity without a B
+offer. [Entry](../../Pinwheel/Collective/FlowEntry.lean)
+proves exactly one voluntary silence per job
+entered. This works on every failure path.
+
+[Ticket](../../Pinwheel/Collective/FlowRoster.lean)
+then means zero if initially disabled, j if booked
+on job j (one-based), or number of jobs plus one if
+still available at the end. The person can recover
+the assigned role from their own program. No
+per-job decoder runs during the interaction.
+[Booking](../../Pinwheel/Collective/FlowBooking.lean)
+also gives an arbitrary policy bit from the meter
+at address N minus the number of failures.
+`Crew.device` proves these results together for
+an arbitrary sequence of jobs under the existing
+`Given`, `Clear`, `Still`, `CounterAt` and `Policy`
+hypotheses. This includes the accepted readout
+slips. A clock implementation must still meet all
+of those premises. Builds `flow-proof-74..77`,
+joint import and axiom checks at 77.
+
+### Checks planned after the fleet
+
+Use exhaustive small jobs with failures at either
+end, still tied and untied awards and repeated
+attempts. Compare with direct maxima per group.
+Use the [clock model](../../scripts/collective/duplex_raw.py)
+on examples with mixed roles, one missed silence
+and an early activation after expiry. For the
+lower bound, breadth first search all available
+and inactive subsets, including masks outside
+the enrolled population. Cap at three people
+or the comparison limits, whichever binds first.
+Price any connected replay separately.
