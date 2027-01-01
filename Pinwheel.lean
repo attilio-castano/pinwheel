@@ -718,6 +718,8 @@ import Pinwheel.Collective.VolunteerMasks
 import Pinwheel.Collective.VolunteerExclude
 import Pinwheel.Collective.VolunteerShapes
 import Pinwheel.Collective.VolunteerCharge
+import Pinwheel.Collective.VolunteerRoster
+import Pinwheel.Collective.VolunteerTrim
 import Pinwheel.Collective.SubscriptionList
 import Pinwheel.Collective.SubscriptionLetters
 import Pinwheel.Collective.SubscriptionForks

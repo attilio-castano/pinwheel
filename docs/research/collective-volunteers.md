@@ -102,3 +102,32 @@ covers arbitrary rows, including multi-bit publications and
 participants who have more options than they use. For n ≤ 360
 just count the participants. The proof uses no assumption of
 a common group call. Builds `volunteer-proof-07..10`.
+
+## Exact, including useful calls
+
+[frontier](../../Pinwheel/Collective/VolunteerTrim.lean)
+gives both directions of the prediction for arbitrary
+natural numbers n and c. The proof of `useful` supplies
+exactly c second addresses. Take the full 360-place
+roster for smaller populations, dropping any excess
+participants. For larger populations take 405−n
+centers. Withdraw the extra options if fewer than
+the maximum are needed.
+
+[Roster.private_call and Roster.group_call](../../Pinwheel/Collective/VolunteerRoster.lean)
+give the pool and cost for the dispatch compiler. For
+every consent vector the first selects exactly the
+named participant. The second selects exactly those
+who consented and share the requested backup.
+This includes groups reduced to one member. Each
+publication takes 25 slots. Neither proof bounds
+the cost of loading the programs, or hides a round
+of group coordination in the host.
+
+Builds `volunteer-proof-11..12` and direct axiom
+checks on these four theorems use only propext,
+Classical.choice and Quot.sound. This closes the study.
+There was no new simulated run. The small finite
+comparisons and proofs replay from source. The local
+logs can be regenerated. Existing physical limits and
+retention decisions remain unchanged.
