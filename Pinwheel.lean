@@ -608,6 +608,12 @@ import Pinwheel.Collective.RectangleInequality
 import Pinwheel.Collective.RectangleCode
 import Pinwheel.Collective.RectangleSerial
 import Pinwheel.Collective.RectangleRank
+import Pinwheel.Collective.RectangleWidth
+import Pinwheel.Collective.RectangleFit
+import Pinwheel.Collective.RectangleCollapse
+import Pinwheel.Collective.RectangleLatency
+import Pinwheel.Collective.RectangleInput
+import Pinwheel.Collective.RectanglePrefix
 import Pinwheel.Collective.AdmitGreedy
 import Pinwheel.Collective.AdmitJob
 import Pinwheel.Collective.AdmitFirst

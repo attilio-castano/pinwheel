@@ -334,3 +334,66 @@ Assess the consequence for skewing the code
 or installing more devices. Count the ordering
 prefix separately in any upper bound. Use the
 proof budget above.
+
+### More listeners cannot shorten a single positive group
+
+Write d for the left code length, including
+the stop contact. Take d positive. After a
+separate fixed prefix of any length these are
+[exactly the available tests](../../Pinwheel/Collective/RectangleFit.lean):
+
+* accept all, or
+* accept a union of some of the **first d−1**
+  columns of the label code. The empty union
+  rejects all.
+
+Use D at the last position to achieve any such
+union. A deadline earlier in the row leaves
+[even fewer opportunities](../../Pinwheel/Collective/RectangleWidth.lean).
+A [fixed prefix](../../Pinwheel/Collective/RectanglePrefix.lean)
+cannot improve this. No assumptions about how
+the right side was coded are needed for the
+following bounds.
+
+[Compress a group](../../Pinwheel/Collective/RectangleCollapse.lean)
+to one abstract rectangle per early column.
+For column h its right set is the union of
+the right sets of **all** speakers whose
+left set contains that column. Whenever h is
+high, these speakers pass on the left. And
+each actual yes has a witness h, provided
+we include a constant one for the unconditional
+speakers. The compressed right sets need not
+be programmable. The lower bounds already
+allow arbitrary rectangles.
+
+* For m slots computing inner product, this
+  [forces](../../Pinwheel/Collective/RectangleInput.lean)
+  b ≤ d−1, since distinct labels must differ
+  before the stop, and 2^b ≤ (3+6d)^m by the
+  product bound.
+* For a single positive slot, if for each
+  right label some left label must give zero,
+  the constant can be omitted altogether.
+  [One slot](../../Pinwheel/Collective/RectangleLatency.lean)
+  then forces d ≥ 2^b for inner product and
+  choose(d−1, floor((d−1)/2)) ≥ 2^b for
+  inequality, even with **unlimited** speakers.
+
+At b = 8 use a one-bit priority prefix and
+a final untested position. Inequality needs
+just 13 positions with middle-layer tags and
+their complements. For inner product use one
+position per nonzero word of each block.
+A block of value zero contributes all zeros.
+On the right select the positions odd against
+the desired word. The single-group code uses
+257 positions. With eight parity slots this
+falls to 10, using the raw bits. Both meet
+the corresponding width lower bound with
+the prefix. Including load, two retirements
+and export, that is **518 versus 31** slots.
+This counts the forward path, before drain.
+The circuits still need their instructions,
+the redundant transmissions and their wiring.
+Builds `rectangle-proof-24..29`.
