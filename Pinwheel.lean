@@ -503,6 +503,11 @@ import Pinwheel.Collective.CancelNominee
 import Pinwheel.Collective.CancelSpace
 import Pinwheel.Collective.CancelRadix
 import Pinwheel.Collective.CancelStorage
+import Pinwheel.Collective.CancelBid
+import Pinwheel.Collective.CancelQueue
+import Pinwheel.Collective.CancelVerdict
+import Pinwheel.Collective.CancelPartners
+import Pinwheel.Collective.CancelCommit
 import Pinwheel.Collective.AdmitGreedy
 import Pinwheel.Collective.AdmitJob
 import Pinwheel.Collective.AdmitFirst
