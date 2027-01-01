@@ -9,7 +9,8 @@ from streaming_wire_cases import require
 
 from . import (address_pins, admission_pins, alignment_pins, allocation_pins, arbitration_pins,
                barrier_pins, booking_panel, booking_pins, cadence_pins, catalan_pins,
-               compatibility_pins, context_pins, count_pins, coverage_pins, crossings, duplex_pins,
+               compatibility_pins, context_pins, count_pins, coverage_pins, crossings,
+               deadline_pins, duplex_pins,
                final_pins, front_pins, hall_pins, handoff_pins, matrix_pins, option_pins,
                overlap_pins, ownership_pins, priority_pins, rank_pins, relation_pins,
                relative_pins, revival_pins, ring_pins, rule_pins, run_pins, serial_alignment_pins,
@@ -107,10 +108,14 @@ DUPLEX = (
     duplex_pins.duplex_small, duplex_pins.duplex_controls, duplex_pins.duplex_witness,
     duplex_pins.duplex_path, duplex_pins.duplex_orders,
 )
+DEADLINES = (
+    deadline_pins.deadlines_small, deadline_pins.deadlines_direct, deadline_pins.deadlines_dense,
+    deadline_pins.deadlines_count,
+)
 ALL = (SHORT + LARGE + TIMESTAMPS + BOOKING + CATALAN + FRONTS + ALIGNMENTS
        + VETO + RELATIONS + TURNS + CONTEXTS + OPTIONS + SKEW + STATISTICS + ALLOCATION + HALL
        + TIMED + TEAM + ADDRESS + OVERLAP + TALLY + STAGES + CADENCE + ARBITRATION + ADMISSIONS
-       + REVIVAL + HANDOFF + SWITCH + PRIORITY + DUPLEX)
+       + REVIVAL + HANDOFF + SWITCH + PRIORITY + DUPLEX + DEADLINES)
 SUITES = {f.__name__: f for f in ALL}
 require(len(SUITES) == len(ALL), "Repeated network suite")
 

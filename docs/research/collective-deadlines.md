@@ -560,3 +560,57 @@ shortage. Allow 4.5 million source edges. Use the
 [existing source and replay limits](collective-arbitration.md#replay-decision).
 Stop on any discrepancy. First validate simultaneous
 cold boot of two- and three-word programs.
+
+## Connected source
+
+The previous equal-length installation test
+[still works](collective-protocols.md#check-of-the-idle-prefix).
+The longer upload in the following table uses
+three words per counter and two on every
+other device. It costs 981 common clocks
+including reset. A two-word upload alone
+costs 736. Charge idle padding in wall and
+device time. Service adds the actual
+transactions across the host ports.
+There are two teams in each case.
+
+| Jobs | Mechanism | Devices | Wall | Commands | Service | TX bits | Sample ticks after install | RX |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | --- | --- |
+| 4 | direct | 10 | 2,383 | 58 | 14,234 | 226 | 775,772 | 0,1 |
+| 4 | pulse | 10 | 2,632 | 63 | 15,459 | 226 | 779,776 | 0,1 |
+| 16 | direct | 24 | 17,007 | 241 | 59,408 | 7,480 | 12,307 and 12,304 | 0,1 |
+| 23 | pulse | 32 | 47,019 | 460 | 113,528 | 17,233 | 35,287 and 35,285 | 0,1 |
+| 31 | pulse | 36 | 58,145 | 507 | 125,100 | 18,698 | 31,201 and 30,717 | 1,0 |
+
+The four-job sponsor change alone flips the
+second answer to zero at 772. The 23-job
+case with one extra clock to a team samples
+at **35,286**. It reads zero in place of one
+at label three. Keep this negative control.
+At 31 jobs the actual key goes from (30,0)
+to (31,0). No label selection in that pair.
+
+`deadline-source-01` at `17cbe667` used
+940,466 chip edges. `deadline-source-02`
+at the same revision used 4,513,824,
+`deadline-source-03` at `11fba644` used
+4,186,440. The latter two had unrelated
+standing order work in progress. All three
+use the same runner and deadline programs.
+Retain the attempt folders, including their
+status records and response packets.
+
+### Replay decision
+
+Use a clean commit, same two digital models
+and same [comparison conditions](collective-arbitration.md#replay-decision).
+Run `deadlines_small deadlines_direct
+deadlines_dense deadlines_count`. Budget
+9.7 million edges per cut and per simultaneous
+source regeneration. Require 12 sessions and
+9,640,730 edges, the full comparisons with
+the three pilots and trace
+`dd15964c16b94fd37102063ff9dd239a6bfb7c842994fb712b231a273d0dd93e`.
+This checks the aligned mixed cold uploads as
+well as the old direct ones. No claim about
+board timing or load.
