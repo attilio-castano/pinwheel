@@ -508,6 +508,10 @@ import Pinwheel.Collective.CancelQueue
 import Pinwheel.Collective.CancelVerdict
 import Pinwheel.Collective.CancelPartners
 import Pinwheel.Collective.CancelCommit
+import Pinwheel.Collective.CancelStrip
+import Pinwheel.Collective.CancelClause
+import Pinwheel.Collective.CancelResidual
+import Pinwheel.Collective.CancelSchedule
 import Pinwheel.Collective.AdmitGreedy
 import Pinwheel.Collective.AdmitJob
 import Pinwheel.Collective.AdmitFirst
