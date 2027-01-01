@@ -207,3 +207,24 @@ masks are local. All public marker bits are fixed.
 The first two steps come from the two-setting
 dictionary and the last from the earlier fallback
 construction. `flow-proof-231..232`, standard axioms.
+
+### Start on the first date
+
+[Silence.beginScan](../../Pinwheel/Collective/FlowBeginScan.lean)
+saves the separate arming slot. On the first date
+let the ready helper **listen at B**. A veto puts
+it on hold, silence leaves it ready to fire. Closing
+the first date now needs an actual B vote, which
+the helper itself supplies. Later closures need
+only the renewal marker. A marker on the first
+date alone cannot stop a ready site.
+
+`relation` and `gives` preserve the register,
+the entire A word, every selected A observation
+and the d+1 detector credits. The helper needs one
+relay offer plus an extra offer iff the first date
+exists and is closed. This changes where one bit
+of the calendar enable must be uploaded. With no
+dates the forced fallback still works. The first B
+answer need no longer tell us whether a job objected.
+Local `flow-proof-233`, standard axioms.
