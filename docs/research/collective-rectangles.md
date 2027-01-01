@@ -397,3 +397,38 @@ This counts the forward path, before drain.
 The circuits still need their instructions,
 the redundant transmissions and their wiring.
 Builds `rectangle-proof-24..29`.
+
+### From two inputs to a received bit
+
+Use [the suffix meter](collective-checkpoints.md#composition-through-the-meter).
+Its offset is N, the entire sort length.
+The new total is N plus the number of
+positive group votes. Put the alternating
+table in positions N through N+m. A listener
+scheduled in several groups must answer the
+same question in each.
+
+[Rectangle.physical](../../Pinwheel/Collective/RectangleReadout.lean)
+links the group readout to a sample on the RX
+port, conditional on the same connection,
+stability and timing obligations as before.
+[Panel](../../Pinwheel/Collective/RectanglePanel.lean)
+extracts the actual groups and verifies the
+parity decoder. [Sides](../../Pinwheel/Collective/RectangleSides.lean)
+uses one set of listener instructions per
+row. [Roster](../../Pinwheel/Collective/RectangleRoster.lean)
+establishes the ordering condition with one
+priority bit, even with ties or additional
+losers below second place. The listener mask
+witnesses must work for all possible labels.
+The theorem is per connected execution.
+It does not verify any host code.
+
+Builds `rectangle-proof-30..33`. Next try
+constructing a canonical installation from
+an arbitrary list of lists of rectangles.
+Use two publishers and a cover. Put one
+listener per occurrence with no sharing.
+Count every device. Use the one-hot code
+as a universal starting point. Share column
+tests later whenever feasible.

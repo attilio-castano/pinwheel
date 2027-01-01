@@ -620,6 +620,10 @@ import Pinwheel.Collective.RectangleCollapse
 import Pinwheel.Collective.RectangleLatency
 import Pinwheel.Collective.RectangleInput
 import Pinwheel.Collective.RectanglePrefix
+import Pinwheel.Collective.RectanglePanel
+import Pinwheel.Collective.RectangleSides
+import Pinwheel.Collective.RectangleReadout
+import Pinwheel.Collective.RectangleRoster
 import Pinwheel.Collective.AdmitGreedy
 import Pinwheel.Collective.AdmitJob
 import Pinwheel.Collective.AdmitFirst
