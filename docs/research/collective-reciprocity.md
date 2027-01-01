@@ -237,3 +237,139 @@ abstract budget above. Verify constructive words
 and seek a small invariant or finite certificate
 for the lower bounds. Do a separate comparison
 if the initial empty case is omitted.
+
+## When does cancellation compute parity?
+
+Use arbitrary masks with both renewal markers always
+present. The variable input is the subset of live
+ports at a boundary. Allow no other live helpers.
+Require the final *presence* bit to be its parity.
+Pay for producing the initial state and observing
+the final one separately.
+
+One slot is a directed graph on the members.
+There is an arrow i → j if i's offer engages
+a veto at j. Remove every vertex with an incoming
+arrow from the starting set, simultaneously. Loops
+are allowed. After a prefix the reachable sets
+should be exactly the independent sets of the union
+of its graphs. In one direction both ends of any
+earlier arrow cannot have survived. In the other
+direction the desired set itself passes the prefix
+unchanged.
+
+Try to derive all of the following.
+
+* Check all inputs of sizes one, two and three
+  only. A loop loses a singleton. An asymmetric
+  first conflict on a pair would leave a singleton
+  which must survive. If two first conflicts tie
+  at the earliest time on a triple, that triple
+  can disappear together. Does ruling out these
+  cases suffice on every input?
+* Price the construction on n live indicators.
+  If the first effective slot affects at most one
+  pair, discard one endpoint when establishing a
+  lower bound on the remaining suffix. Try for
+  exactly n−1 slots with arbitrary masks.
+* Classify who survives when the parity is odd.
+  Earliest conflict takes out two, leaving the
+  third. Vary the schedule to program that choice.
+  Are the cheapest programs exactly rooted binary
+  trees at this interface? Does spending more
+  buy non-tree behavior? Compare even programs
+  with identical Boolean functions at each cut
+  where private clocks reveal a different identity.
+
+Use Lean for the general assertions. For finite
+searches retain the previous resource limits. Try
+enumerating small cases independently. Include
+bad loops, accidental directions and shared
+earliest pairs as negative controls.
+
+### What the tests guarantee
+
+The [graph interpretation](../../Pinwheel/Collective/CancelApply.lean)
+and [range rule](../../Pinwheel/Collective/CancelGraph.lean)
+hold for arbitrary masks with full renewal. Reachable
+here means varying the initial set, never the masks.
+
+[Cancel.three](../../Pinwheel/Collective/CancelThree.lean)
+proves the first test. On any current set being
+tested either there is no arrow, or a pair x,y
+interacts in both directions. The latter uses
+different offers since no loop is allowed. A
+third speaker must use one of those two offers
+and causes an incoming arrow to the other member
+of the pair. That is the forbidden triple. A
+silent member cannot lose either, by reciprocity
+of any first conflict. The only loss is exactly
+two. Every subset of the survivors was already a
+fixed point of that step. Apply the tests again
+to that domain.
+
+For the lower bound, keep y in the test domain
+and discard just x. All subsets of what remains
+are unaffected by this operation. Consequently a
+correct program needs at least **n−1** steps.
+The fixed tests cover all 4,294,967,296 inputs at
+n = 32 with 5,488 nonempty subsets.
+
+[Cancel.classification](../../Pinwheel/Collective/CancelPlan.lean)
+proves the equality case for nonempty groups.
+Regard a group of alternatives as a block. Test
+every choice of one representative per block.
+At optimal cost every such choice must produce
+a pair immediately. If representatives of two
+specific blocks speak, every member of every
+other block is silent as those choices vary.
+Hence **all** members of the two selected blocks
+must serve as speakers in their turn. Every
+cross pair removes each other. Either surviving
+member in the union could have been tested alone.
+Regard the union as a new block and repeat.
+This constructs a rooted binary tree with
+an allowed order on the internal nodes. The
+converse also holds. The
+[postorder compiler](../../Pinwheel/Collective/CancelCompiler.lean)
+achieves that length on any tree of distinct leaves.
+At this interface the live set is empty or contains
+an actual input representative. Different orders
+of independent interactions can give different
+private dates.
+
+### Can extra length buy a different computation?
+
+Test four leaves a,b,c,d. Pair a with b, then a
+with c, then b with d. Finally let {a,c} and {b,d}
+meet. The first pair in every triple containing
+a,b is a,b. But on a,c,d the answer is d while on
+b,c,d it is c. A tree would have to treat a and b
+interchangeably in those last two triples.
+
+For a larger separation, partition n inputs into
+p rows and q columns. Visit their p×q grid of pairs
+in alternating directions, turning at the end of
+each row. Consecutive cells share an endpoint.
+On their triple of endpoints insist on cancelling
+the earlier edge. If the order of first conflicts
+is forced, **pq distinct slots** are necessary.
+Can we do this in exactly pq slots, including all
+within-side parities? At the start of a row
+try putting *all earlier rows* on the same side
+as the first column. In the last row put *all
+earlier columns of that row* on the side of that
+row. Those additions should cost no extra slot
+because each side is already a block of mutually
+incompatible survivors.
+
+For p = q = n/2, compare n−1 with n²/4 under the
+same clocks, masks and public bit definition. The
+only change is the specified identity of the
+survivor of certain triples. Try to determine the
+largest possible forced chain, and the shortest
+schedule for an arbitrary consistent set of
+survivor requests. A unit of comparison is a
+12-tick slot, not a TX bit. Check separately
+whether timing the private clocks gives a route
+to an even stronger result.
