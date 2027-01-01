@@ -143,3 +143,67 @@ by using a ready helper just as a listener on the
 first date. Account for where closed dates are
 specified and for all detector and relay charges.
 The limits above apply.
+
+## How much does reusing this site cost?
+
+The answer depends on how many *different incomplete*
+job registers can reach the boundary. Specify any
+nonempty family of possible registers. Count distinct
+ones missing at least one job. Restore the helper
+to ready and leave every job bit alone. For fixed
+code and an installed group covering every job the
+minimum is
+
+| Incomplete registers | Slots | Includes the unrestricted problem for |
+| --- | ---: | --- |
+| None | 1 | zero jobs |
+| One | 2 | one job |
+| Two or more | 3 | two or more jobs |
+
+[The lower bound](../../Pinwheel/Collective/FlowReclaim.lean)
+works even for macros which use the extra phase
+inside. Enter with every A hold at 5. This is
+one of the representations required by the contract.
+No code of length zero can wake the helper. Whenever
+a job is missing, the helper and that job both start
+at 5. Their first transition agrees, independent of
+what either listens to. One slot cannot separate them.
+To separate them in two, the first must wake them
+both. A further transition from the same held phase
+would still agree. But waking from 5 needs no A
+renewal **and no B vote**. This makes every job
+ready, erasing all inputs of this kind. One remaining
+slot cannot reconstruct two different final registers.
+This proof does not cover a caller that guarantees
+some more restrictive phase at entry.
+
+[The matching programs](../../Pinwheel/Collective/FlowRestart.lean)
+need no additional site. For the full register just
+expire A. For one incomplete register Y, let the
+jobs outside Y vote at A against everybody. In the
+second slot the helper votes at A against the jobs
+outside Y. Expire A in both slots. On input Y
+the first vote is silent and the second writes Y.
+On full input the first vote stops everybody and
+the second releases them all.
+
+The three-slot solution is a **general masked write**.
+From X produce (X ∩ K) ∪ P. Include the helper among
+these sites. To reclaim it choose K = everybody,
+P = just the helper.
+
+1. Use [Binary.A K](../../Pinwheel/Collective/FlowBinaryStep.lean).
+   Ready sites in K park on B. Other ready sites
+   join the old A holds.
+2. Binary.B with an empty mask releases A. Nobody
+   could send. The old X ∩ K stays on B.
+3. Everybody now free votes at A against the complement
+   of P while B clears. These voters are exactly the
+   sites outside X ∩ K. Each gets in iff in P.
+
+Thus the caller can admit new participants while
+reclaiming the helper at the same cost. The two
+masks are local. All public marker bits are fixed.
+The first two steps come from the two-setting
+dictionary and the last from the earlier fallback
+construction. `flow-proof-231..232`, standard axioms.
