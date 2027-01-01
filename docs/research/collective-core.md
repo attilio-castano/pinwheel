@@ -667,3 +667,50 @@ rejection. An attempted interpreted diagnostic of four
 prefixes in 02 reached its 24 CPU second limit with
 no output (exit 152). The corrected kernel decision
 succeeded at 03 and is now in the tracked source.
+
+### A 20-slot witness
+
+The [phase search](../../scripts/collective/four_search.py)
+at `a0cd59fd` visited 409 codes by its stopping point,
+with 11,939 partial maps from 256 question functions.
+It counted 348,185 table visits and outgoing map trials.
+The shortest answer **in the restricted library** costs
+20. The [kernel check](../../Pinwheel/Collective/FlowShortSpare.lean)
+and reuse proof work at every width. Local
+`language-search-02`, `flow-proof-119` and
+`language-unit-08` (90 targeted tests, before adding
+the short word to Python).
+
+The same search log records the two-site BFS. Four
+reaches all 24 permutations with 912 injective prefixes
+and maximum shortest length 17, Core all 24 with 2,976
+prefixes and maximum 7. With mandatory expiry on a
+negative answer, even independent listeners gave
+only two permutations with 906 prefixes. This last
+obstruction is for two data sites with no spare.
+The priority check at four sites saw 75 weak orders
+and 358 feasible permutations in the relaxation.
+The worst coordinate differed from its better sign
+on eight inputs.
+
+### From a person to a group
+
+Try substituting a whole team S for a control in
+both words. Do this **without consulting the input**.
+Test all four possibilities for the membership bits
+in S, including empty, and likewise for unrelated
+sites. A mixed team is the dangerous case. Once
+Wake fires, an absent voter may answer even when
+somebody on the team was present at the start.
+Keep a counterexample if this changes the gate.
+
+The target is to flip one bit iff S is silent.
+If it works, include all lower bits already updated
+in S, beginning with the lowest bit. This should add
+one modulo the counter size iff an external team was
+silent, and leave all voters and the spare usable on
+the next round. Compare reading each answer and
+counting locally with counting on the wire and
+using the result to drive another action. Check
+the transition, the sum, role costs and raw semantics.
+Keep the same search and replay limits.

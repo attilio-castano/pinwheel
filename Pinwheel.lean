@@ -570,6 +570,7 @@ import Pinwheel.Collective.FlowFourRoles
 import Pinwheel.Collective.FlowSpare
 import Pinwheel.Collective.FlowSpareWord
 import Pinwheel.Collective.FlowHelp
+import Pinwheel.Collective.FlowShortSpare
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel
