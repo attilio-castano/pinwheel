@@ -62,9 +62,9 @@ def sources(tape, width, split):
     end = origin+4*((tape.depth+1)*(tape.n+1))
     for name, line, pos, word in tape.offers():
         if name == "gate":
-            # Prime the observer with two missed tests after its initial LOW.
-            word = "0"+word
-            start = origin-4-(2 if width == 4 else 0)
+            # Keep the gate closed for at least three observer ticks before phase zero.
+            word = "0"*scale+word
+            start = origin-4*scale-(2 if width == 4 else 0)
             require(width == 2 or len(word) <= split, "W=4 clock holds low while waiting")
             mode = width
         else:
@@ -79,10 +79,11 @@ def sources(tape, width, split):
         yield Offer("tail", "B", "0", end-3, 0, 0)
 
 
-def run(runner, name, tape, width=4, *, delay=0, skew=0, wrong=False, split=MAX_BITS):
+def run(runner, name, tape, width=4, *, delay=0, skew=0, wrong=False, split=MAX_BITS,
+        late=False):
     """Delay is in guard ticks. Skew adds fast ticks to ordinary veto sources only."""
     p = Profile(width, tape.n+1)
-    raw = simulate(tape, width, delay, wrong=wrong)
+    raw = simulate(tape, width, delay, wrong=wrong, late=late)
     items = tuple(sources(tape, width, split))
     scale = 4//width
     images = [u.image for u in items]
@@ -100,7 +101,7 @@ def run(runner, name, tape, width=4, *, delay=0, skew=0, wrong=False, split=MAX_
     wires = [OPEN]*guard+[(tuple(lines["Y"]), tuple(lines["B"]))]
     plans = bank.plans(images)
     bank.launch(plans[:-1], [len(u.piece) for u in items], 0)
-    bank.launch(plans[-1:], [tape.depth+2], FIRST-p.low-3-ACCEPT)
+    bank.launch(plans[-1:], [tape.depth+2], FIRST-p.low-4-ACCEPT+int(late))
     for plan, u in zip(plans[:-1], items, strict=True):
         bank.supply(plan, TAG, 0, u.piece, 4, skew=u.clock-START)
     release = FIRST+len(raw.inputs)
@@ -121,12 +122,14 @@ def run(runner, name, tape, width=4, *, delay=0, skew=0, wrong=False, split=MAX_
     actual = p.read(stop, FIRST+p.period*(tape.depth+1))
     require((tape.answer != actual) == wrong, "Timestamp discrepancy")
     match(guard, "feedback", tr.column(16, True)[FIRST:release], raw.enable)
-    pins = tr.column(19)[FIRST-2:release]
-    require(all(v < 2 for v in pins[:2]), "B open before start")
+    lead = 3-int(late)
+    require(all(v < 2 for v in tr.column(19)[FIRST-lead:FIRST]), "B open before start")
+    require(tr.column(16, True)[FIRST-1] == int(late), "Initial LOW clearance")
+    pins = tr.column(19)[FIRST:release]
     # Intermediate closed ticks may legitimately see the tails of vetoes.
     mask = lambda data: bytes(v if v & 2 else 0 for v in data)
-    match(guard, "tests", mask(pins[2:]), mask(raw.inputs))
-    report.update(k=p.k, periods=periods, width=width, origin=FIRST, skew=skew, delay=delay,
+    match(guard, "tests", mask(pins), mask(raw.inputs))
+    report.update(k=p.k, periods=periods, width=width, origin=FIRST, skew=skew, delay=delay, late=late,
                   path=tuple(tape.path()), expected=tape.answer, answer=actual, split=split,
                   names=[(u.who, u.line) for u in items], edits=[s.support for s, _ in tape.steps],
                   sweeps=tape.depth, tx_bits=sum(len(u.piece) for u in items), rx_bits=0,
@@ -153,6 +156,7 @@ def paired(a, b, changes):
                 edits[name] = edits.get(name, 0)+diff.bit_count()
     require(edits == changes, f"Wrong voter edits {edits}")
 
+
 def switch_small(runner):
     programs = ((4, 2, 3, 1), (1, 1, 1, 1))
     reports = []
@@ -174,6 +178,10 @@ def switch_controls(runner):
            for d in range(2) for j in range(2)]
     for report in seq[1:]:
         paired(seq[0], report, {})
+    residual = run(runner, "residual", tape, delay=1, late=True, wrong=True)
+    require(residual["answer"] == (0, 0) and residual["stops"][-1] == 402,
+            "Expected initial LOW at phase zero")
+    seq.append(residual)
     pair = [run(runner, f"fast-{d}", tape, width=2, delay=d, wrong=bool(d))
             for d in range(2)]
     paired(*pair, {})

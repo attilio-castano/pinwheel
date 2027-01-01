@@ -45,6 +45,11 @@ class Switches(unittest.TestCase):
         p = Profile(2, 4)
         self.assertEqual((p.read(a.stop, 24), p.read(b.stop, 24)), ((1, 1), (3, 0)))
 
+    def test_initial_low(self):
+        tape = Tape(2, ((Switch.make((1, 1, 3)), (True,)),))
+        self.assertEqual(simulate(tape, 4, 1).hits, (8, 36, 52, 68))
+        self.assertEqual(simulate(tape, 4, 1, late=True, wrong=True).hits, (0, 16, 32, 48))
+
     def test_byte(self):
         p = Profile(2, 257)
         self.assertEqual((p.low, p.high), (256, 256))

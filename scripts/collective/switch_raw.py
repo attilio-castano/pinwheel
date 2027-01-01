@@ -62,7 +62,7 @@ def run(profile, credits, gate, force, delay=0):
     return Raw(hits[-1]+profile.high+3, tuple(hits), bytes(pulse), bytes(samples))
 
 
-def simulate(tape, width=4, delay=0, *, wrong=False):
+def simulate(tape, width=4, delay=0, *, wrong=False, late=False):
     profile = Profile(width, tape.n+1)
     mask = resolved(tape)
     require(mask == tuple(x for row in tape.rows for x in row), "Incorrect resolution")
@@ -70,6 +70,10 @@ def simulate(tape, width=4, delay=0, *, wrong=False):
     gate, force = bytearray(end), bytearray(end)
     gate[::width] = bytes(x != SHUT for x in mask)
     force[::width] = bytes(x == FORCE for x in mask)
+    require(delay in (0, 1), "Expected at most one tick of feedback delay")
+    if late and delay:
+        # The initial LOW, still driven one tick before phase zero, returns here.
+        force[0] = True
     drain = b"\1"*(profile.period*(len(tape.steps)+2)+profile.high+4)
     raw = run(profile, tape.depth+2, gate+drain, force+drain, delay)
     require(play(None, tape.rows) == tape.answer, "Wrong phase prediction")
