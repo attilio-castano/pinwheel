@@ -1860,3 +1860,30 @@ including one, at exactly 8n−2 and 4n+5 slots.
 Local `flow-proof-161..162`, standard axioms only.
 The temporary flag at U is observationally redundant,
 as the representation law requires.
+
+### Changing coordinates with two writes
+
+The controlled flip has a useful explanation too.
+To flip i when j is present, first flip i regardless,
+leaving the **new** value in the flag. Do the same
+trim twice, testing j and removing i and j on failure.
+With j present both pass. With j absent exactly one
+fails and i ends clear. Which trim failed survives in
+the flag. Complement it. Now B(i) opens a shut flag.
+On an open flag, j is absent and offers early, so
+B(i) adds i. Thus the only conditional addition is
+to the case where it restores the **original** one.
+Close with A(∅). All bystanders keep their bits.
+
+[Binary.controlled_ok](../../Pinwheel/Collective/FlowBinaryControl.lean)
+checks that 13-slot word. To exchange empty and D
+choose i in D, use i to flip every other bit of D,
+exchange empty and i and do the flips again. This
+[change of coordinates](../../Pinwheel/Collective/FlowBinaryBasis.lean)
+is its own inverse. It works equally well for a
+merge. [Binary.center_ok](../../Pinwheel/Collective/FlowBinaryEdit.lean)
+gives precisely the same interface as the two-role
+libraries, with prices 34n−28 and 30n−21 at n ≥ 1.
+Local `flow-proof-163..165`. Now share the **entire
+walk** including the price argument, and use one
+packet comparison across all three libraries.

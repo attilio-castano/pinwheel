@@ -611,6 +611,9 @@ import Pinwheel.Collective.FlowBinaryStep
 import Pinwheel.Collective.FlowBinarySweep
 import Pinwheel.Collective.FlowBinaryFlip
 import Pinwheel.Collective.FlowBinaryHalf
+import Pinwheel.Collective.FlowBinaryControl
+import Pinwheel.Collective.FlowBinaryBasis
+import Pinwheel.Collective.FlowBinaryEdit
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel
