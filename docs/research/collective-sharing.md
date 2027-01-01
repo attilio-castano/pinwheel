@@ -348,3 +348,38 @@ while putting empty space on the other. For the
 prescribed-marker test, choose any legal setting of
 the other axis when comparing. Local
 `flow-proof-271..272`, standard axioms.
+
+### All three bounds are sharp
+
+[Warmup](../../Pinwheel/Collective/FlowWarmup.lean)
+proves the elementary size obstructions. To require
+two votes there must be two sites. A possible,
+non-compulsory vote needs two local input values.
+The same study found a less obvious obstruction to
+shorter preparation. Try to do everything with the
+last pair of phases, 5 and 7. After two slots we
+can already reach either of these. Even on A we can
+require just absence using 5 with no marker. Why
+keep 4?
+
+* Require **12** on A. Some site must be in phase 5
+  when silent. Otherwise admitting a vote implies
+  admitting absence as well (`need5`).
+* Require **0** on A **and be silent and completely
+  indifferent on B**. Now someone needs 4. At 5
+  with no A pulse or marker, an arriving B vote
+  would affect the outcome regardless of listening.
+  Without 4, the required tolerance on B implies
+  tolerance of A renewal (`need4`).
+
+[Share.uniform](../../Pinwheel/Collective/FlowWarmupLength.lean)
+shows that a common prefix preparing these two
+interfaces from cold must last at least **three
+slots**. At length two, reaching 4 requires a vote
+at the second A time. Reaching 5 forbids that vote.
+Only the public **A votes** have to agree during
+preparation. Extra sites, changing markers, private
+inputs and different B traffic are allowed. This
+bounds the uniform repertoire. The
+latency of an individual probe may be shorter. Local
+`flow-proof-273..274`, standard axioms.
