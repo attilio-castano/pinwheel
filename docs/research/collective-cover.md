@@ -177,3 +177,47 @@ the table at the end by an arbitrarily powerful
 decoder does nothing to this bound. We would need
 to change what information reaches that decoder.
 Local `flow-proof-277..280`, standard axioms.
+
+### One extra slot
+
+[Cover.correct](../../Pinwheel/Collective/FlowCoverStation.lean)
+gives the matching schedule without requiring the
+full proposed observation. Use one standby site per
+job. It listens to both times at that job and at
+no other job. Keep both markers. Sample both offers
+at every job. The meter increments exactly when the
+grant is duplicated. A standby site remains ready
+exactly when there is a gap. Ask for an A vote
+from **all** standby sites in one more slot. The
+answer rule is now a zero test on the sum of the
+number of duplicates and one indicator of any gap.
+No need to send an n-bit gap vector to a controller.
+The formal `sufficient` result uses readiness to
+decode. The additional public vote and actual
+transport still need to be connected. Local
+`flow-proof-281`, standard axioms.
+
+## Trade time for space, or change the meter
+
+Try to retire the two sites for a job together at
+their **last** offer. Let each listen to the other
+provider's decision in the very slot that records
+its own grant. The [last-use rule](../../Pinwheel/Collective/FlowPlace.lean)
+should preserve the original public grants and
+relay bills even if the input to later decisions
+was produced by the same vote. A duplicated grant
+would leave both sites held, like an omission.
+Expect one survivor for each correct job. Can we
+test two such jobs per slot with the existing
+meter? Charge the reads and the loss of the two
+original registers. Compare with a monitor that
+keeps those registers.
+
+Also ask how many independent counters, each using
+the current meter's masks, would remove the need
+for any standby site or re-query. Allow an arbitrary
+joint decoder of their full counts, a stronger
+interface than the deployed table. Compare with a
+single change of the event predicate, counting when
+exactly one vote arrived. Test both directions
+under the same arbitrary-input condition.

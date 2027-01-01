@@ -714,6 +714,7 @@ import Pinwheel.Collective.FlowCover
 import Pinwheel.Collective.FlowCoverBlind
 import Pinwheel.Collective.FlowCoverCount
 import Pinwheel.Collective.FlowCoverLast
+import Pinwheel.Collective.FlowCoverStation
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel
