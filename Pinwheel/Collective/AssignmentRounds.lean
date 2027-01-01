@@ -66,9 +66,11 @@ theorem allocate : supplyList d (k+1) zs =
 theorem beginWith (e : Standings.Same d f (asks ps)) : ps.length = d := by
   simpa [asks] using e.1
 
+def allOn (rs : List (List (Pulse ι))) (i : ι) := ∀ ps ∈ rs, direct ps i
+
 theorem packet (z : Roles g c o) (hi : Member g o i) (l : Live t i)
     (v : Linked g c o s t) (r : Standings.Table g c s f zs)
-    (e : Standings.Aligned d f (slots rs)) :
+    (e : Standings.Aligned d f (slots rs)) (h : allOn rs i) :
     let x := replay g c o t rs
     let levels := supplyList d rs.length zs
     Live x.finish i ∧ x.relayHits i = evaluate (choices rs i) levels ∧
@@ -79,8 +81,9 @@ theorem packet (z : Roles g c o) (hi : Member g o i) (l : Live t i)
   have a : Standings.Aligned d f (asks ps :: slots rs) := e
   obtain ⟨b,w⟩ := a.cons
   obtain ⟨live,x,y⟩ := roundPay (ps:=ps) z hi l
-  rw [scale z v,firstLevel r b,beginWith b] at x y
+  rw [scale z v (h _ List.mem_cons_self),firstLevel r b,beginWith b] at x y
   obtain ⟨finish,u,h⟩ := ih live (returnTo z v) (r.shift b) w
+    (fun _ a => h _ (List.mem_cons_of_mem _ a))
   dsimp only
   rw [combine,List.length_cons,allocate]
   refine ⟨finish,?_,?_⟩
@@ -90,13 +93,13 @@ theorem packet (z : Roles g c o) (hi : Member g o i) (l : Live t i)
     omega
 
 theorem reader (z : Roles g c o) (hi : Member g o i)
-    (fit : ∀ i, f i < 2^d) (e : Standings.Aligned d f (slots rs)) :
+    (fit : ∀ i, f i < 2^d) (e : Standings.Aligned d f (slots rs)) (h : allOn rs i) :
     let w := tape c o a rs
     let levels := supplyList d rs.length (Standings.roster g c a d f)
     w.length - Standings.rLeft g w i = 1 + evaluate (choices rs i) levels ∧
     Standings.dLeft g w i = 1 + levels.sum := by
   have l := availableCover (g:=g) (a:=a) (z.apart i hi.1 hi.2)
-  obtain ⟨_,r,b⟩ := packet z hi l linked (Standings.loaded fit) e
+  obtain ⟨_,r,b⟩ := packet z hi l linked (Standings.loaded fit) e h
   dsimp only
   have h := (Duplex.price g initial (tape c o a rs) i).1
   rw [Standings.rLeft,Nat.sub_sub_self h,Standings.dLeft,width e]

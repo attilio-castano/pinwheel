@@ -21,6 +21,7 @@ structure Linked (g : Group ι) (c o : Field ι) (s t : States ι) : Prop where
 structure Pulse (ι : Type) where
   key : Column ι
   marked : Field ι
+  test : Field ι
 
 inductive Event (ι : Type) where
   | compare (p : Pulse ι)
@@ -33,7 +34,7 @@ def plain (c : Field ι) : Event ι → Action ι
 def tap (c o : Field ι) (p : Pulse ι) : Action ι :=
   let u := digit c p.key
   ⟨fun i => if o i then (if p.marked i then .left else .silent) else u.offer i,
-    fun i => if o i then ⟨false,true⟩ else u.drop i, full⟩
+    fun i => if o i then ⟨false,p.test i⟩ else u.drop i, full⟩
 
 def listen (c o : Field ι) : Event ι → Action ι
   | .compare p => tap c o p

@@ -19,7 +19,7 @@ def light : Nat → Nat → List Bool
 
 def prepare : List (Column ι) → (ι → Nat) → List (Pulse ι)
   | [],_ => []
-  | p::cs,b => ⟨p,fun i => decide (0 < b i)⟩ :: prepare cs (fun i => b i - 1)
+  | p::cs,b => ⟨p,fun i => decide (0 < b i),Standings.always⟩ :: prepare cs (fun i => b i - 1)
 
 def script (us : List (Field ι)) (plans : List (ι → Nat)) :=
   plans.map (prepare (Standings.mark Standings.always us))
@@ -91,13 +91,28 @@ theorem overlap (plan : Plan d ys) :
   simp only [evaluate,shared,List.map_cons,List.zipWith_cons_cons,List.sum_cons] at ih ⊢
   rw [e,ih]
 
+theorem allPrepared : direct (prepare cs b) i := by
+  induction cs generalizing b
+  · simp [direct,prepare]
+  rename_i p cs ih
+  intro q h
+  rw [prepare] at h
+  rcases List.mem_cons.mp h with rfl|r
+  · rfl
+  · exact ih q r
+
+theorem continuous : allOn (script us plans) i := by
+  intro ps h
+  obtain ⟨b,_,rfl⟩ := List.mem_map.mp h
+  exact allPrepared
+
 theorem balances (z : Roles g c o) (hi : Member g o i)
     (p : Plan us.length (demand plans i)) :
     let w := tape c o a (script us plans)
     let levels := supplyList us.length plans.length (Standings.listOf g c a us)
     w.length - Standings.rLeft g w i = 1 + shared levels (demand plans i) ∧
     Standings.dLeft g w i = 1 + levels.sum := by
-  have e := reader (a:=a) z hi (Standings.label_fit us) (aligned (plans:=plans))
+  have e := reader (a:=a) z hi (Standings.label_fit us) (aligned (plans:=plans)) continuous
   dsimp only at e
   rw [pattern,overlap p,show (script us plans).length = plans.length by simp [script]] at e
   exact e

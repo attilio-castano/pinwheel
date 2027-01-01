@@ -22,6 +22,11 @@ def after (g : Group ι) (c o : Field ι) (t : States ι) (q : Pulse ι) :=
 def hears (g : Group ι) (c o : Field ι) (t : States ι) (q : Pulse ι) :=
   (vote g (tap c o q) t).right
 
+def filtered (ps : List (Pulse ι)) (i : ι) (bs : List Bool) :=
+  bs.zipWith (fun b q => b && q.test i) ps
+
+def direct (ps : List (Pulse ι)) (i : ι) := ∀ q ∈ ps, q.test i = true
+
 theorem stays (l : Late t i) : Late (after g c o t q) i := by
   rcases l with e|e <;> simp [after,Late,next,Duplex.update,e,tap,full] <;> grind
 
@@ -29,10 +34,9 @@ theorem lateOff (l : Late t i) : off (t i) = true := by
   rcases l with e|e <;> rw [e] <;> rfl
 
 theorem nextListen (hi : Member g o i) (l : Live t i) :
-    after g c o t q i = if hears g c o t q then .b6 else .live := by
+    after g c o t q i = if hears g c o t q && q.test i then .b6 else .live := by
   unfold Live at l
   simp [after,hears,next,l,tap,hi.2,Duplex.update]
-  rfl
 
 theorem charge (hi : Member g o i) (l : Live t i) :
     (offers (tap c o q) t i != .silent).toNat = (q.marked i).toNat := by
