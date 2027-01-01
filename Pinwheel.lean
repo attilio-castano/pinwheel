@@ -699,6 +699,8 @@ import Pinwheel.Collective.FlowPolicyCode
 import Pinwheel.Collective.FlowBand
 import Pinwheel.Collective.FlowPort
 import Pinwheel.Collective.FlowParallel
+import Pinwheel.Collective.FlowEvent
+import Pinwheel.Collective.FlowSharedStep
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel
