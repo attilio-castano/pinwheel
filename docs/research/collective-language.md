@@ -1258,3 +1258,42 @@ choice differs. Arbitrary separate offers cannot replace
 that distinction. Local `flow-proof-188..189`, standard
 axioms. Attainment still needs a single programmed
 network serving the entire alphabet.
+
+### The matching program
+
+[Horizon.exact_size](../../Pinwheel/Collective/FlowHorizonExact.lean)
+attains the whole alphabet with two independent
+transmitters and **2t−1 receiving sites for t > 0**.
+`receivers` proves that fewer direct sites cannot
+hold all those possibilities. The formula also covers
+the empty schedule with no receivers.
+
+* Use one marker site per A position. It listens at
+  that A time only. Its output is ¬A.
+* At each position j except the last, a data site
+  listens at B once, then at every A strictly later.
+* Keep both holds until the final slot. Suppress the
+  final B and release its holds during that slot.
+  Keep A throughout. The [cell proof](../../Pinwheel/Collective/FlowHorizonCell.lean)
+  gives a data output of **Bⱼ OR no later A**. A past
+  B hold protects the site against all those A votes
+  and always wakes at the end. If it missed B, the
+  first later A takes it out of circulation.
+
+Each [record](../../Pinwheel/Collective/FlowHorizonEntry.lean)
+is thus legible in parallel. The held marker of greatest
+index reveals the cut, or there is no such index. Before
+that cut read back every B bit. All later data sites are
+ready. To supply a particular nonblank record, send its
+prefix, one A, then silence for the rest of the frame.
+Two sites suffice, one per time in a slot. Only their
+offer bits depend on the message.
+
+The [handoff](../../Pinwheel/Collective/FlowHorizonWire.lean)
+works more generally. Offer from an existing register
+on any prearranged subsets. The wires take two ORs per
+slot. A site may only offer on one side in a slot.
+The program preserves the input register and returns
+the record in the same direct format. No host needs to
+locate the last A. Local `flow-proof-190..193`, including
+the joint checks in 193 with standard axioms.

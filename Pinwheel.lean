@@ -628,6 +628,10 @@ import Pinwheel.Collective.FlowRelabel
 import Pinwheel.Collective.FlowLabels
 import Pinwheel.Collective.FlowHorizon
 import Pinwheel.Collective.FlowHorizonCount
+import Pinwheel.Collective.FlowHorizonEntry
+import Pinwheel.Collective.FlowHorizonCell
+import Pinwheel.Collective.FlowHorizonWire
+import Pinwheel.Collective.FlowHorizonExact
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel
