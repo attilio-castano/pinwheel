@@ -685,6 +685,10 @@ import Pinwheel.Collective.FlowAllPhases
 import Pinwheel.Collective.FlowPaintPhase
 import Pinwheel.Collective.FlowRetain
 import Pinwheel.Collective.FlowStorage
+import Pinwheel.Collective.FlowLend
+import Pinwheel.Collective.FlowBorrow
+import Pinwheel.Collective.FlowNoPilot
+import Pinwheel.Collective.FlowPhaseSession
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel

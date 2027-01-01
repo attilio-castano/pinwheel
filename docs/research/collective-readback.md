@@ -275,3 +275,35 @@ preserves intermediate observations or drain dates
 without checking them. Try using the same fresh sites
 through loading and waiting. Use the comparison
 limits above.
+
+### Share the pilot's job
+
+[Capture.lend](../../Pinwheel/Collective/FlowLend.lean)
+uses the order **offer, then listen**. On date i the
+second copy can still speak for sure. Later holds
+cannot affect that vote. The middle pulse releases
+the first B records. Every second copy is still ready.
+
+[Capture.reduced](../../Pinwheel/Collective/FlowNoPilot.lean)
+proves that a missing B pulse cannot matter to the
+remaining **register**. Only a source at 5 can need
+that pulse, and then its own second copy must be free.
+After this step no 4 or 5 is left. If the final A vote
+is missing, no data site is ready to take it either.
+The public votes need not match. In particular a
+single ready input exhausts the second copy and the
+B vote disappears. The last A can also recruit many
+senders. No blanket savings in relay credits follow.
+
+[Capture.wrap](../../Pinwheel/Collective/FlowPhaseSession.lean)
+checks a complete schedule on **3n sites** for
+n positive, every source addressed once. Load in
+three slots, wait t slots with a guaranteed speaker
+among the copies, read in 2n+3. The cold prefix pays
+for alignment before the sensitive B interaction.
+The unused pilot coordinate in the specification is
+absent from the physical group. The proof includes
+it as a constant when expressing the output with the
+same table as above. This result concerns the register
+after the read. Use the exact four-class interface
+inside it. `flow-proof-251..254`, standard axioms.
