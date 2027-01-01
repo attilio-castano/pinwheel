@@ -122,3 +122,69 @@ can use these ideas and where a static cover fails.
 Compare a path, groups of tied jobs, disconnected
 components and an exclusive choice between whole
 programs. Stay within the same comparison limits.
+
+## A complete test for a list of cuts
+
+[Cut.check and Cut.compiled](../../Pinwheel/Collective/FlowCutVote.lean)
+give two equivalent ways of verifying **every**
+program of the stated form against a priority
+graph. Each slot is an A vote, with both markers.
+Its S and L can overlap in the proposed program.
+Require the right final ready/early register for
+every direct input with any compatible phases.
+There are n sites. No temporary sites, changes of
+renewal, phase tricks or B votes.
+
+One test uses requests. Try each job alone,
+then every pair. For each triple try all three
+together and inspect only the *last* job.
+That suffices. In total this asks for
+
+    n + 2·choose(n,2) + choose(n,3)
+
+output bits, in place of all n·2ⁿ. The
+[static test](../../Pinwheel/Collective/FlowCutOrder.lean)
+is often simpler.
+
+1. S and L are disjoint in every vote. A
+   singleton could otherwise disappear.
+2. Each conflict appears at least once from
+   earlier speaker to later listener. Every
+   such appearance is a conflict.
+3. A later speaker may point to an earlier
+   listener **only after** the opposite
+   direction has already occurred.
+4. Apply the shortcut test to the first
+   appearances. This accounts for speakers
+   who might later disappear.
+
+[Why reverse contacts are harmless](../../Pinwheel/Collective/FlowCut.lean).
+Two survivors of any prefix have never faced
+each other in it. If the lower job survives
+every pair test, the proposed reverse contact
+requires the forward one in the strict prefix.
+Otherwise the later job is still there in the
+pair test, and the lower one loses. Consequently
+every active contact is forward. In a single
+cut, every speaker is outside the listeners.
+It gives exactly the same result as a greedy
+pass over the edges of that cut. The earlier
+proof now applies verbatim.
+
+In a [repair](collective-language.md#test-a-repair-policy)
+on these jobs, route this program into the n
+sites after recording. Its t cuts take t slots.
+The same grants can immediately feed the next
+program. A separate final probe of any one job
+gives n+1+t+1 slots overall. The original n-vote
+pass can sample a grant in place. Charge the
+extra probe when comparing them.
+
+`flow-proof-218..220` check these results,
+including the conditional device theorem under
+`Readout`, with standard axioms. The test says
+nothing about whether the old public answers
+or charges match. Recompute all budgets and TX
+tapes after a rewrite. Do not apply this rule
+across a release or a measurement used by the
+caller.
