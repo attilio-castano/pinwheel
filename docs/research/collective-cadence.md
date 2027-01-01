@@ -282,3 +282,15 @@ changes the identity of the source driver between
 the initial pilot and the two replays. Check that
 digest separately against both versions. Keep every
 other comparison and the trace digest unchanged.
+
+### Both digital replays
+
+`cadence-01` at clean `81d2698e` matched the
+predicted digest and all 3,460,352 chip edges
+per model. All 25 cases matched their pilots
+with the driver check above and the two metadata
+differences for replay and partitioning. RTL and
+guard-03 gate reports were identical (SHA-256
+`651d2cde29da63943239246ca0db8dd01d4225a44b7eed1c4049d2dbd7a95170`).
+This reproduces the joint decision and both silent
+timing failures at both digital cuts.

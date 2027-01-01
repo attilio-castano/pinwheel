@@ -9232,3 +9232,16 @@ in `build/collective/` checked the
 [spare and terminal cases](collective-self.md#from-a-sampled-ready-execution).
 These are regenerable Lean builds. Keep their logs
 locally. No qualification result is affected.
+
+### Joined decisions and raw frames, January 1
+
+`build/collective/cadence-01/passed.json` records the
+[25 replay results](collective-cadence.md#both-digital-replays)
+and the unchanged trace after the bank driver change.
+Keep traces, source pilots and identified gate inputs.
+`selfclock-proof-07..11` checked the
+[recurrence to BUSY](collective-self.md#program-to-one-reply).
+`SelfClock.byteTable`, `driven`, `Sink.On.last` and
+`Sink.read` report only standard axioms. The Lean logs
+are regenerable, the hypotheses on the raw signals
+remain material.

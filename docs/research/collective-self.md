@@ -390,3 +390,9 @@ Generation of the inputs by TX remains a separate
 obligation. The theorem does not claim that one 16-bit
 transfer holds every table, or that this is an efficient
 replacement for ordinary RAM.
+
+Try a stronger construction than independent billing.
+A [collective switch](collective-switches.md) can aim
+to implement f and identity together, using one changed
+test per moved label and the very same minimum miss
+vector on both branches.

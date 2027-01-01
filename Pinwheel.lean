@@ -378,6 +378,9 @@ import Pinwheel.Collective.SelfClockWire
 import Pinwheel.Collective.SelfClockApply
 import Pinwheel.Collective.SelfClockRead
 import Pinwheel.Collective.SelfClockByte
+import Pinwheel.Collective.SwitchAtoms
+import Pinwheel.Collective.SwitchPrice
+import Pinwheel.Collective.SwitchLower
 import Pinwheel.Collective.SinkClock
 import Pinwheel.Collective.SinkPulse
 import Pinwheel.Collective.SinkStart
