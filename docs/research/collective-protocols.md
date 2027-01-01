@@ -82,6 +82,12 @@ alternative method uses a specified comparison model.
 A programmable CPU or a different feedback network
 can lie outside it.
 
+Local research commits are preserved. The
+[publication audit](collective-review.md) identifies
+the full-range overage and the measured review
+milestones. No publication or submission is part
+of this study.
+
 ## First decision, December 30
 
 **Build the demonstration around finding a common time.** The
