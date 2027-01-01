@@ -632,6 +632,7 @@ import Pinwheel.Collective.FlowHorizonEntry
 import Pinwheel.Collective.FlowHorizonCell
 import Pinwheel.Collective.FlowHorizonWire
 import Pinwheel.Collective.FlowHorizonExact
+import Pinwheel.Collective.FlowHorizonPairs
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel

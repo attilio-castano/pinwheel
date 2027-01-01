@@ -1297,3 +1297,40 @@ The program preserves the input register and returns
 the record in the same direct format. No host needs to
 locate the last A. Local `flow-proof-190..193`, including
 the joint checks in 193 with standard axioms.
+
+### Payload or pending state?
+
+[Horizon.full_rate](../../Pinwheel/Collective/FlowHorizonPairs.lean)
+packs two independent payload bits per nonfinal slot.
+Complement the A bit at the transmitter. Use the B bit
+as is. Append one fixed A. Every nonfinal marker and
+data cell now contains its own payload bit in direct
+form. Thus at t ≥ 2 slots the `2t−2` bound is attained.
+For t = 1 a single A bit already attains the limit.
+This use leaves the final marker constant.
+
+`pending` and `reveal` give the other interpretation.
+Send a possible B in the first slot, then silence in the
+second. Omit the scheduled B release. Both snapshots
+are blank. Now the first data site can still be ready
+or on B hold. The same single A continuation leaves
+it held early in the first case and free in the second.
+Local `flow-proof-194`. A snapshot by itself is an
+unsound substitution rule inside an unfinished program.
+The direct boundary removes the pending state.
+
+### Attach a listener to an existing computation
+
+The proof so far uses senders with unchanged registers.
+Can a packet we already need for another purpose also
+leave a record? Try extra sites that never offer, with
+their own private listener schedules. Require the
+original sites to retain **all** their charges and
+phases and the same public votes, even across
+unordered contacts. Calculate the new charges locally
+and give the resulting registers to the next program.
+Then test the cost of selecting just a few positions in
+the record, or asking for pending data. Try a repair
+queue driven by later confirmations and earlier vetoes.
+Use the same small experiment bounds and test a direct
+single-answer alternative.
