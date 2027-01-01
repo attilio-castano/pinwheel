@@ -1902,9 +1902,9 @@ Both earlier alphabets now use this contract too.
 gives at most (64n−49)·2ⁿ slots for n positive,
 no helpers, n local bits plus one marker bit per
 slot. No claim this upper bound is tight. In particular
-it gives only five arbitrary bits under the split
-8190-slot body limit. Loading and observation are
-extra. Local `flow-proof-166..169`, standard axioms.
+it guarantees four arbitrary bits under the split
+8190-slot body limit. At five it gives 8672 slots.
+Loading and observation are extra. Local `flow-proof-166..169`, standard axioms.
 Check the cost of a variable-length binary description,
 the necessity of individual addressing and a separate
 readout next. Also test whether marker programming
@@ -1912,3 +1912,102 @@ can be eliminated by repeating **one** fixed rhythm.
 Allow the same finite-search budget as for the
 image graphs above. Require a proof for all widths
 before claiming scalability.
+
+## Can the marker run on a fixed clock?
+
+Take the same two local settings at all sites at
+all widths and times. Each site can independently
+choose either setting per slot. No auxiliary sites
+or remapping of the register at entry or exit.
+Consider a public signal that just repeats a word,
+with **no** dependence on site count or the program.
+Permit any finite prefix including partial periods.
+Use any of the four marker pairs. The question is
+whether *every* table at *every* width is possible.
+
+### A lower bound from small machines
+
+The [period search](../../scripts/collective/period_search.py)
+excludes periods 1 through 4. Finite Python result.
+No cutoff, no imposed upper bound on the duration,
+no restriction to the ordered contact rule.
+
+```sh
+PYTHONPATH=scripts python3.12 -B -m collective.period_search
+python3.12 -B -m unittest test.test_collective_period
+```
+
+1. A setting chooses silence, A or B as its offer
+   and either, both or neither as listeners. Start
+   with all 66 unordered pairs of different settings.
+   Use two sites at phases 0 and 4. For every prefix
+   keep the images of **all four inputs**. On an
+   exact collision discard this branch. Recognize
+   clean outputs at both 4 and 5. Merge only 6 with
+   7, justified by [Flow.after](../../Pinwheel/Collective/FlowMemory.lean).
+   The implementation scans contacts 4 through 7.
+   The test checks all 320 transitions against the
+   separate phase model including both late phases.
+2. Even allowing arbitrary sequences of all four
+   markers only four dictionaries realize every
+   permutation on the two-site test. A offers and
+   hears A, optionally also B. B offers B and
+   either hears B or hears nothing. With just two
+   marker settings only the B-hearing versions
+   and markers A,B pass. The earlier count of two
+   dictionaries from `language-codes-01` is reproduced.
+3. Try all 316 primitive words up to length four,
+   keeping rotations because the starting phase
+   matters. Include clock position in the search
+   state. The 32 surviving combinations all use
+   markers A,B and B-hearing. For each take a
+   four-site register using phases 0 and **5**.
+   Track the image of the full register and the
+   set of all 16 images. Sorting that set is exact
+   since a common continuation acts on each image
+   independently. At a clean permutation the image
+   of full has at least three members. In particular,
+   no complement. One counterexample at one allowed
+   set of starting phases suffices.
+
+Local `language-clock-13..14`, 1,758 closures,
+314,174 states and 2,857,128 transitions in total.
+This count includes the two-marker diagnostic.
+This does not bound programmable prefixes before a
+clock starts, extra sites or a different local
+dictionary for each width.
+
+### Where to try for equality
+
+Probes 01..06 suggested ABAAA and ABAABBA from
+loops at one exact representative. Probe 07 allows
+other final phases. The shorter **ABBBA** looks
+promising. Probe 08 exercises exchanges, assignments,
+negation and negative controls across widths 2..9.
+09..10 track the full input. 11 had a short lookup
+table for two sites, corrected in 12 before the
+independent first-contact replay above.
+
+Cut the five-slot word between its two As. Internally
+it reads A A B B B. That is a three-slot trim followed
+by two B slots. These may be neutral or add a bit when
+the flag is true or false. Two ordinary trims k then j
+send b to (b AND NOT xₖ) OR xⱼ. Thus on rows missing
+j they test absence, on rows containing j the flag is
+set. To exchange ∅ with i try the following.
+
+* Set the flag to xᵢ. Use those paired trims on
+  all remaining bits other than j. Trim j and erase
+  i on failure. Now only the old singleton has lost
+  a bit and only that row has the flag clear.
+* Repeat the paired test with guard i, on all
+  other bits. Add i when the flag is set. This
+  newly writes i only at the original empty row.
+  Omit the first pass to merge the two rows.
+
+Prove the result for every allowed entry phase.
+Check one bit separately, and insist that loading,
+identity padding and observation use the very same
+rhythm. Measure cost including the expanding local
+tapes. A regular clock still costs a TX stream on
+the existing device.
