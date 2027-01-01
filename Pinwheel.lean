@@ -585,6 +585,12 @@ import Pinwheel.Collective.CheckpointFailure
 import Pinwheel.Collective.CheckpointNormal
 import Pinwheel.Collective.CheckpointDecision
 import Pinwheel.Collective.CheckpointCorner
+import Pinwheel.Collective.RectangleSum
+import Pinwheel.Collective.RectangleEnergy
+import Pinwheel.Collective.RectangleWalsh
+import Pinwheel.Collective.RectangleBox
+import Pinwheel.Collective.RectanglePrice
+import Pinwheel.Collective.RectangleGroup
 import Pinwheel.Collective.AdmitGreedy
 import Pinwheel.Collective.AdmitJob
 import Pinwheel.Collective.AdmitFirst
