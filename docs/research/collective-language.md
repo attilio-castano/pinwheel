@@ -908,3 +908,54 @@ width and using a one-bit broadcast edit to
 change every output bit. This is outside the
 one-varying-slot lower bound. The common
 answer is encoded twice by the interaction.
+
+### A closed update
+
+[Bank.step](../../scripts/collective/flow_logic.py)
+implements both layouts. Store one as permission to
+speak and zero as an early hold. A set of sources S
+and one four-bit table per logical site specify the
+instruction. Entry xᵢ + 2c determines the next bit.
+
+| Layout | c | Sites | Slots | Conditional only |
+| --- | --- | ---: | ---: | --- |
+| Single | OR of S | n+4 | 15 | n+3 sites, 9 slots |
+| Paired | NAND of S | 2n+2 | 14 | 2n+1 sites, 8 slots |
+
+Empty selections produce false in both. Conditional
+instructions leave x unchanged in the false branch.
+A mixed program reserves the larger site count
+throughout. Charge one additional load slot and one
+final question for a single requested bit. Broadcasts
+alone need no readout. The private program is static.
+Service must still feed and drain the streams.
+
+`language-logic-01..02` check the basic cases and
+a damaged echo. [Tests](../../test/test_collective_flow_logic.py)
+check all 8,192 combinations of layout, source mask,
+table pair and starting register at width two. A
+four-instruction program at width five went through
+the independent clock model on all 64 inputs and
+layouts with both copies agreeing after each step
+in the paired case. At width eight a broadcast flip
+uses just **two possible public words** before
+readout, across all 256 inputs, for either layout.
+
+Deleting either half of the echo can be fatal.
+At width two with a single copy, input 01 votes
+on its low bit to flip both bits. The result is
+10. Remove the early pulse and it is 11, remove
+the late one and it is 00. All three are valid
+registers. A clean boundary cannot detect a lost
+pulse. `language-unit-06` caught a bad test policy
+for the damaged example, which lacked the read
+slot. With the explicit query, `language-unit-07`
+passes all 59 focused tests.
+
+Next check the absence of a conditional flip on
+one varying side using the circular order of the
+four local states. Prove the two control layouts
+at arbitrary width and follow a few short chains
+through the pins. Treat fixed-word synthesis,
+per-site updates and generation of the shared
+word as separate obligations.
