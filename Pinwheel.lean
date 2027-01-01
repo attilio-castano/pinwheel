@@ -670,6 +670,9 @@ import Pinwheel.Collective.FlowRestart
 import Pinwheel.Collective.FlowBeginScan
 import Pinwheel.Collective.FlowStage
 import Pinwheel.Collective.FlowAdapter
+import Pinwheel.Collective.FlowLibrary
+import Pinwheel.Collective.FlowMeet
+import Pinwheel.Collective.FlowReused
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel

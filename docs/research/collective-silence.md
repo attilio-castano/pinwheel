@@ -228,3 +228,53 @@ of the calendar enable must be uploaded. With no
 dates the forced fallback still works. The first B
 answer need no longer tell us whether a job objected.
 Local `flow-proof-233`, standard axioms.
+
+## Use the interface
+
+[The library](../../Pinwheel/Collective/FlowLibrary.lean)
+names just two helper boundaries. `available` means
+the ordinary direct job bits plus a ready controller.
+`spent` has the same job representation and an A-held
+controller. This distinction is checked at a join.
+
+| Stage | In → out | Slots |
+| --- | --- | ---: |
+| load x | all free → available | 1 |
+| screen ds | available → available | number of fields |
+| equip (policy r) | available → available | T from r |
+| scan g f l | available → spent | d+2 |
+| recover c | spent → available | 3 |
+
+Each field gives the controller one local enable
+bit and each job a private membership bit. When
+enabled it retires its members. Load is the very
+same operation, using the complement of the
+requests for membership. `equip` routes a program
+that works on the job register alone around the
+controller. `calendar` combines scan and recover.
+
+[The meeting](../../Pinwheel/Collective/FlowMeet.lean)
+uses these rows literally. Invited jobs elect a team,
+which then selects a date. The last A vote reports
+failure, even if a later program needs the helper
+and the full resulting register. `device` proves
+the active-low read under the original wiring and
+readout hypotheses. The result allows empty teams.
+
+[Exchange a stage](../../Pinwheel/Collective/FlowReused.lean)
+of the earlier queue experiment.
+
+```lean
+(repair n a b e).thenDo (equip (lookup f i))
+(repair n a b e).thenDo (scan (List.finRange n) k l)
+```
+
+`sameCode` proves the first expression emits exactly
+the earlier chain. `chainResult` gives its bit
+using translation and a shift of the observation.
+The second uses the **same** repair controller as
+its helper. `calendarResult` shifts the feasibility
+bit by the same 2n+1 slots. No host exchange,
+new site, or separate scheduling proof is needed
+at the seam. Local `flow-proof-236..238`, standard
+axioms. These are joins of Lean models.
