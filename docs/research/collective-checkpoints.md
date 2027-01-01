@@ -405,3 +405,42 @@ and 72 supplier offers in the backup suffix.
 These are alternative schedules for the same
 jobs. Approval of four alternatives does
 not permit allocating the units four times.
+
+### One actual date suffices
+
+[Mark](../../Pinwheel/Collective/CheckpointMark.lean)
+each nonempty row at its first comparison.
+Replace all its other drives with silence.
+It earns one relay hit while preserving pass
+and unused credits. Earlier rejection means
+the row is never entered. A **single**
+scheduled poll earns one additional hit on
+success. [Subtract the load](../../Pinwheel/Collective/CheckpointIndex.lean).
+The result is
+
+    1 + length of the longest initial run of passes.
+
+This is one-based, with k+1 for success and
+one for success on the empty list. A second
+mode clears all row drives and retains the
+same scheduled poll. Its answer is the Boolean
+conjunction of the passes. The one hit on
+success comes from that poll. The two modes
+can run [side by side](../../Pinwheel/Collective/CheckpointDrive.lean)
+without changing which questions pass.
+
+[Checkpoint.diagnostic](../../Pinwheel/Collective/CheckpointFetch.lean)
+gives the relay fetch time and its inverse.
+With N slots before clearing, T the start
+of drain and j the result, the time is
+T+4(N−1−j)+4. Read j with just this date,
+N and T. [This covers](../../Pinwheel/Collective/CheckpointPrivate.lean)
+either supplier remedy, any selection mask
+and either contact. The meter need not care
+about the port's group. The tests are
+[local choices](../../Pinwheel/Collective/CheckpointDiagnosis.lean).
+No prefix marks are needed on other ports.
+The different relay dates can alter the
+drain wave, so this is local decoding, with
+no claim of secrecy. Builds
+`checkpoint-proof-24..29`.

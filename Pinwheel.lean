@@ -595,6 +595,12 @@ import Pinwheel.Collective.CheckpointSurvivors
 import Pinwheel.Collective.CheckpointSeal
 import Pinwheel.Collective.CheckpointProtected
 import Pinwheel.Collective.CheckpointReuse
+import Pinwheel.Collective.CheckpointMark
+import Pinwheel.Collective.CheckpointIndex
+import Pinwheel.Collective.CheckpointPrivate
+import Pinwheel.Collective.CheckpointDiagnosis
+import Pinwheel.Collective.CheckpointFetch
+import Pinwheel.Collective.CheckpointDrive
 import Pinwheel.Collective.CoincidencePoll
 import Pinwheel.Collective.CoincidenceFees
 import Pinwheel.Collective.CoincidenceMask
