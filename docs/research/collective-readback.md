@@ -167,3 +167,90 @@ with this storage bound. Keep the distinction between
 a fresh site wired in in advance and a population
 with no other source of pulses. Use the same limits
 including a separate charge for each slot of waiting.
+
+### Three offers suffice to write the full space
+
+Give everybody the same instruction, offer A, then B,
+then A while free. Renew both holds throughout.
+The requested phase determines the private listening
+pattern.
+
+| Value | Listen |
+| --- | --- |
+| Ready | Never |
+| 4 | Last A |
+| 5 | First A |
+| 6 or 7 | B |
+
+A site can rely on its **own** offer when it needs
+one. The middle step has no A, moving every 4 to 5.
+The last step places new 4s beside them.
+[Capture.writes](../../Pinwheel/Collective/FlowPaintPhase.lean)
+works from all ready, with arbitrary inputs at the
+other sites. `minimum` gives a matching lower bound
+whenever one 4 and one 5 are both wanted. In two
+slots from ready, a 5 requires silence at the second A
+and a 4 requires a vote there. No pilot or compulsory
+pulse is needed for the three-slot load.
+
+### A sharp storage bound for the closed population
+
+Fix who may speak, and allow an arbitrary continuation
+on those sites. Compare the **remaining** report,
+including all votes, both bills and the final three
+holds. Ignore all observations from before this cut.
+
+[Capture.quotient](../../Pinwheel/Collective/FlowRetain.lean)
+characterizes exact equivalence.
+
+* With a ready site, keep the four classes everywhere.
+  The empty continuation observes the three holds.
+  One B pulse against no listeners with no markers
+  distinguishes 4 and 5. Even if we allow no outside
+  speaker, asking everyone guarantees this pulse.
+* If nobody is ready, **just the three holds suffice**.
+  With no real vote, both phases 4 and 5 take the same
+  next phase, whatever their listeners. All later
+  timing, votes and charges agree. The only choices
+  at each site in this case are A and B.
+
+One uniform operation preserves everything that can
+survive. Everybody ready offers A. Nobody listens.
+Keep both markers. When at least one site is ready
+the real A pulse maintains 4 and 5 separately.
+Otherwise the A marker turns 4 into 5. This operation
+is idempotent on the four classes and can be iterated
+for any positive number of slots. Waiting costs one
+relay hit per ready site and one detector hit per held
+site per slot. Installation, drift limits and finite
+credits remain constraints.
+
+[Capture.exact and canonical](../../Pinwheel/Collective/FlowStorage.lean)
+count one representative per class by splitting off
+the no-speaker part of the cube. With n sites there
+are exactly
+
+    4ⁿ − 3ⁿ + 2ⁿ
+
+possible classes. The same bound applies to **any**
+common positive-length waiting program before later
+access to the four classes. When everyone is held,
+distinguishing 4 and 5 is already impossible after
+the very first transition. The retention command
+attains the bound. A ready pilot during the wait
+maintains all 4ⁿ inputs. For eight data sites this
+is 59,231 versus 65,536, paying for a ninth site.
+The counts concern states, not replies returned in
+one slot or an unrestricted register compiler on
+a closed population. `flow-proof-248..250`, standard
+axioms.
+
+This suggests a small change to test on a future
+board. Permit a **forced A at tick 4** during waits,
+with no listeners, even with no ready sender. A
+marker at tick 5 alone cannot do this. The current
+timing contract treats the former as a real vote,
+so one must also account for any observation at
+that instant. A preinstalled pilot already provides
+that behavior. No device or hardware change is
+assumed in these proofs.
