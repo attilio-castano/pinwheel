@@ -800,3 +800,48 @@ that the instructions at any one port can
 be computed **without** the other inputs.
 Compare that local program to the executable
 compiler under the same search limits.
+
+## One theorem through the clock
+
+A [gate](../../Pinwheel/Collective/DispatchInvite.lean)
+consists of one publisher's bit string and
+one optional mask of the same length per
+vehicle. Append a zero to the published word
+for the final check. [A chain of these
+gates](../../Pinwheel/Collective/DispatchAdmission.lean)
+intersects all the permissions, ignoring a
+gate where a vehicle waits. No list of
+approved bidders is passed to a controller.
+
+[Dispatch.Session.physical](../../Pinwheel/Collective/DispatchSession.lean)
+now proves the complete transcript, a
+clocked RX sample of the specified policy on
+the selected occupancy count, the queue rules
+for every receipt and both completion dates
+that give each receipt, all on the same run.
+The score matrix, reserves, bookings,
+requirements, publications and enabled set
+are inputs. Jobs can mix formats. With g
+qualification rows and m jobs the cost is
+
+    ports = n + g + m + 1
+    N = 1 + ∑(publication width+2) + ∑(comparison width+1).
+
+A disabled vehicle gets zero. At the first
+failed gate it gets that gate's one-based
+index. At later gates and jobs it has no
+further effect. See `Session.declined` and
+`Session.disabled`. A single requested job
+specializes by `Session.read_job`. Where
+there are no gates or no jobs the same
+statements apply.
+
+Builds `dispatch-proof-26..28`. Direct checks
+of `physical`, `declined`, `disabled`,
+`read_job` and `size` report at most propext,
+Classical.choice and Quot.sound. As for the
+[round theorem](#program-composition), the
+premises include installation and the exact
+contact, clock, drain and policy conditions.
+No gate-level or electrical result follows
+from naming this theorem physical.
