@@ -1,4 +1,5 @@
 import Pinwheel.Collective.FlowPacket
+import Pinwheel.Collective.FlowLabels
 import Pinwheel.Collective.FlowSchedule
 import Pinwheel.Collective.FlowCoreTable
 import Pinwheel.Collective.FlowProgramTable
@@ -56,7 +57,23 @@ private def sliced (k l : Nat) (s : Spec) : Except String Out := do
   let some j := g[s.bit]? | throw "Invalid bit"
   return output (Flow.sites k l) (ask (compiled k l z [f]) (chooseBit j)) 1 false
 
-private def compileSpec (s : Spec) : Except String Out := do
+/-- Interchange the two proven equivalent implementations at one point. -/
+private structure Plans (n : Nat) where
+  edits : (SetOf n → SetOf n) → List (InPlace.Edit (SetOf n))
+  steps : (SetOf n → SetOf n) → List (Hub.Step (SetOf n))
+
+local instance instEq {n : Nat} : DecidableEq (SetOf n) := InPlace.equal
+
+private def planner (n : Nat) (functional : Bool) : Plans n :=
+  if functional then ⟨InPlace.edits,Hub.plan nobody (rows n)⟩
+  else ⟨Labels.edits,Labels.steps⟩
+
+private theorem same (n : Nat) : planner n true = planner n false := by
+  simp only [planner,↓reduceIte,Bool.false_eq_true]
+  rw [show @Labels.edits n = InPlace.edits from funext (fun _ => Labels.edits_eq)]
+  rw [show @Labels.steps n = Hub.plan nobody (rows n) from funext (fun _ => Labels.steps_eq)]
+
+private def compileSpec (functional : Bool) (s : Spec) : Except String Out := do
   let n := s.n
   if n > 8 || s.k > n || s.x >= 2^n || s.values.size != 2^n ||
       s.values.any (· >= 2^n) then throw "Invalid table dimensions or value"
@@ -68,38 +85,45 @@ private def compileSpec (s : Spec) : Except String Out := do
     let x := reg s.x
     let f (z : SetOf n) := reg s.values[number g Fin.val z]!
     let m := solo i
+    let pl := planner n functional
     match s.family with
     | "inplace" =>
-      let w := Logic.scratch.compile true x (InPlace.program f)
+      let w := Logic.scratch.compile true x ((pl.edits f).flatMap InPlace.emit)
       return output (InPlace.layout n) (ask w (Logic.query Logic.scratch i)) 1 false
-    | "core" => return output g (ask (Core.tape f x) m) 1 false
-    | "four" => return output g (Four.tape (Four.prefixCode f x ++ Four.check m)) 2
+    | "core" =>
+      let ops := (pl.edits f).flatMap (Core.code g)
+      return output g (ask (seed x :: ops.map Core.Op.emit) m) 1 false
+    | "four" =>
+      let ops := (pl.edits f).flatMap (Four.code g)
+      return output g (Four.tape (Four.load x ++ ops ++ Four.check m)) 2
     | "trio" =>
-      let w := [.A (opposite x)] ++ (Trio.book _).stream f ++ Listen.solo.map (Trio.rename m)
+      let w := [.A (opposite x)] ++ (pl.steps f).flatMap (Trio.book _).block ++ Listen.solo.map (Trio.rename m)
       return output g (Trio.tape w) 3
     | "duo" | "double" =>
       let b := s.family == "double"
       let check := if b then Listen.ballot else Listen.short
-      let w := [.A (opposite x)] ++ (Duo.book _).stream f ++ check.map (Duo.rename m)
+      let w := [.A (opposite x)] ++ (pl.steps f).flatMap (Duo.book _).block ++ check.map (Duo.rename m)
       return output g (Duo.tape b w) 2
     | "binary" =>
-      let w := [Binary.A x,Binary.A nobody] ++ Binary.table f ++
+      let w := [Binary.A x,Binary.A nobody] ++ (pl.steps f).flatMap Binary.block ++
         [Binary.A everybody] ++ Binary.test i ++ [Binary.A nobody]
       return output g (w.map Binary.emit) 4 true true
-    | "clock" =>
-      let w := Periodic.code x [] ++ Periodic.table f ++ Periodic.observe i []
-      return output g (w.map Binary.emit) 6 true true
-    | "fixed" => return output g (Periodic.tape f x i) 6 true true
+    | "clock" | "fixed" =>
+      let w := (pl.steps f).flatMap Periodic.blockAt
+      let body := if s.family == "fixed" then Periodic.pad (Periodic.limit n) w else w
+      let ops := Periodic.code x [] ++ body ++ Periodic.observe i []
+      return output g (ops.map Binary.emit) 6 true true
     | _ => throw "Unknown family"
   throw "Invalid bit"
 
-def main : IO Unit := do
+def main (args : List String) : IO Unit := do
+  if args != [] && args != ["--functional"] then throw (IO.userError "Unknown argument")
   let inp ← IO.getStdin
   let out ← IO.getStdout
   repeat
     let line ← inp.getLine
     if line.isEmpty then break
-    match Lean.Json.parse line >>= Lean.fromJson? >>= compileSpec with
+    match Lean.Json.parse line >>= Lean.fromJson? >>= compileSpec (!args.isEmpty) with
     | .ok x => out.putStrLn (Lean.toJson x).compress
     | .error m => throw (IO.userError m)
     out.flush

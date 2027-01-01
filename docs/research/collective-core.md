@@ -2266,3 +2266,57 @@ below is the reference for checking the vector version.
 - [Lean emitter](../../scripts/CollectiveFlow.lean)
 - [Cross-check](../../scripts/collective/flow_replay.py)
 - [Mutation controls](../../test/test_collective_flow_replay.py)
+
+### Full split comparison
+
+`language-tapes-05` stopped at the 20 CPU minute limit,
+exactly 20 minutes after launch by the log times. The
+reference driver received EOF at request 5 (index 4).
+Three-bit complement, input 1, bit 0, Trio. No TX
+comparison was possible there. Earlier requests had
+returned. Keep the failed log. Drivers in
+[5c02f2f8](../../scripts/CollectiveFlow.lean) were
+still untracked when these batches started.
+
+06 repeated that input across all ten modes with
+the vector planner, including raw clocks. All ten
+finished. 07 and 08 reproduced the full request and
+response digests of 03 and 04. On this host log times
+for the two earlier batches were about 341 and 398 s,
+then shell times 5.487 and 6.458 s. Startup and Python
+checks included. These are offline runs with one thread
+for Lean. The two changes to storage and merge evaluation
+were tested together. No execution speedup on the chip.
+
+From the root, use one batch at a time. The driver
+builds its Lean imports with the local toolchain.
+
+```sh
+PYTHONPATH=scripts python3.12 -B -m collective.flow_replay first
+PYTHONPATH=scripts python3.12 -B -m collective.flow_replay second
+PYTHONPATH=scripts python3.12 -B -m collective.flow_replay varied
+PYTHONPATH=scripts python3.12 -B -m collective.flow_replay raw
+PYTHONPATH=scripts python3.12 -B -m collective.flow_replay byte
+python3.12 -B -m unittest test.test_collective_flow_replay
+```
+
+| Local language-tapes | Batch | Cases | Slots | TX cells compared | Additional raw clocks |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 07 | first | 1,300 | 119,221 | 5,854,559 | — |
+| 08 | second | 1,300 | 217,966 | 8,128,450 | — |
+| 09 | varied | 400 | 352,957 | 18,807,941 | — |
+| 10 | raw | 80 | 35,243 | 1,835,086 | 989,684 |
+| 11 | byte | 2 | 11,978 | 1,018,390 | 335,456 |
+| Total | | 3,082 | 737,365 | 35,644,426 | 1,325,140 |
+
+Cases can overlap. The fixed mode checks identical
+shared streams within each batch and width. 09 uses
+two deterministic tables plus eighteen seeded examples
+at each of n=3,4. 10 uses the deterministic pair at
+one through four. 11 uses the two earlier byte stress
+functions with one read each. 12 passed three controls
+including swapped sites, tail mutations and a wrong
+register with the right answer bit. Use `--functional`
+for the earlier planner on small cases. A premature EOF
+now reports a subprocess status. No external waveform
+decoder or simulated chip participates in these batches.

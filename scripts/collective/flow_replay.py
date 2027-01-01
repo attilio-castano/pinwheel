@@ -99,7 +99,7 @@ def _json(data):
     return json.dumps(data, sort_keys=True, separators=(",", ":"))
 
 
-def verify(specs, *, raw=False):
+def verify(specs, *, raw=False, functional=False):
     """First build the imports, then stream one table at a time."""
     env = dict(os.environ, LEAN_NUM_THREADS="1")
     deps = [line.split()[1] for line in SCRIPT.read_text().splitlines()
@@ -107,8 +107,10 @@ def verify(specs, *, raw=False):
     subprocess.run(["lake", "--no-cache", "build", *deps], env=env, cwd=ROOT, check=True,
                    timeout=300)
     counts, public, digest = Counter(), {}, sha256()
-    cells = slots = checks = clocks = 0
+    cells = slots = checks = clocks = port_ticks = 0
     args = ["lake", "--no-cache", "env", "lean", "--run", str(SCRIPT)]
+    if functional:
+        args.append("--functional")
     with subprocess.Popen(args, cwd=ROOT, env=env, text=True, stdin=subprocess.PIPE,
                           stdout=subprocess.PIPE) as job:
         for spec in specs:
@@ -119,7 +121,10 @@ def verify(specs, *, raw=False):
                 tape = spec.check(p)
                 job.stdin.write(s+"\n")
                 job.stdin.flush()
-                source = json.loads(job.stdout.readline())
+                line = job.stdout.readline()
+                if not line:
+                    raise RuntimeError(f"Lean emitter stopped with status {job.wait(timeout=30)}")
+                source = json.loads(line)
                 cells += compare(tape, source)
                 digest.update((s+"\n"+_json(source)+"\n").encode())
                 if spec.family == "fixed":
@@ -127,6 +132,8 @@ def verify(specs, *, raw=False):
                     require(public.setdefault(spec.n, shared) == shared, "Shared TX changed")
                 tapes = perf_counter()
                 if raw:
+                    port_ticks += tape.close * (3*tape.teams+6)
+                    require(port_ticks <= 50_000_000, "Partition the raw run")
                     p.check(tape, duplex_raw.simulate(tape), spec.policy)
                     clocks += tape.close
                 slots += tape.active
@@ -143,7 +150,7 @@ def verify(specs, *, raw=False):
         require(not job.stdout.read() and job.wait(timeout=30) == 0, "Lean stream failed")
     require(checks, "No inputs")
     return dict(cases=checks, families=dict(counts), slots=slots, cells=cells, raw_clocks=clocks,
-                fixed_widths=sorted(public), sha256=digest.hexdigest())
+                port_ticks=port_ticks, functional=functional, fixed_widths=sorted(public), sha256=digest.hexdigest())
 
 
 def cases(batch):
@@ -177,5 +184,7 @@ if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("batch", choices=("first", "second", "varied", "raw", "byte"))
-    batch = parser.parse_args().batch
-    print(_json(verify(cases(batch), raw=batch in ("raw", "byte"))))
+    parser.add_argument("--functional", action="store_true", help="slow reference planner")
+    args = parser.parse_args()
+    print(_json(verify(cases(args.batch), raw=args.batch in ("raw", "byte"),
+                       functional=args.functional)))
