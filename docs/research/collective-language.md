@@ -1334,3 +1334,27 @@ the record, or asking for pending data. Try a repair
 queue driven by later confirmations and earlier vetoes.
 Use the same small experiment bounds and test a direct
 single-answer alternative.
+
+[Tap.execute](../../Pinwheel/Collective/FlowTap.lean)
+proves the general rule. Write the extra listener bits
+beside any schedule. Projecting the combined execution
+gives the same raw transcript, old phases and both
+charge vectors on the old sites. Each new site pays
+zero relay hits. Compute its detector hits by counting
+the contacts after which it is still held. `Tap.seq`
+carries the absolute slot index across concatenation.
+`Tap.realizes` lifts a program contract to include all
+these results for new receivers starting ready. No
+ordering restriction. Extra wire loading and skew are
+outside this digital model.
+
+[Horizon.monitor](../../Pinwheel/Collective/FlowHorizonTap.lean)
+specializes the operator. Any selection of positions,
+including copies, can become fresh register bits. The
+original interaction can use feedback. It must keep
+both sides up to a final slot with neither a B vote
+nor a B marker, while keeping A through the end.
+The clocks of the existing sites never move. Cost in
+active slots is zero. Each extra listener still needs
+a private net, the TX bits and a relay and detector
+in the ordinary installation. Local `flow-proof-195..196`.
