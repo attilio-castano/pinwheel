@@ -1902,3 +1902,51 @@ from Lean for the queue and the chain. The priority
 row and vetoes for site i should be usable without
 learning any other row. Keep the table itself public
 to the offline compiler. Same small-run limits.
+
+### Each owner can prepare their own TX
+
+[Private.fixed](../../Pinwheel/Collective/FlowPrivate.lean)
+determines all four public strings from n, including
+the selected-slot mask and policy. Keep both sides
+for n slots, A alone for one, both for n, then repeat
+ABBBA for the table and the observation. This fixes
+the public *commands*. The actual votes, counts,
+hits and completion dates still depend on the data.
+
+`Private.separated` computes the logical site upload
+from the public table and bit, the role and just
+that role's inputs. The marks suffice at the
+controller. Reporter i only needs its own vetoes
+through i and conflicts before i. The frame
+projection distributes over concatenation. Append
+the reset and guard interval once at the end.
+`flow-proof-216`, standard axioms. This is a
+locality statement. It gives no confidentiality
+for inputs on an observable bus.
+
+### What must be communicated to decide just the last job?
+
+Use n earlier jobs and a final observer at position
+n in the **same repair program**. Give the decoder
+the observer's veto and conflict rows and the marks
+for free. What fixed binary summary of the other
+inputs suffices to obtain just this last grant?
+Allow the summary to depend on every earlier row,
+including its vetoes. Compare this to a single
+batch of simultaneous OR messages and to interactive
+choices with local processors. Do not use a parity
+lower bound for an output that need only tell us
+about one grant.
+
+The observer can raise vetoes for *any* earlier
+subset and itself. One conflict asks for the
+complement of one earlier grant. Try classifying
+the earlier machines up to all continuations of
+this kind. In particular, a standing veto can force
+a grant, making some edges invisible. Does the
+number of required summary bits fall below one
+bit per veto position plus one per edge? Look for
+a compositional count and a way of actually
+compiling rows from the classes. Use the small
+comparison limits. Conduct executable checks after
+the active replay.
