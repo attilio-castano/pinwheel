@@ -561,6 +561,9 @@ import Pinwheel.Collective.ListenRelay
 import Pinwheel.Collective.ListenLiteral
 import Pinwheel.Collective.ListenBasis
 import Pinwheel.Collective.ListenParity
+import Pinwheel.Collective.ListenWord
+import Pinwheel.Collective.ListenInvoice
+import Pinwheel.Collective.ListenCompiler
 import Pinwheel.Collective.AdmitGreedy
 import Pinwheel.Collective.AdmitJob
 import Pinwheel.Collective.AdmitFirst

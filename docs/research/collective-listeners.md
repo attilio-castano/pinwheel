@@ -70,3 +70,106 @@ Extend the existing Lean program and verify that
 its earlier users retain their claims. Use the
 existing digital pilots after the replay queue.
 No physical timing claim.
+
+## A sharp difference between answers
+
+Let d be the number of comparison positions.
+Choose the label-to-word code once. A listener
+sees only the first high among an arbitrary
+private subset. It can independently drive on
+any subset of the positions it reaches. The
+test at a position is too late to suppress
+the drive at that same position.
+
+For n ≥ 2 labels and a fresh choice of *every*
+Boolean question, these are exact minimum widths
+in that interface. Allow arbitrary binary labels,
+test patterns and drive patterns in the bounds.
+
+| What the port must return on one row | Positions |
+| --- | ---: |
+| A literal 0 or 1 added to its relay count | n+1 |
+| Low bit of the charge | n |
+| A zero or one with optional inversion | n |
+| Arbitrary decoder of the relay charge | n |
+| Arbitrary decoder of the selected arrival time | n−1 |
+
+Proofs and constructions:
+
+* [First arrival](../../Pinwheel/Collective/ListenDecision.lean).
+  Hitting the first test forces a common
+  answer on that whole column. Pick a label
+  there. To impose any labeling on the others,
+  color the chosen label opposite to a second
+  label in the column, if one exists. This
+  disables the first test or makes it
+  irrelevant on the remaining labels. Induct.
+  Without positions only a constant is possible.
+  With n−1 positions, give each of n−1 labels
+  a distinct high and let the remaining label
+  use the timeout. This assumes a known row.
+  A blank and the timeout label coincide.
+* [Relay](../../Pinwheel/Collective/ListenRelay.lean).
+  No map of that count can see a high in the
+  final position. The upper bound on the number
+  of labels drops by one. Use one high per label
+  and [drive on changes](../../Pinwheel/Collective/ListenParity.lean)
+  of the truth table. The parity through the
+  current position is the answer. Or use the
+  last position for a probe and choose the
+  polarity so its own label is accepted by
+  default. The latter gives a complemented
+  count for an entire packet only if that
+  polarity is common across rows.
+* [Exact unit charge](../../Pinwheel/Collective/ListenLiteral.lean).
+  Request a zero at a single label and ones
+  everywhere else. That one label must have
+  hit a test before the first drive, at a
+  position where every other label has a zero.
+  Thus every label needs its own column
+  **before** the end, even allowing multiple
+  drives. The [matching code](../../Pinwheel/Collective/ListenBasis.lean)
+  uses one high per label, tests the rejected
+  labels and drives only in the final position.
+  Its value there can be anything. It can
+  double as a suffix bit. A missing label
+  passes this negative test, so for a count
+  of *positive* events it is often better to
+  select those events for suppression and
+  subtract from the number of rows.
+
+This gives a reason to treat a charge and a
+date as different programming interfaces.
+The literal charge adds correctly across any
+series of rows. A nonlinear decoder of a sum
+cannot generally apply its rule separately to
+each row. These are single-listener bounds, not
+limits on external processing.
+
+### What reaches a date?
+
+A [Pulse](../../Pinwheel/Collective/AssignmentContact.lean)
+now has a test field. The assignment compiler
+sets it on every bit. The earlier direct
+[balance law](../../Pinwheel/Collective/AssignmentRounds.lean)
+requires this field at the port in question.
+Other ports can use selective tests.
+
+[Listen.physical](../../Pinwheel/Collective/ListenInvoice.lean)
+takes the standard sampled contacts.
+Per listener, take each winning word or an
+all-zero word after exhaustion. In the
+[local bill](../../Pinwheel/Collective/ListenWord.lean),
+start counting at 1. Reach the first selected
+high inclusively, or d+1 if there is none.
+This adds to the unspent detector count. The
+number of chosen drives reached adds to relay
+hits. Sum each measure and add one at the
+load. Sorted public results, the count policy
+and valid original participant claims survive.
+[Listen.build](../../Pinwheel/Collective/ListenCompiler.lean)
+compiles per-port tests and offers into aligned
+pulses. Check widths for literal claims. Short
+lists are extended with false by that compiler.
+Builds `assignment-proof-13..19` and
+`listen-proof-01..08`.
