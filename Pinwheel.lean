@@ -520,6 +520,9 @@ import Pinwheel.Collective.CancelUnpack
 import Pinwheel.Collective.CancelMeasure
 import Pinwheel.Collective.CancelCertificate
 import Pinwheel.Collective.StandingsSilence
+import Pinwheel.Collective.StandingsDigit
+import Pinwheel.Collective.StandingsWinner
+import Pinwheel.Collective.StandingsRetire
 import Pinwheel.Collective.AdmitGreedy
 import Pinwheel.Collective.AdmitJob
 import Pinwheel.Collective.AdmitFirst
