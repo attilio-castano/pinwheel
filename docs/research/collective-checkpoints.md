@@ -209,3 +209,27 @@ decoder might detect the pair by checking
 two independent votes summed to two. Here
 the literal pulse is available to add or
 consume directly. Builds `checkpoint-proof-09..14`.
+
+### Offer the survivors again
+
+Append static groups of offers after the last
+retirement. Keep both markers, arm neither drop.
+Let **only** eligible listeners speak on A.
+Price one such offer to its own relay. Expect
+the detector to continue charging the failed
+listeners and none of the survivors. Work out
+the exact correction to the two balances.
+Require the same old raw start time, a longer
+fixed program and new drain times. Program
+the meter with the empty mask throughout the
+original N slots and select A only in these
+groups. Then the address should be N plus
+the number of nonempty groups. This moves
+the meter edge three positions later on the
+two-row example than counting only comparison
+slots in the prefix. It lets a fixed suffix
+consume the state of any suitable prefix,
+without understanding its format. Check this
+on the same digital model and limits. Try to
+connect it to the [group calculations](collective-rectangles.md)
+and recover private results as well.

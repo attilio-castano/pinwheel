@@ -585,6 +585,7 @@ import Pinwheel.Collective.CheckpointFailure
 import Pinwheel.Collective.CheckpointNormal
 import Pinwheel.Collective.CheckpointDecision
 import Pinwheel.Collective.CheckpointCorner
+import Pinwheel.Collective.CheckpointCompiler
 import Pinwheel.Collective.RectangleSum
 import Pinwheel.Collective.RectangleEnergy
 import Pinwheel.Collective.RectangleWalsh
