@@ -366,3 +366,16 @@ bit zero of the last label. Check strobe selection
 and both idle markers. The
 [pin schedules](../../scripts/collective/handoff_pins.py)
 remain unregistered until the host checks.
+
+### Pin budget
+
+After the host tests run `handoff_small
+handoff_faults handoff_row` in the source model.
+Allow one million chip edges. Then run
+`handoff_panel` with at most 18.7 million
+(18,589,600 predicted for the pair).
+Count edges from cold boot through release on
+all ports. Use the same inspection and retention
+rules as [arbitration](collective-arbitration.md#replay-decision).
+Defer RTL and guard-03 runs until the source
+scripts, counters and negative controls agree.

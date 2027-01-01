@@ -217,3 +217,15 @@ Check the local balances against **actual stop times**
 as well as the one-bit public reply. The service clocks
 and releases in a call sequence are planned once.
 These cases remain unregistered until the host checks.
+
+### Pin budget
+
+After the independent tests run `revival_cycle
+revival_control revival_enable revival_series`
+through the source model. Cap the total at
+one million chip edges.
+Count edges from cold boot through release on
+all ports. Use the same inspection and retention
+rules as [arbitration](collective-arbitration.md#replay-decision).
+Defer RTL and guard-03 runs until the source
+scripts, counters and negative controls agree.

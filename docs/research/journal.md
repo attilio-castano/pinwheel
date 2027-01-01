@@ -9273,3 +9273,32 @@ depend on the unknown phase.
 [4,592-position theorem](collective-rounds.md#4592-is-certified)
 by a factorial estimate. `Rounds.panel` reports
 only standard axioms. The log is regenerable.
+
+### Timing, computation and lookup, January 1
+
+The following checks use fresh paths in `build/collective/`.
+Keep the build logs. They can be regenerated from tracked
+sources with the pinned toolchain. The individual builds
+used one Lean thread alongside the partition replay.
+Spot checks of the named theorems with `#print axioms`
+returned only `propext`, `Classical.choice` and `Quot.sound`.
+
+* `inhibit-proof-01..14` and `admit-proof-01..09`
+  checked [one-bank wiring and greedy admission](collective-admissions.md)
+  through `Inhibit.program`, `Admit.solve` and `Admit.sharp`.
+* `revival-proof-01..10` checked [minimum lengths and
+  local balances](collective-revival.md) in `Revival.optimal`
+  and `Revival.atAddress`.
+* `banks-proof-01..03`, `handoff-proof-01..04`,
+  `layers-proof-01..06` and `pointer-proof-01..06` checked
+  [arbitrary wiring, repeated transfer, capacity and
+  communication](collective-handoff.md) in `Banks.program`,
+  `Handoff.physical`, `Layers.arbitrary` and `Pointer.exampleCost`.
+* `switch-proof-13..18` checked [miss capacity](collective-self.md#the-cost-of-prescribing-delays)
+  and [common charges](collective-switches.md#all-common-bills)
+  in `Switch.optimal_wait`, `Switch.slack` and `Switch.prices_iff`.
+
+A raw-contact condition is a hypothesis of the
+execution theorems. It is not a proof of what
+a population of TX chips supplies. The separate
+pin pilots are priced in the studies.

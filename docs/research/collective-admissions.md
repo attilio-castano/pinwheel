@@ -316,3 +316,16 @@ uses the 774-device version after the proof. This is
 neutral member remains a control on a small input.
 The [pin harness](../../scripts/collective/admission_pins.py)
 is unregistered pending those checks.
+
+### Pin budget
+
+If the host tests pass, run `admissions_small
+admissions_controls admissions_pilot` through the
+source model with at most one million chip edges.
+Then run `admissions_panel` with 13.3 million
+(13,193,604 predicted for the pair).
+Count edges from cold boot through release on
+all ports. Use the same inspection and retention
+rules as [arbitration](collective-arbitration.md#replay-decision).
+Defer RTL and guard-03 runs until the source
+scripts, counters and negative controls agree.
