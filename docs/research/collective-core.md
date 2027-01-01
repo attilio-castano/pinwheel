@@ -2151,3 +2151,33 @@ the raw sampled behavior. Keep the previous
 limits per partition. Include the timing hazard
 of using an arbitrary B command on a register
 with unresolved early phases.
+
+### See a decision without stopping
+
+[Periodic.mark](../../Pinwheel/Collective/FlowPeriodicRead.lean)
+exports the selector of instruction k (zero based)
+from the **late vote in slot 4+5k**. The vote
+is active low. This works inside a longer program,
+including when both following writes are useful.
+A register-only group test uses no writes, samples
+the last test of the branch and restores all sites.
+For k > 0 participants in the query use 10k slots
+and select slot 10k−6. The policy ends in `10`,
+all earlier bits zero. The end-of-slot count of a
+positive answer is one below the tape length.
+[Listen.Gives.low](../../Pinwheel/Collective/FlowListen.lean)
+checks this convention against the policy and
+marker sample, including the unused policy cells.
+
+[Periodic.device](../../Pinwheel/Collective/FlowPeriodicDevice.lean)
+combines one private frame, a padded table and
+a nondestructive one-bit read. At width four it
+uses exactly 5,775 slots and samples vote 5,769.
+Function, private input and read index can *all*
+vary on the local tapes. The theorem concerns
+the selected RX bit under `Listen.Read`, including
+its timing and streaming premises. The proof
+does not establish them on a board.
+Local `flow-proof-181..184a`, standard axioms only.
+184a includes the exact earlier zeros in the
+active-low policy required by the split emitter.

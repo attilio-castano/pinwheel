@@ -69,22 +69,33 @@ variable {n p : Nat} {board : Inhibit.Board p ι} {b c : Program}
   {meter : Execution p b} {rx : Execution n c}
 
 structure Read (board : Inhibit.Board p ι) (meter : Execution p b) (rx : Execution n c)
-    (g : List ι) (t : Nat) (w : List (Action ι)) (j : Nat) : Prop where
+    (g : List ι) (t : Nat) (w : List (Action ι)) (j : Nat) (activeLow : Bool := false) : Prop where
   fit : Given board g t w
   clear : Duplex.Clear board g (stop t w.length) w.length
   still : Still board g (stop t w.length) w.length
   counted : CounterAt board g meter (Four.sampleMask (t+12*j)) t w
-  policy : Policy meter rx t w.length (fun k => k = w.length)
+  policy : Policy meter rx t w.length (fun k => if activeLow then k+1 = w.length else k = w.length)
 
-theorem Gives.device (h : Gives g (forget initial) w y j v) (q : Read board meter rx g t w j) :
-    Cadence.Sample rx (t+1) (stamp t w.length (w.length+v.toNat-1)) (v = true) := by
+theorem Gives.sample {inv : Bool} (h : Gives g (forget initial) w y j v)
+    (q : Read board meter rx g t w j inv) :
+    Cadence.Sample rx (t+1) (stamp t w.length (w.length+v.toNat-1)) (if inv then ¬v = true else v = true) := by
   obtain ⟨r,a,_,k⟩ := h
   have l := (a.physical q.fit q.clear q.still q.counted q.policy).2.2
   have e := total_at (t:=t) k
   rw [a.size] at e
   have z : total (Four.sampleMask (t+12*j)) t r.words = w.length ↔ v = true := by
     cases v <;> simp at e ⊢ <;> omega
-  rw [z] at l
+  have low : total (Four.sampleMask (t+12*j)) t r.words+1 = w.length ↔ ¬v = true := by
+    cases v <;> simp at e ⊢ <;> omega
+  rw [z,low] at l
   rwa [←e,Nat.add_sub_cancel]
+
+theorem Gives.device (h : Gives g (forget initial) w y j v) (q : Read board meter rx g t w j) :
+    Cadence.Sample rx (t+1) (stamp t w.length (w.length+v.toNat-1)) (v = true) := by
+  exact h.sample q
+
+theorem Gives.low (h : Gives g (forget initial) w y j (!v)) (q : Read board meter rx g t w j true) :
+    Cadence.Sample rx (t+1) (stamp t w.length (w.length+(!v).toNat-1)) (v = true) := by
+  simpa using h.sample q
 
 end Pinwheel.Collective.Flow.Listen
