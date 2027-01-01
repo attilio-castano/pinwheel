@@ -188,3 +188,71 @@ or charges match. Recompute all budgets and TX
 tapes after a rewrite. Do not apply this rule
 across a release or a measurement used by the
 caller.
+
+## Two constructors and three different prices
+
+Try a nonempty block of jobs. Keep every request
+in the block. Build larger policies on disjoint sites.
+
+* **Both** runs P and Q independently and keeps
+  both results.
+* **Prefer** runs P if it has any requests, and
+  otherwise Q. Drop all requests on the losing side.
+
+These are special cases of the priority rule. Put
+P before Q. Between them include no edges for
+both, all edges for prefer. Preserve order inside
+each. In graph terms this uses disjoint union and
+join. The program structure also gives a way to
+price a decision without revealing actual demands.
+
+**Comparison at `2bb15198`, before tests.**
+One private request bit and one required local
+grant per job. No other input at a job, with
+the whole policy and local role known. Every
+job may decode with unlimited local computation.
+Count the entire common transcript. No private
+observations about other jobs. First permit any
+deterministic public transcript. Separately allow
+one simultaneous batch of Boolean ORs of arbitrary
+per-job functions of the request. Even an absent
+job can send. Compare to the direct early-vote
+program in the interaction language. Test
+
+| Rule | Maximal teams M | One batch C | Interactive A slots T |
+| --- | ---: | ---: | ---: |
+| Block | 1 | 0 | 0 |
+| Both | M₁ M₂ | C₁ + C₂ | T₁ + T₂ |
+| Prefer | M₁ + M₂ | 1 + C₁ + C₂ | 1 + max(T₁,T₂) |
+
+Expect at least M different interactive transcripts.
+For each maximal conflict-free team, ask for it
+and all the jobs it would reject. Any two teams
+have a cross conflict. The later endpoint requests
+in both cases but must give itself different grants.
+This should prove optimality for balanced choices
+and arbitrary products of optimal powers of two.
+When the counts leave a gap, test whether the
+schedule can be shortened.
+
+For the batch bound try a stronger induction.
+Some input must turn on C positions, **with a
+nonempty input**. If the batch must also tell
+a public observer whether there is any request,
+expect C+1 positions on, possibly on empty input.
+Fix the first side empty to test the second.
+Lock the positions actually fired by the second
+side. Consider the first side on the others.
+Under prefer, a winning job on the second side
+now requires knowing whether the first was empty.
+
+Try making one vote decide between two entire
+programs by sharing all their remaining dates.
+When both subprograms need to run, test whether
+we can give either back its own dates. Track
+the abstract reply bits, local orders, control
+waves, charges, sites, delivery time, reserves,
+RX and actual host traffic separately. Count
+the installation of any decision table. Keep
+earlier failed delays. Use the same small-run
+limits, then decide separately on pin evidence.
