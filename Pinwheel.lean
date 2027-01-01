@@ -597,6 +597,10 @@ import Pinwheel.Collective.RectanglePairs
 import Pinwheel.Collective.RectangleMean
 import Pinwheel.Collective.RectangleTotal
 import Pinwheel.Collective.RectangleRows
+import Pinwheel.Collective.RectangleRatio
+import Pinwheel.Collective.RectangleSeven
+import Pinwheel.Collective.RectangleBlock
+import Pinwheel.Collective.RectanglePlan
 import Pinwheel.Collective.AdmitGreedy
 import Pinwheel.Collective.AdmitJob
 import Pinwheel.Collective.AdmitFirst

@@ -116,3 +116,126 @@ budgets after that. One main run at a time.
 No claim of a new combinatorial invariant,
 speedup over a host with the values in hand
 or physical timing.
+
+## Time can substitute for offers
+
+For any static list of m OR groups compute P
+on b-bit labels by taking parity of their m
+public bits. Each listener stands for an
+arbitrary rectangle of the two labels. A slot
+may have no offers. Count each of its r[j]
+**programmed** offers even if it will be silent
+on this input. Let T be their sum. Then:
+
+    2^b ≤ 3^m ∏ (1+2r[j])
+    T ≥ b
+    2^b m^m ≤ (3m+6T)^m
+
+This implies T ≥ m(2^(b/m)−3)/6 for m
+positive. The stronger of the two lower
+bounds depends on the regime. In particular
+a fixed number of groups requires exponentially
+many offers. The first bound also implies a
+bound on physical listeners, since no group
+can have more different speakers than the
+number installed. A speaker offered in three
+groups contributes **three** to T but may be
+one physical listener.
+
+For b = km+p with k ≥ 1 and 0 ≤ p ≤ m, put
+k+1 coordinates in p groups and k in each
+remaining group. In a group of width w, use
+one rectangle per nonzero left word. Require
+that word on the left and odd intersection
+with it on the right. The all-zero word never
+needs a positive vote. This gives
+
+    U = (m+p)2^k − m    and    U ≤ 7T.
+
+[Rectangle.withinSeven](../../Pinwheel/Collective/RectanglePlan.lean)
+proves correctness, the same number of slots
+and this factor against **any** such schedule.
+Each constructed offer can have its own
+listener. [The compiler](../../Pinwheel/Collective/RectangleBlock.lean)
+permits any list of block widths. At b = 8:
+
+| OR slots | Widths | Offers | Larger group size |
+| ---: | --- | ---: | ---: |
+| 1 | 8 | 255 | 255 |
+| 2 | 4, 4 | 30 | 15 |
+| 3 | 3, 3, 2 | 17 | 7 |
+| 4 | 2 each | 12 | 3 |
+| 5 | 2, 2, 2, 1, 1 | 11 | 3 |
+| 6 | 2, 2, 1, 1, 1, 1 | 10 | 3 |
+| 7 | 2 then six ones | 9 | 3 |
+| 8 | 1 each | 8 | 1 |
+
+These prices exclude forming the two labels,
+coding and requesting the subsets, installing the
+speakers, polling, and reading the final parity.
+They concern the fixed public readout alone.
+Adaptive groups, private charges and arbitrary
+decoders are outside the theorem.
+
+### Why the product bound survives overlap
+
+Use the n by n sign matrix H of P, n = 2^b.
+For a rectangle of area A with signed sum C,
+[orthogonality](../../Pinwheel/Collective/RectangleWalsh.lean)
+and [Cauchy's inequality](../../Pinwheel/Collective/RectangleEnergy.lean)
+give C² ≤ n A. Completing a square gives a
+[linear inequality](../../Pinwheel/Collective/RectangleBox.lean)
+for any integer t:
+
+    2tC ≤ A + t²n.
+
+Write z[j] for the number of competing yes
+votes on this input in group j. Multiply H
+by all the factors (1−2z[j]). On a correct
+schedule every entry in the product is
+positive, since each nonempty group reverses
+the sign once. Denote its sum by S. Thus
+S ≥ n². Expand the product. Each term is
+a signed restriction of H to a rectangle,
+including possible empty intersections.
+Count multiplicity. There are ∏(1+2r[j])
+terms. Apply the linear inequality to each,
+negating t at a negative term.
+
+The sum W of their areas equals the sum of
+the products of (1+2z[j]). At every cell
+1+2z ≤ 3 |1−2z| for nonnegative integer z.
+Hence W ≤ 3^m S. The summed linear inequality
+now reads
+
+    2tS ≤ 3^m S + t²n ∏(1+2r[j]).
+
+Take t = 3^m and cancel. [Rectangle.bound](../../Pinwheel/Collective/RectangleBound.lean)
+proves this with [an inductive certificate](../../Pinwheel/Collective/RectanglePrice.lean)
+that doesn't materialize the exponential
+expansion. Arithmetic and geometric means
+give the [total bound](../../Pinwheel/Collective/RectangleTotal.lean).
+The participation signatures of distinct
+left inputs must differ since a right input
+can test any bit. [Rectangle.lengthBound](../../Pinwheel/Collective/RectangleRows.lean)
+therefore gives T ≥ b.
+
+### Where seven comes from
+
+When k ≤ 4, U ≤ 7b. Otherwise X = 2^k ≥ 32.
+Set q = m−p, F = 7q+5p. Apply arithmetic
+and geometric means to q copies of 7 and
+p of 5. Since 7² ≤ 2·5², this gives
+(7m)^(2m) ≤ 2^p F^(2m). With the total bound
+this [implies](../../Pinwheel/Collective/RectangleRatio.lean)
+
+    m X (7m)² ≤ (3m+6T) F².
+
+If U > 7T then 224(3m+6T) < X(207m+192p).
+But (207m+192p) F² ≤ 224m(7m)² by the
+three-term mean inequality on 207m+192p,
+48F and 48F. Their sum is 879m. This gives a
+[contradiction](../../Pinwheel/Collective/RectangleSeven.lean).
+All inequalities are over integers.
+Builds `rectangle-proof-01..16`. The estimate
+leaves room for better groupings and constants.
