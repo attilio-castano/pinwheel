@@ -114,3 +114,73 @@ the first guard checks. Decide the source pilots
 after checking those predictions. No change to
 the candidate and no assertion that board wiring
 will meet these timing assumptions.
+
+## How to read the total without reserving a second bus
+
+The relay drain made an unexpectedly good clock.
+Use the following alignment. T is the end of a
+single 12-tick blank after n instructions. S goes
+high and stays high at T. B has **no marker** until
+the detector drain. Keep Y released until
+E = T + 4n + 14, then pull every Y and B low.
+
+The first relay can hit again at T. Its response
+can pull B at T+4 and T+5, then T+8 and T+9,
+and so on. Its last pulse may be shorter. The
+two positions T+2+4k and T+3+4k must **all** be
+clear, irrespective of when each relay finishes.
+Assume no restart and released relay idles.
+
+At another device use the same high-high guard
+with stride four. Input X is a second shared
+TX strobe, high only at 4 and 6 of active slots.
+Now B is its data. At most one of those two tests
+can succeed. It charges once if at least one offer
+was missing. In the blank X stays low. Raise X at
+T+2. If m pairs succeeded, this meter still has
+m+1 credits. At T+2+4m it can always take the
+last hit. Expect a stop at T+6+4m and its pin
+change visible at T+7+4m. No delay for the
+longest relay drain. Feed that pin to an RX with
+an independent table on its other input.
+
+An optional mask selects just 4 or just 6 on
+each X strobe. The contribution to m then becomes
+just that side's presence. Select neither for a
+constant one. Multiple observers can choose their
+own combinations. The counter and table are
+extra devices and X costs an additional stream.
+This is a bounded family of measurements.
+The phase argument says where to take them.
+
+[Slot tables](../../Pinwheel/Collective/DuplexPulse.lean),
+[contacts](../../Pinwheel/Collective/DuplexWire.lean)
+and [the packet proof](../../Pinwheel/Collective/DuplexClear.lean)
+now give both votes, both private completion dates
+and that schedule of gaps under the Digital Ready
+assumptions. The pins can change at every tick.
+Each trial still needs to check the two-clock TX
+realization and service schedule.
+
+### What the theorem checks
+
+[Duplex.physical](../../Pinwheel/Collective/DuplexPolicy.lean)
+now derives both private dates, the public answers
+and an RX of an *arbitrary* policy of the masked total.
+The derivation uses the Ready transition relation,
+including the sampling delay, guard countdown, last
+cell, HALT, the RX event and the readback contract
+of [Address.report](../../Pinwheel/Collective/AddressExport.lean).
+It assumes the guard starts, contact histories,
+no early restart, the table drive, the receiver
+request and continuing service conditions in those
+definitions. In particular it does not derive these
+histories from packet uploads.
+
+Place table entry m at **T+6+4m** through T+8+4m.
+The last two links (table to RX and counter to RX)
+may independently show the current or previous tick
+on each sample. The first raw trigger lies in the
+last two ticks of that three-tick interval. No such
+allowance applies to the feedback wires or to X.
+A shift of X can change the selected predicate.

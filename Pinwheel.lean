@@ -448,6 +448,16 @@ import Pinwheel.Collective.PriorityDigits
 import Pinwheel.Collective.PriorityPublic
 import Pinwheel.Collective.PriorityDecode
 import Pinwheel.Collective.PriorityTrials
+import Pinwheel.Collective.DuplexPulse
+import Pinwheel.Collective.DuplexWire
+import Pinwheel.Collective.DuplexStep
+import Pinwheel.Collective.DuplexSequence
+import Pinwheel.Collective.DuplexPacket
+import Pinwheel.Collective.DuplexGaps
+import Pinwheel.Collective.DuplexClear
+import Pinwheel.Collective.DuplexMeter
+import Pinwheel.Collective.DuplexAddress
+import Pinwheel.Collective.DuplexPolicy
 import Pinwheel.Collective.AdmitGreedy
 import Pinwheel.Collective.AdmitJob
 import Pinwheel.Collective.AdmitFirst
