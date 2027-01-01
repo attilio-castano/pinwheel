@@ -272,3 +272,39 @@ k = 1, m = b, p = 0 in the block construction
 give b speakers in b slots. The signature bound
 is tight as well. Local builds
 `rectangle-proof-17..19`.
+
+## The other exponential gap
+
+For inequality, [Rectangle.iffSize](../../Pinwheel/Collective/RectangleCode.lean)
+characterizes every possible length of a single
+OR group. Write the membership of each first
+label in the left sets as a binary word. If the
+word of x is contained in that of y, any witness
+for (x,y) gives one for (y,y), impossible.
+[These words](../../Pinwheel/Collective/RectangleInequality.lean)
+must therefore be incomparable. Conversely give
+each label a different word from the middle
+layer, and look for a one that became a zero.
+One listener tests each position. At 256 labels
+the middle layer on ten bits has size 252.
+Eleven bits give 462 choices. Eleven speakers
+suffice and are necessary.
+
+For a parity of single speakers,
+[Rectangle.xorExact](../../Pinwheel/Collective/RectangleRank.lean)
+gives one speaker per label as the optimum
+for **even** label counts. The XOR of all
+columns is the constant one. XOR that with
+one of the original columns to obtain a
+single-label indicator. Thus the
+[span](../../Pinwheel/Collective/RectangleSerial.lean)
+of the left membership functions contains
+all label indicators. The lower bound follows
+from the existing triangular rank lemma.
+One speaker per left label, testing that
+label against any different right label,
+attains it. At 256 labels this is 256 votes
+and slots. It is a bound on serial parity
+of live membership bits, with no extra
+label-dependent contribution. Local builds
+`rectangle-proof-20..23`.

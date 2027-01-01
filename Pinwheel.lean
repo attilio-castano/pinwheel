@@ -605,6 +605,9 @@ import Pinwheel.Collective.RectangleShift
 import Pinwheel.Collective.RectangleSingle
 import Pinwheel.Collective.RectangleCover
 import Pinwheel.Collective.RectangleInequality
+import Pinwheel.Collective.RectangleCode
+import Pinwheel.Collective.RectangleSerial
+import Pinwheel.Collective.RectangleRank
 import Pinwheel.Collective.AdmitGreedy
 import Pinwheel.Collective.AdmitJob
 import Pinwheel.Collective.AdmitFirst
