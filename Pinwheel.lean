@@ -433,6 +433,8 @@ import Pinwheel.Collective.ElectionClocks
 import Pinwheel.Collective.AlphabetDuel
 import Pinwheel.Collective.AlphabetPayload
 import Pinwheel.Collective.AlphabetTree
+import Pinwheel.Collective.AlphabetBlocks
+import Pinwheel.Collective.AlphabetLevel
 import Pinwheel.Collective.AdmitGreedy
 import Pinwheel.Collective.AdmitJob
 import Pinwheel.Collective.AdmitFirst

@@ -257,3 +257,76 @@ each step but fixed before the interaction. It
 leaves open data-dependent losses, observing
 both ticks or obtaining private readback.
 Builds `alphabet-proof-01..03`.
+
+## Try removing the clock assumption
+
+Fixed dates might be unnecessary when all winners
+must survive. Use only one public answer per slot,
+fixed local offer and drop masks, and no new entrants
+during the election. Commit to one unchanged
+zero-flag sender and a second independent sender
+per class. Test cohorts in increasing priority,
+keeping all earlier participants present with
+unchanged private data. This preserves the following
+potential resource even in a nonlinear encoding.
+
+* Adding a new highest priority can only move the
+  transcript upward in binary order. As long as the
+  record is unchanged, every earlier sender takes
+  the same decisions. The first change must be a
+  one from the newcomer. There must be a change,
+  since the old winner has to lose.
+* Let the newcomer submit all zero flags. Add a
+  second participant at the **same** priority with
+  any of 2^r possible payloads. The first changed
+  bit k from the previous paragraph must remain one.
+  The zero-flag sender is a winner in each case,
+  so it never stopped offering. The other replies
+  can change again in either direction. These 2^r
+  transcripts must be distinct even when arbitrarily
+  many previous senders interfered.
+
+Let x be the previous record and q=2^r. Predict
+that one of the tied trials must reach at least
+
+    q · (floor(x/q)+2) − 1.
+
+Otherwise every result lands in the block of x
+or the next block with its last position removed.
+If k is above the low r bits, the first block is
+unavailable. Otherwise exactly half the positions
+in each block have that bit set and the final
+position is one of them. Either way there are
+strictly fewer than q possibilities. Choose the
+largest trial as the fixed past and repeat. No
+need to activate 2^r participants at once.
+
+Try formalizing this independent of the fixed-date
+argument. It could prove the *same* lower bound
+even with completely payload-dependent suppression.
+Challenge the fixed-offer assumption and the
+requirement to keep every winning tie live if it
+works. The calculation uses the ordered answer
+at tick four only. Two samples per slot require a
+different proof.
+
+### Pricing the blocks
+
+[Alphabet.used](../../Pinwheel/Collective/AlphabetBlocks.lean)
+starts from 0. For each class round the current end
+up to a multiple of q=2^r, then advance by q.
+The interval [rounded start, new end) is reserved
+for this class. Recurse down any alphabetic tree
+of height budget w, splitting the available
+aligned interval into halves. The greedy end can
+never overrun the corresponding interval, including
+with earlier unused space. Thus `Alphabet.bound`
+gives used ≤ 2^w for the stable-duel model.
+
+[Alphabet.level](../../Pinwheel/Collective/AlphabetLevel.lean)
+finds the highest differing bit of two block bases
+by the first exponent at which division agrees.
+`Split.both` puts that difference above **both**
+payloads. Disjointness gives room on the lower
+side and alignment is necessary on the upper.
+Local builds `alphabet-proof-04..05`.
