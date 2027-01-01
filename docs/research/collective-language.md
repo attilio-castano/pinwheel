@@ -401,3 +401,41 @@ the [one-hot compiler](collective-revival.md) can
 cycle through arbitrarily many states without
 contradicting the lower bound.
 Builds `flow-proof-16..19`.
+
+### Two direct bits really are different
+
+[TwoBit.universal](../../Pinwheel/Collective/FlowThreshold.lean)
+implements **every** transformation of two bits in
+eleven slots with six initially free helpers, all
+returned free. Use only A. A one-bit register can
+borrow the second bit initialized to one and keep
+it one at every boundary.
+
+Four comparisons leave one of four input tags
+active, using two complements. Visit the possible
+outputs 00, 10, 01, 11 in that order. For target
+y all tags mapping **elsewhere** vote, without any
+listening. Omit the marker. A negative answer
+resets the entire group. This is the decisive
+difference from a permanent hold.
+
+After each such poll except the last, run one
+instruction.
+
+| After | Instruction | Why earlier results survive |
+| --- | --- | --- |
+| 00 | Anyone can silence both bits | No earlier results |
+| 10 | First bit silences second | 00 is already silent |
+| 01 | Second bit silences first | Neither 00 nor 10 can vote |
+| 11 | None | The reset itself writes 11 |
+
+Before its reset, each input retains its private
+tag through all these writes. Afterwards all tags
+are live. The tag of the original input can now
+veto every subsequent reset. This gives a
+programmable four-state machine, even with only
+one hold. Three direct bits destroy this
+universality. Builds `flow-proof-20..21`.
+[The tag operations](../../Pinwheel/Collective/FlowSmall.lean)
+use the same slot semantics as the general compiler.
+No optimality claim about eleven or six.
