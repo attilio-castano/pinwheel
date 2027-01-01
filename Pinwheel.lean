@@ -571,6 +571,9 @@ import Pinwheel.Collective.FlowSpare
 import Pinwheel.Collective.FlowSpareWord
 import Pinwheel.Collective.FlowHelp
 import Pinwheel.Collective.FlowShortSpare
+import Pinwheel.Collective.FlowChoose
+import Pinwheel.Collective.FlowSettle
+import Pinwheel.Collective.FlowFallback
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel

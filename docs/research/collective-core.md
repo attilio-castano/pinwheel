@@ -714,3 +714,118 @@ counting locally with counting on the wire and
 using the result to drive another action. Check
 the transition, the sum, role costs and raw semantics.
 Keep the same search and replay limits.
+
+### Two uses of the sixth slot
+
+The eight-slot substitution fails. With t absent,
+one team member present and another absent, Wake can
+make the absent one a speaker. The answer adds t.
+The 20-slot substitution passed the small nonempty
+cases. For S empty it lost all bystanders when
+everyone except the spare started present.
+Local `language-team-02` after a bad field name in 01.
+
+Try a different arrangement. Use Question(S ∪ t),
+Question(U), Protect(S ∪ t), Protect(S), Wake.
+If S is present only its present people are free.
+Otherwise a present t is the only free speaker.
+When neither was there, everybody missing has
+awakened. In the first case keep S, in the second
+remove t, in the third add just t. A kept late
+vote S → (S ∪ t) before Retire and clear is wrong
+on empty (03). Simultaneously retire S with an
+early t → S vote. The early hit takes priority.
+This passes 10,668 input and mask cases in 04
+(2..7 sites, target fixed).
+
+Challenge both times. Try completing the five-slot
+prefix with Core on three roles, independently choosing
+listeners within whole roles. Also synthesize prefixes
+from scratch if useful. Use all four patterns of
+bystanders and all three patterns of nonempty controls.
+Quotient identical effects and stop each partition
+before the same state, time and transition limits.
+Keep search results distinct from proofs. If the
+short word checks, try compiling counters through it.
+
+### A simpler general rule
+
+The partial search at 05 through 07 was instructive.
+Two distinguished roles alone suggested a suffix
+which would release protected bystanders too soon.
+With both kinds of bystander, a six-slot completion
+of the five-slot prefix was found, then a **five-slot
+program from scratch**. It flips t iff S was absent
+and works for empty S too. With three individual
+sites even unrestricted Core took five (09).
+At 08 the five slots worked at all widths 1..8
+with t fixed, all inputs and all choices of S
+excluding t. Total 43,690.
+
+Try the following generalization in the ordered
+language. Write + for union and − for difference.
+Use a nonempty group D disjoint from S. Let P be
+**any** subset, including empty. A and B are always
+kept except for the explicit expiry or release.
+
+    B    S+D   → U−(S+D)
+    B    U−D   → U−S
+    A    U     → D            expire A
+    A    D     → U−P          release B
+
+Predict that a live S keeps the entire roster.
+Otherwise any live D makes D stand down. If neither
+group is active, enlist P and keep everyone already
+present. With D = P = {t} this is a four-slot
+conditional flip. The final release is the ordinary
+[fusion rule](../../Pinwheel/Collective/FlowFusion.lean).
+Also try omitting the retirement when D ⊆ P. With
+S = U−D the first slot should disappear, giving
+a three-slot edit of just the empty row. Test costs,
+necessary conditions, the slot-saving substitution
+and the shortest lengths in the three-site problem
+for Core and one-side votes with a quiet release.
+Keep the search replayable with the same limits.
+
+## A four-slot conditional write
+
+It works. Let K be a fourth mask. In instruction 3
+retire D−K instead of D. The set X after the four
+slots is exactly
+
+| First applicable case | Result |
+| --- | --- |
+| X meets S | X |
+| X meets D | (X−D) ∪ (X ∩ D ∩ K ∩ P) |
+| Otherwise | X ∪ P |
+
+S and D must be disjoint, D nonempty. No restriction
+on P or K. The first two votes [select](../../Pinwheel/Collective/FlowChoose.lean)
+exactly the present members of S, falling back to
+the present members of D. Everyone else present waits
+on B. If a free member remains, A stays and the last
+two votes [can only remove people](../../Pinwheel/Collective/FlowSettle.lean).
+If nobody remains, all missing members awaken.
+There is now a speaker in D. Missing people outside
+P are put back on A. The last slot releases everyone
+on B at the same time. All temporary state is gone.
+
+[Fallback.moves](../../Pinwheel/Collective/FlowFallback.lean)
+lifts this to any initial phases in the indicated
+holds. The five-operation Core word has the same
+final state even for arbitrary starting holds.
+One fewer slot changes charges. For D = P = {i}
+and K empty, i flips iff S has no members. **This
+includes S empty**, a plain inversion. It needs
+just one physical bit per data bit in the model.
+At width 16 the corresponding one-control permutation
+in Four alone needs at least 512 retirements. The
+earlier eight-slot witness still isolates the change
+to just one independently addressed listener.
+Here we relax more masks and fuse the release.
+
+Local `flow-proof-120..122` and `language-fallback-01`.
+The latter checked 468,008 cases at 1..5 sites with
+K empty or full. The Lean result covers all widths
+and all K. No simulated pins or measured wall times
+follow from these checks.
