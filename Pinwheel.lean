@@ -668,6 +668,8 @@ import Pinwheel.Collective.FlowEcho
 import Pinwheel.Collective.FlowReclaim
 import Pinwheel.Collective.FlowRestart
 import Pinwheel.Collective.FlowBeginScan
+import Pinwheel.Collective.FlowStage
+import Pinwheel.Collective.FlowAdapter
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel

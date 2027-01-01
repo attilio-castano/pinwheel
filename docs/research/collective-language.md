@@ -1994,3 +1994,65 @@ boundary conditions into a usable interface.
   sequences and counterexamples. Reuse the active
   replay for identical words. Decide separately
   before any further connected runs.
+
+### The price of an adapter
+
+[Stage](../../Pinwheel/Collective/FlowStage.lean)
+takes five parameters. For an installation g, two
+representations I and J, a function f and a length m,
+give a fixed list of actions, a length proof and
+`Moves g (I x) code (J (f x))` for every x. This is
+a way to state a contract. It adds no wire operations.
+The function f can be used for explanation or testing.
+Nothing evaluates f on a host during the word.
+
+* `thenDo` expects its input exactly where the previous
+  stage promises output. Compose functions and add
+  lengths. `bill_then` evaluates both reports, including
+  every vote and the per-site charges, at the correct
+  arguments. Each guard needs at most the sum of the
+  lengths during execution. Budget the tail once.
+* `route` embeds into a larger installation. The result
+  and prices obey the [address rules](#route-a-calculation-into-a-larger-register).
+* `Sees` tracks a selected vote by its index and side.
+  When adding code before it add that code's length to
+  its index and precompose the observed function.
+  Appending more code leaves it alone. The detector is
+  still separate. `Sees` does not put that vote in the
+  next register.
+* `zero` is the test for a free conversion between
+  representations. Exactly when I(x) = J(f(x)) for
+  every possible x, `view` can do it with no code.
+
+**When can some amount of time do the conversion?**
+Let h range over histories. Let k(h) be the n-bit direct
+register after the prefix, f(h) the desired n-bit direct
+register. Fix the next code independently of h. It can
+use those sites, their holds and subsequent votes. No
+other way of consulting h. Then
+
+    a continuation exists  ⇔  k(h) = k(h′) implies f(h) = f(h′).
+
+The necessity covers any length and arbitrary intermediate
+timing inside a stage. Even a selected vote inside it is
+identical on equal inputs. The sufficiency direction
+has **the same length for all f and k at a given width**.
+Use one row per possible k, taking f from any history
+with that value. Fill unused rows arbitrarily.
+[Adapter.compile](../../Pinwheel/Collective/FlowAdapter.lean)
+does this for a supplied enumeration, choosing the first
+match. `fixed` and `possible` also work for unbounded
+history types by choice. Apply the existing fixed ABBBA
+table, with no additional site. The bound is
+5 × Periodic.limit n. For n ≥ 2 that is 120(n−1)2ⁿ.
+It is **not** a latency recommendation.
+
+For example, the same grants can result from no other
+requests or from many defeated competitors. A function
+of those grants is available. Counting the defeated
+competitors generally is not. A job whose private future
+orders still encode its request has another input channel.
+The criterion also excludes a handoff that depends on
+raw phase, terminal RX, remaining credits, drain dates or
+separate storage. Existing work on these interfaces has
+different tests. `flow-proof-234..235`, standard axioms.
