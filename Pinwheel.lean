@@ -523,6 +523,10 @@ import Pinwheel.Collective.FlowPivot
 import Pinwheel.Collective.FlowCertificate
 import Pinwheel.Collective.FlowPrice
 import Pinwheel.Collective.FlowCoalition
+import Pinwheel.Collective.FlowGuard
+import Pinwheel.Collective.FlowRank
+import Pinwheel.Collective.FlowRoles
+import Pinwheel.Collective.FlowJob
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel

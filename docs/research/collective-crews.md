@@ -193,3 +193,96 @@ a protocol fusing the gate with the following code.
 Local builds `flow-proof-67..69`. Joint checks at 69
 include `support`, `minimum`, `coalition` and `sharp`.
 Only the standard three axioms occur.
+
+## A second use for the very same gate
+
+The marker can be omitted even when everyone
+listens. Keep the initial roster X on the permanent
+channel. Encode an additional bit a as everybody
+in X free (one) or everybody in X on B (zero).
+No one outside X may speak. For X nonempty
+try the action with S offering B and everybody
+listening on B, with no B renewal. Expect
+
+    a ← ¬a ∨ (S disjoint from X).
+
+For S equal to the whole roster this would be
+an unconditional inversion. Invert just before
+testing S to write a one on disjointness and
+otherwise retain a. In the coordinates z = ¬X
+these should be *exactly* the two instructions
+of [the reference program](collective-polarity.md).
+Can the previous compiler and its proof be
+used verbatim? Charge the change of encoding.
+On the empty roster no difference in a can
+be represented. Can we still read an arbitrary
+predicate and restore the input, or hand control
+of a following calculation to that predicate?
+
+Try to separate computing a bit from **reversibly
+updating** one. Demand a permutation of a on
+every nonempty X with the same schedule.
+On a singleton each step must be injective.
+An omitted marker should force self-voting
+and self-listening on every singleton. A kept
+marker should forbid both at once. Test whether
+the parity of the omissions determines the
+permutation on every X, even with intermediate
+masks that hold just some people. Contrast
+one guaranteed helper, two guaranteed helpers,
+or two copies of the same input. Also test what
+happens if conditional expiry is removed and
+only explicit unconditional releases remain.
+
+Finally use this mechanism to target a single
+input row. Test for every member present and
+nobody outside that row. Only on success remove
+any selected people using A. Process the rows in
+order of increasing inclusion. Could the
+[old permanent-channel result](collective-language.md#a-forbidden-pair-regardless-of-the-number-of-helpers)
+hold with **no workspace at all**? Keep the
+same proof, finite search and clock budgets.
+Record failed attempts. Do not add new devices.
+
+## Executing the booking
+
+[Screen.guarded](../../Pinwheel/Collective/FlowGuard.lean)
+gives an if statement. Inside the conditional, keep
+both markers. If blocked, no one can offer, listen
+successfully or leave a hold. A final A award expires
+B and restores everyone who was enrolled. Otherwise
+the body runs from the original roster and the same
+A slot retires the listeners who are still free.
+Both branches cost exactly the same number of slots.
+An unguarded expiry inside the body breaks this rule.
+
+Give a job a [list of races](../../Pinwheel/Collective/FlowJob.lean),
+one per role, at least two roles. Each contains a voter
+mask and one high-bit mask per comparison. The masks
+may all be private projections of independent inputs.
+Require disjoint voters across roles of one job.
+A runner may sit out. Guard all the races with the
+pivot compiler. Use the ordinary [ranking proof](../../Pinwheel/Collective/FlowRank.lean)
+and the same [digit](../../Pinwheel/Collective/StandingsDigit.lean)
+as for repeated rankings. The bid widths can differ
+and an empty bid is a tie. All ready ports offer A
+at the end, even those sitting out. Only entrants
+accept an award.
+
+[The role theorem](../../Pinwheel/Collective/FlowRoles.lean)
+says i wins iff all roles have some available voter,
+i is available and no available contestant in i's
+role has a higher key. Each role has a winner on
+success, unique with distinct keys. Otherwise **no**
+one wins. The last A vote equals success even if
+all people are already busy or there are no bidders.
+All sites not awarded or previously out are ready
+for the next job.
+
+    slots per job = k + 3 + sum of the bid widths.
+
+One setup slot for a chain, including a private
+eligibility bit at each site. No setup in between.
+`flow-proof-70..73`, joint import and axiom checks
+at 73 include `guarded`, `transition`, `duration`,
+`announces`, `staffed`, `top` and `unique`.
