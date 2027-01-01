@@ -286,3 +286,18 @@ with a host, the [phase register](collective-switches.md)
 and [crossed address banks](collective-handoff.md).
 Keep the [comparison contract](#comparison-contract).
 No change to the electrical or digital primitive.
+
+### When order can be ignored
+
+[Flow.matrix](../../Pinwheel/Collective/FlowVote.lean)
+gives the exact final state if each voter is outside
+the union of all destinations in the batch. A listener
+takes a hold iff initially free and some directed path
+of length two leads from a ready speaker through a vote
+to it. Repeating a question does not change that set.
+It changes time and can change both costs.
+[order_free and order_matters](../../Pinwheel/Collective/FlowBatch.lean)
+exhibit both sides. Two free speakers trying to inhibit
+each other leave a different person in charge depending
+on which goes first. This is why sorting arbitrary votes
+by mask is unsafe. Builds `flow-proof-08..10`.

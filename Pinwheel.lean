@@ -466,6 +466,8 @@ import Pinwheel.Collective.FlowPhysical
 import Pinwheel.Collective.FlowOverlap
 import Pinwheel.Collective.FlowExamples
 import Pinwheel.Collective.FlowFusion
+import Pinwheel.Collective.FlowVote
+import Pinwheel.Collective.FlowBatch
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel
