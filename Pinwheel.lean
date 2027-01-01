@@ -552,6 +552,13 @@ import Pinwheel.Collective.FlowFourTurn
 import Pinwheel.Collective.FlowFourEdit
 import Pinwheel.Collective.FlowFourTable
 import Pinwheel.Collective.FlowFourRead
+import Pinwheel.Collective.FlowConditional
+import Pinwheel.Collective.FlowRowCount
+import Pinwheel.Collective.FlowDeviation
+import Pinwheel.Collective.FlowSign
+import Pinwheel.Collective.FlowPriorities
+import Pinwheel.Collective.FlowTwoPaths
+import Pinwheel.Collective.FlowTwoOrders
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel

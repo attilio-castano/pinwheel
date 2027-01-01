@@ -354,3 +354,91 @@ the reachable injective prefixes at two sites and
 all possible priority lists up to four sites within
 the previous bounds. Price larger samples before
 running them. Preserve concrete failures.
+
+### Eight slots with one exception to the grammar
+
+To flip i if j is absent, run these commands.
+
+    Question {j}
+    Question {i}
+    Question U
+    Protect {i}
+    Wake
+    B keep {j} → {i}
+    Retire
+    Question ∅
+
+The first three questions leave everyone blocked unless
+i was present and j absent. In that case Protect {i}
+leaves exactly i free. Wake leaves the roster alone,
+and j cannot speak. Retire drops just i.
+
+In every other case all original members are on B
+and Wake releases their complement. Now j can speak
+only if j was absent. Then i was absent too and is
+now saved on B by j. Otherwise the original roster
+survives unchanged. The sixth slot is the only one
+outside the four-command vocabulary. The interface
+is already present in [Core](../../Pinwheel/Collective/FlowCore.lean).
+[Conditional](../../Pinwheel/Collective/FlowConditional.lean)
+proves the eight-slot word and its inverse. The
+control and target must be distinct for reversibility.
+
+### Two priority lists
+
+Here is the part of the lower bound that does not
+depend on how the four commands are implemented.
+Give a permutation of all rosters two priority lists
+of fixed masks. For every nonempty input X it may
+
+- drop the top tier of X by the first list, or
+- add everyone missing **except** the top tier of
+  the missing by the second list.
+
+In the first case the starting set must be nonempty.
+The empty input may use another source, but its
+output must also be possible by one of these rules.
+A list gives site i the sequence of bits saying
+whether i is selected. Lexicographically highest
+wins, keeping **all ties**.
+
+Pick a global winner d of the first list. It wins
+in every subset containing it. Hence only the
+second rule can output a group containing d.
+Ask for every such output missing just j and k.
+Both are winners on the same missing set. Thus
+all sites other than d have identical second
+priorities. This uses surjectivity in an essential
+way.
+
+There are two exceptional rows to charge, the
+empty input and the preimage of U−{d}. Outside
+them no site except d can be added. In fact
+if a missing j joined there would still have to
+be some missing winner, and if d alone won the
+output would be the exceptional one. By the tie
+all missing sites other than d win together.
+
+Each bit gains as often as it loses. So outside
+d, at most four rows change any **specified**
+bit. If d ties with everyone else the same
+argument applies to d. If d has a different
+priority, staying zero at d outside the two
+exceptions requires a deletion at some other
+bit. Otherwise d would tie with some other
+winner in the second list. Charge two rows to
+each of the n−1 other bits and two to exceptions.
+At most 2n zeros stay zero. Just as many ones
+stay one. Each bit thus disagrees with a fixed
+choice of sign on **at most 4n rows**. This
+lemma allows even unrelated priority lists.
+
+[Paths](../../Pinwheel/Collective/FlowTwoPaths.lean),
+[priorities](../../Pinwheel/Collective/FlowPriorities.lean)
+and [two orders](../../Pinwheel/Collective/FlowTwoOrders.lean)
+give the argument. [Counts](../../Pinwheel/Collective/FlowRowCount.lean),
+[deviations](../../Pinwheel/Collective/FlowDeviation.lean)
+and [sign](../../Pinwheel/Collective/FlowSign.lean)
+give the finite counting and composition laws.
+Local `flow-proof-101..107`. It remains to link
+the two lists to every possible program.
