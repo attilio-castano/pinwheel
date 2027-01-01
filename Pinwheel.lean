@@ -479,6 +479,9 @@ import Pinwheel.Collective.FlowRigid
 import Pinwheel.Collective.FlowSealed
 import Pinwheel.Collective.FlowSmall
 import Pinwheel.Collective.FlowThreshold
+import Pinwheel.Collective.FlowLayout
+import Pinwheel.Collective.FlowProbe
+import Pinwheel.Collective.FlowSchedule
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel

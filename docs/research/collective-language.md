@@ -439,3 +439,66 @@ universality. Builds `flow-proof-20..21`.
 [The tag operations](../../Pinwheel/Collective/FlowSmall.lean)
 use the same slot semantics as the general compiler.
 No optimality claim about eleven or six.
+
+### Getting the answer out
+
+[Flow.layout](../../Pinwheel/Collective/FlowLayout.lean)
+enumerates the required sites even if one side of
+the address has no bits. Row bits are least
+significant. [Flow.device and resources](../../Pinwheel/Collective/FlowSchedule.lean)
+cover the concrete program for k row bits, l column
+bits, n = k+l > 0 and d tables. They include one
+setup vote and one output vote.
+
+    q = 2n + 2^k + n·2^l
+    T = 2 + d·(3n + 2^k + 1)
+
+[Flow.readout](../../Pinwheel/Collective/FlowProbe.lean)
+works for any program. Give a chosen set the last
+A vote, with no listeners. Every prior slot takes
+an empty measurement mask. These all count one.
+The meter addresses T at the final edge if a
+chosen participant is ready, T−1 otherwise.
+Return one at address T only. With that mask
+and policy, `device` proves the RX sample is the
+specified bit of the composed answer. It assumes
+the named connected executions, release, stability,
+meter and readout contracts. It does not prove an
+installer meets them. Builds `flow-proof-22..24`.
+Direct axiom checks of `order_free`, `execute`, `sharp`,
+`direct_rigid`, `TwoBit.universal`, `device` and
+`resources` use at most the three standard axioms.
+
+### The price of being able to change the program
+
+There are 2^W maps where W = n·2^n. Fix the register
+code, label the q sites and ask for the answer back
+in that code, before readout. Each slot has three
+offer choices and four listening choices per site
+and at most four marker choices globally. Padding
+with always-renewed silent slots preserves the
+result. If all functions fit in t slots, then
+
+    W ≤ (q·log₂(12) + 2)·t.
+
+This counts entire programs. A smaller set of
+writable cells needs at least W binary choices in
+any fixed-length description. The row lookup
+reaches that latter bound. Each truth-table bit
+occupies exactly one private listen bit.
+All other cells, service times and wiring can
+stay fixed. The claim is for programming the full
+state transition. It does not bound a single run
+with a known input or a host that follows the
+live address.
+
+Set R = 2^k. The table alone takes
+q = 2n+R+W/R and t = 3n+R+1. A power of two
+near √W makes **both** within a constant of
+the best possible worst dimension. For n=8 and
+k=5 that is 112 sites and 57 slots, before
+installation, setup and readout. For the product
+qt choose n ≪ R ≪ √W as n grows. Then qt/W tends
+to one. The lower bound leaves a constant gap.
+This is a family of abstract programs. The fixed
+length limit on a chip matters at finite n.
