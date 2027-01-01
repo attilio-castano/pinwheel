@@ -117,3 +117,78 @@ with and without a reserve requirement. Check
 arbitrary subsets and both tie conventions.
 Compare both remedies on the same small raw
 programs under the limits above.
+
+## The second contact changes the exponent
+
+Call the bank sizes in each slot a[j], b[j].
+Write T for the total of both sizes across
+all m slots. Each bank is an OR of arbitrary
+rectangles. Each slot asks for both banks.
+The answer is the parity of those m bits.
+Suppose this computes binary inner product
+on all pairs of independent n-bit labels.
+In [Lean](../../Pinwheel/Collective/CoincidenceTime.lean)
+we obtain, for positive m,
+
+    T ≥ n
+    (4m)^(2m) 2^n ≤ (4m+5T)^(2m)
+    T ≥ (4m/5)(2^(n/(2m)) − 1).
+
+The last line takes the 2m-th root of the
+second. For m = 1 we also have ab ≥ 2^n−1.
+At n = 8 this gives at least 32 scheduled
+offers. In one OR slot the minimum is 255.
+This counts **programmed** offers, including
+silent speakers and repeats across slots.
+
+### Proof
+
+Every label needs a distinct
+[pattern](../../Pinwheel/Collective/CoincidenceSignatures.lean)
+on the left sides of the T rectangles. A
+single bit on the right can tell any two
+labels apart. For the other inequality take
+[all pairs](../../Pinwheel/Collective/CoincidencePairs.lean),
+one rectangle from each bank. Intersect the
+two left sets and the two right sets. Now one
+OR of ab such rectangles has exactly the
+required meaning. This gives the one-slot
+bound directly.
+
+For m slots use the [product bound](collective-rectangles.md#why-the-product-bound-survives-overlap)
+on the expanded groups. We can
+[skip](../../Pinwheel/Collective/CoincidenceSkip.lean)
+any empty group in the proof. Let w be
+3+6ab for nonempty groups and 1 otherwise.
+The product of all w is at least 2^n.
+Since 4ab ≤ (a+b)²,
+
+    16w ≤ (4+5(a+b))².
+
+[Multiply](../../Pinwheel/Collective/CoincidenceWeight.lean)
+and apply the arithmetic and geometric
+mean inequality to all m terms 4+5(a+b).
+This accounts for the change from m to
+**2m** in the denominator of the exponent.
+
+[Integer comparison](../../Pinwheel/Collective/CoincidenceSix.lean)
+also shows that for M = 2m, n = kM+p,
+1 ≤ k and 0 ≤ p ≤ M,
+
+    2(M+p) 2^k − M ≤ 6T.
+
+For k ≤ 2 use T ≥ n. Otherwise, with
+X = 2^k, q = M−p and F = 7q+5p, the
+[earlier interpolation](../../Pinwheel/Collective/RectangleRatio.lean)
+gives 2MX(7M)² ≤ (2M+5T)F².
+Failure of the claim with X ≥ 8 would give
+48(2M+5T) < X(87M+80p). But
+(87M+80p)F² ≤ 96M(7M)² by applying the mean
+inequality to 87M+80p, 20F, 20F.
+Their sum is 367M. Builds
+`coincidence-proof-09..14`.
+
+Next construct that offer count using the two
+different questions about each block. Keep
+the zero word for the negative group. Pay for
+both its position in the encoding and its port.

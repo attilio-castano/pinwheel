@@ -603,6 +603,12 @@ import Pinwheel.Collective.CoincidenceBalance
 import Pinwheel.Collective.CoincidenceSpare
 import Pinwheel.Collective.CoincidenceOverflow
 import Pinwheel.Collective.CoincidenceReserve
+import Pinwheel.Collective.CoincidencePairs
+import Pinwheel.Collective.CoincidenceSignatures
+import Pinwheel.Collective.CoincidenceSkip
+import Pinwheel.Collective.CoincidenceWeight
+import Pinwheel.Collective.CoincidenceTime
+import Pinwheel.Collective.CoincidenceSix
 import Pinwheel.Collective.RectangleSum
 import Pinwheel.Collective.RectangleEnergy
 import Pinwheel.Collective.RectangleWalsh
