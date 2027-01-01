@@ -393,3 +393,78 @@ the cut. It could instead get help from another
 site or a restricted input family. The argument
 does not impose a size on such designs.
 `flow-proof-242`, no axioms.
+
+## The same join works in the executable compiler
+
+[`Register` and `Stage`](../../scripts/collective/flow_stage.py)
+check a useful subset of the Lean contract. A
+boundary has direct bits and fixed holds. Other
+sites are ready. A caller may promise **more**
+than the next stage needs. In particular a known
+A hold can be used as a direct zero. `+` checks
+inclusion, then emits ordinary concatenation.
+`route` embeds into more sites. The contract is
+a claim by each stage author. Test it or supply
+the corresponding Lean proof.
+
+```python
+from collective.flow_choice import banks
+from collective.flow_silence import Calendar, Date, meeting, recover
+from collective.flow_stage import repair
+
+rule = banks(2, 2, 2)
+dates = Calendar(8, (Date(True, 1, 2), Date(True, 0, 4)))
+s = meeting(rule, 255, (), dates)
+t = s.unmetered() + recover(8) + dates.scan()
+tape = t.program.split("10")
+```
+
+[The scan](../../scripts/collective/flow_silence.py)
+asks at A only on the fallback echo. Both cases
+above select the second date or earlier on an
+eight-job register. Leave out `recover(8)` and
+the second join fails. Replace the first part
+by `repair(q)` for an eight-job queue and go
+straight to `dates.scan()`. Nothing changes in
+the date compiler. The same routine can restore
+the helper for a third scan. All three operations
+use the same two vote times and marker schedule
+rules. They introduce no new hardware operation.
+
+[The tests](../../test/test_collective_flow_silence.py)
+check all calendars through two jobs and two dates
+with every fallback and every input. They sample
+physical tapes on the raw model, check the family
+inclusion test against explicit enumeration and
+compose 32 pairs of calendars (seed 94). A veto
+after an opening really overlaps the response.
+`language-scan-01..03`.
+
+### Nine fields suffice
+
+Give each bank 32 different job codes from one
+layer of the nine-bit cube. Use descending weights
+7, 6, 6, 5, 5, 5, 4, 4. Within a layer never reuse
+a code. At key k a job passes if its code is
+contained in k. An absent bit of k enables the
+field veto at the controller.
+
+At a job's own key earlier banks cannot have
+a subset. Its bank has exactly one such job.
+Anything in later banks loses. Hence all 256
+jobs can be elected individually. With every
+field open four jobs win, so eight bits cannot
+suffice for election. A screen alone with these
+subset tests would need incomparable codes, thus
+at least eleven bits for 256 exclusive invitations.
+
+`address_sweep()` checked all 512 settings and
+the [first contact test](collective-priority.md#a-complete-test-for-a-list-of-cuts)
+against the explicit bank and lane graph. With
+all requests present there are 272 distinct
+results. One is empty. The other counts, by
+team size one through four, are 256, 7, 2, 6.
+The backward cost with 256 dates is therefore
+**exactly 265 bits** under the stated assumptions.
+The forward message costs 65,536 bits. These
+numbers will price the installed demonstration.
