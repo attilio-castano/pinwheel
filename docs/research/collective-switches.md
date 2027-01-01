@@ -259,3 +259,48 @@ bounds for each check here and the switch scope
 above. Compare the packed length with the uncompressed
 one and the lower bound from distinctness of the
 answer. Reserve a subsequent search for shorter words.
+
+### Pin predictions before the pilots
+
+Use a four-clock TX cell for each test. The common
+gate source primes the observer with one closed
+position before the real program. Tie its two pads
+together. At W=4 with one common clock the LOW and
+boundary sink, the HIGH is programmable. Pay one
+additional single-bit TX to keep B closed through
+the last two intermediate ticks after that clock
+source finishes. At W=2 sample LOW and HIGH on
+alternating guard edges. Use the other pad to
+mask just HIGH. The boundary, waiting LOW and
+idle then release. This should make it possible
+to concatenate fresh TX sources even mid-program.
+Their port connections are present throughout.
+Use one observer with no copies.
+
+* `switch_small switch_controls switch_teams` try
+  a swap, collapse, independent address changes,
+  three simultaneous subdivisions of the TX word,
+  and eight voters in four teams. At W=4 allow
+  one tick extra delay on feedback or the veto
+  sources. Expect the W=2 move 2 to 1 instead to
+  reach 3 silently if the pulse returns a full
+  observer tick late. Charge up to one million
+  chip edges in the source pilot including cold loads.
+* `switch_byte` takes the phase register with both
+  durations at 256. Add one modulo 256 upon approval.
+  Predict 257 packed sweeps with just 256 vote edits.
+  Both the identity and increment must miss once
+  starting in 256. This tests the seam at **65,535**
+  TX bits and the earliest possible stop after wrap.
+  Allow 5.6 million source edges over the two runs.
+  The long feed is an intentional stress case.
+
+Require simultaneous source runs with independent
+host scripts. Check every TX enable during the stream
+and afterwards, pre-edge tests, guard feedback, BUSY
+and packet contents. Within each pair require identical
+response packets even if the BUSY dates change.
+For the two-rate model charge the slow boot length
+then aligned 2:1 service. This assumes coordinated
+clock origins. A passed pilot will still require
+separate replay selection.
