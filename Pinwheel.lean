@@ -407,6 +407,10 @@ import Pinwheel.Collective.AdmitJob
 import Pinwheel.Collective.AdmitFirst
 import Pinwheel.Collective.AdmitPrice
 import Pinwheel.Collective.AdmitCircuit
+import Pinwheel.Collective.AdmitPair
+import Pinwheel.Collective.AdmitEdges
+import Pinwheel.Collective.AdmitCost
+import Pinwheel.Collective.AdmitSharp
 import Pinwheel.Collective.CadencePulse
 import Pinwheel.Collective.CadenceTimer
 

@@ -253,3 +253,37 @@ one subtraction and a division by twelve. It needs a
 local timer or an equivalent sampling circuit to do
 that. Only the single parity bit is required for the
 one-batch comparison.
+
+## Exact price of a fixed message
+
+[Admit.sharp](../../Pinwheel/Collective/AdmitSharp.lean)
+proves equality for every n, including n=0 and n=1.
+A **fixed b-bit graph message** with the entire request
+mask supplied free at the decoder solves parity for all
+inputs iff b ≥ n(n−1)/2 (pad a shorter solution with
+zeros). The theorem states the attained minimum and
+lower bound. [Two requests](../../Pinwheel/Collective/AdmitPair.lean)
+reveal one chosen entry. Thus a correct message is
+[injective](../../Pinwheel/Collective/AdmitEdges.lean)
+on all lower triangles. The
+[counting proof](../../Pinwheel/Collective/AdmitCost.lean)
+takes every possible binary string into account.
+Sending each edge at its own position attains equality.
+All endpoints can offer simultaneously, each using
+only its own row.
+
+This also lower-bounds a batch of b simultaneous OR
+observations. Any aggregate produced only by the
+graph parties can serve as the message. The decoder
+can add all the request-side offers itself. The
+theorem permits centrally preprocessing the entire
+graph and arbitrary deterministic computation at
+the decoder. At n=256, 32,640 exceeds 2×8,523 by
+**15,594 positions**. Even a complete one-batch
+description of two binary wires for this many
+clocks is too small under this information split.
+If the request mask is already known to all graph
+encoders, or later offers can depend on earlier
+observations, this hypothesis changes. The two
+stages of interactive broadcast described above are another
+way to see the importance of that boundary.
