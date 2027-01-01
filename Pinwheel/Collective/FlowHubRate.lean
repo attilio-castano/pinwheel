@@ -1,5 +1,4 @@
 import Pinwheel.Collective.FlowHubStream
-import Pinwheel.Collective.FlowHubToll
 
 /-! Closing a cycle and closing a path cost different amounts.
 Allow cheaper writes while retaining the same compiler. -/
@@ -30,17 +29,15 @@ theorem Rate.block (h : Rate book p q) (s : Hub.Step (SetOf n)) :
     exact h.write _
   exact h.upper.star
 
+theorem Rate.price (h : Rate book p q) : Hub.Priced book.block p q := h.block
+
 theorem Rate.blocks (h : Rate book p q) : (w.flatMap book.block).length ≤ Hub.tariff p q w := by
-  induction w
-  · simp [Hub.tariff]
-  rename_i s w ih
-  rw [List.flatMap_cons,List.length_append]
-  exact Nat.add_le_add (h.block s) ih
+  exact h.price.parts
 
 theorem Rate.stream (h : Rate book p q) :
     ((book.stream f).map issue).length ≤ (p+q)*2^n := by
-  rw [List.length_map,Library.stream,←Colors.size n]
-  exact Nat.le_trans h.blocks (Hub.cost h.close (Four.distinct n) enumerate)
+  rw [List.length_map]
+  exact h.price.table h.close
 
 theorem trio : Rate (Trio.book (Fin n)) 17 12 := by
   exact ⟨Trio.time,by decide,by decide,fun _ => by simp [Trio.book,Trio.put,Trio.stem]⟩

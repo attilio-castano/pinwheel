@@ -1887,3 +1887,28 @@ libraries, with prices 34n−28 and 30n−21 at n ≥ 1.
 Local `flow-proof-163..165`. Now share the **entire
 walk** including the price argument, and use one
 packet comparison across all three libraries.
+
+### One compiler and two obligations
+
+[Hub.compile](../../Pinwheel/Collective/FlowHubCompile.lean)
+accepts a block emitter. Prove its effect on every
+register and its two prices. The walk then gives both
+the effect and a slot bound for every function on
+registers. No need to prove a new table construction
+when the block uses a different internal representation.
+Both earlier alphabets now use this contract too.
+
+[Binary.universal](../../Pinwheel/Collective/FlowBinaryTable.lean)
+gives at most (64n−49)·2ⁿ slots for n positive,
+no helpers, n local bits plus one marker bit per
+slot. No claim this upper bound is tight. In particular
+it gives only five arbitrary bits under the split
+8190-slot body limit. Loading and observation are
+extra. Local `flow-proof-166..169`, standard axioms.
+Check the cost of a variable-length binary description,
+the necessity of individual addressing and a separate
+readout next. Also test whether marker programming
+can be eliminated by repeating **one** fixed rhythm.
+Allow the same finite-search budget as for the
+image graphs above. Require a proof for all widths
+before claiming scalability.
