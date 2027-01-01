@@ -714,6 +714,10 @@ import Pinwheel.Collective.VolunteerPools
 import Pinwheel.Collective.VolunteerEdges
 import Pinwheel.Collective.VolunteerRates
 import Pinwheel.Collective.VolunteerLayer
+import Pinwheel.Collective.VolunteerMasks
+import Pinwheel.Collective.VolunteerExclude
+import Pinwheel.Collective.VolunteerShapes
+import Pinwheel.Collective.VolunteerCharge
 import Pinwheel.Collective.SubscriptionList
 import Pinwheel.Collective.SubscriptionLetters
 import Pinwheel.Collective.SubscriptionForks

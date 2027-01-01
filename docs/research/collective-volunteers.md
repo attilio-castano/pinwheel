@@ -80,3 +80,25 @@ For n ≥ 361 the first line forces n − A ≤ 37. Thus
 a ceiling. No claim that it can be attained. Local single-thread
 builds `build/collective/volunteer-proof-01` through `06`
 check these lemmas.
+
+## Only two shapes
+
+[Competitive.shape](../../Pinwheel/Collective/VolunteerShapes.lean)
+rules out all other widths above 360. A zero-width row could
+be removed, leaving at most 24 slots for at most 297 users.
+The remaining comparisons use
+[balancing](collective-invitations.md) subject to zero, one
+or two fixed widths. The row count has to be five, using the
+whole budget. Each width is between two and four. If one is
+two the rest are threes and one four. Otherwise the sum
+forces five threes. Permuting rows may change when a listener
+drops out. It preserves the answer after the final row and
+the option count.
+
+[VolunteerMasks](../../Pinwheel/Collective/VolunteerMasks.lean)
+extracts the legal replacement from the actual requirement.
+[necessary](../../Pinwheel/Collective/VolunteerCharge.lean)
+covers arbitrary rows, including multi-bit publications and
+participants who have more options than they use. For n ≤ 360
+just count the participants. The proof uses no assumption of
+a common group call. Builds `volunteer-proof-07..10`.
