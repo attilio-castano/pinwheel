@@ -1159,7 +1159,7 @@ fixed program with no need for arbitrary updates,
 [conditional inversion](collective-polarity.md)
 costs only three slots and one temporary site.
 
-[Complete crews or no booking](collective-teams.md)
+[Complete crews or no booking](collective-crews.md)
 asks whether one shared failure condition can control
 a whole subsequent calculation. Try letting the
 bidders remember it themselves.
