@@ -2105,3 +2105,49 @@ absent. To merge instead, set it on that condition.
 the same edits as in the programmable binary
 library. Local `flow-proof-175..176`, standard
 axioms, none for the aliasing counterexample.
+
+### Five is enough, even with fixed duration
+
+[Periodic.only_local](../../Pinwheel/Collective/FlowPeriodicTable.lean)
+proves the converse. Choose any width n. Before
+seeing the function, fix the number of repetitions
+of ABBBA. The entire program for an arbitrary
+function is now **a list of subsets**, exactly one
+bit per site per slot. Pair that list with the marker
+by position. For *every* input X the result is
+R(f(X)). The guarantee includes the public answers
+and both counts for every concrete entry phase via
+`Does`. It requires no intermediate host service
+to interpret the answers. It allows input-dependent
+votes and charges. Neither the clock nor its driver
+supplies a different program for different functions.
+
+The proof uses the same [coordinate change](../../Pinwheel/Collective/FlowBinaryBasis.lean),
+[route](../../Pinwheel/Collective/FlowBinaryEdit.lean)
+and hub walk as Binary. A 20-slot controlled flip
+introduces or removes one coordinate of the nonzero
+endpoint. For n ≥ 2, either edit at a destination of
+weight d > 0 costs 20(n−1)+40(d−1) slots.
+At zero neither needs work. At n = 1 either edit
+at the singleton costs ten. Thus 120(n−1)·2ⁿ slots
+suffice at n ≥ 2. The uniform bound gives 5,760 at
+four and 15,360 at five. A shorter individual program
+can stop on a boundary or [pad with identities](../../Pinwheel/Collective/FlowPeriodicClock.lean).
+This proof has no limit on n or streaming capacity.
+These are active slots, excluding the separate
+private load, observation and transport overhead.
+The actual device has a finite tape, multiple engines
+per site and a public TX driver even in this case.
+
+Local `flow-proof-177..180`, standard axioms only.
+The lower bound on period uses the separate finite
+closures above. Next compare schedules across
+implementations. Hold the table and input fixed
+for equivalence, then hold the clock, positions
+of the sampled vote, length and layout fixed
+while changing the table. Check the logical
+results, little-endian encoding, full tapes and
+the raw sampled behavior. Keep the previous
+limits per partition. Include the timing hazard
+of using an arbitrary B command on a register
+with unresolved early phases.

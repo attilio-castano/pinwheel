@@ -619,6 +619,8 @@ import Pinwheel.Collective.FlowBinaryTable
 import Pinwheel.Collective.FlowPeriodic
 import Pinwheel.Collective.FlowPeriodicGroup
 import Pinwheel.Collective.FlowPeriodicGate
+import Pinwheel.Collective.FlowPeriodicClock
+import Pinwheel.Collective.FlowPeriodicTable
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel

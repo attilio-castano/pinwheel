@@ -10,7 +10,14 @@ variable {ι : Type} {g : List ι} {i j : ι} {x y m : Mask ι} {b : Bool}
   {s u r : Pool ι} {w v : List (Bool × Mask ι)}
   [DecidableEq ι] {l : List ι}
 
-def shift (i : ι) (l : List ι) := l.flatMap (control i)
+abbrev Toggle (ι : Type) := ι → ι → List (Bool × Mask ι)
+
+def shift (op : Toggle ι) (i : ι) (l : List ι) := l.flatMap (op i)
+
+def Toggles (g : List ι) (op : Toggle ι) :=
+  ∀ i j, i ≠ j → ∀ x, Does g (enroll x) (op i j) (enroll (controlled i j x))
+
+variable {op : Toggle ι} {p : Nat}
 
 def shear (i : ι) (l : List ι) (x : Mask ι) : Mask ι :=
   fun j => x j ^^ (x i && l.contains j)
@@ -29,8 +36,8 @@ theorem one_more (h : i ≠ j) (a : j ∉ l) :
     simp [shear,controlled,e,at_i,away h,a]
   simp [shear,controlled,e,away h,away m,m]
 
-theorem changed (c : Covers g) (n : l.Nodup) (h : i ∉ l) :
-    Does g (enroll x) (shift i l) (enroll (shear i l x)) := by
+theorem changed (c : Toggles g op) (n : l.Nodup) (h : i ∉ l) :
+    Does g (enroll x) (shift op i l) (enroll (shear i l x)) := by
   induction l generalizing x
   · have e : shear i [] x = x := by funext j; simp [shear]
     rw [e]; exact Moves.nil
@@ -38,14 +45,11 @@ theorem changed (c : Covers g) (n : l.Nodup) (h : i ∉ l) :
   obtain ⟨p,q⟩ := List.nodup_cons.mp n
   obtain ⟨t,u⟩ : i ≠ j ∧ i ∉ l := by simpa only [List.mem_cons,not_or] using h
   rw [shift,List.flatMap_cons,←shift,←one_more t p]
-  exact (controlled_ok c t).thenDo (ih q u)
+  exact (c _ _ t x).thenDo (ih q u)
 
-theorem shifted : (shift i l).length = 13*l.length := by
-  induction l
-  · rfl
-  rename_i j l ih
-  rw [shift,List.flatMap_cons,List.length_append,←shift,control_size,ih,List.length_cons]
-  omega
+omit [DecidableEq ι] in
+theorem shifted (h : ∀ i j, (op i j).length = p) : (shift op i l).length = p*l.length := by
+  simp [shift,List.length_flatMap,h,List.map_const',List.sum_replicate_nat,Nat.mul_comm]
 
 theorem zero : shear i l nobody = nobody := by
   funext k; simp [shear,nobody]
