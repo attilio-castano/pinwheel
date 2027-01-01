@@ -1029,3 +1029,117 @@ the rest of the language caught a reused name
 now lives inside `Flow.Circle`. All joint imports
 succeed in `flow-proof-35/joint.log` with the
 three standard axioms for `effect_iff`.
+
+## Closing the waveform
+
+A local program can assume a sequence of public pulses.
+Its offered pulse in each slot is determined **before**
+that slot's public answer. Try checking a whole interaction
+by giving each person the same proposed public sequence.
+Independently verify their offers, final state and charges.
+If the offers join to the proposed sequence at every step,
+causality should force the actual execution, including
+time, with no boundary interpretation by the host.
+
+Test this method on a short complement and on closed
+Boolean updates. Separate the private truth tables
+from the work of generating control signals.
+Use the same physical assumptions and budget as above.
+Try proving resource bounds on whole classes of computations
+directly from the public transcript. In particular, with
+local independent input bits, can any use of timing,
+feedback or arbitrarily much local state beat one
+observation of a shared OR per bit in computing parity?
+What changes if we require local outputs at every site?
+Distinguish these costs from those of installing, serving
+or reading a program.
+
+### Challenge the site count
+
+Two contributions need not imply two people. Try the
+existing longer LOW profile for the data relay. If one
+fire at offset 0 can cover 4 through 7, a selected
+zero can send both pulses alone. Both copies of
+every direct bit ought to collapse to **one**.
+Try replacing all unconditionally spoken ones by
+a single additional even-phase TX stream paired
+with the odd renewal stream. Keep the 12-tick
+interaction period and use the same private
+listening programs. Compare all outputs, charges
+and observer masks with the paired computation.
+The initial load and final question may occupy both
+times. Test whether that is observable.
+
+A six-tick refractory time would break the old
+four-tick interleaving of meter and relay drain.
+Check that counterexample explicitly before
+trying to separate the drains. Price any extra
+wall time, controller and service. Treat this as
+a new back end for the same language. Do not
+transfer the previous RX, launch or drain proofs
+by assertion. Start with local deductions, then
+the bounded clock checks above after the fleet
+replay. Decide on pin budgets from those results.
+
+### A local proof rule for feedback
+
+[Chorus.Agrees](../../Pinwheel/Collective/FlowChorus.lean)
+asks for exactly two checks.
+
+* Run each private program against the proposed public
+  word. It must make exactly the proposed contributions.
+* Join the contributions pointwise by OR, separately at
+  the two times. Recover the proposed word.
+
+Every schedule admits such a certificate and it is
+unique. In the first slot a site can only offer from
+the incoming state. This determines the public answer
+and hence the next state, so induction suffices.
+The certificate returns the actual bill for each guard
+and final state. Only the actions are installed. The
+claims about the waveform belong to the proof.
+
+[Moves](../../Pinwheel/Collective/FlowMove.lean)
+hides the bills when a client wants only the state.
+It composes by list concatenation and by folding a
+list of instructions. It keeps the universal incoming
+phase condition of `Realizes`. The last vote can still
+use the [probe](../../Pinwheel/Collective/FlowProbe.lean)
+and the same measurement policy.
+
+### One compiler argument for both banks
+
+[Logic.data_ok](../../Pinwheel/Collective/FlowLogic.lean)
+checks each truth table, both inputs, both values of
+the claimed control bit and each possible offer.
+At the sixth slot a selected bit contributes exactly
+when its old value is zero. In particular, it is
+possible to vote and to be rewritten. A fixed speaker
+never listens. It pays five offers for a conditional
+instruction if alone, three and two if split. A general
+instruction costs seven and five for the two speakers.
+
+[Prediction](../../Pinwheel/Collective/FlowDirect.lean)
+uses one quiet alignment followed by this local
+calculation. [closed](../../Pinwheel/Collective/FlowControl.lean)
+reduces the entire feedback check to whether the two
+halves of the sixth slot both equal c.
+[paired_ok](../../Pinwheel/Collective/FlowPaired.lean)
+discharges it by duplication.
+[scratch_ok](../../Pinwheel/Collective/FlowScratch.lean)
+discharges it by the extra vote and two constant-one
+programs. [Implements](../../Pinwheel/Collective/FlowBank.lean)
+combines either with load, arbitrary finite chains
+at fixed layout, exact slot count and conditional RX
+for any named member. The hardware assumptions are
+those of `Readout` for the **ordinary split** layout.
+The finite private proofs and the group arguments do
+not prove Python emits those schedules. Check that
+independently.
+
+Local builds `flow-proof-36..45`. Retain 40 for a
+malformed namespace footer in the first move build,
+44 for the `single` name conflict exposed by joint
+import. The corrected joint check at 45 includes
+both layouts, final readout and certificate uniqueness.
+Only the three standard axioms appear.

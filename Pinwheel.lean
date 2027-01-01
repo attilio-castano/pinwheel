@@ -491,6 +491,14 @@ import Pinwheel.Collective.FlowCuts
 import Pinwheel.Collective.FlowTwoValues
 import Pinwheel.Collective.FlowShapes
 import Pinwheel.Collective.FlowNormal
+import Pinwheel.Collective.FlowChorus
+import Pinwheel.Collective.FlowLogic
+import Pinwheel.Collective.FlowDirect
+import Pinwheel.Collective.FlowControl
+import Pinwheel.Collective.FlowMove
+import Pinwheel.Collective.FlowBank
+import Pinwheel.Collective.FlowPaired
+import Pinwheel.Collective.FlowScratch
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel
