@@ -372,3 +372,29 @@ The 4,055-clock target has a margin of **537**.
 This compares one data observation per tick.
 Running a decoded fixed transmitter faster than
 one position per tick would change the units.
+
+### Both digital replays agree
+
+`arbitration-01` at clean `3c8fbffe` reproduced the
+predicted 12,843,388 edges in 11 sessions **per
+model**, with the predicted trace identity. The
+RTL and guard-03 functional gate reports were
+byte-identical with result digest
+`ce812f16df41d5b790478b5324ebbae270fc713745ca3511a6d5264754ba8041`.
+All fields matched `arbitration-source-01` and
+`arbitration-source-02` apart from the two expected
+source and partition fields, including the deliberate
+silent reader error. The two 512-party transcripts
+therefore give the same 4,055-clock result at both
+digital cuts. The run took 5,378.619 seconds.
+
+The physical experiment remains open. Source
+resolution runs the whole network together.
+Digital replay checks partitions against those
+predicted raw inputs and reconstructs connections
+from all the resulting drives. This covers a
+zero-delay digital network and fixed service.
+Neither the elapsed simulation time nor a trace
+with assumed simultaneous clocks measures fan-out,
+propagation, host feasibility on one CPU or board
+speed.

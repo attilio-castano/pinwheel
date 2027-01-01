@@ -9302,3 +9302,28 @@ A raw-contact condition is a hypothesis of the
 execution theorems. It is not a proof of what
 a population of TX chips supplies. The separate
 pin pilots are priced in the studies.
+
+### Arbitration replay and host checks, January 1
+
+`build/collective/arbitration-01/passed.json`
+at clean `3c8fbffe` records
+[the 11-session comparison](collective-arbitration.md#both-digital-replays-agree).
+12,843,388 chip edges per model in 5,378.619 s total.
+Compared both result sets and all fields with
+`arbitration-source-01..02`. Retain inputs, pass record,
+pilots and model JSON. The local replay directory
+was about 704 MiB including the generated traces
+and simulators, which are working material after
+comparison. Keep all material in place.
+
+`switch-proof-19..22` checked the
+[periodic action and inverses](collective-switches.md#exact-action-on-a-periodic-timeline).
+Axiom checks on `Switch.forward_iff`, `Switch.Acts.date`
+and `Switch.undo_iff` used only the standard three.
+`admissions-test-01`, `revival-test-01`,
+`handoff-test-01` and `switch-test-01` passed five
+host tests each at `3f4ab3d4` with later Switch work
+outside those test dependencies. Keep their short
+logs and the independent `revival-search-01/run.log`
+under `build/collective`. These mathematical trials
+are separate from connected executions.

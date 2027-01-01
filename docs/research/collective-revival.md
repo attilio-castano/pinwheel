@@ -229,3 +229,30 @@ all ports. Use the same inspection and retention
 rules as [arbitration](collective-arbitration.md#replay-decision).
 Defer RTL and guard-03 runs until the source
 scripts, counters and negative controls agree.
+
+## Host results
+
+`revival-test-01` passed all five tests.
+`revival-search-01` examined 6,822,288 transitions
+at q=4 before it had found all 256 targets, retaining
+52,392 different simultaneous images. This independent
+search found the predicted minimum on **each** target
+through q=4. The direct compiler checks reached q=6.
+Minimum lengths from the search and theorem, with
+the last two rows checked by constructing the words,
+are distributed as follows.
+
+| Addresses | 0 slots | 3 | 4 | 5 | 6 | 7 | 8 |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2 | 1 | 2 | 1 | 0 | 0 | 0 | 0 |
+| 3 | 1 | 9 | 15 | 2 | 0 | 0 | 0 |
+| 4 | 1 | 28 | 126 | 92 | 9 | 0 | 0 |
+| 5 | 1 | 75 | 770 | 1,550 | 685 | 44 | 0 |
+| 6 | 1 | 186 | 3,915 | 17,020 | 19,575 | 5,694 | 265 |
+
+The breadth first search stops at the last desired
+target. Its visited count is not a claim about all
+reachable nonsingleton images. All tables including
+the identity use the same one-hot input and output
+representation.

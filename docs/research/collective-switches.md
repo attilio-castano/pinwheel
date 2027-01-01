@@ -439,3 +439,24 @@ answer externally offers another interface.
 Local checks `switch-proof-21..22`. These results
 price common delay and existence, leaving the
 length of the shortest inverse program open.
+
+## Executable checks
+
+`switch-test-01` passed five tests at `3f4ab3d4`.
+[The compiler](../../scripts/collective/switches.py)
+and [raw simulator](../../scripts/collective/switch_raw.py)
+agree on every starting phase of every table through
+five labels, with both choices. The tests use immediate
+feedback at W=2 and one tick late at W=4. The frame
+and edit tests cover every table through six labels.
+The explicit byte cases are rotations by 1, −1 and
+128, the constant 19 and order reversal. All starting
+phases were checked in the frame model and four starts
+per byte case in raw time. The four-team sum, varying
+one and two voters, and the late-feedback error behaved
+as predicted. These tests target the emitted sweeps.
+The Lean existence bound uses uncompressed words.
+
+Run from the checkout with
+`python3.12 -B -m unittest test.test_collective_switches`.
+See also the separate [TX schedule](../../scripts/collective/switch_pins.py).
