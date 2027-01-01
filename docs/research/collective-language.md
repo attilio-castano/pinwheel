@@ -1647,3 +1647,49 @@ alphabet, do two different sites have to be able
 to change their offers in *each* nonfinal slot?
 Count the variable sites by position, allowing
 their identities to change over time.
+
+### A sharp price for private offers
+
+[Horizon.exhaustive, Covers.both and Covers.final](../../Pinwheel/Collective/FlowDrivers.lean)
+settle the question. Keep a common group,
+initial state and fixed listeners and markers
+at **all** sites. Allow any private offers, any
+dependence of those offers on the message and
+the full feedback dynamics. At capacity all
+snapshots must occur. Fix **any** public prefix
+ending before a nonfinal slot. There are two
+messages with that prefix, one with 00 next and
+one with 11 next. Common votes and controls have
+put all sites in identical states. Two distinct
+sites must therefore change offers in this very
+slot. Even changing many previous offers while
+keeping the public prefix cannot replace either
+edit. A blank and a last A after that blank's
+own prefix force a change in the final slot too.
+
+In particular, the sum over slots of the number
+of sites with a variable offer is at least
+**2t−1** for positive t. `jointBank` meets this
+as well as both previous bounds. It uses only
+binary choices on the two relevant lanes.
+This counts variable fields in a scheduled
+representation, not Shannon entropy or total
+transport traffic. Local `flow-proof-200` checks
+the lower bound with standard axioms.
+
+### Test uniqueness at the limit
+
+The lower bounds count choices. They may force
+a particular logic too. For receivers starting
+ready, ask whether attaining the full alphabet
+on the minimum number of direct bits determines
+*which bit each receiver computes*, up to
+permutation. A separating pair after a prefix
+of double votes should require a previously
+untouched listener. Test which renewals and
+which future contacts could erase the separation.
+Handle unattained raw histories by proving the
+right to use a counterfactual transcript first.
+Keep the same proof limits. Retain the distinct
+cases of redundant sites, non-ready inputs and
+access to raw phases.
