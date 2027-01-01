@@ -426,3 +426,33 @@ If this works it puts hard limits on how much
 more a witness can cost than a bit, in a model
 where every instruction has the same small
 electrical behavior.
+
+### First controls for the new compilers
+
+Use the one-vote comparison for zero to two helpers
+and both empty-set conventions. For synthesis check
+all six possible pairs on four members in all 720
+orders, including the independently computed
+survivor on every input. Try cycles, a one-way
+first contact, loops, a simultaneous triple,
+truncated policies and selective renewal. Use
+separate closed forms and ascending grid sizes to
+test the proposed lower bounds. Keep the graph and
+clock suites within the initial limits (including
+fewer than 50 million guard ticks summed over
+devices). Test every marker setting at the raw
+clock, a unilateral volunteer, and a bilateral
+agreement. Run these checks before wiring a host
+trial.
+
+For an end-to-end packet spend one slot to load
+the eligible subset, then run a program entirely
+of reciprocal commits and a final one-sided probe.
+The probe tells whether anyone remains. With X
+open for both sides in every slot, the address
+counts pairs removed. Twice that count plus the
+probe should therefore be the initial Hamming
+weight. Let the policy return the parity of the
+pair count, i.e. bit one of the weight. Vary the
+input in only one place. Check the remaining
+identity by the individual detector dates.
