@@ -513,3 +513,76 @@ a serial lower bound n+ms and an upper
 bound within two bits. Also test a
 two-group selection with little room to
 spare. Use the same proof and host limits.
+
+## Interactive communication with many invitees
+
+On the score side put an exclusive bidder
+with a positive score at each earlier job.
+They all have the highest score at the last
+job. Each *other* invited bidder falls short
+of the last reserve by one. Give outsiders
+zero at all earlier jobs and the highest
+score at the last. Use reserves between 1 and
+2^s−1 inclusive. A vacancy means the early
+reserves were low enough to remove every
+exclusive bidder and the last was high enough
+to keep everyone else out. Testing in both
+directions orders the earlier prices one way
+and the last price the other. They must agree
+everywhere. Between distinct sets an outsider
+wearing the other invitation guarantees
+employment.
+
+[Dispatch.overlap](../../Pinwheel/Collective/DispatchRoster.lean)
+proves this even with arbitrary ID tie breaking
+by the stated maximum rule.
+[Dispatch.volume](../../Pinwheel/Collective/DispatchSets.lean)
+gives both the serial and the adaptive OR
+bounds for every family of K distinct
+invitations of size at least m.
+
+    2^serial ≥ K · (2^s−1)^m
+    3^polls  ≥ K · (2^s−1)^m
+
+Split n = mb vehicles into m groups. Take all
+nonempty subsets per group. Their union can be
+invited, giving [K = (2^b−1)^m](../../Pinwheel/Collective/DispatchGroups.lean).
+When 4m ≤ min(2^b,2^s) both factors retain
+at least 3/4 of the full powers. Since 9/16
+exceeds half, a [serial
+protocol](../../Pinwheel/Collective/DispatchMargin.lean)
+for arbitrary invitations needs **n+ms** bits
+or more. At n = 256, m = 4, s = 32, that
+makes at least 384, compared with exactly
+136 for a singleton.
+
+[An explicit conversation](../../Pinwheel/Collective/DispatchQuote.lean)
+works within **two bits** of this bound.
+Transmit the n invitation bits. Pack the m
+prices in radix 2^s+1, including the two
+endpoints. One extra bit for all prices
+suffices when 2m ≤ 2^s+1. Reply with one bit.
+This upper bound needs a joint processor on
+the score side. Reusing the serial bound for
+all invitations on a protocol limited to
+singleton or rectangular invitations would
+be invalid.
+
+Builds `dispatch-proof-06..11`. Direct checks of
+`volume_or`, `interactive`, `quotes` and
+`quotes_depth` all report at most the three
+foundation axioms. These are communication
+bounds. They omit local computation and do
+not assert a corresponding clock cost.
+
+### A one-leaf test
+
+Beyond the group bound, try counting all
+admissible subsets by splitting on the first
+vehicle. At n = 6, m = s = 2 this predicts
+(64−7)·9 = **513** leaves, one past the
+binary limit for nine bits and 72 above
+the product of two groups. Test the exact
+decision depth obstruction and whether a
+new upper bound is possible there under
+the same proof limits.
