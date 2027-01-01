@@ -921,3 +921,47 @@ causing every award to change. Include
 scaled controls where either the public answer
 or the receipts fail. Decide connected replay
 budgets separately after the measurements.
+
+### Try the 400-vehicle fleet
+
+Use 400 of the 405 words having one wildcard
+in five rows of three letters each. Reserve
+one unused word as an alias for vehicle zero.
+In the second run let that vehicle also accept
+its alias in the first row, changing only one
+local test. Use the same words in the other
+four rows. Both variants should retain every
+singleton invitation. Check them all and prove
+the general condition.
+
+Each of eight jobs uses a threshold of 32,768
+with 16-bit scores. Job j prefers vehicle j.
+The next vehicle is a qualifying substitute
+except at the last job. Place all other scores
+below threshold. Ask only about the last job.
+
+[Automatic layout](../../Pinwheel/Collective/DispatchLayout.lean)
+takes the minimum number of comparisons for
+each job given these probes. `least` proves
+the slot inequality across the queue. With
+seven dense jobs and one marked job this gives
+209 slots, plus 25 to invite and one to load.
+`fleet_limit` gives a margin of at least
+**542 bits** over the three-net budget *if*
+the predicted timing holds. This part is a
+numerical consequence of the earlier theorem.
+It does not establish the clock count. Build
+`dispatch-proof-30`. The two direct axiom
+checks use only the three foundation axioms.
+
+Expect 414 ports, 1,248 devices, 8,443 slow
+clocks per cold run. Require identical
+installation and packet times, with one
+EXCHANGE64 data change at site 1 and one
+received bit changed. The relative sample
+should move by four slow clocks. Before
+connected tests, replay the exact Lean
+programs down to all local offer, drop and
+keep fields and the controller schedule
+and compare the executable compiler on
+the same inputs.
