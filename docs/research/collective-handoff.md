@@ -229,3 +229,56 @@ with fresh tables at each hop, a variable initial
 address and a query about an intermediate bit.
 The cited two-party lower bounds are for another
 model. None are imported into this calculation.
+
+## Bound strategy
+
+For the label bound, implement the classical symmetric
+chain proof of Sperner's theorem in Lean. See
+[Srinivasan on the de Bruijn–Tengbergen–Kruyswijk construction](https://www.math.iitb.ac.in/~mks/papers/lbtk.pdf#page=1).
+When adding one coordinate to a chain w₀,…,wᵣ, put
+0w₀,1w₀,…,1wᵣ in one chain, and 0w₁,…,0wᵣ in the
+other. A chain holds at most one usable word and, if
+nonempty, reaches the middle. Check the exact address
+count at ten positions. Also allow an arbitrary final
+hop in the one-batch proof. The last table need not
+be invertible to recover it using the earlier queries.
+This would strengthen (q!)^d to (q!)^(d−1) q^q for d≥1.
+
+## Exactly 252 addresses in ten deletion positions
+
+[Layers.arbitrary](../../Pinwheel/Collective/LayersDrop.lean)
+bounds the number of possible destinations by the
+middle layer for any m. Allow each receiver its own
+private permission mask. For each destination allow
+**any** resulting sequence of yes, no and common reset.
+A reset can even depend on the data. Read the history
+from newest to oldest. Keep the yeses after the last
+reset. A row survives exactly when those marked ones
+are contained in its mask.
+
+If one destination's effective marks were contained
+in another's, the first would leave both alive.
+Thus different destinations require incomparable marks.
+This explains why adding a common reset can transform
+the dynamics of one-hot **inputs**, yet buys nothing
+when decoding a word from a fresh all-live bank.
+
+[The order](../../Pinwheel/Collective/LayersCodec.lean),
+[chain lift](../../Pinwheel/Collective/LayersRaise.lean),
+[partition](../../Pinwheel/Collective/LayersCover.lean)
+and [Sperner proof](../../Pinwheel/Collective/LayersSperner.lean)
+give the matching upper bound. Each strict chain
+can contain at most one mark and contains a middle
+word if nonempty. The flattening of all the chains
+is a permutation of all words. Pascal's recurrence
+gives **252** at ten. The
+[matching codebook](../../Pinwheel/Collective/LayersLabels.lean)
+is the complete list of ten-bit words of weight five.
+More generally every middle layer satisfies the
+exact noncontainment hypothesis in Handoff.physical.
+
+The theorem requires the full live set initially,
+one common outcome per position and fixed private
+permission bits independent of the queried address.
+A local release of selected old losers or a separate
+deletion triggered by a zero changes these premises.

@@ -428,6 +428,12 @@ import Pinwheel.Collective.HandoffSetup
 import Pinwheel.Collective.HandoffBlock
 import Pinwheel.Collective.HandoffJump
 import Pinwheel.Collective.HandoffPath
+import Pinwheel.Collective.LayersCodec
+import Pinwheel.Collective.LayersRaise
+import Pinwheel.Collective.LayersCover
+import Pinwheel.Collective.LayersSperner
+import Pinwheel.Collective.LayersDrop
+import Pinwheel.Collective.LayersLabels
 import Pinwheel.Collective.CadencePulse
 import Pinwheel.Collective.CadenceTimer
 
