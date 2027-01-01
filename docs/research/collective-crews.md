@@ -131,3 +131,65 @@ of counting complete teams](collective-teams.md) concerns
 a different problem.
 Its original file is identical to the version at
 `9df81fb4` after separating the filenames in `c6fa58bc`.
+
+## A positive certificate and a sharp bound
+
+Count every B slot. Keep A locked. Allow arbitrary
+sources and destinations, optional B renewal, any
+A fillers without listeners and any number of enrolled
+bidders. Inputs are the initial A holds. The tests
+are fixed across those inputs. A successful run
+finishes with all initially enrolled people free.
+
+For T slots there is a list of at most T−1 names,
+or the empty list with no slots, such that **any
+subroster still containing those people succeeds**.
+If all k ≥ 2 people are essential, T ≥ k+2. They
+need only be essential on this particular subroster.
+
+Here is the certificate argument. Read the successful
+path backwards.
+
+* A final run of yes answers could only add holds.
+  Since no one finished held, this run started clear
+  and its targets were empty on this roster. Every
+  subset starting clear would also succeed.
+* A no remains a no on any smaller roster with the
+  same holds on the remaining people. Spend one
+  slot, name nobody. This buys the first spare slot.
+* For a yes, name one speaker. Anyone keeping that
+  name reproduces the same step on those remaining.
+  If the only person left held by this step is the
+  selected speaker, the name is unnecessary. Removing
+  that person still leaves the same mask on everyone
+  else. The empty mask works the same way.
+
+Why a **second** spare slot? A named person already
+held at the start costs an extra slot somewhere.
+A yes cannot wake that person. A no is needed before
+the name can be used. Formally maintain this stronger
+length bound together with the ordinary one in the
+induction. At a yes where we actually prepend i, some
+j different from i is held just afterwards. If the
+certificate covers the whole roster it must name j
+in the suffix. Apply the stronger bound there.
+
+[The invariant](../../Pinwheel/Collective/FlowCertificate.lean)
+and [the proof](../../Pinwheel/Collective/FlowPrice.lean)
+use lists. A repeat spends another slot. A [restriction
+argument](../../Pinwheel/Collective/FlowCoalition.lean)
+applies the same bound with other people disabled at
+load. If every role has even **one** possible bidder
+who cannot fill any other role, choose just these
+representatives. Losing any one must leave someone
+held. Hence k+2 is sharp for k disjoint nonempty roles,
+and also for some overlapping families. The lower
+bound still holds if failure need only hold **one**
+person among the remaining people. It says nothing
+about an external readout, a helper who is always
+there, different representations of the inputs or
+a protocol fusing the gate with the following code.
+
+Local builds `flow-proof-67..69`. Joint checks at 69
+include `support`, `minimum`, `coalition` and `sharp`.
+Only the standard three axioms occur.
