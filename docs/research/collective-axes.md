@@ -1,0 +1,155 @@
+# Breaking a proved width limit by changing the questions
+
+[At eight bits](collective-coincidence.md#the-code-is-optimal-for-these-questions),
+the paired construction **needs** 32 data
+columns on the first publisher, even if we
+allow an arbitrary change of code. But the
+theorem keeps the questions fixed. Can the
+two banks agree to ask different questions
+and get the same one-bit answer sooner?
+
+## Merge the two meanings of zero
+
+One coincidence slot for two independent
+blocks, of positive widths d and e. Keep
+the early question exactly as before:
+
+    A = (dot(x₁,y₁) = 1) OR (dot(x₂,y₂) = 1).
+
+In B only the disjunction of even tests
+matters. If **any** input block is zero,
+the correct B answer is yes. Neither the
+position nor the side matters. So replace
+both zero columns on each publisher by
+the **same** question Z, whether either
+block is zero. Retain a separate column
+for every nonzero value of each block.
+
+* The even bank can handle Z(x) or Z(y)
+  by a separate listener for each. Instead
+  add Z(y) to the right condition of every
+  even listener. Try adding Z(x) on the
+  left as well. For Z(x) to imply a hit,
+  at least one nonzero value must have
+  even dot product with its corresponding
+  y block. This holds for d+e ≥ 3. Check
+  the two-bit failure separately.
+* Predict 31 data columns, 60 programmed
+  offers, 195 devices and 70 slots at d=e=4.
+  Require A and B themselves to match the
+  old pair at every input. Record that the
+  new individual listener outputs differ.
+* Try proving optimality **holding A fixed**
+  with B free. A must handle two independent
+  inner-product tables on the axes and reject
+  the off-diagonal tables. That suggests
+  2^d+2^e−2 columns. At equality, can we
+  prove that some positive input can only
+  gain highs when a second block becomes
+  nonzero? That would contradict the need
+  for both banks to give a negative answer
+  on a pair of odd intersections. Try first
+  with the A tests fixed, then with any
+  programs yielding the A truth table.
+
+## A more general design
+
+Write a label x as the XOR of two members
+of a fixed set S. For each member v let
+one port test membership in the chosen pair
+and dot(v,y) = 1. Similarly test zero. The
+two groups fire together exactly when the
+two answers differ. The **axes** are one
+such S. Can another S lower the number of
+ports even if the right alphabet grows?
+This is closely related to
+[additive bases and binary covering codes,
+section 5.2.2](https://math.colgate.edu/~integers/z77/z77.pdf#page=15).
+Count all input encoding, signal, output and
+installation costs. The decomposition can be
+a public lookup table, local to x.
+
+## Scope
+
+Start from `32edf9f8`. One Lean thread with
+the current [proof and experiment limits](collective-rectangles.md#plan-and-limits)
+and `axes-*` tags. Compare the actual table
+and the exact pin programs where affordable.
+Check all pairs at eight bits for both forms
+of the axes. Check smaller cases all the way
+through the slot semantics. Separate the
+covering problem from compilation. Any finite
+search uses at most 1.8 million live states,
+50 million transitions per partition and
+20 CPU minutes. Use a separate decision for
+source and digital replay. Do not change the
+underlying cells or machines.
+
+## A lower bound even if all the programs change
+
+[Axes.realColumns](../../Pinwheel/Collective/AxesBound.lean)
+proves that **preserving only the value of A**
+requires at least 2^d+2^e−1 data columns on
+the first publisher. The two groups together
+must compute inner product by conjunction.
+Change either bank's programs, use arbitrary
+statuses on the right, or add more listeners.
+The proof still applies. It uses the eligibility
+interface, a single positive coincidence and
+the two truth tables for A and the product.
+The value of B by itself is unrestricted.
+
+### Saturation argument
+
+[Compress](../../Pinwheel/Collective/AxesEarly.lean)
+the first group to one rectangle per data
+column. This works because the all-zero left
+word can never give A. Write a left word as
+(x,z) and a right word as (y,v). Partition
+the rectangles as follows.
+
+1. Take all that can receive any (y,0) on
+   the right. On these right inputs the
+   answer must always equal dot(x,y),
+   independently of z. At least 2^d−1
+   rectangles are required.
+2. Of those remaining take all that can
+   receive some (0,v). This second class
+   has to cover the second inner product on
+   (0,z), (0,v). A first-class rectangle
+   admitting (0,z) would also admit a
+   cross pair (0,z), (y,0), impossible.
+   This leaves at least 2^e−1 more rectangles.
+
+[These projections](../../Pinwheel/Collective/AxesProject.lean)
+work for any program realizing the stated
+restrictions on the axes. Suppose equality
+in the sum. There are no idle rectangles.
+Moreover *any* optimal OR cover of binary
+inner product hits each accepted cell once.
+In the [area argument](collective-rectangles.md#exact-endpoints-for-inner-product)
+every inequality must be tight.
+[Axes.packed](../../Pinwheel/Collective/AxesTight.lean)
+proves the resulting pointwise bound.
+
+Now fix **any** z and project the first class
+by accepting x if either (x,0) or (x,z) was
+accepted on the left. On the right take (y,0).
+This still computes the first inner product
+and costs exactly its minimum. A column high
+at (x,0) must belong to the first class, since
+(0,v) is forbidden on the right. Take one of
+its witnesses (y,0). The pair (x,z),(y,0)
+must also be covered. By [uniqueness](../../Pinwheel/Collective/AxesSaturation.lean)
+in that projection it must use **the same
+column**. The original high [cannot disappear](../../Pinwheel/Collective/AxesRetain.lean).
+
+Consequently every listener, and hence both
+votes, can [only gain](../../Pinwheel/Collective/AxesMonotone.lean)
+when (x,0) changes to (x,z). Choose a single
+one in each block and let the right word be
+(x,z). The conjunction must go from one to
+zero. Contradiction. This prices **one more
+column** beyond the sum of the separate
+one-sided lower bounds. Local builds
+`axes-proof-01..08`.

@@ -637,6 +637,14 @@ import Pinwheel.Collective.CoincidenceWitness
 import Pinwheel.Collective.CoincidenceDiagonal
 import Pinwheel.Collective.CoincidenceBasis
 import Pinwheel.Collective.CoincidenceNecessary
+import Pinwheel.Collective.AxesTight
+import Pinwheel.Collective.AxesSplit
+import Pinwheel.Collective.AxesProject
+import Pinwheel.Collective.AxesSaturation
+import Pinwheel.Collective.AxesRetain
+import Pinwheel.Collective.AxesEarly
+import Pinwheel.Collective.AxesMonotone
+import Pinwheel.Collective.AxesBound
 import Pinwheel.Collective.RectangleSum
 import Pinwheel.Collective.RectangleEnergy
 import Pinwheel.Collective.RectangleWalsh

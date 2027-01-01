@@ -411,3 +411,8 @@ width in `launchSize` without assuming that
 the replacement alphabet is one-hot or
 a function of each block separately. Builds
 `coincidence-proof-34..38`.
+
+[The next comparison](collective-axes.md)
+keeps the early vote and replaces the separate
+zero questions in the late bank. This is
+outside the fixed-query theorem.
