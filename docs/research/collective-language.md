@@ -502,3 +502,80 @@ qt choose n ≪ R ≪ √W as n grows. Then qt/W tends
 to one. The lower bound leaves a constant gap.
 This is a family of abstract programs. The fixed
 length limit on a chip matters at finite n.
+
+## Can the missing phase be an instruction?
+
+The counterexample `hidden` suggests a stronger
+test for the language. Order the three conditions
+
+    early < ready < late.
+
+Check monotonicity when the public answers are
+fixed. For two different words x and y, at a
+differing bit, complementing both reverses this
+order. If this forces a different transcript for
+**every** input, then the ordered language pays at
+least n bits of public answers to complement n
+direct bits. Allow arbitrary ready helpers.
+
+Now try to use the fourth class in the full
+language. Start in the usual register code, with
+zeros held early. Try this on a spare speaker.
+
+1. Be silent and mark A, so all early holds reach 5.
+2. Offer B only and omit the A marker. No data site
+   listens. The old low at 5 should still catch B
+   at 6. The ready sites should stay ready.
+3. Offer A only. All data sites listen on A.
+   Omit the B marker. The old ones should become
+   zeros and the old zeros should wake up.
+
+If correct, three slots and an input-independent
+public bus beat the communication bound at
+arbitrary width. Can different sites choose
+**different** unary maps, including identity and
+negation, with the very same public pulses? Try
+computing the shortest common schedule for every
+subset, charging the number of permanent speakers.
+Also try a version selected by a public vote with
+no new local instructions after the choice. Ask
+whether feedback can then perform a useful
+parallel assignment that costs much more in the
+ordered language. Keep the comparison sensitive
+to which phase a prior operation actually supplies.
+Check adverse timing and return to the ordered
+boundary after each derived instruction.
+
+Use the [same comparison contract](#comparison-contract).
+For exact search allow the four-class quotient
+only after proving which input and output
+observations it preserves. Separate a lower bound
+for constant public answers from one for a general
+interactive transcript. Keep the competition
+design and pin images unchanged.
+
+### The order invariant
+
+[Flow.ordered_at](../../Pinwheel/Collective/FlowOrder.lean)
+proves monotonicity at each site separately under a
+fixed transcript. [Flips.bound](../../Pinwheel/Collective/FlowPublic.lean)
+proves n ≤ 2t for any t ordered slots complementing
+n bits. In fact every input gives a distinct public
+transcript. The helper states may even depend on
+the input and can end arbitrarily. The words of
+instructions must be the same on all inputs. Supply
+the complement by means of n host control bits and
+the hypothesis would already fail.
+
+How to express the larger language without burdening
+each author with an extra state?
+[Realizes](../../Pinwheel/Collective/FlowMacro.lean)
+is a contract at the **two ends** of a sequence.
+For every physical phase representing the incoming
+pool, demand the same final pool, public answers
+and both charges. The contract is closed under
+composition, including across ordinary programs,
+and suffices for the same
+[physical handoff and readout](../../Pinwheel/Collective/FlowPhysical.lean).
+The sequence in between may need all four classes.
+Builds `flow-proof-25..28`.

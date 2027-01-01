@@ -482,6 +482,9 @@ import Pinwheel.Collective.FlowThreshold
 import Pinwheel.Collective.FlowLayout
 import Pinwheel.Collective.FlowProbe
 import Pinwheel.Collective.FlowSchedule
+import Pinwheel.Collective.FlowOrder
+import Pinwheel.Collective.FlowPublic
+import Pinwheel.Collective.FlowMacro
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel
