@@ -210,3 +210,93 @@ the two bounds at every shape. Keep the failed
 example as a regression. Rerun the corrected
 unit tests under a fresh name, then the original
 finite studies.
+
+## A spare name has eight uses
+
+At clean `ef93076d`,
+[the corrected compiler](../../scripts/collective/subscriptions.py)
+passed seven tests under `subscription-unit-02`.
+The remaining attempts use
+`PYTHONPATH=scripts python3.12 -B -m collective.subscription_trials MODE`.
+Retain the original failure log.
+
+* `subscription-packing-01` checked 45 disjoint
+  groups covering all 405 names. Removing any
+  first g centers and arming their neighbors
+  gives n = 405−g, c = 8g. For g = 0,5,45 it
+  tried all 1,165 singleton calls, every
+  reserved call and both local responses
+  of each volunteer. With inputs fixed at the
+  publisher each response depends only on
+  its own bit, so the two extremes cover
+  every combination. The check budgeted
+  4,718,250 row tests for those calls. In
+  the deliberate overlap, reissuing a center
+  as a primary summons nine instead of one.
+* `subscription-pulse-limit-01` (`pulse_limit`)
+  compared 1,024 vectors of numbers of highs,
+  sufficient up to permutation of the three
+  bits in each row. With only one initial
+  letter per requirement the best single
+  common volunteer call across rosters has
+  **216** positions. Both bounds agree there.
+  A common rank attains it at 35 publication
+  shapes, the permutations of (1,1,3,3,3),
+  (1,2,3,3,3) and (1,3,3,3,3). Tested all
+  216 calls in both configurations at the
+  first shape. The two unresolved intervals
+  are 15–16 for (0,0,1,2,3) and 116–119 for
+  (1,1,2,2,2). This maximum does not apply
+  if other masks already have multiple bits.
+* `subscription-pulses-01` ran four entire
+  dispatches in the raw guard model, at
+  10,956,096 port ticks. Use the 400 names,
+  five centers and forty possible opt-ins.
+  Editing only the private bit at site 1
+  position 111 changes **all eight** group
+  awards. The first seven go to 1,2,5,8,17,26,53
+  and the last is vacant. Now use 0 and move
+  the seven down the queue. RX changes from
+  zero at 3,775 to one at 3,779. Nine exit
+  decisions change and 48 date pairs change.
+  Repeat the same consent edit on the direct
+  call to vehicle 0. Both times that vehicle
+  takes job zero. Every public vote, assignment
+  and date pair stays fixed. The two runs test
+  independence from a private decision that
+  is critical to a different public question.
+
+These are finite and raw checks, distinct
+from both the counting theorem and the
+[initial connected example](collective-opportunities.md#a-400-vehicle-assignment-through-the-connected-source).
+
+## Forty is exact even with arbitrary masks
+
+[flex_price and forty](../../Pinwheel/Collective/SubscriptionFlex.lean)
+bound the number of listeners having a test
+with at least two accepted letters anywhere
+in their local program. The sole premise about
+the resulting calls is that every participant
+can be addressed individually. Publications
+can contain arbitrary sets and the waits can
+differ. Choose one witness for every call.
+Replace a witness by another acceptable
+letter at one test. The resulting name cannot
+lie below **any** enrolled name, since that
+would cause the listener to answer a second
+singleton. This is exactly the hypothesis
+needed to use the tradeoff. Even an unused
+option incurs this price.
+
+As a consequence, if supplementary bits can
+all be on at once, there can be at most 40
+such listeners at population 400. The first
+five omitted centers attain this bound with
+a single collective call. This uses the same
+25-slot clock schedule. Changing a requirement
+into a wait, a bid, or a conditional action
+is outside the bit-addition model.
+
+Builds `subscription-proof-10..12`. Direct
+checks of `flex_price` and `forty` require
+only propext, Classical.choice and Quot.sound.
