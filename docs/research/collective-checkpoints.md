@@ -495,7 +495,7 @@ At clean `d04a6dc9` the joined source pilot
 All fields of the raw cases agree, accounting
 for the 350-clock origin and separate release
 time. The dispatch costs 1,065 commands,
-262,140 aggregate fast service clocks, 23,777
+262,140 local host service clocks, 23,777
 TX bits and 3,683 elapsed slow clocks. The
 ninth vehicle's single input bit changes RX
 from zero at 1,377 to one at 1,393. No other

@@ -655,3 +655,46 @@ use their regular methods and unchanged examples.
 The fourth family includes [dispatch](collective-opportunities.md)
 as an existing client. Its planned full replay
 is also the migration check.
+
+### Price before execution
+
+[install](../../scripts/collective/duplex_install.py)
+builds the actual boot images, wiring and scheduled
+commands on a split tape with **no** predicted
+answers or dates. Its output is used by the
+[pin driver](../../scripts/collective/duplex_pins.py).
+For q sites and N active slots the same interface
+charges the following costs. These are the terms
+used in [the independent tests](../../test/test_collective_flow_install.py).
+
+* 3q+6 devices, two words and one commit each.
+  The q private Y nets, three group nets and two
+  final RX nets exclude the point-to-point hosts,
+  clock and reset distribution.
+* q+3 fast ports and 2q+3 slow ports. The four
+  fast stream families have lengths 8N+13 at
+  each site, 6N+6 for the shared strobe, 8N+12
+  for the marker and 6N+7 for selection. The
+  slow policy stream takes N+1 more bits.
+* Round **each** stream up to 64-bit chunks.
+  Call their total plus two RX transactions E.
+  With D devices charge 5D+E commands, including
+  START and RELEASE. They occupy 1225D+248E
+  **local** host clocks excluding idle. This
+  corrects the units on earlier standings,
+  assignment, checkpoint and rectangle results.
+  Numerical totals and elapsed times are unchanged.
+* The receiver costs at least 1,983 slow clocks
+  [including installation](collective-opportunities.md#the-receiver-sets-a-floor).
+  Use the actual maximum over the scripts.
+  At wall W slow clocks the total chip edges are
+  (4q+9)W−736(q+3), accounting for the boot phase.
+
+`language-plan-01` reproduced every predicted
+request and its date on all 16 dispatch pilot
+inputs, as well as the images, costs and clock
+dividers. The large case uses 3,609,833 local
+clocks on fast ports and 1,019,463 on slow ports.
+A single serial host would not achieve the
+reported elapsed time by replaying those commands.
+`language-unit-04` passed all 53 targeted tests.

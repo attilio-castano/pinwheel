@@ -437,7 +437,7 @@ experiments.
 The last used the same source driver with
 unrelated proof development in progress.
 The 64-port pair takes 4,791 commands,
-1,185,198 fast service clocks, 240,175 TX
+1,185,198 local host service clocks, 240,175 TX
 bits and 14,435 elapsed slow ticks each.
 One data bit changes all 64 ranks. RX
 changes from zero at 7,545 to one at 7,549.

@@ -620,7 +620,7 @@ zero,one. In the last two rows 55 challenges
 51 by changing only bit 61 of a private input
 packet. The first three are two-publisher
 runs. Elapsed time is in guard clocks,
-service in aggregate fast clocks.
+service summed in each host port's local clocks.
 
 | Program | Devices | Commands | TX bits | Service | Elapsed | Samples |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |

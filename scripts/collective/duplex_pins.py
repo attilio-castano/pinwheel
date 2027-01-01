@@ -8,61 +8,32 @@ reads a table TX when the meter HALTs. Compare every sampled contact.
 
 from itertools import product
 
-from streaming_ready_compile import Cell, Guard
 from streaming_wire_cases import require
 
 from . import bank, cadence
 from .agreements import Edge, Offers, path
 from .arbitration import PERIOD
-from .arbitration_pins import OPEN, combine, paired, stream, tx
+from .arbitration_pins import combine, paired
 from .arbitration_raw import send
-from .bank import Tap
-from .cadence_pins import ACCEPT, receiver
 from .cancellation import Problem, challenge, tree
 from .duplex import Action, duel, parity, rest
+from .duplex_install import ORIGIN, install
 from .duplex_raw import motion, simulate
-from .feedback_pins import START
 from .final_pins import match
 from .lanes import TAG
-
-ORIGIN = 350
 
 
 def exercise(runner, name, c, r, *, y_delay=0, x_delay=0, marker_lag=0, table_lag=0):
     """The release deadlines depend only on tape dimensions. Delay units as in simulate."""
+    fixed = install(c, y_delay=y_delay, x_delay=x_delay, marker_lag=marker_lag, table_lag=table_lag)
     q, n, t = c.teams, c.active, c.period
-    # Port order matters for checking a single edited data bit.
-    words = [c.private(i) for i in range(q)]+[c.strobe, c.marker, c.measure]
+    words, times, periods = fixed.words, fixed.times, fixed.periods
+    base, meter = len(words), len(fixed.images)-3
     gates = {q, q+2}
-    images = [tx(1, 2, 1, 2) if i in gates else tx(idle=1) for i in range(q+3)]
-    times = [2*ORIGIN+2*(i == q+1) for i in range(q+3)]
-    lengths = list(map(len, words))
-    base = len(images)
-    images += [stream(Cell(low_enabled=1), Guard(3, 3))]*q
-    images += [stream(Cell(low_cycles=9, low_enabled=1), Guard(3, 0))]*q
-    meter = len(images)
-    images += [stream(Cell(high_enabled=1), Guard(3, 3), idle=2), tx(), receiver()]
-    lengths += [n+1]*(2*q+1)+[len(c.table), 1]
-    periods = (1,)*base+(2,)*(2*q+3)
-    bus = (Tap(q+1, 0),)+tuple(Tap(base+i, 0) for i in range(q))
-    local = [(Tap(i, 0, y_delay), Tap(base+q+i, 0)) for i in range(q)]
-    wires = [OPEN]*base+[(y, (Tap(q, 0),)) for y in local]+[(y, bus) for y in local]
-    wires += [(bus, (Tap(q+2, 0, x_delay),)), OPEN,
-              ((Tap(meter+1, 0, 2*table_lag),), (Tap(meter, 1, 2*marker_lag),))]
-    plans = bank.plans(images)
-    bank.launch(plans[:-1], lengths[:-1], 0)
-    bank.launch(plans[-1:], [1], ORIGIN+1-ACCEPT)
-    for plan, word, start in zip(plans[:base], words, times, strict=True):
-        bank.supply(plan, TAG, 0, word, 4, skew=start-START)
-    at = ORIGIN+t+6
-    bank.supply(plans[-2], TAG, 0, c.table, 4, skew=at-START)
-    release = ORIGIN+c.close
-    for i, plan in enumerate(plans):
-        bank.close(plan, TAG, 2*release//periods[i], int(i == len(plans)-1))
-    length = max(p.end*k for p, k in zip(plans, periods, strict=True))
-    length += length % 2
-    traces, replies, report = bank.execute(runner, "duplex-"+name, images, wires, plans, length,
-                                           joined=True, periods=periods)
+    at, release = fixed.table_start, fixed.release
+    traces, replies, report = bank.execute(runner, "duplex-"+name, fixed.images, fixed.wires,
+                                           fixed.plans, fixed.length, joined=True, periods=periods)
+    require(report["edges"] == fixed.budget()["edges"], "Unexpected replay size")
     date = ORIGIN+r.sample
     stops = [s+4*len(w)-1 for s, w in zip(times, words, strict=True)]
     stops += [ORIGIN+d[k] for k in (0, 1) for d in r.dates]
@@ -73,7 +44,7 @@ def exercise(runner, name, c, r, *, y_delay=0, x_delay=0, marker_lag=0, table_la
         pins = tr.column(16, True)
         raw = tr.column(19)
         if i < base:
-            bank.receipt(log, TAG, tx=lengths[i])
+            bank.receipt(log, TAG, tx=len(words[i]))
             tail = bytes([int(i not in gates)])*(tr.length-stop-1)
             match(i, "TX", pins[times[i]:], motion(words[i], i in gates)+tail)
         elif i < meter:
@@ -104,12 +75,7 @@ def exercise(runner, name, c, r, *, y_delay=0, x_delay=0, marker_lag=0, table_la
                   sample=date, stops=stops, answer=r.answer, policy=c.table,
                   select=c.select, intended=c.total(slots),
                   bus=list(r.bus[:t]), votes=[s.answer for s in slots],
-                  dates=r.dates, hits=r.hits, nets=q+5, rx_bits=1,
-                  tx_bits=sum(map(len, words))+len(c.table),
-                  wall_fast=2*736+length, wall=736+length//2,
-                  service=735*len(plans)+sum(n for p in plans for _, _, n in p.frames),
-                  commands=sum(3+len(p.frames) for p in plans),
-                  frames=[[(j, req.packet) for j, req, _ in p.frames] for p in plans])
+                  dates=r.dates, hits=r.hits, frames=fixed.frames, **fixed.price())
     return report
 
 
