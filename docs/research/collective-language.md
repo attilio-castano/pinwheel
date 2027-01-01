@@ -1806,3 +1806,37 @@ if useful. Test folded full-alphabet writes,
 a redundant receiver and representative timing
 counterexamples. Use the same bounded partitions.
 No further connected replay assumed.
+
+### From private reports to grants
+
+[Repair.retry_iff](../../Pinwheel/Collective/FlowQueue.lean)
+gives the predicate at each job j directly. At
+least one reporter i ≥ j vetoed it, or no mark
+at a strictly later position confirmed it.
+The extra controller stays ready. The first
+part takes n+1 slots and co-locates each reporter
+by the deadline rule. Even the controller is a
+special case of that rule, with its first listen
+just outside the frame.
+
+[The priority pass](../../Pinwheel/Collective/FlowGrant.lean)
+does two things with the same n votes. Earlier
+winners silence their later conflicts. Each
+vote is already the answer for that job. When
+the pass ends the full register is exactly the
+set of winners. The selected observation can
+be taken while this is happening.
+
+[Repair.moved and sample](../../Pinwheel/Collective/FlowRepair.lean)
+put both passes together. They apply for every
+private conflict row and every input under the
+reporter rule. No symmetry assumption is needed
+for the ordered decision. There are n+1 sites
+and 2n+1 slots. The [readout](../../Pinwheel/Collective/FlowListen.lean)
+can now select A, B or their conjunction. It
+keeps the finished register available to another
+stage. Its device conclusion requires the given
+pin timing, clear, still, counter and policy
+hypotheses. These Lean results in
+`flow-proof-209..213` use the standard axioms.
+They do not establish the clocks or wire delays.
