@@ -711,6 +711,9 @@ import Pinwheel.Collective.SubscriptionTrade
 import Pinwheel.Collective.SubscriptionMasks
 import Pinwheel.Collective.SubscriptionVacant
 import Pinwheel.Collective.SubscriptionFlex
+import Pinwheel.Collective.SubscriptionDuets
+import Pinwheel.Collective.SubscriptionChoice
+import Pinwheel.Collective.SubscriptionConsent
 import Pinwheel.Collective.RectangleSum
 import Pinwheel.Collective.RectangleEnergy
 import Pinwheel.Collective.RectangleWalsh

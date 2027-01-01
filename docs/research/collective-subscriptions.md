@@ -300,3 +300,30 @@ is outside the bit-addition model.
 Builds `subscription-proof-10..12`. Direct
 checks of `flex_price` and `forty` require
 only propext, Classical.choice and Quot.sound.
+
+## Programming two ways to hear
+
+[Book.two](../../Pinwheel/Collective/SubscriptionConsent.lean)
+provides the other direction for one letter
+per ordinary requirement. Every home has
+a backup which is either itself or differs by
+one positive letter. The local test, when
+armed, takes a high at either of the two letters.
+This gives a disjunction of **whole names**
+on a publication of at most one high per row.
+In general taking unions row by row would
+also admit combinations mixing many changed
+letters from different names.
+
+Use `form` with distinct home names of the
+same rank and no other home equal to a
+backup. `Book.dial_one` preserves all the
+singleton calls under every independent
+consent assignment. Call any y containing
+no enrolled name. `Book.dial_group` admits
+precisely the willing participants whose
+backup fits inside y. `Book.option` identifies
+the exact masks counted by the upper bound.
+The same invitation price applies. Builds
+`subscription-proof-13..15`. The four direct
+axiom checks report at most the standard three.
