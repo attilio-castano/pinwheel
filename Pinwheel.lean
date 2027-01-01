@@ -523,6 +523,9 @@ import Pinwheel.Collective.StandingsSilence
 import Pinwheel.Collective.StandingsDigit
 import Pinwheel.Collective.StandingsWinner
 import Pinwheel.Collective.StandingsRetire
+import Pinwheel.Collective.StandingsRoster
+import Pinwheel.Collective.StandingsRead
+import Pinwheel.Collective.StandingsMeter
 import Pinwheel.Collective.AdmitGreedy
 import Pinwheel.Collective.AdmitJob
 import Pinwheel.Collective.AdmitFirst
