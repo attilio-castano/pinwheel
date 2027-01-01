@@ -2251,3 +2251,18 @@ equal to the original. After decoding, `edits_eq` and
 `compile_eq` give literal list equality, including
 every lowerer's choice of commands. Local builds
 `flow-proof-186..187`, standard axioms only.
+
+`language-tapes-04` finished all five remaining modes
+(1,300 requests, 217,966 slots, 8,128,450 cells).
+Together 03 and 04 cover all 4 one-bit and 256 two-bit
+maps in each of ten modes. The selected input, index and
+slice width rotate across the maps. This comparison
+checks the full resulting register, selected vote and
+all logical split TX strings, with no simulator in those
+two batches. Only the 20-case smoke comparison in 02
+also checked raw clocks. The functional-label driver
+below is the reference for checking the vector version.
+
+- [Lean emitter](../../scripts/CollectiveFlow.lean)
+- [Cross-check](../../scripts/collective/flow_replay.py)
+- [Mutation controls](../../test/test_collective_flow_replay.py)
