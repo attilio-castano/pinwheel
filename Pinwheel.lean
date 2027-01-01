@@ -381,6 +381,10 @@ import Pinwheel.Collective.SelfClockByte
 import Pinwheel.Collective.SwitchAtoms
 import Pinwheel.Collective.SwitchPrice
 import Pinwheel.Collective.SwitchLower
+import Pinwheel.Collective.SwitchControl
+import Pinwheel.Collective.SwitchMove
+import Pinwheel.Collective.SwitchPark
+import Pinwheel.Collective.SwitchTask
 import Pinwheel.Collective.SinkClock
 import Pinwheel.Collective.SinkPulse
 import Pinwheel.Collective.SinkStart

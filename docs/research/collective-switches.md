@@ -163,3 +163,16 @@ arbitrary length, mergers and different bills. The
 witnesses concern **phase**. Distinguishing two
 outputs solely through their charge changes the
 problem. Checked in `switch-proof-01..03`.
+
+### Constructive pieces
+
+[Control](../../Pinwheel/Collective/SwitchControl.lean)
+formalizes passive edits with at most one changed
+control at a test. The budget composes by addition.
+[Move](../../Pinwheel/Collective/SwitchMove.lean)
+and [Park](../../Pinwheel/Collective/SwitchPark.lean)
+verify the individual moves and the two ends of the
+cycle. [Task](../../Pinwheel/Collective/SwitchTask.lean)
+checks leaf removal and the remaining permutation.
+`switch-proof-04..07`. The closing argument still
+has to account for every parked state at once.
