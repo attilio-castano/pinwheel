@@ -5,6 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
+from collective.agreements import Edge, Offers, path
 from collective.duplex import Action, Tape, duel, initialize, parity, rest
 from collective.duplex_raw import simulate
 from collective.handshake_search import minimum
@@ -57,6 +58,26 @@ class Duplex(unittest.TestCase):
             for a, b in product(range(2), repeat=2):
                 r = simulate(t, marker_lag=a, table_lag=b)
                 self.assertEqual(r.check(t, marker_lag=a), want)
+
+    def test_private_receipts(self):
+        ticks = 0
+        for ready in product((False, True), repeat=6):
+            edges = tuple(Edge(i, (i+1) % 3, ready[2*i], ready[2*i+1]) for i in range(3))
+            for mask in range(8):
+                game = Offers(3, edges, mask)
+                t = game.tape()
+                chosen, receipts = game.check(t, simulate(t))
+                expected = [i+1 for i, e in enumerate(edges) if e.left and e.right
+                            and mask >> e.i & 1 and mask >> e.j & 1]
+                self.assertEqual(list(chosen), expected[:1])
+                self.assertEqual(receipts.count(0), 3-mask.bit_count())
+                ticks += 15*t.close
+        for j in range(2):
+            game = path(64, j)
+            t = game.tape()
+            self.assertEqual(len(game.check(t, simulate(t))[0]), 31+j)
+            ticks += 198*t.close
+        self.assertLess(ticks, 3_000_000)
 
     def test_one_vote(self):
         for skip in (False, True):

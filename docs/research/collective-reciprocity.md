@@ -456,3 +456,50 @@ weight. Let the policy return the parity of the
 pair count, i.e. bit one of the weight. Vary the
 input in only one place. Check the remaining
 identity by the individual detector dates.
+
+## Two-rate trial plan
+
+After the guard checks, run connected source pilots
+using the [duplex adapter](../../scripts/collective/duplex_pins.py).
+Use the existing bank and fixed quad commands.
+Every device receives two words. After the common
+cold COMMIT use two fast TX clocks per guard
+clock, pre-edge resolution, and independent
+service. Date zero below is at slow tick 350.
+The table device and RX share the guard rate.
+
+* Try `duplex_small`, `duplex_controls` and
+  `duplex_witness` together (17 networks, up
+  to 750,000 chip edges per attempt). Include a
+  unilateral refusal and a later acceptance.
+  Vary each final path over zero or one guard
+  clock. Move the marker onto a TX boundary.
+  Delay X or the private sources by one guard
+  period. Expect a wrong bit for each of the
+  latter three cases. Change a single B marker
+  to release one side and cause a second match.
+  In the witness comparison pin down a,c,d as
+  participants in a four-member deployment.
+  Equalize the word lengths, expect a versus d
+  to remain, the same number of cancellations,
+  the same answer at exactly the same time.
+* Try `duplex_path` (up to 2.1 million edges).
+  Propose neighboring pairs in order on 64
+  vertices. Enable vertex zero by changing only
+  its initialization. Expect 31 versus 32
+  matches, a different receipt for every vertex
+  and exactly one data bit changed in the replies.
+* Try `duplex_orders` (up to 1.5 million edges).
+  Compare 15 and 106 operations on 16 ports plus
+  the same setup and readout slots. Change the
+  same one initialization bit. Expect the count
+  to change from seven to eight. Test the
+  short compiler against the hard chain for
+  the cost of a richer *selection* rule.
+
+Use the [local limits](collective-protocols.md#initial-allocation).
+Keep failed trials, choose fresh tags for retries
+and stop on unexplained mismatches. Decide digital
+replay after checking the complete source results.
+The comparisons count all repeated masks and the
+faster service clock. No external hardware trial.
