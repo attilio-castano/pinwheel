@@ -441,3 +441,20 @@ Require all fields of both source pilots apart
 from the expected source flag and partitioning and
 identical RTL and guard-03 functional reports.
 Include the two deliberate reverse timing errors.
+
+### Joined digital comparison
+
+`handoff-01` at `5522af73` completed in
+6,941 seconds. All 11 cold starts, 18,970,288
+chip edges and the predicted trace digest
+matched. The RTL and guard-03 suite JSON files
+were byte-identical. Result digest
+`23ec1dd4d8b94c167f95ed44a232b1108d0eb11b3a404a1e683c280b7548291b`.
+The comparison against both source pilots
+passed under the rule above. This includes
+the two incorrect results for displaced reverse
+release. Keep the local `passed.json` and suite
+files alongside the pilots. Reproduction needs
+the local [digital inputs](collective-arbitration.md#replay-decision).
+It does not certify routing, line loading or
+clock tolerance in a device.
