@@ -1693,3 +1693,43 @@ right to use a counterfactual transcript first.
 Keep the same proof limits. Retain the distinct
 cases of redundant sites, non-ready inputs and
 access to raw phases.
+
+### A forced decision list
+
+Start every receiver ready. Use the same length,
+receiver controls and markers on every message.
+Keep all the freedom of the capacity theorem for
+the rest of the network. Now attain the bound with
+an injective direct output register. The following
+results apply even with redundant receivers.
+
+1. [Rigid.Template.full](../../Pinwheel/Collective/FlowReplay.lean)
+   permits testing **any** two t-slot words with
+   distinct snapshots. They must end with different
+   early bits somewhere. The actual words chosen by
+   the transmitter could both be different from these.
+   The same-snapshot lemma transports their early
+   bits. Also, every possible prefix of length t−1
+   must have a direct completion with a final A.
+2. [Renewals](../../Pinwheel/Collective/FlowRenew.lean)
+   are forced after the first slot. Keep A the whole
+   time. A single first A against silence proves this.
+   Keep B up to but excluding the last slot. Otherwise
+   silence would erase the difference between a first B
+   and no vote before the last A. At t ≥ 2 the last
+   slot must release B. Some site must be able to take
+   B in the penultimate slot even after total silence.
+   It could never reach a direct state otherwise.
+   The first markers have no effect on ready sites.
+3. Thus [the decoder](../../Pinwheel/Collective/FlowFirstVote.lean)
+   is a decision list. Scan once in order A₀,B₀,A₁,B₁,… .
+   At the first vote the site listens to, return held
+   for A or ready for B. With no such vote return ready.
+   The final B can have no effect on this bit.
+   This describes the **early bit** for arbitrary test
+   words. Direct output still needs the actual final
+   release. A prefix of double votes can now silence
+   every site which has ever listened.
+
+`flow-proof-201..204`, standard axioms. The two
+coverage proofs share one finite counting lemma.

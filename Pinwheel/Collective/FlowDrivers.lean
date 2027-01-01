@@ -20,6 +20,24 @@ def Covers (g : List ι) (p : States ι) (f : α → List (Action ι)) (src : Li
 def Uniform (f : α → List (Action ι)) (src : List α) :=
   ∀ a ∈ src, ∀ b ∈ src, ∀ i, controls i (f a) = controls i (f b)
 
+theorem onto {tag : α → Option (List Pair)}
+    (s : src.length = size t) (inj : (src.map tag).Nodup)
+    (valid : ∀ a ∈ src, tag a ∈ alphabet t) :
+    ∀ q ∈ alphabet t, ∃ a ∈ src, tag a = q := by
+  intro q m
+  rw [←List.mem_map]
+  apply Classical.byContradiction
+  intro missing
+  have h := List.nodup_cons.mpr ⟨missing,inj⟩
+  have z : q :: src.map tag ⊆ alphabet t := by
+    refine List.cons_subset.mpr ⟨m,?_⟩
+    intro y hy
+    obtain ⟨x,hx,rfl⟩ := List.mem_map.mp hy
+    exact valid x hx
+  have e := h.length_le_of_subset z
+  simp [size_eq,s] at e
+  omega
+
 theorem exhaustive {ρ : Type} {r : ρ → ι} {out : α → ρ → Bool}
     (n : src.Nodup) (s : src.length = size t)
     (d : ∀ a ∈ src, (f a).length = t)
@@ -27,7 +45,6 @@ theorem exhaustive {ρ : Type} {r : ρ → ι} {out : α → ρ → Bool}
     (b : ∀ a ∈ src, ∀ i, forget (play g p (f a)).finish (r i) = bitState (out a i))
     (u : ∀ a ∈ src, ∀ x ∈ src, out a = out x → a = x) :
     Covers g p f src t := by
-  intro a m
   let tag := fun x => snapshot (play g p (f x)).words
   have inject : (src.map tag).Nodup := by
     apply Crossing.image n
@@ -35,21 +52,10 @@ theorem exhaustive {ρ : Type} {r : ρ → ι} {out : α → ρ → Bool}
     apply u x hx y hy
     funext i
     exact direct rfl (k x hx y hy (r i)) e (b x hx i) (b y hy i)
-  change ∃ x ∈ src, tag x = a
-  rw [←List.mem_map]
-  apply Classical.byContradiction
-  intro missing
-  have h := List.nodup_cons.mpr ⟨missing,inject⟩
-  have z : a :: src.map tag ⊆ alphabet t := by
-    apply List.cons_subset.mpr
-    refine ⟨m,?_⟩
-    intro y hy
-    obtain ⟨x,hx,rfl⟩ := List.mem_map.mp hy
-    have e := label (play g p (f x)).words
-    rwa [Duplex.size,d x hx] at e
-  have e := h.length_le_of_subset z
-  simp [size_eq,s] at e
-  omega
+  apply onto s inject
+  intro x hx
+  have e := label (play g p (f x)).words
+  rwa [Duplex.size,d x hx] at e
 
 theorem locate (a : snapshot l = some u) :
     ∃ x : Pair, ∃ v, l = u ++ x::v ∧ x.left = true := by
