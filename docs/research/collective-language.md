@@ -755,3 +755,156 @@ Their common tail fails the standalone check.
 The new tests also cover joined blocks, refusal
 to infer silence from the data, and the empty
 program including its sample.
+
+### What is one broadcast bit worth?
+
+Exploratory `language-select-01..05` reduced
+an arbitrary public prefix or suffix to a set
+of transformations of the four local states.
+The first two checks suggest 84 individual
+maps, with a striking missing partition.
+Controls in parallel should give 582 distinct
+sets of maps. Test these claims afresh from the
+first-contact rule.
+
+Consider a site that holds a bit x and gets a
+single public choice c. Every site may choose
+a different private program before c is known.
+Compare these ways of encoding the choice in a
+single slot while keeping all other public
+contacts fixed.
+
+* A pulse present versus absent, even with
+  another unchanged pulse.
+* A pulse early versus late.
+* Two pulses versus none.
+
+Require sites to return their bits in the
+original encoding. Ordinary helpers may supply
+an arbitrary prefix and suffix. Test whether the
+first choice misses precisely XOR and equality,
+and the next two can implement all 16 Boolean
+functions of (x,c) **on the same schedule**.
+Include changes affecting only one renewal
+marker and try to explain the result by a
+cyclic order. Check the minimum slot counts,
+both incoming phases for zero and the exact
+resource assumptions.
+
+Try making the control a vote from other
+participants. Count all copies of the control
+and all host work. Investigate a useful
+collective update including a parity that
+would otherwise need a public answer per
+bit of state. Keep the earlier comparison
+contract for each finite check and decide
+pin costs separately.
+
+### Can every register be a voter?
+
+The side that seemed backward in `language-select-08`
+was the useful one. The eight- and fourteen-slot
+schedules with a choice of both pulses or neither
+could not use a live **one** as their source in the
+prefixes tested. In `language-select-09..10` a
+live **zero** worked even for sites programming
+arbitrary updates. `language-select-06..07` record
+the nine public gate shapes and the case in which
+a single-channel change would need the missing
+alternating partition.
+
+Install two sites per bit and two permanent
+speakers. At the choice, source bits volunteer
+in pairs. Try to have both sites ready exactly
+when their original bit is **zero**. This
+should put the NAND c of the selected bits
+onto the two times at once. Let both copies
+of every bit, including all voters, execute
+their own private table
+
+    xᵢ ← Fᵢ(xᵢ,c).
+
+Check whether this becomes a closed instruction
+on arbitrary width, with one NAND and many
+different updates per instruction. Keep all
+table and source selections local to the pair.
+Ask whether every bit needs to be doubled, what
+happens with a missing copy and when fewer
+instructions suffice. The focused test is
+conditional toggling of many registers after
+a collective decision. Build an independent
+sequential oracle, measure distinct public
+messages, and charge all service before drawing
+a comparison. This reuses the alignment, report
+and pin contracts. No extra logic in the device.
+
+### First-contact synthesis
+
+`language-select-11` repeats the search with a
+[separate implementation](../../scripts/collective/flow_synthesis.py)
+of first contact. Reproduce with
+
+```sh
+PYTHONPATH=scripts python3.12 -B -m collective.flow_synthesis
+```
+
+Keep all four states and the two available
+incoming representatives of zero. For a fixed
+public word keep the **set** of transformations
+the private listening times can induce. Extending
+by one public symbol closes this set under each
+possible local choice for that symbol. Breadth
+first search exhausts 265 sets when only one
+public pulse per slot is possible, 582 with both.
+The latter cover 84 transformations. The numbers
+of ranks 1 through 4 are 4, 72, 7 and 1.
+
+One pulse per slot never supports both identity
+and complement on the same fixed word. A permit
+for two pulses suffices in eight slots, including
+both constants. Three suffice for complement
+alone. For the binary tests enumerate one varying
+slot between any fixed prefix and any fixed suffix.
+The prefix need only remember the images of
+4,5,0. The suffix determines whether each local
+state yields 0, 1 or an invalid late hold. During
+the choice every site uses the same private mask
+in both branches. Different sites can still choose
+different masks.
+
+| Public variation | Functions available together | Fewest slots for that set | For XOR alone | For all conditional unary updates |
+| --- | ---: | ---: | ---: | ---: |
+| One pulse on or off | 14 | 18 | impossible | impossible |
+| Early or late | 16 | 15 | 6 | 9 |
+| Both or neither | 16 | 14 | 6 | 8 |
+
+Here “conditional” means a site keeps its input
+in the first branch and can apply any one of
+four functions in the second. The first row
+misses exactly XOR and equality, even allowing
+arbitrary length. These are finite exhaustive
+results for **one varying slot** with exogenous
+public symbols and a direct output bit. They
+do not price generating those symbols or rule
+out other kinds of interaction.
+
+### A cheaper way of generating the control
+
+Try giving the instruction two scratch sites
+**in total** instead of duplicating every bit.
+First vote on A from any subset of ready data.
+Both scratch sites listen, so they now store
+the inverse of the OR c. The next instruction
+can use their readiness at its sixth slot
+to send both pulses iff c. Program those two
+sites to end ready. Ask every original bit to
+compute its private update using c, including
+the sites that contributed to it. With fixed
+speakers for the other pulses, expect 9 slots
+and n+3 sites for conditional updates or 15
+slots and n+4 sites for arbitrary binary ones.
+Try mixing both instructions at one register
+width and using a one-bit broadcast edit to
+change every output bit. This is outside the
+one-varying-slot lower bound. The common
+answer is encoded twice by the interaction.
