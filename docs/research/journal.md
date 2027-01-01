@@ -9245,3 +9245,14 @@ Keep traces, source pilots and identified gate inputs.
 `Sink.read` report only standard axioms. The Lean logs
 are regenerable, the hypotheses on the raw signals
 remain material.
+
+### Arbitration pilots, January 1
+
+Under `build/collective/`, `arbitration-source-01`
+checked [nine short runs](collective-arbitration.md#nine-small-source-results),
+`-02` [both 512-party inputs](collective-arbitration.md#512-parties-through-the-source-model).
+The pending public runner was unchanged across the two
+pilots. The branch advanced on unrelated switch proofs.
+Keep the 11 JSON results and pilot logs. In these trials
+the wires were connected through cold boot. Source-only
+elapsed clocks do not qualify a physical network.

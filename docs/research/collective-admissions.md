@@ -1,0 +1,135 @@
+# Can the bus decide every admission?
+
+The [auction](collective-arbitration.md) transmits the
+same bit twice. What happens if the first copy says
+**who may speak** and the second says **who must listen**?
+Try interpreting the second as a private conflict row.
+One shared data wire, one clock window and the same
+three devices per participant. Every program and request
+time fixed in advance. Each person can stream their own
+conflicts without collecting anyone else's. Give one
+additional port the request mask, independently of the
+graph.
+
+## Two masks per slot
+
+Give every participant a live bit, initially one.
+Let L be the set of live bits, A the offered speaker set,
+D the set inhibited by a yes, and w a common enable.
+The new interaction to test is
+
+    answer = w AND (L intersects A)
+    L'     = L minus D if answer else L.
+
+Program the first data cell with membership in A.
+Independently program the second with **nonmembership**
+in D. The third always releases. Assert a common veto
+on S at tick 0 exactly when w=0. Preserve the tick at
+1. A neutral live participant that always offers zero
+and is never inhibited guarantees the common pulse at
+5 even if all data participants have been inhibited.
+
+At tick 4 a live participant is inhibited precisely if
+B is low and its second cell sinks. Its own first
+data cell is gone. At 5 and 6 an uninhibited participant
+always releases Y. An already inhibited participant
+should renew at 4 or 5 regardless of these offers.
+The blank between programs allows everyone back in.
+
+1. A binary auction is D=complement A, w=1, with
+   at least one survivor after each step. Disable D
+   after the last priority bit for **nondestructive**
+   reads of arbitrary fields from all tied winners.
+   No reset or second auction for the next field.
+2. To compute NOR of any older live bits, put them
+   in A and put a fresh numbered cell in D. It now
+   stores that NOR. Test a whole circuit in this
+   language, including multiple uses of one result.
+3. To schedule jobs, give job j one chance to speak.
+   It is admitted iff it requests service and has no
+   conflict with an earlier admission. Its yes knocks
+   out every later conflicting job at once. Probe an
+   arbitrary function of the total by the timing table.
+   For a known job, inspect its own decision directly.
+
+Thus each admitted bit x_j should be an enabled NOR of
+earlier bits selected by the private row at j. With
+an undirected edge for every conflict, this is the
+ordered greedy maximal independent set on the requests.
+The relation to NOR circuits is classical. See the
+[construction in Greenlaw, Hoover and Ruzzo, §7.1](https://homes.cs.washington.edu/~ruzzo/papers/limits.pdf#page=105).
+Here try doing the work by conditional suppression
+inside one ongoing transfer per port. The graph can
+change without a connection change. There is no
+maximization of the number admitted.
+
+## A one-bit comparison
+
+Take n vertices, M=n(n−1)/2 independently controlled
+edges, each specified at the later endpoint. The
+request mask is a separate input. The only required
+output is the **parity** of the number admitted.
+
+Conjecture that even if a collector knows the entire
+request mask, a one-shot binary message about the
+graph must have M positions in the worst case.
+Indeed, ask for exactly i and j. Then one is admitted
+if they conflict and both otherwise. In particular
+no two graphs can have the same fixed message.
+The same argument applies to one batch of any
+simultaneous OR encoders, since the OR of just the
+graph-side messages would be a sufficient message.
+Allow arbitrary local computation or even central
+preprocessing of the whole graph. The request mask
+must be unavailable to the graph encoder. The full
+edge list attains the bound with that side information
+at the collector. Without it, sending the request as
+well costs another n positions.
+
+This is a comparison to one batch. With public binary
+feedback and adaptive computation, the request owner
+can publish n bits, then each vertex can announce one
+answer in turn for another n bits. Every such vertex
+can use its local conflict list and the entire earlier
+transcript. Try pricing the public signal, the elapsed
+time, the private offers and the control work of the
+Pinwheel implementation separately.
+
+## Target before testing
+
+At n=256 there are **32,640** required positions in
+one batch. Use 257 parties including the neutral one.
+Try 256 data slots and a blank. One ordinary strobe
+with one extra mask source vetoing tick 0, and four
+reader devices. Every position observed at t+4,
+a 257-bit public parity table, one RX bit. Predict
+
+| Quantity | Cost |
+| --- | ---: |
+| Devices | 777 |
+| Independent host ports | 777 |
+| Data clocks through the blank | 3,084 |
+| Private TX bits per party | 1,031 |
+| End of private TX relative to first slot | 4,122 |
+| Fixed release relative to first slot | 7,202 |
+| Wall clocks from cold through last release | 8,523 |
+
+Test a one-edge change with a long cascade of changed
+decisions and an eventual parity change, without any
+intermediate commands conditioned on the cascade.
+Include an equal-size pair with different admitted
+sets, and two different request masks on a fixed graph.
+Check an independent greedy schedule, raw timing,
+the transmitted letters and all private completion
+dates. Try deleting the neutral participant where an
+empty live set would erase old losses. Identify exactly
+when this costs correctness.
+
+First do a proof and bounded host tests under the
+[existing limits](collective-protocols.md#initial-allocation).
+Allow 30 minutes on one thread, under 1.9 million
+live cases and 100 million modeled guard ticks or
+abstract transitions per study. Retain failures.
+Choose public-pin cases after this check. These are
+digital tests. A passive bus with hundreds of loads
+would need its own physical design and timing checks.

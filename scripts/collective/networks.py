@@ -7,9 +7,8 @@ from hashlib import sha256
 
 from streaming_wire_cases import require
 
-from . import cadence_pins
-
-from . import (address_pins, alignment_pins, allocation_pins, barrier_pins, booking_panel, booking_pins, catalan_pins,
+from . import (address_pins, alignment_pins, allocation_pins, arbitration_pins, barrier_pins,
+               booking_panel, booking_pins, cadence_pins, catalan_pins,
                compatibility_pins, context_pins, count_pins, coverage_pins, crossings, final_pins, front_pins, hall_pins,
                matrix_pins, option_pins, overlap_pins, ownership_pins, rank_pins, relation_pins, relative_pins,
                ring_pins, rule_pins, run_pins, serial_alignment_pins, skew_pins,
@@ -78,9 +77,14 @@ CADENCE = (
     cadence_pins.cadence_controls, cadence_pins.cadence_maxima, cadence_pins.cadence_joint,
     cadence_pins.cadence_scale,
 )
+ARBITRATION = (
+    arbitration_pins.arbitration_small, arbitration_pins.arbitration_controls,
+    arbitration_pins.arbitration_flags, arbitration_pins.arbitration_pilot,
+    arbitration_pins.arbitration_panel,
+)
 ALL = (SHORT + LARGE + TIMESTAMPS + BOOKING + CATALAN + FRONTS + ALIGNMENTS
        + VETO + RELATIONS + TURNS + CONTEXTS + OPTIONS + SKEW + STATISTICS + ALLOCATION + HALL
-       + TIMED + TEAM + ADDRESS + OVERLAP + TALLY + STAGES + CADENCE)
+       + TIMED + TEAM + ADDRESS + OVERLAP + TALLY + STAGES + CADENCE + ARBITRATION)
 SUITES = {f.__name__: f for f in ALL}
 require(len(SUITES) == len(ALL), "Repeated network suite")
 

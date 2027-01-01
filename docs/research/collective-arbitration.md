@@ -231,3 +231,135 @@ a single width of 16,382 (exactly 65,535 offers).
 Expect both one more 32-bit contest and one more
 bit in the single contest to exceed capacity.
 Rerun the same small cases within the original allowance.
+
+## Pin experiment after the host check
+
+`arbitration-test-02` passed all six groups,
+including every triple of two 2-bit words and all
+512 single-contest assignments of three 2-bit scores
+and three flags. For a first source test, try the
+actual connected cold load (`joined=True`). All
+images can have exactly two words. Include a known
+bad reader phase on the same input, tied flags with a
+losing vote, and a longer repeat. Inspect all the
+inputs and enables of the relays, detectors, clocks,
+parity gate, table and receiver against the raw
+prediction. Check every export, charge and stop.
+Allow up to 400,000 combined source edges for these
+small programs and diagnosis.
+
+Assuming the small test works, execute the two 512-party
+inputs above. Change one **unique** second-word
+winner's low bit. The two private copies should be
+in the same TX packet. Require unchanged control
+fields and reply packets except for the single RX
+datum and checksum. At 4,055×1,541 each the pair
+should have 12,497,510 edges. Allow 12.6 million source
+edges. Keep individual reports, inspect the budget
+again before registration for replay and separate the
+trace claims from the general proof.
+
+Also try [using distinct data in the two copies](collective-admissions.md).
+This changes the question from who has the best
+priority to how the communication can program the
+next interaction.
+
+### Nine small source results
+
+`arbitration-source-01` at `55ac48de` with the pending
+[public programs](../../scripts/collective/arbitration_pins.py)
+added reached 345,878 chip edges. Cold load worked
+with the nets connected throughout. No input was
+preloaded on a guard. Each participant saw exactly
+the two predicted completion dates. The table, clock,
+idle and last-tick enables and guard inputs were
+checked through the public close.
+
+* For the four-party two-word example the parity
+  receiver sampled at 1,527 or 1,523 after upload,
+  outputting 1 or 0. Both ran for 4,055 clocks
+  from cold through release on 17 ports. Exactly
+  two bits of one data packet changed with one
+  private bit. The command checks ignore the
+  consequent CRC changes.
+* With one extra listener (`Cell` LOW 4 HIGH 7,
+  RX only) the five successive 8-bit contests
+  returned 45 samples through ordinary host RX,
+  including one blank after each word. Adding a
+  flag slot per contest returned 50. The markers
+  included split opinions among the three winners
+  of the second auction and the two winners of
+  the fifth auction. These two runs used 15 devices,
+  respectively 94 and 97 transactions, 2,523 and
+  2,663 wall clocks.
+* Shifting the parity reader by **one tick** on
+  the 2-bit pair did not change the listener's
+  transcript 110100. The reader instead heard
+  the mandatory tick at five, counted two ones,
+  sampled at 420 instead of 423 and returned
+  **0 instead of 1**, with no command failure.
+
+These sessions include independent two-bit and
+one-bit contests. The large trial uses just the
+parity receiver, with no extra listener.
+
+## 512 parties through the source model
+
+`arbitration-source-02` passed both cases. Independent
+ports begin their cold installations together. The
+same single shared information-bearing wire B and
+data-independent clock S serve the whole contest.
+Each of 512 private Y wires connects only the three
+devices at one participant. Another three local
+connections serve the reader.
+
+| Both runs | Value |
+| --- | ---: |
+| Parallel devices and host ports | 1,541 |
+| Instructions per device, including HALT | 2 |
+| Original private score bits | 49,152 |
+| TX bits across all ports | 202,123 |
+| Original private bits changed | 1 |
+| Bits changed in the repeated TX data | 2 in a single packet |
+| Relay hits in the two contests | 1,164 |
+| Inhibition hits in the two contests | 49,010 |
+| Commands including installation | 11,299 |
+| Aggregate transaction clocks, excluding reset and gaps | 2,779,037 |
+| Longest wall time, reset to release | 4,055 |
+| Chip edges | 6,248,755 |
+
+The first maximum is 2⁴⁷+3 at party zero. Party
+one wins the other contest with 2⁴⁷ or 2⁴⁷+1.
+Only decision 96 changes in the 98-slot record.
+All private completion times agree. The reader's
+counter finishes four clocks earlier in the second run.
+RX samples at 1,527 and 1,523 respectively, returning
+1 then 0. Of 6,676 runtime responses, one changes
+in its single RX data bit and checksum alone.
+
+The proved [one-batch bound](collective-rounds.md#4429-positions-for-one-bit)
+is 4,429 positions. Even the full elapsed time of
+this design at one observation of B per tick is below
+that. The host integer calculation using the full
+binomial bound instead of rectangular bands gives
+4,592. The comparison is a worst-case requirement on
+a fixed encoding of **all** inputs of this size.
+No lower bound follows for these two instances alone.
+Decisions feed back to the next slot. The same savings
+can be available to other adaptive devices.
+
+### Replay decision
+
+Select `arbitration_small arbitration_controls
+arbitration_flags arbitration_pilot arbitration_panel`
+in this order. Allow 13 million chip edges per digital
+model and for each of the two regenerated source
+comparisons. Expect 11 sessions, 12,843,388 edges and
+trace `c819af2ce04b8aa3cf18ec9186a57f0dc3aeef754af4fafb232f1742cc253c79`.
+Check every source field against the pilots except
+for the source-only flag and simulator partitioning.
+Require both guard-03 functional cell and RTL reports
+to agree. Keep the shifted-reader error. Same tool,
+memory and concurrency limits as the
+[single-wire experiment](collective-one-wire.md#replay-decision).
+There is no physical fan-in, clock-rate or load claim.
