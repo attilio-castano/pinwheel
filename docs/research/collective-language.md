@@ -1557,3 +1557,47 @@ predict **18 sessions, 12,249,978 edges**. Run
 `flow_drain flow_repair flow_controls flow_chain flow_tables`
 in order with the source-only driver. Preserve the
 active vote errors and both post-blank differences.
+
+### A law for composing placements
+
+[Place.Fits](../../Pinwheel/Collective/FlowPlace.lean)
+permits an even larger class of edits. Keep the offers
+and markers. On each site keep its original listening
+program **strictly before** its last offer. It can
+have listened many times already. `Fits.trace` gives
+identical vote histories and per-site offer charges
+on all five phases. `Fits.execute` computes every
+final phase and hold charge from the old history
+and the new local contacts. `deadline` certifies
+the public cut test. `Fits.monitor` gives a direct
+register for a placed history. Local `flow-proof-197`
+and standard axioms. The finite greedy matcher is
+checked separately from these theorems.
+
+There is an exact rule for this static test on
+a sequential composition. Align the length of
+the prefixes. Check the prefix and suffix each
+on their own. Then check the prefix controls
+**only at sites offering in the suffix** for
+equality before and after the edit. This last
+condition is indispensable for `Fits`, though two
+programs may agree on a given input without it.
+At the repair boundary we deliberately violate it.
+The suffix has different speakers because the
+prefix has supplied new information. Compose the
+*register* contracts there, not two claims of
+unchanged histories.
+
+### Can all the transmitters disappear as extra sites?
+
+Try the full snapshot alphabet under the same
+receiver rule. Put the two transmitters on
+the last marker and the last data position.
+The latter's final offer and first possible
+inhibition would coincide. Check t = 0,1 too.
+Aim for the exact minimum **total** number of
+sites, keeping the stronger unmodified-source
+result for separate sites. Count distinct offer
+programs and the data that must reach each site.
+Then use the same proof for the arbitrary-width
+queue and grant register. Same bounds as before.
