@@ -1358,3 +1358,56 @@ The clocks of the existing sites never move. Cost in
 active slots is zero. Each extra listener still needs
 a private net, the TX bits and a relay and detector
 in the ordinary installation. Local `flow-proof-195..196`.
+
+### A listener is active during drain
+
+[Python](../../scripts/collective/flow_tap.py) exposes
+`tap(program, streams)` and `record(program, positions)`.
+Select `(A,j)` to remember a mark and `(B,j)` for a flag
+or an uncommitted position. Repeat addresses for fanout.
+The [tests](../../test/test_collective_flow_tap.py)
+check the old private TX, shared TX, original guard
+costs and answers, the full record alphabet and inverse
+decoder through five slots, and raw clocks through three.
+An existing timed gate, split table and admission program
+also accept arbitrary passive schedules.
+
+An overly strong test **failed** in `language-horizon-01`.
+The full bus is different after the trailing blank.
+02 and 03 isolated the two-slot witness. A and B both
+present once in slot zero, neither in slot one. Two
+original sites, each with one offer. The blank ends at
+tick 36. The two original relay drains end at 44.
+Each new site made zero offers and drains through 48.
+The OR gains ticks **45 and 48**. The old final pulse
+spans one tick. When a relay still has credit it spans
+two and repeats four ticks later. Both original date
+pairs remain (44,86), the meter hits at 38,42,46 in
+both cases and the policy sample is unchanged.
+
+04 passed all six tests. They now require the same
+active wave including the blank, every original relay
+and detector trace, meter hits, sample, answer and
+**exactly** the extra drain ticks. If the old minimum
+number of offers is m, the added relays together
+contribute 2m ticks at the original bus end plus
+4k+1 and 4k+4, 0 ≤ k < m. This follows from the
+raw drain model with aligned phases. A zero-offer
+site already in the program hides that difference.
+No claim of analog isolation. A consumer looking at
+the whole bus must know where the transaction ends.
+
+### Test a repair policy
+
+Let A at position k confirm every earlier position
+j < k. A B vote at j raises a veto for j. The site
+for j is now ready iff the item is still unconfirmed
+or vetoed. Try running the [greedy priority rule](../../Pinwheel/Collective/AdmitGreedy.lean)
+on just those sites, with a separate private conflict
+row per site. The old log, the selection and a proposed
+variant using the receiving sites themselves as B
+sources should agree with an ordinary software queue.
+Measure a probe of the full record separately from a
+single scalar query. Compare co-location with separate
+senders and a host that already knows the inputs.
+Use the same local search limits. Preserve timing misses.
