@@ -475,6 +475,12 @@ import Pinwheel.Collective.CancelTime
 import Pinwheel.Collective.CancelWinner
 import Pinwheel.Collective.CancelOrder
 import Pinwheel.Collective.CancelTriple
+import Pinwheel.Collective.CancelFair
+import Pinwheel.Collective.CancelList
+import Pinwheel.Collective.CancelPriority
+import Pinwheel.Collective.CancelForest
+import Pinwheel.Collective.CancelScan
+import Pinwheel.Collective.CancelCompress
 import Pinwheel.Collective.AdmitGreedy
 import Pinwheel.Collective.AdmitJob
 import Pinwheel.Collective.AdmitFirst
