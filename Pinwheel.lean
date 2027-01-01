@@ -592,6 +592,10 @@ import Pinwheel.Collective.FlowRowPlan
 import Pinwheel.Collective.FlowRowProof
 import Pinwheel.Collective.FlowDuoWords
 import Pinwheel.Collective.FlowDuoBook
+import Pinwheel.Collective.FlowHub
+import Pinwheel.Collective.FlowHubShift
+import Pinwheel.Collective.FlowHubPlan
+import Pinwheel.Collective.FlowHubStream
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel

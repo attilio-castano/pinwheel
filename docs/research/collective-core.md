@@ -1366,3 +1366,45 @@ function is not onto, exchange its name with an
 unwanted target, and correct it at the end. For
 a permutation use cycles. Target ≤24·2ⁿ slots
 and a genuine 8-bit replay. Same budgets.
+
+### Spend the empty roster once
+
+Yes for Duo. [Hub.plan](../../Pinwheel/Collective/FlowHubPlan.lean)
+uses at most **2·2ⁿ** exchanges or assignments from
+a single center. An exchange with itself costs nothing.
+This is a compiler trick. No participant has to know
+the current row, or tell a host to do something about it.
+
+At compile time carry a map from present labels to
+destinations, an unfinished list of noncentral labels and
+one bit deciding whether a missing target can act as a
+vacancy. At runtime there is just one actual label,
+the current roster. Start an unfinished path by
+exchanging its head with the center. Follow the displaced
+labels to their destinations. In the permutation case
+finish a cycle when the center is correct again. In
+the vacancy case merge the center into a finished
+destination to leave the center unoccupied. The
+[step invariant](../../Pinwheel/Collective/FlowHubShift.lean)
+proves transport of **every** possible occupant except
+vacancies. A vacancy can even stand for an arbitrary
+wrong destination without affecting that invariant.
+The finite work budget charges two per unfinished
+label plus one for a busy center in the vacancy case
+or an idle center in the permutation case.
+
+[Row.Correct.stream and Row.Bounded.stream](../../Pinwheel/Collective/FlowHubStream.lean)
+reuse both libraries **unchanged**. This gives 24·2ⁿ
+slots for Duo, at most 6,144 for a byte before load
+and read, and 34·2ⁿ for Trio. See local
+`build/collective/flow-proof-144..147`, including
+`Hub.exact_plan` and `Hub.steps` with the three
+standard axioms. These are bounds on actions, pending
+emission, capacity accounting and installed replay.
+
+Can we get **both** under the same tape limit? The
+two-for-one price forgets that the second move can be
+a cheaper merge and a noncentral cycle needs at least
+two labels. Try charging for the work until a merge
+or until a cycle closes. Target 29 and 18 slots per
+row. Same proof and test budgets.
