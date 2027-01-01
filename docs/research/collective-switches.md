@@ -405,3 +405,37 @@ on live positions must differ in an observable normalized
 date on some initial phase. The required clock
 resolution still matters. Local checks
 `switch-proof-19..20`.
+
+### Which programs can undo themselves?
+
+Allow an inverse to leave a common delay b periods.
+Let g send input i to its final phase and δ(i)
+be its missed periods. Then there is a two-sided
+inverse up to that delay exactly when
+
+1. g is a permutation,
+2. b ≥ δ(i) + [g(i)>i] for every i.
+
+[Return](../../Pinwheel/Collective/SwitchReturn.lean)
+constructs the inverse. From phase g(i) send the
+result back to i with b−δ(i) more misses. There is
+enough time precisely when the displayed bound
+holds. [Switch.undo_iff](../../Pinwheel/Collective/SwitchInverse.lean)
+also derives the necessity from a **one-sided**
+undo. If two phases have already merged, later
+words see the same phase and add the same
+number of periods to either input. Even if the two
+dates were distinct, no common return word can
+recover their two different phases.
+
+Thus for a permutation with minimum bills, an
+ordinary inverse with minimum bills pays a total
+one period on moved inputs, zero on stationary
+ones. Adding a further period just to those fixed
+inputs makes the delay uniform. This is a test
+for reversibility **inside** the phase register.
+Timing the terminal BUSY edge and using the
+answer externally offers another interface.
+Local checks `switch-proof-21..22`. These results
+price common delay and existence, leaving the
+length of the shortest inverse program open.

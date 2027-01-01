@@ -398,6 +398,8 @@ import Pinwheel.Collective.SwitchTight
 import Pinwheel.Collective.SwitchBalance
 import Pinwheel.Collective.SwitchForward
 import Pinwheel.Collective.SwitchDate
+import Pinwheel.Collective.SwitchReturn
+import Pinwheel.Collective.SwitchInverse
 import Pinwheel.Collective.SinkClock
 import Pinwheel.Collective.SinkPulse
 import Pinwheel.Collective.SinkStart
