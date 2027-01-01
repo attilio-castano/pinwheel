@@ -454,3 +454,18 @@ sessions, 14,320,744 edges and trace
 This tests the two ranking conventions, listener
 output and the controls, including the case
 where only the private clocks are wrong.
+
+### Replay at both digital cuts
+
+`standing-01` at clean `8d02faf3` passed.
+It took 4,913.495 seconds. All 24 sessions and
+14,320,744 edges per model matched the expected
+trace and all three pilots as specified. The
+RTL and functional gate reports were byte-identical,
+result digest
+`f15b54bff10beda49c63028e1b64caea46c7e085bd006fa87356094685c1f109`.
+This includes the pair with different local clocks
+and the same public answer, the 64 changes of rank
+and the [simultaneous assignments](collective-assignment.md).
+Read the dates from the recorded digital edges.
+There is no measured load tolerance for these nets.
