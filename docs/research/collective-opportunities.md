@@ -375,3 +375,113 @@ reserves and a final bit, with all vehicle
 scores available jointly. Charge the cost
 of exposing that information. Use the existing
 limits.
+
+### Price the invitation too
+
+Strengthen the diagonal argument before testing.
+For a singleton invitation make all other
+vehicles maximally likely to be used early
+and minimally competitive at the last job.
+Such an extreme profile fails every other
+profile's diagonal test. Include it once.
+This predicts
+
+    (1+w)^d ≥ 1 + n·(2^(s·m) − 1).
+
+Here w = 1 for a conversation, w = 2 for
+one OR per step on a two-party cut. At n a
+positive power of two and s·m positive, check
+whether the interactive serial cost is exactly
+log₂(n)+s·m. Charge the choice of the singleton.
+This comparison only requires the answer at the
+dispatcher. It lets one processor see the entire
+score table. Does the same lower bound apply to
+a distributed score side?
+
+For arbitrary invitation subsets, instead use
+**vacancy** examples. Give the first m−1 tasks
+separate vehicles, each with a positive score
+only at its own task and the last. Add another
+vehicle for the last job alone. Set prices so
+all early jobs just succeed and the last just
+fails. Anyone left behind by a higher reserve
+can fill the last job. Of the other n−m vehicles,
+make the invited ones unable to fill anything
+and the excluded ones able to fill the last
+job. This could force
+
+    (1+w)^d ≥ 2^(n−m) · (2^s−1)^m.
+
+The condition m ≤ n and the reserve endpoints
+matter. Check this separately. Price an
+interactive upper bound with joint score-side
+processing and a final local answer. The
+one-batch, serial and OR counts are different
+units. Keep the same limits for these tests.
+
+## A tight interactive price
+
+Let the dispatcher invite one vehicle from
+n ≥ 1. No prebooking. The score side may use
+all n rows together. The other side knows the
+name, all reserves and the whole public
+conversation. It must return the last occupancy
+bit. Either side can use arbitrary local
+computation **after each observation**.
+
+[Dispatch.singleton_cost](../../Pinwheel/Collective/DispatchSingleton.lean)
+proves the proposed bound. The [count](../../Pinwheel/Collective/DispatchDialogue.lean)
+uses the terminal paths of the existing binary
+conversation model. If two diagonal inputs use
+the same path, both crosses give the same result
+at the dispatcher. Splitting a joint OR into
+two questions with one shared positive branch
+allows at most three times as many paths per
+step. No party learns which branch of the
+split was taken. The protocol only observes
+the OR.
+
+Take every possible m-score vector of the named
+vehicle. Give all other vehicles an extreme
+vector, maximum at all earlier jobs and zero
+at the last. Test with reserves one above
+each earlier score and exactly the last score.
+A cross with the same name accepts if the new
+earlier values are all weakly smaller and the
+new last value is weakly larger. Both directions
+force equality. With a different name the
+queried vector is the extreme one. It can only
+pass the test for itself. Retain that one
+vector under a single name. Hence
+
+    leaves ≥ n·(2^(ms)−1)+1.
+
+At n = 2^a, s,m positive, this forces depth
+**a+ms** in a serial conversation. A [matching
+protocol](../../Pinwheel/Collective/DispatchQuestion.lean)
+sends the name first and the m scores back.
+The dispatcher calculates the bit using the
+reserves it already knows. For example with
+256 vehicles and four 32-bit scores, a fixed
+message needs 32,768 bits. A conversation
+with joint preprocessing needs **136**. The
+adaptive two-side OR bound is 3^d ≥ 2^136−255.
+These numbers measure abstract observations.
+The Pinwheel implementation has several more
+costs including clocked idle time.
+
+Separating the owners of the rows preserves
+the lower bounds. All their local sends in
+an interactive OR can be ORed first within
+the score side. In a serial protocol, the
+joint side can simulate whoever is speaking
+for it given the public history. The serial
+upper bound can also use a public name and
+let the named owner reply. This argument
+requires no extra signal on timing, speaker
+identity or silence.
+
+Local builds `dispatch-proof-03..05`. The
+three direct checks on `feedback`, `solves`
+and `optimum` report only propext,
+Classical.choice and Quot.sound.
