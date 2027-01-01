@@ -290,3 +290,29 @@ way to see the importance of that boundary.
 
 What if the live set is **deliberately** emptied?
 See the [revival experiment](collective-revival.md).
+
+## Host checks to run
+
+Use the [transducer](../../scripts/collective/inhibition.py),
+[raw clock model](../../scripts/collective/inhibition_raw.py)
+and [schedule](../../scripts/collective/admissions.py).
+The raw model knows the two refractory times, resolved
+signals, terminal pulse and START counts. The checker
+compares every hit against the slot transducer, then
+compares the returned dates and decisions with an
+ordinary independent-set algorithm.
+
+In [the host tests](../../test/test_collective_admissions.py)
+enumerate all labelled graphs and requests through four
+vertices, read every entry of a six-job graph from pair
+parities, try both anchor designs plus the missing-anchor
+counterexample, and change only edge (0,1) of a fully
+requested 256-vertex path. The predicted admission strings
+differ on all 255 later vertices. Counts 128 and 129
+give different answers. On a path of length five **in
+vertices** the count stays at three. The large run now
+uses the 774-device version after the proof. This is
+6,596,802 edges per session by prediction. The extra
+neutral member remains a control on a small input.
+The [pin harness](../../scripts/collective/admission_pins.py)
+is unregistered pending those checks.
