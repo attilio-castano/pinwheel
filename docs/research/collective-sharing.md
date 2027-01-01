@@ -210,3 +210,77 @@ aligned and have the same finite duration.
   wiring checks before installing a shared run.
 
 Local `flow-proof-266..268`, standard axioms.
+
+## How large is an interface?
+
+For a single time at a single cut, **eleven**
+possibilities if a caller asks which marker settings
+work. **Eight** if the compiler can choose one.
+These count signatures shared by every value of the
+local inputs. They cost nothing on the real-time
+wire. The programmer or the compiler has to establish
+each one, including any universal claim about private
+inputs.
+
+[Alphabet](../../Pinwheel/Collective/FlowAlphabet.lean)
+proves that every sound port has exactly one code.
+When silence is possible, there are five intervals
+and two possibilities for V. A compulsory vote gives
+one more. `precise` proves that equality of the
+answers in all prescribed-marker contexts forces
+equality of ports. Empty space tests the two low
+levels. A forced voter tests admission of a vote.
+A silent observer rejecting votes detects whether
+there might be one. A sleeping B site with a marker
+asks whether silence is possible by trying to remove
+that marker.
+
+[Key](../../Pinwheel/Collective/FlowKey.lean)
+gives the coarser alphabet. Here 0 is absence,
+1 renewal and 2 a vote. The entries in the final
+column indicate the distinctions that survive.
+
+| Possible vote | Interval on silence | Compiler must distinguish |
+| --- | --- | --- |
+| No | 0, 01, 012, 1 or 12 | All five |
+| Yes | 0 | Requires absence if silent |
+| Yes | 01 or 1 | Rejects a vote, accepts renewal |
+| Yes | 012 or 12, or forced | Accepts both vote and renewal |
+
+Why can we forget these differences? A possible
+speaker can only share with a partner that admits
+a vote. Such a partner admits renewal. If the
+speaker also admits renewal, absence is irrelevant.
+If it refuses renewal it has to admit absence.
+Use the following four predicates to express the
+eight possibilities and take their partial product.
+
+1. V
+2. Admit a vote
+3. Admit renewal
+4. V or admit absence
+
+Check the two vote implications. If both admit
+renewal, use it. Otherwise both fourth predicates
+must hold, and absence works. For a legal pair,
+combine V by OR, the two admissions by AND. The
+new fourth predicate is joint V or both old fourth
+predicates. `choose`, `prefer` and `composeKey`
+prove these rules. They let us retain **three bits
+per time** through repeated combinations if we want
+one schedule. Recompute the setting from the final
+code. Do not freeze a marker during a partial merge.
+
+`identify` and `eight` give necessity. Try four
+partners. One forbids votes. One forces a vote. One
+requires a marker or a vote. The last requires
+absence. Their answers recover all four predicates.
+This is minimal for exact compatibility with all
+other sound ports. A particular application may
+need fewer distinctions. It remains to check
+joint realizability on A and B by actual words.
+Local `flow-proof-269..270`, standard axioms.
+One exploratory proof used an unbounded repeat on
+a non-variable case split. Interrupted the single
+stdin checker after about a minute. The recorded
+proof splits each of the two variables once.

@@ -702,6 +702,8 @@ import Pinwheel.Collective.FlowParallel
 import Pinwheel.Collective.FlowEvent
 import Pinwheel.Collective.FlowSharedStep
 import Pinwheel.Collective.FlowSharedWord
+import Pinwheel.Collective.FlowAlphabet
+import Pinwheel.Collective.FlowKey
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel
