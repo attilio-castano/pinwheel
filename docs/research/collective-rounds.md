@@ -225,3 +225,35 @@ decoding algorithm are already free in that bound.
 A second public data line, private side information,
 unpriced timing, a promise on the data or a host
 taking part in the calculation can change the result.
+
+### Recovering the host bound without a large search
+
+The [panel pilot](collective-arbitration.md#512-parties-through-the-source-model)
+calculated 4,592 for the full path count. To close the
+arithmetic in Lean try the inequality n^p ≤ p! L(p,n).
+It says sorting a column loses at most the order of
+its p entries. Prove it directly from the recurrence
+by summing the inequality
+
+    (t+1)^(p+1) ≤ t^(p+1) + (p+1)(t+1)^p.
+
+At p=511 use a small kernel computation on 511!
+and one more power of two. Avoid unrolling L on
+a 48-bit range. Compare with the disjoint bands above.
+This is the same one-batch model.
+
+### 4,592 is certified
+
+[Rounds.panel](../../Pinwheel/Collective/RoundsFactorial.lean)
+recovers 4,592 directly. The step inequality above
+is inductive on the exponent, and the sum uses the
+same recurrence for L. The kernel checks the small
+remaining number (511!)² < 2^7737. Consequently
+
+    2^(48·511·2) ≤ (511!)² · 512^B < 2^(7737+9B)
+    49056 < 7737+9B
+    B ≥ 4592.
+
+This suffices to match the host's lower-bound
+calculation. It does not prove achievability at
+4,592. Checked by `rounds-proof-12`.

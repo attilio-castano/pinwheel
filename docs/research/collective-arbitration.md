@@ -363,3 +363,12 @@ to agree. Keep the shifted-reader error. Same tool,
 memory and concurrency limits as the
 [single-wire experiment](collective-one-wire.md#replay-decision).
 There is no physical fan-in, clock-rate or load claim.
+
+### Stronger numerical certificate
+
+The same bound of 4,592 observations is now
+[proved in Lean](collective-rounds.md#4592-is-certified).
+The 4,055-clock target has a margin of **537**.
+This compares one data observation per tick.
+Running a decoded fixed transmitter faster than
+one position per tick would change the units.

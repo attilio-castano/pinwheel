@@ -367,6 +367,7 @@ import Pinwheel.Collective.RoundsProbe
 import Pinwheel.Collective.RoundsPartial
 import Pinwheel.Collective.RoundsDigits
 import Pinwheel.Collective.RoundsChain
+import Pinwheel.Collective.RoundsFactorial
 import Pinwheel.Collective.SelfClockFrame
 import Pinwheel.Collective.SelfClockMove
 import Pinwheel.Collective.SelfClockFiber

@@ -9266,3 +9266,10 @@ standard axioms. Keep these regenerable local proof
 logs. The active and inactive schedules have the
 same charges per input. Those charges can still
 depend on the unknown phase.
+
+### Arithmetic of the auction bound, January 1
+
+`build/collective/rounds-proof-12` checks the
+[4,592-position theorem](collective-rounds.md#4592-is-certified)
+by a factorial estimate. `Rounds.panel` reports
+only standard axioms. The log is regenerable.
