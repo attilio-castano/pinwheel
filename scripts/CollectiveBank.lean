@@ -68,7 +68,7 @@ private def unpack (n : Nat) : Except String Instruction := do
   | 4 => return .driveWait c.lowPins g
   | _ => throw "Unknown opcode"
 
-private def prepare (n : Nat) (s : Spec) : Except String UnitSpec := do
+private def prepare (n width : Nat) (s : Spec) : Except String UnitSpec := do
   if s.idle ≥ 8 then throw "Invalid idle mask"
   let period := s.period?.getD 1
   unless period > 0 do throw "Clock divider must be positive"
@@ -76,7 +76,11 @@ private def prepare (n : Nat) (s : Spec) : Except String UnitSpec := do
   let idle : Pins := {enabled := BitVec.ofNat 3 s.idle}
   let image ← compile source idle
   unless image.words.map BitVec.toNat == s.words do throw "Different encoded words"
-  let upload := BootPins.compiled image (if s.joined then 3 else 0)
+  -- Deselected clocks go after reset and before WRITE 0. Check the
+  -- whole padded stream, keeping sequence numbers and COMMIT aligned.
+  let gap := 245 * (width - s.words.length)
+  let upload := List.replicate gap (Pinwheel.Program.Streaming.BootPins.idlePin 3) ++
+    BootPins.compiled image (if s.joined then 3 else 0)
   unless Pinwheel.Program.Streaming.BootPins.check image.words idle
       BootPins.initialControl 0 false upload do throw "Upload check failed"
   let bytes := s.host.toUTF8
@@ -125,11 +129,11 @@ private def Lines.add (ls : Lines) (key : List Lead) (line : Line Nat) : Nat × 
 private def run (specs : List Spec) : IO Unit := do
   let n := specs.length
   let some first := specs.head? | throw (IO.userError "No devices")
-  if specs.any (fun s => s.joined != first.joined ||
-      (s.joined && s.words.length != first.words.length)) then
-    throw (IO.userError "Joined boot needs a common length on every device")
+  if specs.any (fun s => s.joined != first.joined) then
+    throw (IO.userError "Inconsistent boot mode")
+  let width := if first.joined then specs.foldl (fun d s => max d s.words.length) 0 else 0
   let ticks := first.host.toUTF8.size * first.period?.getD 1
-  let devs ← IO.ofExcept (specs.mapM (prepare n))
+  let devs ← IO.ofExcept (specs.mapM (prepare n width))
   let mut lines : Lines := {}
   let mut inputs := #[]
   let out ← IO.getStdout

@@ -90,7 +90,7 @@ def run(runner, name, p, teams, policies, *, pulse, lags=(0, 1), delays=None, wr
                   wall=max(report["boot"])+length,
                   commands=sum(1+len(im.words)+len(h.frames)
                                for im, h in zip(images, scripts, strict=True)),
-                  service=sum(t-1 for t in report["boot"])+sum(
+                  service=sum(bank.cold_size(im.words)-1 for im in images)+sum(
                       m for h in scripts for _, _, m in h.frames),
                   frames=[[(t, req.packet) for t, req, _ in h.frames] for h in scripts])
     return report

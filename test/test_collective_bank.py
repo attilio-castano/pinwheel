@@ -71,6 +71,23 @@ class Bank(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             bank.split(specs, 2, raw[:-1])
 
+    def test_unequal_uploads(self):
+        short, long = (0, 2), (0, 0, 2)
+        a, b = 736, 981
+        for joined, sizes in ((True, [b, b]), (False, [a, b])):
+            specs = [dict(words=v, joined=joined) for v in (short, long)]
+            body = bytes([7])*FIELDS + bytes([11])*FIELDS
+            raw = bytes(FIELDS*sum(sizes)) + body
+            records, starts = bank.split(specs, 1, raw)
+            self.assertEqual(starts, sizes)
+            self.assertEqual([list(Trace(r, s).column(19)) for r, s in zip(records, starts)],
+                             [[7], [11]])
+            with self.assertRaises(RuntimeError):
+                bank.split(specs, 1, raw[:-FIELDS])
+        specs[0]["joined"] = True
+        with self.assertRaisesRegex(RuntimeError, "boot mode"):
+            bank.split(specs, 1, raw)
+
     def test_held_pins(self):
         a = fake([0, 1, 1, 0, 1, 1, 0], [3, 3, 2, 2, 3, 3])
         b = fake([0, 1, 0, 1], [2, 3, 2])

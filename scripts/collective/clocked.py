@@ -38,10 +38,13 @@ def receive(request, samples):
     return result
 
 
-def boot(chip, image):
-    """Cold reset and install with both inputs tied low before joining."""
+def boot(chip, image, *, gap=0):
+    """Install after reset and gap deselected clocks. The default inputs are low."""
+    require(type(gap) is int and gap >= 0, "Bad boot gap")
     drive = PadDrive(levels=0, enabled=3)
     chip.tick(**IDLE, initialize=1, drive=drive)
+    for _ in range(gap):
+        chip.tick(**IDLE, drive=drive)
     upload = [command(i, Opcode.WRITE, address=i, word=w) for i, w in enumerate(image.words)]
     n = len(upload)
     upload.append(command(n, Opcode.COMMIT, count=n, idle_levels=image.idle_levels,

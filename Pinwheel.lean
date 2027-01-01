@@ -258,6 +258,7 @@ import Pinwheel.Collective.FiveMasked
 import Pinwheel.Collective.FiveFour
 import Pinwheel.Collective.RankBound
 import Pinwheel.Collective.Bank
+import Pinwheel.Collective.BankIdle
 import Pinwheel.Collective.CoverProtocol
 import Pinwheel.Collective.RuleWire
 import Pinwheel.Collective.Trit

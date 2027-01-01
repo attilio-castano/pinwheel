@@ -126,13 +126,20 @@ def reference(specs):
     return sha256(src).hexdigest(), result.stdout
 
 
+def cold_size(words):
+    return 1 + 245*(1+len(words))
+
+
 def split(specs, length, result, periods=None):
     """Keep the cold upload at the head of each continuous trace."""
     cursor = 0
     records = []
     offsets = []
+    require(specs and len({s.get("joined", False) for s in specs}) == 1, "Inconsistent boot mode")
+    joined = specs[0].get("joined", False)
+    common = max(cold_size(s["words"]) for s in specs) if joined else None
     for spec in specs:
-        upload = 1 + 245*(1+len(spec["words"]))
+        upload = common if joined else cold_size(spec["words"])
         size = FIELDS*upload
         records.append(bytearray(result[cursor:cursor+size]))
         offsets.append(upload)
@@ -226,12 +233,12 @@ def connected(traces, wires, periods=None):
             raise RuntimeError(f"Chip {i} clock {t}: resolved {expected[t]}, supplied {actual[t]}")
 
 
-def boot_joined(chip, image):
+def boot_joined(chip, image, gap=0):
     """Apply the same cold installation while every connected input is high."""
     class Joined:
         def tick(self, *, drive, **other):
             return chip.tick(drive=PadDrive(levels=3, enabled=3), **other)
-    return boot(Joined(), image)
+    return boot(Joined(), image, gap=gap)
 
 
 def replay(runner, name, images, scripts, traces, *, joined=False):
@@ -247,8 +254,12 @@ def replay(runner, name, images, scripts, traces, *, joined=False):
                 # One precomputed script, one simulator pipe and one sink.
                 # The combined wire history is checked again after all parts.
                 i, chip = entry
-                first_seq = (boot_joined if joined else boot)(chip, images[i])
                 trace = traces[i]
+                if joined:
+                    gap = trace.start - cold_size(images[i].words)
+                    first_seq = boot_joined(chip, images[i], gap)
+                else:
+                    first_seq = boot(chip, images[i])
                 require(chip.cycle == trace.start and first_seq == len(images[i].words)+1, "Upload")
                 host = encode(scripts[i], trace.length).encode("ascii")
                 for t, raw in enumerate(trace.column(19)):
@@ -278,7 +289,6 @@ def execute(runner, name, images, wires, scripts, length, *, refused=(), joined=
         for spec, p in zip(specs, clocks, strict=True):
             spec["period"] = p
     if joined:
-        require(len({len(im.words) for im in images}) == 1, "Need equal cold lengths")
         for spec in specs:
             spec["joined"] = True
     before = sha256(SCRIPT.read_bytes()).hexdigest()
