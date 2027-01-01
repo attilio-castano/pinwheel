@@ -586,3 +586,55 @@ the product of two groups. Test the exact
 decision depth obstruction and whether a
 new upper bound is possible there under
 the same proof limits.
+
+### Price two jobs differently
+
+If two people or more are available, at least
+one survives the first job. A last reserve of
+zero therefore forces yes. The upper endpoint
+forces no. Only (2^s+1)(2^s−1) = 2^(2s)−1
+price pairs need the score side. Try a
+2s-bit request with a one-bit reply after
+the invitation. For at most one invitee,
+change direction after the invitation and
+send the only two relevant scores. This could
+improve the gap to one bit, including at the
+one-leaf boundary. Count constant cases in
+the worst-case depth. Use the same limits.
+
+### Six vehicles, two jobs, two-bit scores
+
+The branches excluding and including the
+next vehicle require m and m−1 more names
+respectively. This [recursive construction](../../Pinwheel/Collective/DispatchCensus.lean)
+has 2^n choices at m = 0 and none at n = 0
+with m positive. It attains the binomial tail
+of subset sizes m through n. The proof uses
+distinctness and membership, with no assumption
+about the order of the chosen names.
+`Dispatch.boundary` gives the predicted 513,
+so at least ten bits.
+
+[The exchange](../../Pinwheel/Collective/DispatchTwo.lean)
+now needs at most eleven. For any n and s
+its cost is at most n+2s+1. If the n-bit
+invitation identifies just one vehicle, return
+its scores. Otherwise [the endpoint test](../../Pinwheel/Collective/DispatchInterior.lean)
+applies, even to an empty invitation by
+checking locally if anyone was invited.
+Transmit the compacted price pair or a dummy
+word and receive a single bit. The dispatcher
+handles both endpoints itself and uses the bit
+in all other cases. No tag for the choice of
+direction. Both sides know the invitation.
+The difference between ten and eleven bits
+in the six-vehicle example is open.
+
+Builds `dispatch-proof-12..14`. Direct axiom
+checks of `boundary`, `dual`, and `length_two`
+report at most propext, Classical.choice and
+Quot.sound. The two reasons to compare these
+counts with the contact schedule are to avoid
+mistaking an interactive gain for a property
+of a chip and to measure the price of keeping
+all scores at their owners.
