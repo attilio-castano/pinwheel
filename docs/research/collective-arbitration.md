@@ -497,3 +497,7 @@ in the former, two in the latter. Even an ignored
 suffix has a cost here. The quoted equivalences
 ignore the actual public bit values, which could
 also be observed. Builds `radix-proof-07..09`.
+
+The next [experiment](collective-prefixes.md) tries
+to preserve both clocks while using spare positions
+inside the contest to transmit fresh group decisions.
