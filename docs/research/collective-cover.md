@@ -221,3 +221,50 @@ interface than the deployed table. Compare with a
 single change of the event predicate, counting when
 exactly one vote arrived. Test both directions
 under the same arbitrary-input condition.
+
+## A possible resource curve
+
+Keep the passive model and the independent arbitrary
+grant words. Give the decoder c sums of present-day
+meter predicates with separate predetermined masks,
+plus the final four classes and the individual
+detector bills. This is a mathematical comparison.
+Combining exact counts and reading out every bill
+would need its own implementation. For n positive,
+test the following proposed minimum numbers of
+standby sites.
+
+| Sums | Proposed minimum |
+| ---: | ---: |
+| 0 | n+1 |
+| 1 | n |
+| 2 | n−1 |
+| 3 or more | 0 |
+
+Try recording the actual first contact when there
+are no sums. Start with a spare site. At job j,
+let all older sites listen to A. A new site listens
+to B. A good prefix should leave exactly one of
+the introduced sites free. The first error gives
+zero or two first contacts at the wrong time.
+Compare with the case where the controller sees
+only the final four classes.
+
+Two sums may be enough to absorb **one** job. Use
+the same duplicate count in both until the final
+job, then assign the masks separately to A and B.
+For necessity, try to exhaust listeners before the
+last job. If a fresh site will notice a B vote,
+use it, otherwise try A. Two earlier jobs that
+cannot be noticed by any ready listener might
+require more than two counts, even in isolation.
+One such job could also conceal a change at the
+end, by moving the count between positions.
+
+Three separate sums can compute the number of
+correct jobs from the two marginal counts and
+the overlap count. Compare with computing that
+number directly with one extra event predicate.
+Include the zero-job and single-job boundaries.
+Continue with the same local proof and small
+comparison budgets.
