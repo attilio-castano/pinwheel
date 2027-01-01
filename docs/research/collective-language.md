@@ -1601,3 +1601,49 @@ result for separate sites. Count distinct offer
 programs and the data that must reach each site.
 Then use the same proof for the arbitrary-width
 queue and grant register. Same bounds as before.
+
+### Replay decision
+
+All 18 source sessions at clean `10a83db1` agree
+with the independent checks, including the damaged
+registers. `language-pins-source-01`, 460.299 seconds.
+Expect **12,249,978 edges** and trace
+`bf7d90ca2e0b6192e58c29eae1b08cd7b11eaad8ba099fb958a48fc91e588e99`.
+Run the same five suites in order. Allow up to
+12.3 million edges on each of the two source
+regenerations and on each of RTL and guard-03
+functional gates, one replay, up to four processes
+and the existing [comparison rules](collective-arbitration.md#replay-decision).
+Require all source fields except run mode and
+partitioning, then all RTL and gate fields. No
+change to any model, circuit or test protocol.
+
+### No extra sites
+
+Yes. [Horizon.no_extra](../../Pinwheel/Collective/FlowFolded.lean)
+proves the full alphabet, the fixed receiver contract
+and exactly t+(t−1) sites (truncated subtraction).
+The attained direct alphabet already requires this
+many bits. For t = 0 this is an empty mathematical
+program. At t = 1 the single site offers and listens
+at A. In general the last A site supplies t variable
+A bits. The last data site supplies t−1 variable B
+bits and never speaks in the last slot. No other site
+has variable offers. [The common column compiler](../../Pinwheel/Collective/FlowColumn.lean)
+proves the result from offer deadlines for all t.
+`flow-proof-198..199`, standard axioms.
+
+This improves the total site count. It deliberately
+uses recipients as two data sources. Keep the
+separate-site version when the source roster must
+survive, when the inputs already live elsewhere
+or when measuring information crossing between
+disjoint parties.
+
+**Next question.** Are these two special roles
+necessary? Fix every site's starting state,
+listeners and markers. If we use the entire
+alphabet, do two different sites have to be able
+to change their offers in *each* nonfinal slot?
+Count the variable sites by position, allowing
+their identities to change over time.

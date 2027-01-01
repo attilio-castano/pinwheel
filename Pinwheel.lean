@@ -636,6 +636,8 @@ import Pinwheel.Collective.FlowHorizonPairs
 import Pinwheel.Collective.FlowTap
 import Pinwheel.Collective.FlowHorizonTap
 import Pinwheel.Collective.FlowPlace
+import Pinwheel.Collective.FlowColumn
+import Pinwheel.Collective.FlowFolded
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel
