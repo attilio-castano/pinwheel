@@ -164,3 +164,85 @@ reports and one RX data bit to change. Budget
 the public trials and negative controls here
 after checking the raw results. Use no other
 hardware, layout or external services.
+
+## What the balances can say
+
+The one-slot invariant [one](../../Pinwheel/Collective/StandingsSilence.lean)
+is that the relay spends, a live port deliberately
+stays silent, or it was already muted. Exactly
+one of these holds. The detector spends exactly
+when the port *leaves* the slot muted. This proves
+the telescope above, including for arbitrary
+duplex actions.
+
+[The bit law](../../Pinwheel/Collective/StandingsDigit.lean)
+has no hypothesis about which zeros are marked.
+[All winners survive](../../Pinwheel/Collective/StandingsWinner.lean)
+a scan. [Retirement](../../Pinwheel/Collective/StandingsRetire.lean)
+removes exactly them. The [sorted reference](../../Pinwheel/Collective/StandingsRoster.lean)
+appears only in the specification. The ports
+receive the same bits every round, with arbitrary
+new marking choices.
+[Standings.sorted](../../Pinwheel/Collective/StandingsRead.lean)
+decodes the first k different active keys, with
+no padding value needed.
+[Standings.selected](../../Pinwheel/Collective/StandingsMeter.lean)
+gives the predicted address for every roster.
+
+Each real port can also install a local charge
+rule. If the cost of its live scan depends only
+on its instructions and the winning value, then
+[Standings.fromBalances](../../Pinwheel/Collective/StandingsAccount.lean)
+sums the charges at winners down to the local
+key, stopping early at k. This is a programming
+interface. Prove the single scan and alignment
+conditions once for a new rule. It then works
+for any number of rounds. Charge rules remain
+subject to what a scan can realize.
+
+For example, [mark the first zero](../../Pinwheel/Collective/StandingsMark.lean)
+every round. [Standings.privateRank](../../Pinwheel/Collective/StandingsRank.lean)
+proves the table above. Decode 0 if D′ = 0,
+otherwise max(1, R′+D′+1−N), using signed
+arithmetic before the clamp. The bound also
+covers zero rounds and zero-width keys.
+[An absent member](../../Pinwheel/Collective/StandingsInactive.lean)
+has R′ = N−1 and D′ = 0 exactly. Its long
+relay drain can serve a second purpose.
+
+### Compile a truth table into missing pulses
+
+Suppose a port wants to act only at ranks 2, 3
+and 6. Mark rounds 2, 4, 6 and 7, the changes
+of the desired bit starting from rank 1.
+If it wins fifth it paid twice, so keep the
+initial false value. If it wins sixth it paid
+three times, so toggle to true.
+
+In general store the first answer, the number
+of changes through rank k, and the answer for
+overflow at k+1. The run only needs **parity**
+of V = R′+D′+1−N to toggle the first answer.
+If V exceeds the stored number of changes
+return the overflow answer. Handle absence
+first. [Standings.programmable](../../Pinwheel/Collective/StandingsChanges.lean)
+proves this for arbitrary independent tables
+at every participant, including the all-ones
+exception. No table reads or comparison
+tracking during the run. Someone must still
+form the changes, supply the marks, timestamp
+the two finishes and implement this small
+decoder. If a local lookup is free it is
+simpler to read rank and index the table.
+
+These are Lean results on the slot semantics.
+Local builds `standings-proof-01..12`.
+Next ask what **all** the silence programs can
+distinguish. Can they recover a histogram of
+where earlier winners first differed? Can they
+ever tell apart two sets of greater priorities
+with the same histogram? Keep the charge for
+each guard separately, including retirement,
+and compare even when the marks may vary on
+each repetition. Stay within the proof budget
+above.
