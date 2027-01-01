@@ -9389,3 +9389,32 @@ local previous evening.
 
 These digital checks keep the competition candidate
 unchanged. No archival or removal action taken.
+
+### Two answers in a slot, January 1
+
+In `build/collective/` the tags `election-proof-01..04`,
+`alphabet-proof-01..05`, `anchor-proof-01..06` and
+`priority-proof-01..07` checked the aligned
+[priority and payload schedule](collective-prefixes.md).
+The head proof, lower bounds and clock equations
+in the study refer to source. Keep the failure
+context for any later host trial separately.
+
+* `duplex-proof-01..10` up to `58fee045`
+  cover [a pair of guarded responses](collective-reciprocity.md#what-the-theorem-checks),
+  the parallel drain and the policy RX.
+  These are distinct from earlier `duplex-NN`
+  build attempts for simultaneous TX and RX.
+* `obstruction-proof-01`, `handshake-proof-01..02`
+  and `cancel-proof-01..10` give the one-vote
+  obstruction, release, local test, sharp length
+  and [binary reduction](collective-reciprocity.md#what-the-tests-guarantee).
+* `cancel-proof-11..20` at or before `7db1107b`
+  check the triple comparison and the reverse
+  spanning tree construction. Direct axiom checks
+  on `Duplex.physical`, `Cancel.three`,
+  `Cancel.classification`, `Cancel.optimal`,
+  `Cancel.interface` and `Cancel.compress`
+  use at most propext, Classical.choice and
+  Quot.sound. These logs are local and reproducible.
+  Packet checks and physical claims remain separate.
