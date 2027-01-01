@@ -94,3 +94,46 @@ Register the public cases after the host check. Use
 fresh tags and preserve any mismatch. These are
 digital hypotheses about already available cells.
 There is no new layout or analog model.
+
+## Exact minimum, including conditional execution
+
+[Revival.optimal](../../Pinwheel/Collective/RevivalOptimal.lean)
+proves the formula and an equal-length identity option
+for **every** map into the installed list. The compiler
+itself is executable Lean. A repeated Boolean enable
+distinguishes the two programs. Private offer and
+deletion masks agree. A disabled table starting in
+a singleton leaves that singleton in place throughout.
+
+* [Projection](../../Pinwheel/Collective/RevivalLive.lean)
+  forgets the detector phase. For a slot the surviving
+  bits suffice to recover both the answer and the
+  next surviving bits. Two phases of the same live
+  set cannot give different final labels.
+* [Lower bound](../../Pinwheel/Collective/RevivalLower.lean).
+  List the final results of starting **empty** at each
+  possible suffix with at least two slots left.
+  There are at most length−2 candidates. Every changed
+  singleton output must be on that list.
+* [Ordering](../../Pinwheel/Collective/RevivalOrder.lean).
+  After y, choose f(y) when it still occurs among the
+  remaining changed destinations. Delete all copies as
+  soon as a destination is taken. The property needed
+  at each head y is f(y) absent from the list starting
+  two entries later.
+* [Commands](../../Pinwheel/Collective/RevivalMask.lean)
+  and [overlap](../../Pinwheel/Collective/RevivalReload.lean).
+  Each row of the example moves through the same control
+  word on a different starting state. Empty always
+  revives. A full set always answers the restoration
+  request since the destination is installed. A singleton
+  being restored in an earlier row can never be among
+  the inputs to erase in the same slot.
+
+The proof allows all data commands of the two-mask
+language. It assumes singleton input and output.
+Explicit reset slots would collapse every input
+immediately and enable a two-slot constant map.
+One-hot storage, the unit of time and the ban on
+reset **inside the competitor word** matter for the
+sharp claim. Different encodings remain open.

@@ -411,6 +411,12 @@ import Pinwheel.Collective.AdmitPair
 import Pinwheel.Collective.AdmitEdges
 import Pinwheel.Collective.AdmitCost
 import Pinwheel.Collective.AdmitSharp
+import Pinwheel.Collective.RevivalLive
+import Pinwheel.Collective.RevivalLower
+import Pinwheel.Collective.RevivalOrder
+import Pinwheel.Collective.RevivalMask
+import Pinwheel.Collective.RevivalReload
+import Pinwheel.Collective.RevivalOptimal
 import Pinwheel.Collective.CadencePulse
 import Pinwheel.Collective.CadenceTimer
 
