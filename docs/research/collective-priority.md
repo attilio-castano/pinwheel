@@ -54,3 +54,71 @@ against a small exhaustive enumeration, a plain
 queue oracle and raw pin runs where useful.
 Retain failed identities as tests. No further
 connected comparisons assumed here.
+
+## The test is exact, including the size of a counterexample
+
+[**Sweep.exists_pass**](../../Pinwheel/Collective/FlowSweep.lean)
+proves that *any* single replacement priority pass
+on these jobs exists for all requests exactly under
+the shortcut condition above. The statement includes
+zero passes. The empty graph is then the identity
+on the jobs. The Lean condition uses an equivalent
+prefix test. At a pass mentioning (j,i), (i,k)
+has not appeared even in that pass, but appears
+somewhere. This is possible exactly for a strictly
+earlier first appearance of (j,i).
+
+* **Pairs force the program.** Request i and j
+  alone. The earlier i survives. Job j survives
+  exactly when no pass mentioned that edge. So
+  every effective row of any single replacement
+  has to be the union.
+* **Triples force the order.** Request k, i and
+  j. With the two edges in the stated order,
+  i is still present at the first conflict with
+  j. This kills j. If (j,k) is missing the single
+  pass keeps j, since k blocks i. This is a
+  complete test. Only the largest job's bit
+  on each ordered triple is needed when testing
+  against the union.
+* **Why three suffice.** Induct on the index of
+  a rejected request j. At the moment of rejection
+  some earlier i won. If it survives we are done.
+  Otherwise induction gives a final winner k in
+  conflict with i. That conflict must have first
+  occurred strictly after i beat j, since k was
+  present throughout. The shortcut gives a final
+  witness against j. No two survivors conflict.
+  Thus the survivors satisfy precisely the
+  recursive specification of greedy admission.
+
+`flow-proof-217` checks the witness, criterion,
+completeness, uniqueness and existence theorems
+in Lean with the standard axioms.
+
+## Can we test a sequence of individual votes?
+
+Try arbitrary lists of early votes with both
+renewals. Direct input and output on the jobs,
+no workspace or expiry. A slot with speaker set
+S and listener set L makes a rectangular cut.
+Singleton requests should forbid self contact.
+Pair requests should determine which edges are
+present and their direction at **first** contact.
+Latter contacts in either direction would be
+irrelevant. See if the same triple test then
+characterizes the entire sequence. Try a compiler
+which treats earlier conflicts as permission to
+use either direction later.
+
+Ignoring direction and time gives a familiar
+[biclique cover and subcube representation](https://www.combinatorics.org/ojs/index.php/eljc/article/view/v21i1p19).
+The [binary coloring bound](https://www.combinatorics.org/ojs/index.php/eljc/article/view/v16i1n34)
+is a useful first check. Priority arbitration
+using successive dominant bits is also standard,
+as in [CAN](https://www.analog.com/en/resources/app-notes/an-1123.html).
+Here test which graphs of *many* surviving winners
+can use these ideas and where a static cover fails.
+Compare a path, groups of tied jobs, disconnected
+components and an exclusive choice between whole
+programs. Stay within the same comparison limits.

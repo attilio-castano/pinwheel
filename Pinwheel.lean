@@ -652,6 +652,7 @@ import Pinwheel.Collective.FlowRepair
 import Pinwheel.Collective.FlowRoute
 import Pinwheel.Collective.FlowChain
 import Pinwheel.Collective.FlowPrivate
+import Pinwheel.Collective.FlowSweep
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel
