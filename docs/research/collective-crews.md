@@ -410,3 +410,43 @@ Can the very same pivot check isolate a precise
 input in k+2 slots, regardless of the size of the
 forbidden set? Try matching the lower bound by
 restricting back to the required people.
+
+## Any membership reduction with no extra sites
+
+[Screen.veto](../../Pinwheel/Collective/FlowVeto.lean)
+checks both the positive requirements and **absence**
+of any member of a veto set disjoint from P.
+Just let objectors offer on the first P question.
+An objection arriving when P is held keeps P held.
+One arriving when P is free puts P on hold.
+The second P question can now succeed only if
+all checks passed. A single role P needs just
+the test from objectors to P followed by the
+last two questions, three slots.
+
+Take a nonempty target X of k people. Require
+every single member. Let every outsider veto.
+[Exact match](../../Pinwheel/Collective/FlowExact.lean)
+costs k+2 and needs no helper, optimal for k ≥ 2
+by the coalition argument. A single final A award
+can remove **any** subset on this exact match.
+An empty target can be skipped. There is nothing
+to remove. The fixed compiler instead uses two slots
+there for uniformity.
+
+This resolves the workspace question. For n bits on
+exactly n sites, keeping A permanent gives *precisely*
+all maps F with F(X) ⊆ X. No monotonicity required.
+Visit potential inputs in any order where strict
+subsets come earlier. On each exact match X leave
+just F(X). The changed state can never match a
+later row. [Screen.no_helpers](../../Pinwheel/Collective/FlowRemove.lean)
+proves both directions. At most (n+3)·2ⁿ slots.
+For a single sparse edit it can take just k+3.
+For instance, remove a surplus third vehicle only
+if these three are present and no other vehicle
+is available. Six slots regardless of fleet size.
+
+Local `flow-proof-80..82`, joint import and
+standard axiom check at 82. Next ask what happens
+on [letting A expire](collective-core.md).

@@ -533,6 +533,9 @@ import Pinwheel.Collective.FlowRoster
 import Pinwheel.Collective.FlowBooking
 import Pinwheel.Collective.FlowFlag
 import Pinwheel.Collective.FlowFlagRead
+import Pinwheel.Collective.FlowVeto
+import Pinwheel.Collective.FlowExact
+import Pinwheel.Collective.FlowRemove
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel
