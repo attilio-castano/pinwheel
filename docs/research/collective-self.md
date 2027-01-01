@@ -342,3 +342,51 @@ about an ordinary unbounded guard at PC 0 in a runtime
 execution, with the stated credits. A timing assumption
 on the inputs is still a hypothesis until discharged
 by the wiring and other programs.
+
+## Program to one reply
+
+[Wire](../../Pinwheel/Collective/SelfClockWire.lean)
+requires a test of B high and Y low at each possible
+phase, with Y pulled down by the union of the external
+veto and the guard itself. Tests at intermediate ticks
+must fail. [Apply](../../Pinwheel/Collective/SelfClockApply.lean)
+proves the update for the whole frame, iterating a
+[first-force search](../../Pinwheel/Collective/SelfClockFind.lean).
+It composes for any finite list with its exact bill.
+No estimate on the fraction of successful tests is
+needed to compose two words.
+
+[Problem.program](../../Pinwheel/Collective/SelfClockRead.lean)
+starts an empty guard with L+2 credits. Feed a
+single initialization frame forcing i, run the same
+L frames on every input, and open the drain. Write
+T for the tick after those L+1 frames. A result j
+and r misses give the following single BUSY fall,
+where HIGH counts actual ticks.
+
+    T + j W + r P + HIGH + 3.
+
+Subtract T+HIGH+3, take quotient and remainder by P,
+and divide the remainder by W. This recovers both r
+and j from just one timestamp. Conversely a missed
+credit can change what an uncorrected reader infers
+by **an entire period**.
+
+[byteTable](../../Pinwheel/Collective/SelfClockByte.lean)
+sets LOW=HIGH=256, W=2 and P=514. Label bytes by adding
+one. For any table on these 256 values it gives a common
+word of length at most 512 and the correct reply under
+the pin and credit premises. `driven` suffices to check
+the contact relation on real two-bit inputs. The
+observer's entire image is `402c00000047fff9` then
+`0000000000000002`. The workload is in the *timed
+input*, including the table. Budget two full periods
+in the drain for the minimum bill. There can still be
+a final HIGH delay before completion.
+
+`selfclock-proof-07..11` checked this chain. The guard
+execution and sampling rules are in the theorem.
+Generation of the inputs by TX remains a separate
+obligation. The theorem does not claim that one 16-bit
+transfer holds every table, or that this is an efficient
+replacement for ordinary RAM.
