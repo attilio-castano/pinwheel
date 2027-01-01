@@ -88,3 +88,44 @@ all phases and each site's two bills. For words
 without expiry, `Lane.direct` needs no dynamic
 test or enumeration of possible inputs.
 Local `flow-proof-275..276`, standard axioms.
+
+## Can the final meter count replace the passive sites?
+
+Strengthen the lower-bound question. Use an arbitrary
+fixed listener mask per site and job, and any fixed
+meter mask per job. Keep both markers throughout.
+Start the observers ready and never allow them to
+offer during the n grants. Require a correct answer
+for independently arbitrary sets of awards. This
+includes empty conflict graphs and arbitrary request
+bits. At the end allow an arbitrary decoder of all
+the following.
+
+* The **sum** seen by the meter. The final policy
+  can be arbitrary.
+* Each passive observer's final continuation class,
+  including 4 versus 5.
+* Even the detector bill of each passive site.
+
+The decoder has no access to the providers, to
+private TX or to earlier waveforms. The cost of
+delivering any richer record is a separate question.
+Is one site per job still necessary to decide exact
+coverage? A count alone might miss the *position*
+of an error, while a sequence of samples could
+see it. Try the following hard family.
+
+At each job except the last, issue a single grant
+whose deletion leaves the meter unchanged. Use
+A if the meter asks for just B, otherwise B. Use
+B on the last job. The last marker can erase every
+difference between old A holds. If a deletion
+matters, somebody may have had their **first**
+contact at that job. This might require n−1 sites.
+To force one more, try removing the last vote,
+adding an A vote, or moving the last B vote one
+job earlier. Look explicitly for an illegal
+collision of the final registers **and** all
+counts. Try to invalidate the argument if exact
+private pulses, other markers or more meter
+information are available.
