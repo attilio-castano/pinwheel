@@ -424,6 +424,10 @@ import Pinwheel.Collective.RevivalBalance
 import Pinwheel.Collective.BanksStep
 import Pinwheel.Collective.BanksTape
 import Pinwheel.Collective.BanksBounds
+import Pinwheel.Collective.HandoffSetup
+import Pinwheel.Collective.HandoffBlock
+import Pinwheel.Collective.HandoffJump
+import Pinwheel.Collective.HandoffPath
 import Pinwheel.Collective.CadencePulse
 import Pinwheel.Collective.CadenceTimer
 

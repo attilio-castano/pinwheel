@@ -185,3 +185,47 @@ levels and both private dates. As in the single-bank
 proof, START states, raw input equations, taps and
 closing contacts are assumptions. This theorem is
 independent of any particular choice of address code.
+
+## Programs on alternating banks
+
+[Handoff.physical](../../Pinwheel/Collective/HandoffPath.lean)
+now identifies the word sampled at offset four on
+**each bank's actual bus** with the sequence of
+address codes on the chosen path, followed by one
+blank. It applies to any sequence of private maps
+into the installed addresses. Permutations are only
+needed for the later cost comparison.
+
+1. [Setup](../../Pinwheel/Collective/HandoffSetup.lean)
+   uses any assignment of sending and receiving sides
+   such that each incoming edge crosses sides. All
+   live senders in a single bank must agree on the
+   label being emitted. One matching live receiver
+   suffices for the reverse signal.
+2. [A block](../../Pinwheel/Collective/HandoffBlock.lean)
+   leaves exactly those initially live receivers
+   whose labels contain every transmitted one.
+   Every *old* sender is live again. Directed
+   noncontainment among installed labels gives
+   a unique new live address per receiving bank.
+3. [Loading and walking](../../Pinwheel/Collective/HandoffJump.lean)
+   starts with all live and a common strobe request
+   per sending bank. Next, turn off all vetoes.
+   All senders offer their own destinations, even
+   if they are silent. There is exactly one active
+   address per sending bank. Repeat in the opposite
+   direction for the next table.
+
+For m positions and d hops the number of slots before
+the blank is exactly m(d+1). The statement includes
+alternating even rings and copying by fan-out. The
+hardware, connections and service work all scale with
+the banks. The proof is conditional on installed
+guards and raw contacts. A decoder selecting one bit
+from either line remains a separate test.
+
+This is a version of [pointer chasing](https://arxiv.org/abs/2508.19158)
+with fresh tables at each hop, a variable initial
+address and a query about an intermediate bit.
+The cited two-party lower bounds are for another
+model. None are imported into this calculation.
