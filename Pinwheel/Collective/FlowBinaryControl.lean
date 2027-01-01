@@ -25,11 +25,9 @@ def controlled (j i : ι) (x : Mask ι) := if x j then negate i x else x
 theorem restored (c : Covers g) : Does g (pack x true) (restore i) (enroll x) := by
   exact ((invert (x:=x) (b:=true) c).thenDo (open_all (m:=solo i) c)).thenDo (close c)
 
-theorem restored_on (c : Covers g) (u : x j = false) (e : j ≠ i) :
+theorem restored_on (c : Covers g) :
     Does g (pack x false) (restore i) (enroll (plus x (solo i))) := by
-  have h : seen g (opposite x) (opposite (solo i)) = true :=
-    seen_iff.mpr ⟨j,c j,by simp [opposite,u],by simp [opposite,solo,e]⟩
-  exact ((open_all (m:=nobody) c).thenDo (union_B c (.inl h))).thenDo (close c)
+  exact ((open_all (m:=nobody) c).thenDo (union_B c)).thenDo (close c)
 
 theorem passed (c : Covers g) (u : x j = true) :
     Does g (pack x b) (branch j i) (enroll x) := by
@@ -43,7 +41,7 @@ theorem erase_i (u : x j = false) :
   · subst a; simp [cut,u]
   simp [cut,opposite,ignoreBoth,solo,beq_eq_false_iff_ne.mpr e]
 
-theorem off (c : Covers g) (u : x j = false) (e : j ≠ i) :
+theorem off (c : Covers g) (u : x j = false) :
     Does g (pack x (x i)) (branch j i) (enroll (negate i x)) := by
   have r := reject (m:=ignoreBoth j i) c u (by simp [ignoreBoth,solo])
   rw [erase_i u] at r
@@ -60,7 +58,7 @@ theorem off (c : Covers g) (u : x j = false) (e : j ≠ i) :
       simp [away z,plus,solo,beq_eq_false_iff_ne.mpr z]
     rw [p]
     rw [d] at r
-    exact ((accept (m:=ignoreBoth j i) c (.inl rfl)).thenDo r).thenDo (restored_on c u e)
+    exact ((accept (m:=ignoreBoth j i) c (.inl rfl)).thenDo r).thenDo (restored_on c)
   have d : negate i x = cut x (opposite (solo i)) := by
     funext a
     by_cases z : a = i
@@ -75,7 +73,7 @@ theorem controlled_ok (c : Covers g) (e : j ≠ i) :
   rw [←at_i] at p
   rw [controlled]
   cases h : x j
-  · have k := p.thenDo (off c ((away e).trans h) e)
+  · have k := p.thenDo (off c ((away e).trans h))
     rw [twice] at k
     exact k
   exact p.thenDo (passed c ((away e).trans h))

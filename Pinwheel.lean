@@ -616,6 +616,7 @@ import Pinwheel.Collective.FlowBinaryBasis
 import Pinwheel.Collective.FlowBinaryEdit
 import Pinwheel.Collective.FlowHubCompile
 import Pinwheel.Collective.FlowBinaryTable
+import Pinwheel.Collective.FlowPeriodic
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel

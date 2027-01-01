@@ -2011,3 +2011,49 @@ identity padding and observation use the very same
 rhythm. Measure cost including the expanding local
 tapes. A regular clock still costs a TX stream on
 the existing device.
+
+### Five slots are a small instruction with two writes
+
+Here is a useful authoring level. A register X and
+one Boolean b can run the following instruction.
+Choose a site i and two updates. Each update retains
+the sites in one mask and adds the sites in another.
+
+```text
+q := (not b) or x[i]        # no index means true
+X := (X intersect keep[q]) union add[q]
+b := q
+```
+
+[Periodic.change and Periodic.compile](../../Pinwheel/Collective/FlowPeriodic.lean)
+are the semantics and proof for lists of these
+instructions. Data in the register have no reserved
+coordinate. At X = U both values of b represent
+the same physical state. This works because the
+next test always passes on U.
+
+Start with A(U) B(∅) B(∅) B(∅) to enter P(X,1).
+From all ready use A(X) instead of A(U) to load
+private inputs. For each instruction use exactly
+
+```text
+A({i})  A(keep[1])  B(keep[0] − {i})  B(add[1])  B(add[0])
+```
+
+The first mask is empty with no index. A pass
+releases the register, intersects with keep[1]
+and sets the flag. A failure temporarily adds i,
+releases, then uses i to guarantee an early vote
+on the third slot. It retains keep[0] and clears
+the flag. Of the remaining two slots exactly the
+one starting with flag one adds its mask. This
+also works if no site can vote early. **There
+is then no early hold in P(X,1)**. We can remove
+an unnecessary guard from the earlier binary
+control proof too. See [happens_where](../../Pinwheel/Collective/FlowBinary.lean).
+
+Close with A(∅). Thus k instructions use exactly
+5(k+1) slots of (ABBBA) repeated k+1 times,
+including entry and return. Loading can be folded
+into entry. No instructions is an identity frame.
+Local `flow-proof-170..174`, standard axioms.

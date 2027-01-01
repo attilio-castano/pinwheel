@@ -55,12 +55,11 @@ theorem open_all (c : Covers g) : Does g (pack x false) [B m] (pack x true) := b
   rw [B,update c,ask]
   cases t : x i <;> simp [pack,t]
 
-theorem union_B (c : Covers g) (h : seen g (opposite x) (opposite m) = true ∨ m = nobody) :
+theorem union_B (c : Covers g) :
     Does g (pack x true) [B m] (pack (plus x m) false) := by
-  apply issue_B
-  · rcases h with e|rfl
-    · exact .inl (by simp [ask,e])
-    exact .inr (by simp [ask,←Bool.not_eq_true,seen_iff,nobody])
+  refine ⟨_,happens_where (.inr ?_),?_⟩
+  · intro i; cases x' : x i <;> simp [pack,x']
+  change step g (emit (B m)) (pack x true) = _
   funext i
   rw [B,update c]
   cases z : x i <;> cases t : m i <;> simp [pack,z,t,plus]
@@ -69,7 +68,7 @@ theorem invert (c : Covers g) : Does g (pack x b) [B nobody] (pack x (!b)) := by
   cases b
   · exact open_all c
   have h : plus x nobody = x := by funext i; simp [plus,nobody]
-  simpa only [h,Bool.not_true] using union_B (x:=x) c (.inr rfl)
+  simpa only [h,Bool.not_true] using union_B (x:=x) (m:=nobody) c
 
 theorem select (c : Covers g) (h : seen g x (opposite m) = true) :
     Does g (enroll x) [B m] (pack (cut x m) false) := by

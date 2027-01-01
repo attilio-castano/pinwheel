@@ -23,8 +23,8 @@ theorem accept (c : Covers g) (k : b = false ∨ x i = true) :
     simpa [opposite]
   exact ((release c d).thenDo (start c)).thenDo (open_all c)
 
-theorem reject (c : Covers g) (x' : x i = false) (e : m i = false) :
-    Does g (pack x true) (trim i m) (pack (cut x m) false) := by
+theorem reject_at (a : Mask ι) (c : Covers g) (x' : x i = false) (e : m i = false) :
+    Does g (pack x true) [A (solo i),A a,B m] (pack (cut x m) false) := by
   have d : seen g (opposite x) (solo i) = true := by rw [solo_seen c]; simp [opposite,x']
   have t : seen g (plus x (solo i)) (opposite m) = true :=
     seen_iff.mpr ⟨i,c i,by simp [plus,solo],by simp [opposite,e]⟩
@@ -35,7 +35,11 @@ theorem reject (c : Covers g) (x' : x i = false) (e : m i = false) :
     simp [cut,plus,solo,beq_eq_false_iff_ne.mpr k]
   have p := select c t
   rw [j] at p
-  exact ((grow c d).thenDo (release (m:=everybody) c (.inl rfl))).thenDo p
+  exact ((grow c d).thenDo (release (m:=a) c (.inl rfl))).thenDo p
+
+theorem reject (c : Covers g) (x' : x i = false) (e : m i = false) :
+    Does g (pack x true) (trim i m) (pack (cut x m) false) :=
+  reject_at everybody c x' e
 
 theorem add (c : Covers g) : Does g (pack x b) (test i) (pack x (b || x i)) := by
   have p := invert (x:=x) (b:=b) c

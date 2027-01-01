@@ -28,16 +28,25 @@ theorem Does.thenDo (a : Does g s w u) (h : Does g u v r) : Does g s (w++v) r :=
   rw [Does,List.map_append]
   exact Moves.trans a h
 
-theorem happens {a : Action ι} (h : ordered (answers g a s) a.keep = true) :
+theorem ready_or_late {f c d : Pair} {u : Phase} (h : hold u ≠ .early) :
+    hold (Duplex.update u f c d) = advance (hold u) f c d := by
+  cases u <;> grind [hold,Duplex.update,advance]
+
+theorem happens_where {a : Action ι}
+    (h : ordered (answers g a s) a.keep = true ∨ ∀ i, s i ≠ .early) :
     Realizes g s [a] (run g s [a]) := by
   rintro p rfl
   have e : forget (next g a p) = step g a (forget p) := by
     rw [project_answers] at h
     funext i
     rw [step,project_answers]
-    exact (ordered_iff _ _ _).mpr h (p i)
+    exact h.elim (fun k => (ordered_iff _ _ _).mpr k (p i)) (fun k => ready_or_late (k i))
   rw [report_cons,e,←project_answers]
   simp only [firstReport,report,play,run,e]
+
+theorem happens {a : Action ι} (h : ordered (answers g a s) a.keep = true) :
+    Realizes g s [a] (run g s [a]) := by
+  exact happens_where (.inl h)
 
 theorem public_bits :
     answers g (emit (b,m)) s = ⟨any g s (opposite m),any g s m⟩ := by
