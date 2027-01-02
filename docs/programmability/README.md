@@ -5,6 +5,11 @@ the reply?** Try a sensor clock that tells a second listener which gain
 comes next. Then let the first gap in a train of pulses select another
 operation. Finally try to make two honest listeners disagree.
 
+To write code first, start with [Flow on one device or many](flow.md).
+Three operations express both the serial programs and the timing
+of a network. Try the examples in plain Python before installing
+any tools for RTL or proof.
+
 Open [the local laboratory](index.html) directly in a browser. Edit the
 programs, follow the traces and copy a command from **Verify locally**.
 The browser predicts. The command runs the actual RTL with simulated
@@ -50,7 +55,7 @@ They can collide. Is 3 the **second** available channel? A device can
 reserve the first spare just by announcing it with the other two.
 
 ```python
-from collective.dates import Date, first_free, nets, probe
+from collective.flow import Date, first_free, nets, probe
 from collective.bench import observe
 
 a, b = Date("a", 3), Date("b", 3)
@@ -84,7 +89,8 @@ Reuse a named expression to share it. Repeated announcements of the
 same date cover it only once. `probe` compiles an equality test. It
 fixes the images, placement and calendar before `load` binds any local
 count. `observe` closes the wires in Icarus. You can compile, price
-and inspect a program using `collective.dates` alone.
+and inspect a program using `collective.flow` alone. The smaller
+`collective.dates` import also works.
 
 The [reservation theorem](../../Pinwheel/Collective/FlowDateMex.lean)
 allows any number of repeated dates. If the first two spares are
@@ -134,7 +140,7 @@ The network exposes activity and timing. It offers no secrecy.
 For a small table, describe examples instead of gates.
 
 ```python
-from collective.dates import Date, Specification, probe
+from collective.flow import Date, Specification, probe
 
 rule = Specification((Date("x", 2),), (((1,), 1), ((2,), 0)))
 assert rule.minimum() == 1

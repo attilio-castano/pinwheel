@@ -1,6 +1,7 @@
 # How to review the collective protocol investigation
 
-Start with [one editable program](../programmability/README.md#write-a-fourth-program).
+Start with [a wait and two samples](../programmability/flow.md).
+Then try [a second reservation](../programmability/README.md#write-a-fourth-program).
 The shortest route through the science goes from the two calls of
 `first_free` in that program to [a wiring mistake](collective-two-wires.md)
 on a board of seven chips. The mistake preserves a ballot but breaks a
@@ -17,7 +18,10 @@ check failed. Preserve the individual commits. The date-ordered
 approaches. The [guide to results](results.md#shared-wires-as-programs)
 summarizes what survived.
 
-1. **Read a program.** Follow [second_spare.py](../../examples/second_spare.py)
+1. **Read a program.** Watch a second device read the sensor clock
+   using [the same three operations](../programmability/flow.md#connect-a-second-program).
+   Check the [firmware comparison](../../test/test_collective_firmware.py).
+   Follow [second_spare.py](../../examples/second_spare.py)
    through [the public operations](../../scripts/collective/dates.py) and
    [the tests](../../test/test_collective_dates.py). Look for any place
    the host might have computed the two answers. Try an out-of-range
@@ -58,11 +62,13 @@ programs, using the old firmware as a reference.
 
 | Layer | Use this first | Contract |
 | --- | --- | --- |
-| Source | [Date expressions](../../scripts/collective/flow_dates.py), [table synthesis](../../scripts/collective/flow_date_table.py) | A name with a bound, a constant or a first vacancy. No runtime input needed to construct the expression. |
+| Local source | [Scripts](../../scripts/collective/contacts.py), [calendar and execution](../../scripts/collective/calendar.py), [peripheral recipes](../../scripts/collective/protocols.py) | One counted operation, fixed spans and waits. Preserve the words and account for service. |
+| Shared conductors | [Named sites](../../scripts/collective/fabric.py), [one wire](../../examples/spread.py), [connected replay](../../Pinwheel/Collective/ReplayFlow.lean) | Under simultaneous launch each site can evaluate the others' actual drives. The inputs must be realizable with passive wiring. |
+| Date language | [Date expressions](../../scripts/collective/flow_dates.py), [table synthesis](../../scripts/collective/flow_date_table.py) | A name with a bound, a constant or a first vacancy. No runtime input needed to construct the expression. |
 | Placement and time | [Schedule](../../scripts/collective/flow_date_clock.py), [pulse rows](../../scripts/collective/flow_date_emit.py) | Assign output pads and clock offsets. Reject unsafe ranges, charge copies and idle time. |
 | Lowering | [Compiler](../../scripts/collective/flow_date_install.py), [existing assembler](../../scripts/streaming_ready_compile.py) | Emit immutable images first. Bind the local counts on each launch. Only the research adapter may inject an out-of-contract delay. |
 | Shared runtime | [Quad frames](../../scripts/collective/slots.py), [network](../../scripts/collective/bank.py), [local bench](../../scripts/collective/bench.py) | Price all ports, resolve each tap at the pre-edge, retain receipts. Verification may read all pins after the run. |
-| Other representations | [Flow](../../scripts/collective/flow.py), [repair](../../scripts/collective/flow_layout.py), [lookup](../../scripts/collective/fold.py), [ballot](../../scripts/collective/seven.py) | A particular fragment may support a more economical implementation. Match the fragment and test the exceptional cases. |
+| Other representations | [Flow slots](../../scripts/collective/flow.py), [repair](../../scripts/collective/flow_layout.py), [lookup](../../scripts/collective/fold.py), [ballot](../../scripts/collective/seven.py) | A particular fragment may support a more economical implementation. Match the fragment and test the exceptional cases. |
 | Full study | [Research imports by topic](../../PinwheelCollective.lean), [witnesses](../../PinwheelWitness.lean), [experiment catalog](../../scripts/check-collective.py) | Earlier constructions, lower bounds and individual controls remain available for checking. Their assumptions stay local. |
 
 ### When does one interaction drive the next?

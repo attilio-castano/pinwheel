@@ -8,7 +8,7 @@ tags are repository relative.
 
 | Task | Entry points | What they establish |
 | --- | --- | --- |
-| Program one or more chips | [`demo-programs.py`](demo-programs.py), [`check-dates.py`](check-dates.py), [`check-seven.py`](check-seven.py) | [Editable examples](../docs/programmability/README.md), connected RTL, local proofs and timing controls. |
+| Program one or more chips | [`demo-programs.py`](demo-programs.py), [`check-flow.py`](check-flow.py), [`check-dates.py`](check-dates.py), [`check-seven.py`](check-seven.py) | [Flow](../docs/programmability/flow.md), [editable examples](../docs/programmability/README.md), connected RTL, local proofs and timing controls. |
 | Compute on shared wires | [`check-collective.py`](check-collective.py), [`CollectiveBank.lean`](CollectiveBank.lean) | [Protocol experiments](../docs/research/collective-protocols.md#replay), simultaneous source traces, RTL and optional zero-delay comparisons with guard-03. |
 | Pinwheel essay, experiments and evidence | [`build-explorer.py`](build-explorer.py), [`test-explorer-recordings.py`](test-explorer-recordings.py), [`test-explorer-pages.cjs`](test-explorer-pages.cjs) | Build the offline website, check cited sources and retained recordings, and exercise the interactive figures. [Build and replay guide](../docs/explorer/README.md). |
 | Reproduce the clock recordings | [`ExplorerStop.lean`](ExplorerStop.lean), [`explorer_clocks.py`](explorer_clocks.py) | Compare both STOP rules in Lean and collect the three RTL runs from the [fetch experiment](../docs/explorer/README.md#reproducing-the-clock-recordings). |
