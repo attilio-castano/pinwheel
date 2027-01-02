@@ -2,7 +2,7 @@
 
     PYTHONPATH=scripts python3.12 -B examples/second_spare.py 2 0 --prove
 """
-from collective.dates import Date, Timing, first_free, probe
+from collective.flow import Date, Timing, first_free, probe
 
 
 def radio(*, clock=Timing()):
