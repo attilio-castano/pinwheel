@@ -1,0 +1,198 @@
+// Short models for the editable examples. No network access or code evaluation.
+// scripts/demo-programs.py runs the programs on the actual public RTL interface.
+"use strict"
+const Pinwheel = (() => {
+  const list = (n, f) => Array.from({length: n}, (_, i) => f(i))
+  const bit = (m, i) => m >> i & 1
+  const bits = (m, n) => m.toString(2).padStart(n, "0")
+  const hex = n => n.toString(16).padStart(16, "0")
+  const halt = hex(2)
+  const line = (name, values) => ({name, values: values.join("")})
+  const wave = (name, n, f) => line(name, list(n, i => Number(f(i))))
+
+  // Four excerpts from one continuous public trace. Initial value, then
+  // transition offsets from the first edge. All displayed levels are pre-edge.
+  const records = {
+    uart: {
+      title: "UART", start: 2700, length: 180, end: 3619, rx: "96", focus: 13,
+      words: "14000000000004 4000000000004 808 44000000000004 1008 800003831 808 54000000000004 2",
+      edges: {RX: [1,13,45,77,93,109,141], BUSY: [1,169]},
+    },
+    i2c: {
+      title: "I²C", start: 12955, length: 59, end: 13972, rx: "ff000180aa553cc3", focus: 25,
+      words: "7fc000000000004 20801818 47d4080e80401819 30c01818 7d4000000800004 20801818 2",
+      edges: {OE0: [0,2,7,14,25], SCL: [1,2,7,14,38], SDA: [1,15,52]},
+    },
+    spi: {
+      title: "SPI", start: 15531, length: 83, end: 16921, rx: "a53cd36a00992ec7", focus: 36,
+      words: "71c01818 c75c01819 71c01818 2",
+      edges: {
+        SCK: [0,9,13,18,22,27,31,36,40,45,49,54,58,63,67,72,76,81],
+        MOSI: [0,32,40,59,67,68,76],
+        MISO: [1,9,13,14,18,22,23,27,31,32,36,40,45,49,50,54,58,59,63,67,68,72,76,77,81],
+      },
+    },
+    jtag: {
+      title: "JTAG", start: 21235, length: 66, end: 22323, rx: "a53cd36a00992ec701", focus: 35,
+      words: "7de01818 7de01818 7de01818 7de01818 7de01818 75c01818 7de01818 75c01818 75c01818 24c75c01819 7de01818 75c01818 2",
+      edges: {TCK: [1,3,8,12,17,21,26,30,35,39,45,49,55,59], TMS: [0,31,50], TDI: [1,3], TDO: [0,13]},
+    },
+  }
+
+  function record(id) {
+    const {title, start, length, end, rx, focus, words, edges} = records[id]
+    const lines = Object.entries(edges).map(([name, [level, ...changes]]) =>
+      wave(name, length, i => { if (changes.includes(i)) level ^= 1; return level }))
+    return {title, start, end, rx, cursor: start + focus, lines,
+            words: words.split(" ").map(w => w.padStart(16, "0"))}
+  }
+
+  function sensor(setting, low) {
+    // The sink-to-source polarity is reversed in this image. Count pin edges,
+    // including the return to the first phase just before the final wait.
+    const suffix = {A128: [5], B32: [8,3], A64: [8,8,3]}[setting]
+    const words = [hex(0x4000000400004n), hex(0x810480021 + (low-1)*2048),
+      ...suffix.slice(1).map(() => hex(0x10481828)), hex(0x314000000480004n), halt]
+    const highs = [...Array(24).fill(6), ...suffix]
+    const gaps = [...Array(24).fill(low), ...suffix.slice(1).map(() => 4)]
+    const clock = [0,0,0,0], data = [0,0,0,0], rises = []
+    let last = 0
+    highs.forEach((width, i) => {
+      rises.push(clock.length)
+      for (let t = 0; t < width + (gaps[i] ?? 5); ++t) {
+        if (t === 1) last = i < 24 ? bit(-123456, 23-i) : 1
+        clock.push(Number(t < width))
+        data.push(last)
+      }
+    })
+    return {words, highs, gaps, rises, start: 0, cursor: rises.at(-1),
+            following: {25:128, 26:-32, 27:64}[rises.length],
+            lines: [line("PD_SCK", clock), line("DOUT", data)]}
+  }
+
+  // Each uninterrupted 12-clock slot has separate A and B opportunities.
+  // A grant at one provider blocks only its own later conflicts.
+  function grant(requests, rows) {
+    return rows.reduce((won, conflicts, j) =>
+      won | (bit(requests, j) && !(won & conflicts) ? 1 << j : 0), 0)
+  }
+
+  function repair({left, right, book, accept, direct}) {
+    const granted = [grant(left, [0,0,0,0,4,16]), grant(right, [0,1,2,4,8,16])]
+    const jobs = list(7, i => i)
+    const occupied = granted[0] | granted[1]
+    const job = jobs.find(j => !bit(occupied, j))
+    const table = jobs.map(j => [0,1,2,3].find(i => i === 3 || bit(Number(book[j]), i)))
+    const crew = table[job]
+    const test = table.reduce((m, c, j) => m | bit(accept, c) << j, 0)
+    const answer = bit(direct ? test : accept, direct ? job : crew)
+    const matches = [513+12*job]
+    if (!direct) matches.push(812+12*crew)
+    const sample = (direct ? 616 : 879) + 4*answer
+    const windows = {}
+
+    // Before any drain. A common raw wire is high on release.
+    const strobe = n => wave("Strobe", n, t => t%12 === 0 || t%12 === 2)
+    const bus = (n, a, b) => wave("Bus", n*12, t => {
+      const j = Math.floor(t/12), k = t%12
+      return !(k === 5 || k === 7 || k === 4 && bit(a, j) || k === 6 && bit(b, j))
+    })
+    windows.grants = {
+      start: 350, cursor: 350+12*3+4,
+      lines: [strobe(84), bus(7, 1|granted[0]<<1, 1|granted[1]<<1)],
+    }
+    // Data travels eight clocks, the strobe zero and the reply one.
+    // Show the adapter's own drive before that last clock of travel.
+    function lookup(start, n, dates, selected, panel) {
+      const at = 12*selected
+      return {start, cursor: start+at, lines: [
+        wave("Dates", n*12, t => !bit(dates, Math.floor(t/12))),
+        strobe(n*12),
+        wave("Reply OE", n*12, t => t === at+5 || t === at+6),
+        bus(n, panel, 1 << selected),
+      ]}
+    }
+    windows.job = lookup(513, 7, occupied, job, direct ? test : 0)
+    if (!direct) windows.crew = lookup(812, 4, 8 | Number(book[job]), crew, accept)
+    const tableStart = (direct ? 513+12*8 : 812+12*5)+6
+    windows.result = {
+      start: tableStart-3, cursor: sample,
+      lines: [
+        wave("Marker", 19, t => t < sample-tableStart+3),
+        wave("Table", 19, t => t < 3 || (t-3)%4 === 3 || (t >= 7 && t < 11)),
+        wave("RX busy", 19, t => t < sample-tableStart+8),
+      ],
+    }
+    return {granted, job, table, crew, test, answer, matches, sample, windows}
+  }
+
+  function ballot({proposals, fault, script, low, style, lag, late, listen}) {
+    // One pre-edge snapshot. Resolve the two wires, then let each chip
+    // consume its own snapshot. No global decision variable feeds a voter.
+    const simple = style === "simple", tail = style === "resident"
+    const first = low+1, second = 2*low+4
+    const length = (simple ? first+5 : 3*low+12) + 3
+    const action = t => (script.length === 1 ? script : script[t]) === "1"
+    const steps = list(7+Number(listen), i => {
+      const yes = Boolean(bit(proposals, i))
+      const last = BigInt(8*(low-1))
+      const body = simple ? [hex((yes ? 0x404c000010c00001n : 0x404c000000800001n) + last)] :
+                   [hex(0x404c900000000001n + last), ...(tail ? [hex(0x10400000n + last)] : [])]
+      return {
+        id: i+1, bad: i+1 === fault, listener: i === 7, yes,
+        words: [...(i === 7 ? [hex(0x404c000000000001n + BigInt(8*(second-2)))] : body), halt],
+        count: simple || i === 7 || yes ? 1 : 2,
+        begin: yes ? 2 : Infinity, end: Infinity, decision: null,
+        raw: [], drive: [], probe: [],
+      }
+    })
+    for (let t = 0; t < length; ++t) {
+      for (const chip of steps) {
+        const sink = t >= chip.begin && t < chip.end
+        chip.drive.push(Number(chip.bad ? action(t) : sink))
+        chip.probe.push(Number(simple && !chip.bad && t >= 2 &&
+          (t <= first+1 || chip.decision && t === first+4)))
+      }
+      for (const chip of steps) {
+        let raw = 3
+        for (const peer of steps) {
+          if (peer.listener) continue
+          const sink = peer.bad ? action(t-Number(chip.id === late)) : peer.drive[t-lag]
+          if (sink) raw &= peer.id <= 3 ? 2 : 1
+        }
+        chip.raw.push(raw)
+        if (chip.bad) continue
+        const contact = !chip.listener && t === first
+        const again = t === second && (chip.listener || chip.count === 2 && chip.decision === null)
+        if (contact || again) {
+          if (raw !== 0) {
+            chip.decision = false
+            chip.end = t+3
+          } else if (contact && chip.count === 2) {
+            chip.begin = t+5
+          } else {
+            chip.decision = true
+            chip.end = t+5+(tail && !chip.listener ? low+3 : 0)
+          }
+        }
+      }
+    }
+    const voters = steps.filter(c => !c.bad && !c.listener)
+    const normal = voters.find(c => c.id !== late)
+    const bank = (name, observer, i) => wave(name, length, t => bit(observer.raw[t], i))
+    const lines = [bank("Bank A", normal, 0), bank("Bank B", normal, 1)]
+    if (fault) lines.unshift(line("Fault OE", steps[fault-1].drive))
+    if (late) lines.push(bank((fault <= 3 ? "A" : "B")+" at "+late, steps[late-1], Number(fault>3)))
+    if (simple) lines.push(line("Probe "+normal.id, normal.probe))
+    const result = steps.map(c => c.bad ? "-" : Number(c.decision)).join("")
+    const split = voters.some(c => c.decision !== normal.decision)
+    const covered = simple ? lag < low && !late :
+                    tail && lag+2 <= low && (!late || action(low) === action(first))
+    const done = Math.max(...voters.map(c => c.end))
+    return {steps, first, second, lines, result, done, split, covered, start: 0, cursor: simple ? first : second}
+  }
+
+  return {sensor, record, repair, ballot, bit, bits}
+})()
+
+if (typeof module !== "undefined") module.exports = Pinwheel

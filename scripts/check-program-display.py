@@ -1,0 +1,201 @@
+"""Compare the offline page's small models with public RTL traces.
+
+Pass one or more output directories of demo-programs.py. With --sensor-grid
+also run all 24 settings in the page, using one new Icarus instance.
+"""
+import argparse
+from contextlib import contextmanager
+import json
+from pathlib import Path
+import subprocess
+
+from collective import echo, parallel, showcase
+from collective.seven_pins import ACCEPT
+from collective.toolchain import fresh, inputs, save, tool
+from streaming_8x4_jane_street_behavior import DEPTH, EDGE, bridge_source, compile_model
+from streaming_ready_hx711 import NEXT_CONVERSION, hx711_image, read_sample
+from streaming_ready_transport import ReadyHost
+from streaming_rtl import QuadRTL
+from streaming_transport import QuadTransport
+from streaming_wire_cases import EdgeTrace, require
+
+
+MODEL = Path(__file__).resolve().parents[1] / "docs/programmability/model.js"
+NODE = """
+const model = require(process.argv[1])
+const rows = JSON.parse(require("fs").readFileSync(0, "utf8"))
+console.log(JSON.stringify(rows.map(([name, ...args]) => model[name](...args))))
+"""
+
+
+def display(*requests):
+    child = subprocess.run(["node", "-e", NODE, str(MODEL)], text=True, input=json.dumps(requests),
+                           stdout=subprocess.PIPE, check=True, timeout=60)
+    return json.loads(child.stdout)
+
+
+def same(what, a, b):
+    require(a == b, f"{what} differs\npage: {a}\npins: {b}")
+
+
+def columns(window, inputs):
+    """Each channel is a full history and the desired bit in it."""
+    start = window["start"]
+    for row, (values, bit) in zip(window["lines"], inputs, strict=True):
+        want = row["values"]
+        actual = "".join(str(x >> bit & 1) for x in values[start:start+len(want)])
+        same(f"{row['name']} at {start}", want, actual)
+
+
+def speak(out, report):
+    tr = list(EDGE.iter_unpack((out / "speak.bin").read_bytes()))
+    pins = [([16,11], [0,0]), ([13,16,16], [0,0,1]),
+            ([14,14,16], [3,2,0]), ([14,14,14,16], [3,4,2,0])]
+    models = display(*[("record", k) for k in ("uart", "i2c", "spi", "jtag")])
+    for m, c, (fields, bits) in zip(models, report["cases"], pins, strict=True):
+        same("words", m["words"], [f"{v:016x}" for v in c["image"]])
+        same("end", m["end"], c["end_edge"])
+        same("RX", m["rx"], c["rx_hex"][:len(m["rx"])])
+        # Public edges numbered from 1. Inputs are pre-edge, outputs post-edge.
+        signals = [([0]*(1 if k == 16 else 2)+[x[k] for x in tr], b)
+                   for k, b in zip(fields, bits, strict=True)]
+        columns(m, signals)
+
+
+def sensor(rows, pins=None):
+    models = display(*[("sensor", r["next_conversion"], r["low_cycles"][0]) for r in rows])
+    for m, r in zip(models, rows, strict=True):
+        same("words", m["words"], [f"{v:016x}" for v in r["words"]])
+        same("high clocks", m["highs"], r["high_cycles"])
+        same("low clocks", m["gaps"], r["low_cycles"])
+        same("rises", len(m["rises"]), r["pulses"])
+        same("ready", m["rises"][0], r["ready_to_first"])
+        same("next sample", m["following"], r["following"]["sample"])
+        if pins is not None:
+            trial = pins[r["begin"]:r["end"]]
+            first = next(i for i, x in enumerate(trial) if x[13] & x[12] & 1)
+            start = first+1-r["ready_to_first"]
+            columns(m, [([x[12] for x in trial[start-1:]], 0), ([x[16] for x in trial[start:]], 0)])
+
+
+@contextmanager
+def reader(out):
+    with (out / "stimulus.hex").open("rb") as feed, (out / "pins.hex").open("rb") as pins:
+        yield lambda r: r.read(feed, pins)
+        require(not feed.read(1) and not pins.read(1), "Extra history")
+
+
+def repair(out, rows):
+    with reader(out / "repair/replay") as read:
+        for r in rows:
+            a, b, q = r["masks"]
+            book = showcase.Directory(3, tuple(r["table"]))
+            args = dict(left=a, right=b, accept=q, book="".join(map(str, book.eligible)), direct=r["public"])
+            m, = display(("repair", args))
+            k = showcase.repair(a, b, q, book, public=r["public"])
+            signals = read(parallel.Run(k))
+            same("trace", parallel.identity(signals, k.periods), r["trace"])
+            for key in ("matches", "sample", "answer", "crew"):
+                same(key, m[key], r[key])
+            same("schedule", m["granted"], r["grants"])
+            same("vacancy", m["job"], r["choices"][0])
+            same("mask", m["test"], book.specialize(q))
+            w = m["windows"]
+            columns(w["grants"], [(signals[i].column(19), 1) for i in (14, 26)])
+            for name, block in zip(("job", "crew")[:len(k.blocks)-1], k.blocks[1:], strict=True):
+                adapter = signals[block.adapter]
+                date = adapter.column(19)
+                detector = signals[block.position+block.fast+block.program.sites]
+                columns(w[name], [(date, 0), (date, 1), (adapter.column(16, True), 0), (detector.column(19), 1)])
+            rx = signals[-2]  # Last chip in the network is the incoming adapter.
+            raw = rx.column(19)
+            columns(w["result"], [(raw, 1), (raw, 0), (rx.column(14, True), 0)])
+
+
+def survive(out, rows):
+    groups = {}
+    for r in rows:
+        ballot = showcase.Ballot(**r["ballot"])
+        run = ballot.install()
+        groups.setdefault(run.job.wires, []).append((r, run))
+    for j, group in enumerate(groups.values()):
+        with reader(out / f"vote-{j}/replay") as read:
+            for r, run in group:
+                chips = read(run)
+                same("trace", parallel.identity(chips, run.job.periods), r["trace"])
+                args = dict(r["ballot"])
+                args["script"] = args.pop("wave")
+                model, = display(("ballot", args))
+                same("words", [s["words"] for s in model["steps"]], r["words"])
+                same("result", model["result"], echo.decisions(r))
+                same("contract", model["covered"], r["certified"])
+                for i, (peer, trace) in enumerate(zip(model["steps"], chips, strict=True)):
+                    n = len(peer["raw"])
+                    stop = ACCEPT+n
+                    same("wire contacts", peer["raw"], list(trace.column(19)[ACCEPT:stop]))
+                    if peer["bad"]:
+                        same("fault", peer["drive"], list(run.action[ACCEPT:stop]))
+                        continue
+                    same("retention", peer["end"], r["retained"][i])
+                    same("drive", [x+2*y for x, y in zip(peer["drive"], peer["probe"], strict=True)],
+                         list(trace.column(16, True)[ACCEPT:stop]))
+
+
+def grid(out):
+    compiler, vvp = tool("iverilog"), tool("vvp")
+    files = inputs(None, None)["rtl"]
+    bridge = out / "bridge.sv"
+    bridge.write_text(bridge_source(DEPTH))
+    exe, log = compile_model(compiler, out, "rtl", [*files, bridge])
+    save(out / "build.json", log)
+    trace = EdgeTrace(out / "pins.bin")
+    rows = []
+    try:
+        with QuadRTL(vvp, exe, record_limit=0, record_sink=trace) as chip:
+            host = ReadyHost(QuadTransport(chip), depth=2)
+            host.initialize()
+            for mode in NEXT_CONVERSION:
+                for gap in range(1, 9):
+                    first = chip.cycle
+                    image = hx711_image(mode, data_low_ticks=gap)
+                    r = read_sample(host, chip, image, mode, -123456, 600, follow=True)
+                    rows.append(dict(begin=first, end=chip.cycle, **r))
+    finally:
+        evidence = trace.close()
+    save(out / "grid.json", rows)
+    sensor(rows, list(EDGE.iter_unpack((out / "pins.bin").read_bytes())))
+    same("grid trace", evidence["sha256"], "0adf9ad04cc5268347daeee832cab6543f4f9225422813d54fb4d2f7abceb0b7")
+    save(out / "passed.json", evidence)
+    print("PASS  All 24 sensor edits and their following reads")
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("runs", type=Path, nargs="*")
+    p.add_argument("--sensor-grid", metavar="FRESH_TAG")
+    args = p.parse_args()
+    if not args.runs and not args.sensor_grid:
+        p.error("Give a replay directory or use --sensor-grid")
+    for out in args.runs:
+        r = json.loads((out / "passed.json").read_text())
+        tested = []
+        if "speak" in r:
+            speak(out, r["speak"])
+            tested.append("UART to JTAG")
+        if "sensor" in r:
+            sensor(list(r["sensor"].values()))
+            tested.append("sensor widths")
+        if "repair" in r:
+            repair(out, r["repair"])
+            tested.append("repair")
+        if "vote" in r:
+            survive(out, r["vote"])
+            tested.append("vote")
+        require(tested, "No demonstration results")
+        print("PASS ", out, ", ".join(tested), flush=True)
+    if args.sensor_grid:
+        grid(fresh(args.sensor_grid))
+
+
+if __name__ == "__main__":
+    main()

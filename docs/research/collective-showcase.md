@@ -661,3 +661,44 @@ counts are 1,024, 1,280, 576, 464, 480, 156 and
 4,308 site ticks per instance, 94.66 CPU seconds.
 Save the raw comparison file and log. This is
 a finite software calculation.
+
+## What the page displays
+
+The four short [peripheral excerpts](../programmability/model.js)
+record the initial levels and clock offsets of
+transitions extracted in `show-extract-03`.
+The other displays are calculations, including
+the intentionally late and shortened cases.
+`show-readback-01` identified the two raw inputs
+of the final RX device, its clock and its release.
+The lookup diagrams show each adapter's drive
+enable and the wire including its **delayed**
+contribution. A 1 on OE means a low drive here.
+
+Use [check-program-display](../../scripts/check-program-display.py)
+with Node on PATH to compare a page calculation
+to a fresh local replay. Supply the printed
+directory. Check the whole sensor grid separately.
+
+```sh
+python3.12 -B scripts/demo-programs.py --tag DEMO
+python3.12 -B scripts/check-program-display.py build/collective/DEMO --sensor-grid GRID
+```
+
+`show-path-02` took 15.7 s on this machine.
+`show-display-01` compared it and five selected
+edits from `show-fold-02`, `show-custom-01..03`
+and `show-edit-01`. Header words, sequence
+excerpts, widths, first and second match times,
+date lines, adapter drives, bus, meter, RX,
+bank samples, proposals, probes and honest
+deadlines are checked where relevant.
+`show-sensor-02` added public-pin recording.
+`show-display-02` and `show-sensor-03` passed
+the displayed PD_SCK and DOUT levels on all
+24 trials. The grid digest at 178,532 edges is
+`0adf9ad04cc5268347daeee832cab6543f4f9225422813d54fb4d2f7abceb0b7`.
+The page itself never invokes Icarus. Checking
+the whole grid is a finite digital comparison.
+No board timing, analog measurement or theorem
+about JavaScript follows.
