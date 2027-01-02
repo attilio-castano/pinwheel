@@ -266,3 +266,41 @@ path. The comparison already exists. With that
 mode and a fixed capture time both answers could
 finish cleanly, and a stream could record many
 decisions. No area, clock or implementation claim.
+
+## Direct digital check
+
+The existing [runner](../../scripts/check-collective.py)
+regenerates the network in Lean, then replays
+each chip with the sampled inputs and checks
+all contacts. Keep its receipts. For a shorter
+independent path, instantiate the unchanged
+public top once per device in one simulator.
+Supply the host scripts, clock dividers, wires,
+integer delays and, if selected, a replacement
+for the faulty drive. No intermediate decisions,
+internal nodes, traces or expected raw inputs
+as stimulus. Reuse the release's source hashes,
+compiler and wire format. Reconstruct each
+pre-edge contact separately in Python. Require
+identity with the older full public traces for
+the two 63-device repair cases.
+
+First pilot seven-device networks against RTL.
+Check the original and probe images, valid
+START, idle host through the result, all
+samples, asserted and released drives,
+BUSY deadlines, repeated inspection, RELEASE,
+and changing adversarial drives. Try delays,
+different guard budgets and a displaced sample.
+Require counterexamples where predicted. Limit
+a pilot to 40 cases or 500,000 chip edges per
+model. Then trial the 63-device RTL pair under
+the same limit. Skip instantiating 63 gate
+netlists together. Stop on memory pressure,
+simulator warnings about undriven inputs or
+a discrepancy. Allow one local Icarus process
+to start. Give each pilot up to ten minutes.
+Use fresh `show-*` names. Decide on breadth
+and timing for comparison with guard-03 once
+costs are known. Do not change running code
+during a replay.
