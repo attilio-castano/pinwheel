@@ -63,10 +63,14 @@ class Trace:
         return count
 
 
-def simulate(c, *, y_delay=0, x_delay=0, marker_lag=0, table_lag=0):
+def simulate(c, *, y_delay=0, x_delay=0, marker_lag=0, table_lag=0, extra=None):
     require(all(type(d) is int and d in (0, 1, 2)
                 for d in (y_delay, x_delay, marker_lag, table_lag)), "Unknown delay")
     length, q = c.close, c.teams
+    if extra is None:
+        extra = bytes(length)
+    require(type(extra) is bytes and len(extra) == length and not (set(extra)-{0, 1}),
+            "Unexpected external drive on the bus")
     private = tuple(sample(c.private(i), length, delay=y_delay, idle=1) for i in range(q))
     strobe = sample(c.strobe, length, gate=True)
     marker = sample(c.marker, length, offset=1, idle=1)
@@ -77,7 +81,7 @@ def simulate(c, *, y_delay=0, x_delay=0, marker_lag=0, table_lag=0):
     bus = bytearray(length)
     budget = c.active+1
     for t in range(length):
-        bus[t] = marker[t] or any(r[t] for r in relay)
+        bus[t] = marker[t] or extra[t] or any(r[t] for r in relay)
         for i, y in enumerate(private):
             if y[t] or detector[i][t]:
                 if bus[t] and len(mute[i]) < budget and (not mute[i] or t >= mute[i][-1]+PERIOD):

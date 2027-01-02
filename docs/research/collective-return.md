@@ -290,3 +290,37 @@ was just a single grant. This is outside the
 two separate grounds.
 
 Local `flow-proof-322..326`, standard axioms.
+
+## Price and pilot
+
+[An executable example](../../scripts/collective/flow_date_cases.py)
+uses two providers. Job numbers start at zero.
+Change only provider A's request for job 2.
+It now blocks 4 which no longer blocks 5.
+Provider B covers 1, 3 and 5 independently.
+
+| Request | A grants | First gap | Eligible crews | First match | Crew 1? |
+| --- | --- | ---: | --- | ---: | ---: |
+| absent | 0, 4 | 2 | 1, 2 | 1 | 1 |
+| present | 0, 2, 5 | 4 | 2 | 2 | 0 |
+
+The [installer](../../scripts/collective/flow_return_install.py)
+has no need to know the addresses. A program may
+contain extra slots after its selection window.
+The caller promises an answer in range. Compare
+to [adding a sender](../../scripts/collective/flow_return.py)
+and to independent [raw ticks](../../scripts/collective/flow_return_raw.py).
+In the 63-device version, 12 sites retire in the
+first stage, four form the directory including
+fallback, one poses the question. There are 24 fast
+ports and 39 slow ones. Keep all the original
+registers for six more sites and 18 more devices.
+
+`language-return-01` passed ten focused tests.
+`language-days-price-01` puts the five-suite
+[comparison](collective-dates.md#comparison-to-finish-the-first-free-tests)
+under 2.70 million edges. `language-days-preflight-01`
+passed five connected source cases, including the
+second request, a detector serving two layers, an
+all-served answer and simultaneous START times.
+Proceed to the full source pilot with fresh tags.

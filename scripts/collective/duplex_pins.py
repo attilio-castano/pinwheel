@@ -27,13 +27,30 @@ def exercise(runner, name, c, r, *, y_delay=0, x_delay=0, marker_lag=0, table_la
     """The release deadlines depend only on tape dimensions. Delay units as in simulate."""
     fixed = install(c, y_delay=y_delay, x_delay=x_delay, marker_lag=marker_lag, table_lag=table_lag)
     q, n, t = c.teams, c.active, c.period
-    words, times, periods = fixed.words, fixed.times, fixed.periods
-    base, meter = len(words), len(fixed.images)-3
-    gates = {q, q+2}
-    at, release = fixed.table_start, fixed.release
+    periods, release = fixed.periods, fixed.release
     traces, replies, report = bank.execute(runner, "duplex-"+name, fixed.images, fixed.wires,
                                            fixed.plans, fixed.length, joined=True, periods=periods)
     require(report["edges"] == fixed.budget()["edges"], "Unexpected replay size")
+    date, stops = inspect(fixed, r, traces, replies)
+
+    slots = tuple(c.run())
+    report.update(teams=q, active=n, origin=ORIGIN, periods=periods,
+                  shift=[y_delay, x_delay, marker_lag, table_lag], release=release,
+                  sample=date, stops=stops, answer=r.answer, policy=c.table,
+                  select=c.select, intended=c.total(slots),
+                  bus=list(r.bus[:t]), votes=[s.answer for s in slots],
+                  dates=r.dates, hits=r.hits, frames=fixed.frames, **fixed.price())
+    return report
+
+
+def inspect(fixed, r, traces, replies):
+    """Compare the installed ports at a common local origin, including drain."""
+    c = fixed.tape
+    q, n = c.teams, c.active
+    words, times = fixed.words, fixed.times
+    base, meter = len(words), len(fixed.images)-3
+    gates = {q, q+2}
+    at, release = fixed.table_start, fixed.release
     date = ORIGIN+r.sample
     stops = [s+4*len(w)-1 for s, w in zip(times, words, strict=True)]
     stops += [ORIGIN+d[k] for k in (0, 1) for d in r.dates]
@@ -68,15 +85,7 @@ def exercise(runner, name, c, r, *, y_delay=0, x_delay=0, marker_lag=0, table_la
             rx = bank.receipt(log, TAG, rx=1)
             hit = next(j for j in range(ORIGIN+3, release) if not raw[j] & 2)
             require(hit == date and rx == str(raw[hit] & 1) == str(r.answer), "Policy mismatch")
-
-    slots = tuple(c.run())
-    report.update(teams=q, active=n, origin=ORIGIN, periods=periods,
-                  shift=[y_delay, x_delay, marker_lag, table_lag], release=release,
-                  sample=date, stops=stops, answer=r.answer, policy=c.table,
-                  select=c.select, intended=c.total(slots),
-                  bus=list(r.bus[:t]), votes=[s.answer for s in slots],
-                  dates=r.dates, hits=r.hits, frames=fixed.frames, **fixed.price())
-    return report
+    return date, stops
 
 
 def run(runner, label, tape, *, wrong=False, **kw):

@@ -570,3 +570,39 @@ date, try [returning it as a vote](collective-return.md).
 That test asks for the first uncovered job.
 It permits duplicates. Exclusive coverage still
 requires its own argument.
+
+## Full three-job checks
+
+[Pair](../../scripts/collective/flow_cover.py)
+places two schedules, then offers destructive,
+passive and dated observations or another
+conflict filter on the missing jobs. Compare
+all 64 × 64 schedules to two separate priority
+calculations. For each pair also run the original
+marker and detector clocks for both exclusive
+policies, reassignment and date collection.
+[The enumeration](../../scripts/collective/flow_cover_sweep.py)
+combines all triangular choices of conflicts
+(written as earlier-neighbor masks) and requests.
+
+| Missing jobs | Double grants | Cases |
+| --- | --- | ---: |
+| no | no | 416 |
+| no | yes | 299 |
+| yes | no | 1,856 |
+| yes | yes | 1,525 |
+
+```sh
+for k in 0 1 2 3 4 5 6 7
+do
+  PYTHONPATH=scripts python3.12 -B -m collective.flow_cover_sweep 3 "$k"
+done
+```
+
+Local `language-cover-01`, eight partitions,
+at most 23,281,664 raw port ticks each.
+For both retention choices the first gap
+agrees with the direct enumeration. Observing
+that address alone cannot separate the first
+two rows of the table. The extra passive sites
+for exact coverage have a real job to do.
