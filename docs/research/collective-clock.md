@@ -1,0 +1,166 @@
+# Read a result from a sensor clock
+
+A transition from [one programmable
+device](collective-showcase.md#can-a-clock-carry-a-result)
+to a network. Connect the existing
+[HX711 program](../../scripts/streaming_ready_hx711.py)
+to its usual digital peer. Let another Pinwheel
+hear **only the clock** on one input.
+
+## First observations
+
+The host asks for 24 data bits. The total
+number of rising edges chooses the channel
+and gain for the next read. Look more closely
+at the **width** of the last pulse. In the
+A128 program, a guard checks for high data
+immediately after the 24th cell. At that point
+the sampler still remembers the last bit.
+A one is enough to end the wait early.
+
+* `show-sensor-bit-01` used four values and
+  all three programs. The last pulse for 0
+  and −123456 was five ticks wide with A128.
+  For 1 and −123455 it was three. Both other
+  settings finished with three ticks in
+  every case. 38,294 RTL edges in
+  `bench-1798881251759425000`.
+* `show-clock-01` used a relative bridge path
+  that failed at compile time. Use an absolute
+  attempt path. In `02` a three-word listener
+  waited for the first rise and took one
+  sample 243 ticks later. Its RX was 1 for
+  −123456 and 0 for −123455, on the same
+  command schedule. The sender read both
+  values correctly.
+* In `03` the listener took **three** samples
+  244, 254 and 264 ticks from the first rise.
+  The result identified one of four situations.
+  A three-word variant took 24 more samples
+  at the same period, with 24 leading ones.
+  The original sensor program was unchanged.
+  These are small RTL pilots with a one-tick
+  clock-to-data response and a common clock.
+
+## The test to keep
+
+Each data clock is high for six ticks and low
+for four. Use the first rise as a local origin.
+The selection begins 240 ticks later. Number
+the ticks of the selection from zero. High
+intervals include the left endpoint only.
+
+| Setting and last bit | High during selection | At 4, 14, 24 | At 4, 9, 14, 19 |
+|---|---|---|---|
+| A128 odd | [0,3) | 000 | 0000 |
+| A128 even | [0,5) | 100 | 1000 |
+| B32 either | [0,8), [12,15) | 110 | 1010 |
+| A64 either | [0,8), [12,20), [24,27) | 111 | 1011 |
+
+The four sets form a chain. Can fewer samples
+suffice? Can we tolerate one tick of **extra**
+delay on the suffix, relative to the first
+rise? Try every arithmetic progression for
+three samples, then four. Price the delay
+word, the RX count and the return time.
+Include a timing failure that looks exactly
+like another valid word. Compare with reading
+DOUT directly, observing only pulse count,
+and asking a host to distribute a known mode.
+
+Use the existing short local limits and the
+two-port runner. Keep START, ACK and RELEASE
+times identical across the two sensor values.
+Inspect physical pad levels and enables,
+the data bit, pulse count, both RX queues
+and both deadlines. Test arbitrary lag only
+in the mathematics. For direct comparisons
+use up to 32 pairs of two-chip runs and
+half a million combined chip edges per model,
+up to ten minutes per attempt and at most
+two Icarus workers at a time. Try guard-03
+functional gates after RTL. Keep every failure
+under a fresh `show-clock-*` name. Distinguish
+the digital peer and the public pins of two
+simulated chips from any physical measurement.
+
+### Reading a clock on two copies
+
+Use `python3.12 -B scripts/check-collective.py
+--suite sensor_clock --tag FRESH` with the
+[local tools](collective-protocols.md). The
+[runner](../../scripts/collective/sensor_clock.py)
+puts each copy in its own simulator, hooks up
+the digital peer and samples PD_SCK before
+advancing either machine. It compares the
+entire clock and DOUT histories with the
+predicted intervals, reconnects the listener
+from the recorded sender outputs, checks its
+bits at the predicted times against the later
+framed reads, and checks both BUSY intervals.
+Each A128 pair includes a digest comparison
+of all host inputs from reset to RELEASE.
+
+* `show-clock-04` stopped on case 26. At +2
+  the expected second bit of the four-sample
+  word was wrong for B32. Tick 9 now reads
+  tick 7. The observation is 1110. The same
+  reasoning gives 1111 for A64. Both are
+  outside the nominal code. **Odd becomes
+  even with a valid 1000**. For three reads
+  +1 already turns A64 into a valid B32.
+* `show-clock-05` checked 32 cases in 267 s,
+  with the previous [guard-03 gate
+  inputs](collective-showcase.md) supplied
+  via `--netlist` and `--models`. All 64
+  per-chip binary ledgers were byte equal
+  between RTL and functional gates. Each
+  model ran 236,608 chip edges. Suite digest
+  `51142c9e29f4a32745709d75ee83a25f0e3701c9ba24a968df452b8b68474362`.
+  This includes +1 with 32 ticks common lag
+  from the first rise and an 840-tick ready
+  time. Every original 24-bit read succeeded.
+
+Each receiver starts with WAIT for the first
+high. One all-disabled PULSE takes 240 clocks,
+then STREAM samples at the chosen pitch.
+End with HALT. Omitting PULSE with pitch 10
+saves one word by capturing 24 leading ones.
+Use a weak low before the first drive and
+one extra input tap. PD_SCK has a single
+push-pull source. The listener has no access
+to DOUT.
+
+With ready at 600 and zero common lag, rise
+one is at 604. The four-sample listener
+finishes at **869**, ten clocks before the
+three-sample listener and two clocks before
+the A64 sender. A128 uses four source
+words, B32 five and A64 six. The four-word
+listener brings the A128 pair to 18 commands
+and 4,422 occupied port clocks, summing
+both ports. Add one command and 245 port
+clocks for each extra source word. Each
+chip takes START, read, acknowledge and
+RELEASE after its upload and commit.
+Pad both boots to 1,716 clocks including
+reset. Both operate on one clock. Each
+host port is silent throughout [245,1240)
+of the 1,981-clock active script. The host
+reads both records later and interprets the
+word. All receiver choices fit the same
+padded interval.
+
+A host that already chose the next setting
+can use one sender and read the low bit of
+its ordinary result. A direct DOUT tap can
+also read the data with no width decoding,
+but does not identify which selection was
+sent from a pulse count. A counter on PD_SCK
+knows the selection but misses even versus
+odd. The point here is how much an observer
+can recover on **one existing wire**, before
+the original host drains RX. This effect
+depends on the implementation and digital
+return timing. It is not a proposed converter
+specification or a measurement on hardware.

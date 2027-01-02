@@ -1021,3 +1021,29 @@ catalog still exposes the same function.
 `show-identify-05..06` reproduced the full
 three-probe and autonomous suites, including
 both digests and every result row.
+
+### Can a clock carry a result?
+
+Test the unmodified A128 sensor image on
+readings differing in their last bit. The
+final wait starts immediately after the
+24th data cell. Its first poll may see the
+old bit. If pulse 25 changes width, try
+connecting **only PD_SCK** to a second chip
+with a fixed installed program. Can the chip
+detect whether the reading was even or odd,
+without a host reading the sensor or a second
+data connection? Check both other suffixes.
+Keep the ready delay and digital return model
+explicit. Account for a receiver, fanout,
+service and synchrony. Include a mistimed
+observation. Use the same small local limits
+as above, and make any counterexample part
+of the demonstration. Verify the timing in
+Ready before inferring a general rule.
+
+The [clock by itself](collective-clock.md)
+distinguished four situations on RTL. Pursue
+this as a short programming example. The
+listener must learn the result using only
+one input and the original chip.
