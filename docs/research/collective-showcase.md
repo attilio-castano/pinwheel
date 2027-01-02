@@ -1463,3 +1463,36 @@ the result only when it reads that word.
   1,322 programs × nine delays × four
   classes. This last check compares two
   executable models. It costs no RTL runs.
+
+## Retain the sampler identity
+
+The split makes the pre-existing check of
+`Bank.lean` alone incomplete. Record both
+source digests on new `CollectiveBank`
+runs. Check them on either side of build
+and execution, including cached builds.
+Test source changes with mocks, then use
+`--source-only --suite timing_cells` and
+compare trace identity with the earlier
+five sessions. Keep script and library
+digests separate. The old receipts still
+refer to their own source revisions.
+
+`show-import-18..19` passed eight tests
+and five source sessions, 308,503 chip
+edges. 20 also required the same driver
+hash as `language-scenes-source-01`. It
+failed. `57dedb85` added bounded guards
+in the meantime. 21 verified driver and
+library hashes against each run's own
+commit, then compared every field except
+those hashes, partition metadata and
+the source-only flag. Same programs,
+stimuli, replies, budgets and trace
+digest `35ac4cad04999ab043fad311ca024fef27b0a91045f6a0debd41bd1b96ae929b`
+as those earlier source sessions and
+the corresponding RTL and gates from
+`language-scenes-01`. New runs have
+`sampler_sha256` in addition. Compare
+full receipts only within the same schema
+and with the same replay sources.

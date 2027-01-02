@@ -26,6 +26,7 @@ from .slots import Schedule
 
 SCRIPT = ROOT / "scripts/CollectiveBank.lean"
 LIBRARY = ROOT / "Pinwheel/Collective/Bank.lean"
+SAMPLER = ROOT / "Pinwheel/Collective/BankPins.lean"
 FIELDS = len(COLUMNS)
 ENV = dict(os.environ, LEAN_NUM_THREADS="1")
 
@@ -111,18 +112,26 @@ def specification(image, pair, plan, length):
                 x=list(map(asdict, pair[0])), y=list(map(asdict, pair[1])), host=encode(plan, length))
 
 
+def source_digests():
+    return tuple(sha256(path.read_bytes()).hexdigest() for path in (LIBRARY, SAMPLER))
+
+
 @lru_cache
 def build():
+    before = source_digests()
     subprocess.run(["lake", "--no-cache", "build", "Pinwheel.Collective.Bank"],
                    cwd=ROOT, env=ENV, stdout=subprocess.PIPE, check=True, timeout=120)
-    return sha256(LIBRARY.read_bytes()).hexdigest()
+    require(before == source_digests(), "Bank source changed during build")
+    return before
 
 
 def reference(specs):
-    require(build() == sha256(LIBRARY.read_bytes()).hexdigest(), "Bank source changed")
+    expected = build()
+    require(expected == source_digests(), "Bank source changed since build")
     src = json.dumps(specs, sort_keys=True, separators=(",", ":")).encode()
     result = subprocess.run(["lake", "--no-cache", "env", "lean", "--run", str(SCRIPT)],
                             cwd=ROOT, env=ENV, input=src, stdout=subprocess.PIPE, timeout=900, check=True)
+    require(expected == source_digests(), "Bank source changed during evaluation")
     return sha256(src).hexdigest(), result.stdout
 
 
@@ -311,10 +320,12 @@ def execute(runner, name, images, wires, scripts, length, *, refused=(), joined=
     require(all(0 <= i < len(traces) for i, _ in refused), "Unknown reject port")
     replies = [tr.responses(p, [k for i, k in refused if i == j])
                for j, (tr, p) in enumerate(zip(traces, scripts, strict=True))]
+    library, sampler = build()
     report = dict(name=name, partitions=parts, source_only=runner is None, clocks=length,
                   programs=[im.words for im in images], boot=offsets,
                   stimulus_sha256=inputs, reference_sha256=sha256(result).hexdigest(),
-                  script_sha256=before, bank_sha256=build(), edges=len(result)//FIELDS,
+                  script_sha256=before, bank_sha256=library, sampler_sha256=sampler,
+                  edges=len(result)//FIELDS,
                   packets=[[f"{r.packet:052x}" for r in log] for log in replies])
     return traces, replies, report
 

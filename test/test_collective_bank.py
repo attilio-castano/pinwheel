@@ -2,6 +2,7 @@
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
@@ -19,6 +20,29 @@ def fake(levels, samples):
 
 
 class Bank(unittest.TestCase):
+    def test_reference_binding(self):
+        self.addCleanup(bank.build.cache_clear)
+        with patch.object(bank.subprocess, "run") as run:
+            for name in ("LIBRARY", "SAMPLER"):
+                with self.subTest(name=name), patch.object(bank, name) as source:
+                    bank.build.cache_clear()
+                    source.read_bytes.side_effect = [b"a", b"b"]
+                    with self.assertRaisesRegex(RuntimeError, "during build"):
+                        bank.reference([])
+                    source.read_bytes.side_effect = None
+                    source.read_bytes.return_value = b"a"
+                    run.return_value.stdout = b"rows"
+                    self.assertEqual(bank.reference([])[1], b"rows")
+                    run.reset_mock()
+                    source.read_bytes.return_value = b"b"
+                    with self.assertRaisesRegex(RuntimeError, "since build"):
+                        bank.reference([])
+                    run.assert_not_called()
+                    source.read_bytes.side_effect = [b"a", b"b"]
+                    with self.assertRaisesRegex(RuntimeError, "during evaluation"):
+                        bank.reference([])
+                    run.assert_called_once()
+
     def test_delay(self):
         a = fake([0, 1, 0, 1, 1], [3, 3, 1, 1])
         b = fake([4, 4, 0, 0, 4], [1, 0, 3, 2])
