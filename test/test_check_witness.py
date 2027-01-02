@@ -1,10 +1,12 @@
 """The witness check covers every witness file and audits with the witness loaded."""
 import importlib.util
 from pathlib import Path
+import sys
 import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'scripts'))
 spec = importlib.util.spec_from_file_location('check_witness', ROOT/'scripts/check-witness.py')
 W = importlib.util.module_from_spec(spec); spec.loader.exec_module(W)
 
@@ -37,7 +39,17 @@ class WitnessCoverage(unittest.TestCase):
     def test_audit_also_imports_the_witness_library(self):
         text = W.audit_source()
         self.assertIn('import Pinwheel\nimport PinwheelWitness\n', text)
+        for prefix in ('Pinwheel.', '_private.Pinwheel.', 'PinwheelWitness.', '_private.PinwheelWitness.'):
+            self.assertIn(f'text.startsWith "{prefix}"', text)
         self.assertTrue(text.rstrip().endswith('#audit_pinwheel'))
+
+    def test_changed_private_filter_requires_review(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root/'test').mkdir()
+            (root/'test/ProofAudit.lean').write_text('import Pinwheel\n#audit_pinwheel\n')
+            with self.assertRaisesRegex(RuntimeError, 'private declaration coverage'):
+                W.audit_source(root)
 
 
 if __name__ == '__main__': unittest.main()

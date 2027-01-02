@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Program a Pinwheel, connect copies and try to break a seven-chip vote. Three editable experiments with public pin replay and Lean proofs.">
+<meta name="theme-color" content="#fcfbf6">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-16 -16 32 32'%3E%3Cpath fill='%23b44523' d='M0 0V-15L13 -7.5ZM0 0H15L7.5 13ZM0 0V15L-13 7.5ZM0 0H-15L-7.5 -13Z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="lab.css">
+<title>Pinwheel · Three programs</title>
+<script defer src="quiet.js"></script>
+<script defer src="model.js"></script>
+<script defer src="lab.js"></script>
+</head>
+<body>
+<div class="wrap">
+<a class="skip" href="#work">Skip to the experiment</a>
+<header>
+  <a class="brand" href="#speak" aria-label="Pinwheel, first experiment">
+    <svg viewBox="-16 -16 32 32" aria-hidden="true">
+      <path fill="currentColor" d="M0 0V-15L13 -7.5ZM0 0H15L7.5 13ZM0 0V15L-13 7.5ZM0 0H-15L-7.5 -13Z"/>
+    </svg>Pinwheel
+  </a>
+  <nav aria-label="Experiments">
+    <a href="#speak"><span>01</span> Speak</a>
+    <a href="#cooperate"><span>02</span> Cooperate</a>
+    <a href="#survive"><span>03</span> Survive</a>
+  </nav>
+  <a class="verify" href="#replay">Verify locally <span aria-hidden="true">↓</span></a>
+</header>
+
+<noscript>Enable JavaScript for the local models. The three experiments also run with
+<code>python3.12 -B scripts/demo-programs.py</code> from the project root with Icarus on PATH.</noscript>
+
+<main>
+  <div class="intro"><h1 id="title"></h1><p id="lead"></p></div>
+  <div class="toolbar" id="work" tabindex="-1">
+    <div id="presets" class="options" role="group" aria-label="Examples"></div>
+    <button class="reset" type="button" data-reset><span aria-hidden="true">↺</span> Reset</button>
+  </div>
+  <div class="lab">
+    <section class="editor" aria-labelledby="program">
+      <h2 id="program" class="label">Python <span id="language">Python</span></h2>
+      <div id="code"></div>
+      <div class="editor-foot">
+        <p id="help"></p>
+        <div id="actions" class="actions"></div>
+      </div>
+    </section>
+    <section class="circuit" aria-labelledby="board">
+      <h2 id="board" class="label"><span id="circuit-title"></span><span id="mode"></span></h2>
+      <div id="drawing"></div>
+      <div id="readout" aria-live="polite" aria-atomic="true"></div>
+    </section>
+    <section id="trace" aria-labelledby="trace-title">
+      <div class="trace-head">
+        <h2 id="trace-title" class="label">Timing</h2>
+        <div class="options" id="windows" role="group" aria-label="Trace window"></div>
+        <div class="stepper">
+          <button type="button" aria-label="Previous clock" data-step="-1">−</button>
+          <output id="time"></output>
+          <button type="button" aria-label="Next clock" data-step="1">+</button>
+        </div>
+      </div>
+      <div id="plot" tabindex="0" role="slider" aria-label="Inspect clock" aria-describedby="position"></div>
+      <div class="trace-foot"><p id="position"></p><div id="jumps" class="jumps"></div></div>
+    </section>
+  </div>
+
+  <section class="story">
+    <div><h2 id="result"></h2><div id="explain"></div></div>
+    <div class="notes">
+      <div id="alternatives" hidden></div>
+      <details><summary id="binary-title">Instruction words</summary><div id="binary"></div></details>
+      <details><summary>Wiring and host service</summary><div id="bill"></div></details>
+      <details><summary>What’s checked</summary><div id="checks"></div></details>
+    </div>
+  </section>
+
+  <section id="replay" aria-labelledby="verify-title">
+    <h2 id="verify-title">Replay this edit</h2>
+    <p>The page runs offline. To check the chip’s public pins, run this command from the project root with
+       Python 3.12 and Icarus Verilog on your path.</p>
+    <div class="proof-choice">
+      <label><input type="checkbox" id="prove"> Include Lean 4.33.1</label>
+      <span id="scope"></span>
+    </div>
+    <div class="command"><code id="command"></code><button type="button" id="copy">Copy command</button></div>
+    <p id="receipt"></p>
+    <details id="export">
+      <summary>Take this program into Python</summary>
+      <p>Save the code as <code>trial.py</code>. From the project root run
+         <code>PYTHONPATH=scripts python3.12 -B trial.py</code> with Icarus on your path.
+         The program uses the same local pins and prints a trace digest. The command above runs the full comparison for this example.</p>
+      <div class="command">
+        <pre id="source" tabindex="0" aria-label="Complete Python program"></pre>
+        <button type="button" id="copy-program" aria-label="Copy Python program">Copy Python</button>
+      </div>
+    </details>
+    <span role="status" id="copied"></span>
+  </section>
+  <a id="next" href="#cooperate"></a>
+</main>
+<footer><a href="../research/collective-showcase.md">Experiment notes</a>
+  <a href="../../scripts/demo-programs.py">Replay source</a>
+  <a href="../jane-street-8x4-entry.md">Chip and entry</a>
+</footer>
+</div>
+</body>
+</html>

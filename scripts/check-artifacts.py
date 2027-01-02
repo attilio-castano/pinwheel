@@ -2,8 +2,8 @@
 """Check staged Git blobs, or --base/--head trees, without changing the repository.
 
 This is a cooperative publication policy, not a sandbox against changing the
-policy/checker itself. Legacy exceptions pin exact bytes; provenance commits
-are descriptive so squash merges do not require old local Git objects.
+policy or checker. Exact legacy exceptions survive squash merges. Policy v2
+charges text revisions while still inspecting and bounding their full history.
 """
 import argparse
 import hashlib
@@ -20,6 +20,7 @@ CACHE = {'build', '.lake', '__pycache__', '.pytest_cache', '.mypy_cache', '.cach
 COMPILED = {'.pyc', '.pyo', '.olean', '.ilean', '.o', '.a', '.so', '.dylib', '.dll', '.exe', '.class', '.vvp', '.bc'}
 RAW = {'.odb', '.gds', '.def', '.spef', '.sdf', '.vcd', '.fst', '.mlir', '.rpt',
        '.log', '.jsonl', '.gz', '.zip', '.tar', '.tgz', '.xz', '.zst', '.7z'}
+TRACE = {'.hex', '.pwl', '.fsdb', '.bin', '.npy', '.npz'}
 HEX40 = re.compile(r'[0-9a-f]{40}\Z')
 HEX64 = re.compile(r'[0-9a-f]{64}\Z')
 
@@ -29,7 +30,7 @@ def need(value, message):
         raise ValueError(message)
 
 
-def git(repo, *args):
+def git(repo, *args, data=None):
     discovery = {'GIT_CEILING_DIRECTORIES', 'GIT_DISCOVERY_ACROSS_FILESYSTEM'}
     env = {k: v for k, v in os.environ.items() if not k.startswith('GIT_') or k in discovery}
     env.update(GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_GLOBAL=os.devnull,
@@ -37,7 +38,7 @@ def git(repo, *args):
                GIT_NO_LAZY_FETCH='1', GIT_TERMINAL_PROMPT='0')
     result = subprocess.run(['git', '--no-replace-objects', '-C', str(repo),
                              '-c', 'core.fsmonitor=false', '-c', 'protocol.allow=never', *args],
-                            env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                            env=env, input=data, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     need(result.returncode == 0, 'Local Git input unavailable: ' + result.stderr.decode(errors='replace')[:500])
     return result.stdout
 
@@ -104,9 +105,18 @@ def binary_payload(raw):
 
 
 def validate_policy(policy):
-    need(type(policy) is dict and set(policy) == {'schema', 'baseline_commit', 'max_blob_bytes',
-         'max_changed_bytes', 'max_changed_files', 'bounded_index', 'exceptions'}, 'Policy fields differ')
-    need(type(policy['schema']) is int and policy['schema'] == 1, 'Policy schema differs')
+    need(type(policy) is dict and type(policy.get('schema')) is int and
+         policy['schema'] in (1, 2), 'Policy schema differs')
+    keys = {'schema', 'baseline_commit', 'max_blob_bytes', 'max_changed_bytes',
+            'max_changed_files', 'bounded_index', 'exceptions'}
+    if policy['schema'] == 2:
+        keys.add('source_history')
+        history = policy.get('source_history')
+        limits = dict(max_total_files=4096, max_versions=16384, max_version_bytes=256*MIB)
+        need(type(history) is dict and history.keys() == limits.keys(), 'History fields differ')
+        for key, ceiling in limits.items():
+            need(type(history[key]) is int and 0 < history[key] <= ceiling, 'Unbounded history budget: ' + key)
+    need(set(policy) == keys, 'Policy fields differ')
     for key, ceiling in [('max_blob_bytes', MIB), ('max_changed_bytes', 25*MIB), ('max_changed_files', 1000)]:
         need(type(policy[key]) is int and 0 < policy[key] <= ceiling, 'Unbounded policy budget: ' + key)
     baseline = policy['baseline_commit']; need(type(baseline) is str and HEX40.fullmatch(baseline), 'Full baseline commit required')
@@ -144,61 +154,202 @@ def validate_index(raw, spec):
     need(names == sorted(set(names)), 'Index paths unsorted/duplicated')
 
 
+def introduced(repo, commits, common):
+    """Read each postimage in one traversal. Include every merge parent.
+
+    Do not infer the files from the final tree. A removed version still
+    has a raw postimage, a mode and a path at the commit introducing it.
+    """
+    if not commits:
+        return
+    data = git(repo, 'diff-tree', '--stdin', '--root', '-r', '-m', '--no-commit-id',
+               '--raw', '--no-abbrev', *common, data=('\n'.join(commits)+'\n').encode())
+    fields = data.split(b'\0')
+    need(fields.pop() == b'' and len(fields) % 2 == 0, 'Incomplete change record')
+    for header, name in zip(fields[::2], fields[1::2], strict=True):
+        old, mode, _, oid, status = header.decode('ascii').split()
+        need(old.startswith(':') and (HEX40.fullmatch(oid) or HEX64.fullmatch(oid)) and status in ('A', 'M', 'T'),
+             'Unexpected change record')
+        yield relative(name.decode()), mode, oid
+
+
+def source_text(name, raw):
+    """Only readable source is eligible for shared revision accounting.
+
+    A suffix is no evidence of authorship. Avoid generated trees, long
+    records and explicit generator notices. Other files pay in full.
+    """
+    p = PurePosixPath(name)
+    if p.suffix not in {'.lean', '.py', '.md'}:
+        return False
+    if set(p.parts) & {'fixtures', 'generated', 'evidence', 'local-evidence', 'vendor'}:
+        return False
+    if re.search(br'(?i)@generated|auto.?generated|do not edit|generated by ', raw[:256]):
+        return False
+    return all(len(line) <= 4096 for line in raw.split(b'\n'))
+
+
+def revision_bytes(previous, current):
+    """Full first version, then the literal middle needed for replacement.
+
+    The suffix starts after the prefix in both versions. Selecting two
+    disjoint ranges prevents double credit on repetitive inputs.
+    """
+    prefix = len(os.path.commonprefix([previous, current]))
+    suffix = len(os.path.commonprefix([previous[prefix:][::-1], current[prefix:][::-1]]))
+    return len(current) - prefix - suffix
+
+
+def read_versions(repo, versions, max_size):
+    """Bound each Git response. Only fetch ordinary-size blobs in batches.
+
+    An oversized object has no body here. Its caller may still read it
+    after checking the separate limit on an exact exception or index.
+    """
+    if len(versions) < 16:
+        for key in versions:
+            size = object_size(repo, key[2])
+            yield key, size, object_bytes(repo, key[2]) if size <= max_size else None
+        return
+
+    def request(keys):
+        return ''.join(key[2]+'\n' for key in keys).encode('ascii')
+
+    headers = git(repo, 'cat-file', '--batch-check', data=request(versions)).splitlines()
+
+    def read(group):
+        data = git(repo, 'cat-file', '--batch', data=request(key for key, _ in group))
+        offset = 0
+        for key, size in group:
+            header = f'{key[2]} blob {size}\n'.encode('ascii')
+            need(data.startswith(header, offset), 'Mismatched Git blob header')
+            offset += len(header)
+            end = offset+size
+            need(data[end:end+1] == b'\n', 'Truncated Git blob')
+            yield key, size, data[offset:end]
+            offset = end+1
+        need(offset == len(data), 'Extra Git data')
+
+    group, total = [], 0
+    for key, header in zip(versions, headers, strict=True):
+        oid, kind, n = header.decode('ascii').split()
+        need(oid == key[2] and kind == 'blob' and n.isdigit(), 'Unavailable Git blob')
+        size = int(n)
+        if total+size > 8*MIB or size > max_size:
+            if group:
+                yield from read(group)
+            group, total = [], 0
+        if size > max_size:
+            yield key, size, None
+        else:
+            group.append((key, size))
+            total += size
+    if group:
+        yield from read(group)
+
+
+def inspect_versions(repo, policy, exceptions, versions):
+    """Check every (path, mode, object) and account for all introduced bytes."""
+    history = policy.get('source_history')
+    errors, exempted, bounded = [], set(), set()
+    paths = {v[0] for v in versions}
+    if history:
+        need(len(paths) <= history['max_total_files'], 'Total changed-file budget exceeded')
+        need(len(versions) <= history['max_versions'], 'Blob version count exceeded')
+
+    ordinary = set()
+    charged = full = 0
+    last = None
+    eligible = []
+    # Stable sort keeps the first appearance of each version in Git's
+    # reverse topological order within its path and mode. Hold one prior blob.
+    for name, mode, oid in sorted(versions, key=lambda v: v[:2]):
+        if mode not in ('100644', '100755') or hard_path(name):
+            errors.append('Build/cache/compiled/special path refused: ' + name)
+        else:
+            eligible.append((name, mode, oid))
+    for (name, mode, oid), size, raw in read_versions(repo, eligible, policy['max_blob_bytes']):
+        exception = exceptions.get(name)
+        if exception and (mode, size) == (exception[0], exception[2]):
+            if raw is None:
+                raw = object_bytes(repo, oid)
+            if hashlib.sha256(raw).hexdigest() == exception[1]:
+                exempted.add(name)
+                ordinary.add(name)
+                last = None
+                continue
+        full += size
+        if history:
+            need(full <= history['max_version_bytes'], 'Full version byte budget exceeded')
+        cost = size
+        is_source = False
+        if name == policy['bounded_index']['path']:
+            try:
+                need(size <= policy['bounded_index']['max_bytes'], 'Archive index byte budget exceeded')
+                validate_index(raw if raw is not None else object_bytes(repo, oid), policy['bounded_index'])
+                bounded.add(name)
+            except (ValueError, TypeError, KeyError) as error:
+                errors.append(str(error) + ': ' + name)
+        elif raw_path(name) or (history and PurePosixPath(name).suffix.lower() in TRACE):
+            errors.append('Raw execution/archive payload requires preserved evidence storage: ' + name)
+        elif size > policy['max_blob_bytes']:
+            errors.append('Per-blob byte budget exceeded: ' + name + ' (' + str(size) + ')')
+        else:
+            need(raw is not None, 'Missing Git blob')
+            if binary_payload(raw):
+                errors.append('Compiled/archive payload signature refused: ' + name)
+            elif history:
+                try:
+                    raw.decode('utf-8')
+                    need(not re.search(br'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]', raw), 'Control bytes')
+                except (UnicodeError, ValueError):
+                    errors.append('Binary or invalid UTF-8 payload refused: ' + name)
+                else:
+                    is_source = source_text(name, raw)
+        if is_source:
+            if last == (name, mode):
+                cost = revision_bytes(previous, raw)
+            previous, last = raw, (name, mode)
+        else:
+            last = None
+            ordinary.add(name)
+        charged += cost
+
+    counted = len(ordinary) if history else len(paths)
+    if counted > policy['max_changed_files']:
+        errors.append('Changed-file budget exceeded: ' + str(counted))
+    if charged > policy['max_changed_bytes']:
+        errors.append('Aggregate changed-byte budget exceeded: ' + str(charged))
+    return dict(changed_files=len(paths), checked_blob_versions=len(versions),
+                budgeted_bytes=charged, version_bytes=full, ordinary_files=counted,
+                legacy_exemptions=sorted(exempted), bounded_indexes=sorted(bounded), errors=errors)
+
+
 def check(repo, policy, *, base=None, head='HEAD'):
     # Resolve commits locally and read only index/tree objects, never working payload files.
     head = git(repo, 'rev-parse', '--verify', head + '^{commit}').decode().strip()
     exceptions = validate_policy(policy)
-    versions = set(); commits = []; merge_base = None
-    common = ['--no-ext-diff', '--no-textconv', '--no-renames', '--name-only', '--diff-filter=ACMRT', '-z']
+    commits, merge_base = [], None
+    common = ['--no-ext-diff', '--no-textconv', '--no-renames', '--diff-filter=ACMRT', '-z']
     if base is None:
         selected = entries(repo)
-        names = git(repo, 'diff', '--cached', *common, head).split(b'\0')
-        versions.update((relative(n.decode()), *selected[n.decode()]) for n in names if n)
+        names = git(repo, 'diff', '--cached', '--name-only', *common, head).split(b'\0')
+        versions = dict.fromkeys((relative(n.decode()), *selected[n.decode()]) for n in names if n)
     else:
         base = git(repo, 'rev-parse', '--verify', base + '^{commit}').decode().strip()
         merge_base = git(repo, 'merge-base', base, head).decode().strip()
         commits = git(repo, 'rev-list', '--reverse', '--topo-order', base + '..' + head).decode().splitlines()
-        for commit in commits:
-            selected = entries(repo, commit)
-            names = git(repo, 'diff-tree', '--root', '-r', '-m', '--no-commit-id', *common, commit).split(b'\0')
-            versions.update((relative(n.decode()), *selected[n.decode()]) for n in names if n)
         base_entries = entries(repo, base)
-        versions = {v for v in versions if (v[1], v[2]) != base_entries.get(v[0])}
-    names = {v[0] for v in versions}
-    errors = []; changed_bytes = 0; exempted = []; bounded = []
-    if len(names) > policy['max_changed_files']:
-        errors.append('Changed-file budget exceeded: ' + str(len(names)))
-    for name, mode, oid in sorted(versions):
-        size = object_size(repo, oid)
-        if mode not in ('100644', '100755') or hard_path(name):
-            errors.append('Build/cache/compiled/special path refused: ' + name); continue
-        exception = exceptions.get(name)
-        if exception and (mode, size) == (exception[0], exception[2]):
-            if hashlib.sha256(object_bytes(repo, oid)).hexdigest() == exception[1]:
-                exempted.append(name); continue
-        changed_bytes += size
-        if name == policy['bounded_index']['path']:
-            try:
-                need(size <= policy['bounded_index']['max_bytes'], 'Archive index byte budget exceeded')
-                validate_index(object_bytes(repo, oid), policy['bounded_index']); bounded.append(name)
-            except (ValueError, TypeError, KeyError) as error:
-                errors.append(str(error) + ': ' + name)
-        elif raw_path(name):
-            errors.append('Raw execution/archive payload requires preserved evidence storage: ' + name)
-        elif size > policy['max_blob_bytes']:
-            errors.append('Per-blob byte budget exceeded: ' + name + ' (' + str(size) + ')')
-        elif binary_payload(object_bytes(repo, oid)):
-            errors.append('Compiled/archive payload signature refused: ' + name)
-    if changed_bytes > policy['max_changed_bytes']:
-        errors.append('Aggregate changed-byte budget exceeded: ' + str(changed_bytes))
+        versions = dict.fromkeys(v for v in introduced(repo, commits, common)
+                                 if v[1:] != base_entries.get(v[0]))
+    report = inspect_versions(repo, policy, exceptions, versions)
     if base is None:
         need(entries(repo) == selected, 'Git index changed during inspection')
-    return dict(schema='pinwheel.artifact-policy-result.v1', status='refused' if errors else 'passed',
+    return dict(schema='pinwheel.artifact-policy-result.v' + str(policy['schema']),
+                status='refused' if report['errors'] else 'passed',
                 mode='commit-range' if base is not None else 'staged-index', base=base, head=head,
-                comparison_merge_base=merge_base,
-                changed_files=len(names), checked_blob_versions=len(versions), commits_checked=len(commits),
-                budgeted_bytes=changed_bytes, legacy_exemptions=sorted(set(exempted)),
-                bounded_indexes=bounded, errors=errors, execution_or_physical_acceptance=False)
+                comparison_merge_base=merge_base, commits_checked=len(commits),
+                execution_or_physical_acceptance=False, **report)
 
 
 def main():

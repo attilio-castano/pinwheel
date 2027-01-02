@@ -46,6 +46,176 @@ recovered 95 files from a 184.3 MiB local pack. Rechecking the saved
 18-case measurement reproduced both scenarios and all nine SDF identities.
 The full 40-report replay and recovery after loss of the machine remain open.
 
+## Shared wires as programs
+
+In the [collective protocols study](collective-protocols.md#first-decision-december-30),
+one open-drain wire and the same two words on each device give a
+[sum of products](collective-intersection.md) in elapsed time. A
+[chain of waits](collective-runs.md) recovers a histogram from one
+pass. In a separate [supply and need vote](collective-vote.md), the
+complete parallel host schedule beats a worst-case lower bound for
+any deterministic **serial** binary conversation in a specified range.
+That comparison charges startup and assumes one concurrent host port
+per device. The stronger hardware cost and the electrical viability
+of the bus matter.
+
+[One guard with an external waveform](collective-cycle.md) preserves cyclic order.
+[Two with feedback](collective-feedback.md) can execute any five-state
+update in 24 symbols at a common length, and no shorter common length
+works for those five states. [Larger programs](collective-scale.md)
+compose, with finite credit and readout costs. The [match budget](collective-weights.md)
+has a stricter bound when the program must retain four alternatives.
+[Unanimity](collective-choice.md) can select a weighted program on
+the same wire. [Two completion timestamps](collective-readout.md)
+recover the final state and both signed totals. In the calendar
+example their difference counts adjacent common slots without
+a start time.
+
+[Five preserved states](collective-five.md#exactly-two-masks)
+give an exact restriction on the **total** number of E matches
+across the possible starts. If there are two values, the higher
+one occurs when both of two masks have a volunteer. This
+characterization holds at every positive gap. Any two of three
+roles is impossible in this interface. Lean checks the
+obstruction at arbitrary length, including the finite table.
+
+With [its own pulse on the input](collective-self.md), **one**
+guard can implement any table on the positive phases if it has
+a spare phase zero. [The exact action in time](collective-switches.md#exact-action-on-a-periodic-timeline)
+consists of all forward maps on those periodic positions
+commuting with translation by a period. The [price of a vote](collective-switches.md#all-common-bills)
+from identity to any table is one changed test per moved
+phase. The total
+number of clocked TX positions can be much higher.
+
+[Repeated arbitration](collective-arbitration.md#both-digital-replays-agree)
+computes the parity of the sum of two maxima. With 512 parties
+and 48-bit values, both digital models reproduce 4,055 clocks
+from installation through release with concurrent hosts.
+Every fixed simultaneous binary OR encoding requires at
+least [4,592 data positions](collective-rounds.md#4592-is-certified)
+for this one-bit question. Compare one shared data signal
+per tick. The clock schedule is public. This saving uses
+feedback and costs 1,541 devices.
+
+In [greedy admission](collective-admissions.md#both-replays-reproduce-the-full-cascade),
+each participant can learn the first job that blocked it.
+One edge change reversed 255 decisions at both digital cuts.
+The two public lines cost 17,046 positions through release.
+A fixed binary message about an arbitrary 256-job graph to a
+collector who alone knows the requests needs 32,640 positions
+for admission parity. The example used **774 parallel hosts**
+and 265,992 TX bits. [Removing the last speaker](collective-revival.md#digital-result)
+can itself implement a state change, sensitive to an unexpected
+extra participant.
+
+[Reciprocal offers](collective-reciprocity.md#what-equal-dates-certify)
+give a different output, a matching encoded in the participants'
+completion dates. The [selection rule](collective-survivors.md)
+for a remaining member on odd inputs has an exact cost in the
+fully renewed, two-offer model. Parity alone takes n−1 slots.
+Some names require 1+(n−1)(n−2)/2 slots, the sharp worst case.
+Both statements are mathematical, with the implementation
+requiring the specified initial conditions and timing.
+
+### One language for both kinds of time
+
+Read the [Flow guide](../programmability/flow.md) with an eye on
+**who chooses the next instant**. Given queue credit, a clocked read
+samples at a programmed offset. A wait lets the wire choose the
+origin for the next operation. One script can do both. Its single
+count belongs to the launch, so a different local value can move
+a pulse without a new upload.
+
+* [An HX711 listener](collective-clock.md) reads three bits from
+  the clock alone to learn the next gain. In the example two extra
+  ticks before the suffix make A64 look like B32. Replace four ticks
+  of fixed delay with room to wait for the start of the suffix.
+  The same three samples now recover A64.
+* [The spread test](collective-interfaces.md#one-wire-and-a-moving-origin)
+  uses three transmitters and one shared wire. Each one delays a
+  pulse according to its own reading. The first arrival starts a
+  timer at a fourth chip. A single sample tests whether the last
+  arrival was close enough. There is no need to reconstruct either
+  extreme. For spacing P and independent delays from 0 to D, P > 2D
+  suffices with the specified pulse width. At P ≤ 2D even the
+  complete waveform **relative to the first arrival** can fail to
+  distinguish equal from unequal readings.
+
+[These recipes](collective-interfaces.md#what-unifies) share their
+source operations, timing rules and assembler with the programs
+below. A bit in RX, a successful wait and a retained fault have
+different uses on this chip.
+
+### What can a reply do next?
+
+The [final comparison](collective-review.md) keeps one chip design.
+[Speak, Cooperate and Survive](../programmability/README.md) vary the
+programs and wiring. The common unit is the observation that a later
+instruction actually consumes. A timestamp on a host and a pulse reaching
+a guard need different evidence.
+
+* **Time as a value.** Let a wire remain asserted wherever a date is
+  occupied. Waiting for the first release computes the first missing
+  date. Announce that vacancy on another wire and a second guard can
+  reserve it. [Bounded causal functions](collective-dates.md#a-complete-language-of-dates)
+  are exactly the functions built from this one operation and the given
+  inputs, allowing empty gates and sufficient fan-in. With output bound
+  `n`, fan-in `n+1` suffices. [A pairwise test](../../Pinwheel/Collective/FlowDateWait.lean)
+  gives the exact uniform delay when an answer is requested too early.
+  These are expressibility and latency results at the level of dates.
+* **Time as state.** For a direct register in
+  [Flow](collective-language.md#the-price-of-an-adapter), a fixed
+  continuation can compute a desired new register precisely when it
+  never has to distinguish histories that left the same register.
+  This allows substantial adapter cost. A selected observation need
+  not survive for reuse. A [stage](../../Pinwheel/Collective/FlowStage.lean)
+  with matching input and output representations composes with exact
+  lengths and per-site bills.
+* **Time as control.** In [repair](collective-quiet.md) a single START
+  bit changes the first vacancy, the chosen crew and the final decision.
+  The pulses select the next computation. One layout uses 22 devices
+  and ten signal nets, with all 22 host ports idle during the calculation.
+  The [other layouts](collective-return.md) keep public host schedules
+  and use more ports. The difference is material even though none of
+  these schedules reads an intermediate answer to decide what to send.
+
+### A local decision on seven devices
+
+Under the common-clock, ideal broadcast assumptions of the question in
+`6d0c2b3b:docs/pinwheel-fabrics.md`, **yes, if a retained terminal
+status counts as a local decision**. Separate the drivers into banks of
+three and four. Everyone reads both wires at one common instant. One
+fault cannot sink both wires alone. Honest unanimous yes supplies an
+honest sink in each bank. A split still gives every honest voter the
+same sample. The [two-word implementation](collective-showcase.md#a-decision-in-two-words)
+at LOW length eight samples at +9 and records no by +12 and yes by
++14 from accepted START. No is a deliberate one-miss timeout. One
+receiver seeing a different faulty contribution can break agreement.
+
+[Ordinary completion](collective-record.md#the-obstruction-on-readystep)
+with an answer retained everywhere is impossible in the specified
+single-launch Ready model even with arbitrary inspection of the stable
+local state. The argument excludes live sampler observations and assumes
+a separate sink or release choice on every net controlled by the fault.
+A [proposed receive selector](collective-record.md) could store the
+comparison itself. Its expression and model are checked. It is outside
+the competition chip and has no area or timing result.
+
+On the [shared board](collective-two-wires.md#decision), seven devices
+also implement an arbitrary six-input truth table. A late marker changes
+the two-bank rule at exactly seven addresses under the short schedule.
+Widening the spacing repairs them. Reversing two input pins at one
+device preserves the ballot and can lose the lookup trigger. The
+RX bit can still look valid. Read the table owner's status too.
+The continuous RTL and functional gate runs cover both warm uploads.
+The installed-program proofs have explicit initialization boundaries.
+
+These are conditional digital results. Reopen the timing conclusions
+for other skew, load, host service or observation models.
+
+## Earlier campaigns
+
 The topic index records conclusions through 2026-10-27 and what could
 justify reopening them. Each linked study owns measurements, assumptions,
 commands and proof boundaries. The [journal](journal.md) keeps dated receipts.

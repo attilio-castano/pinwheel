@@ -1,6 +1,6 @@
 # Research status
 
-Updated 2026-12-29. This page owns the **active decision and next evidence
+Updated 2027-01-02. This page owns the **active decision and next evidence
 gates**. Read [results](results.md) for conclusions, [journal](journal.md) for
 receipts and linked studies for measurements and reproduction.
 
@@ -20,6 +20,20 @@ The [fabrication decision](#fabrication-blockers) also depends on the
 shuttle integration.
 
 ## Research beyond the entry
+
+**The collective protocol investigation is closed for local review.**
+A [Flow program](../programmability/flow.md) can read one peripheral or
+use a reply to start the next operation across devices. The
+[seven-device comparison](collective-two-wires.md#decision) closes the
+research sequence. Use [Speak, Cooperate and Survive](../programmability/README.md)
+to review the interface. The [closeout](collective-closeout.md)
+separates the representative checks from the deferred historical
+replay. Keep the full history of `codex/collective-protocols` for
+[one review](collective-review.md) against `main`. The competition
+candidate and its physical status are unchanged. Independent recovery
+of the new evidence remains open. Publication, external archival,
+removal of local evidence, integration and submission each need a
+separate decision.
 
 **Can a chip that chooses its next action from a device reply fit in the
 same 8×4 area?** The [entry’s I²C program](../jane-street-8x4-entry.md#the-architecture)

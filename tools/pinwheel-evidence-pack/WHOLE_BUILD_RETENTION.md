@@ -50,3 +50,41 @@ Tests use tiny temporary directories and no CAD/network:
 python3 -B -m unittest discover -s tools/pinwheel-evidence-pack \
   -p 'test_retain_build.py' -v
 ```
+
+## Inventory a set of runs without copying them
+
+Use [inventory_runs.py](inventory_runs.py) on an idle directory whose
+immediate children are real attempt directories. Every attempt counts,
+including empty directories and interrupted jobs. This narrower format
+allows regular files and directories. It refuses links. Use a fresh
+output name outside the run tree, with a trusted existing parent.
+
+```sh
+tool=tools/pinwheel-evidence-pack/inventory_runs.py
+python3.12 -B "$tool" record build/collective --out build/run-index-01
+```
+
+The two scans must agree down to timestamps and file identities.
+`totals.json` gives counts, sizes in logical bytes and a digest for
+each attempt. `index.json` includes that table's digest and every
+relative entry, mode, size and file SHA-256. Keep these private and
+record the printed `index_sha256` separately. **No payload is copied.**
+The index cannot recover missing bytes.
+
+To check a separate recovery, set `restored` to its directory of
+attempts, `index` to the original index file and `pin` to the recorded
+digest. Omit `--run` to require exactly the original set. Specify one
+or more names when checking a subset or when the live tree has grown.
+
+```sh
+python3.12 -B "$tool" check "$restored" --index "$index" --sha256 "$pin"
+python3.12 -B "$tool" check "$restored" --index "$index" --sha256 "$pin" \
+  --run two-pins-01 --run two-pins-02
+python3.12 -B -m unittest discover -s tools/pinwheel-evidence-pack -p 'test_inventory_runs.py'
+```
+
+The check compares relative trees, contents and modes. It ignores new
+inode numbers and timestamps. It gives no assurance about the location,
+independence or authorization of a copy. Repeating it on the same source
+is an integrity check only. See [the review](../../docs/research/collective-review.md)
+for the separate recovery decision.

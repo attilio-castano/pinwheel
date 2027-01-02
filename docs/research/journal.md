@@ -42,6 +42,10 @@ or interrupted work.
 | 2026-12-27 | [Lean timing and hold repair](#2026-12-27--lean-timing-and-hold-repair) | Measured register and input repairs, derates and pad timing |
 | 2026-12-28 | [Guard-03 for Jane Street](#2026-12-28--guard-03-for-jane-street) | GDS identity, local release, host, power and reset |
 | 2026-12-29 | [Timing input staging](#2026-12-29--timing-input-staging) | Storage, recovery, [release replay](#2026-12-29--release-replay) and [guard-03 rehearsal](#2026-12-29--guard-03-rehearsal) |
+| 2026-12-30 | [General feedback](#2026-12-30--general-feedback-programs) | [Simultaneous interactions](#2026-12-30--simultaneous-interactions) and [match budgets](#2026-12-30--feedback-costs) |
+| 2026-12-31 | [Bounded feedback](#bounded-feedback-december-31) | [Single wire, self feedback and renewed losses](#single-wire-self-feedback-and-renewed-losses) |
+| 2027-01-01 | [Auction bound](#arithmetic-of-the-auction-bound-january-1) | [Admission, lookup and arbitration](#timing-computation-and-lookup-january-1), [pin checks and compilation](#computation-on-the-bus-january-1) |
+| 2027-01-02 | [Collective programs and review](#2027-01-02--collective-programs-and-review) | [Clean checks](collective-closeout.md#clean-reproduction) and [evidence custody](collective-closeout.md#evidence-custody) |
 
 ## Future receipt shape
 
@@ -6829,3 +6833,2685 @@ The earlier fallback and both guard rehearsals remain local. Preserve
 their inputs and readbacks. This run checked the supplied layout.
 [Hosted verification and filing](../competition.md#entry-status) remain
 open, as do the [fabrication checks](status.md#fabrication-blockers).
+
+## 2026-12-29 — Computation across Pinwheel pins
+
+The [collective study](collective-protocols.md) started at `37b4ef8f`.
+Clean `dd5f281c`, `build/collective/public-01/passed.json`, ran the
+first six suites of `scripts/check-collective.py`. Across 30 chip
+traces per implementation, RTL and zero-delay guard-03 each recorded
+376,287 edges. The two result digests were identical,
+`f1ccaebfa86926682cfc3400c74a58a1eec363a47dfe4681447f76483ff46525`.
+This includes the wrong-answer case with periods 2, 3 and 19.
+The short AND test with periods 4, 5 and 7 succeeded. Local trace files,
+tool hashes, source identities, configurations and compilation records
+are under that attempt. The inputs include the unmodified netlist in
+`guard-entry-20261229-01/candidate/release/` and its two IHP simulation
+models. These tests provide no board or physical timing evidence.
+
+`30b60b57` proves the 126-clock agreement bound in the elapsed-time
+model. `build/collective/code-01/build.log` is the initial build.
+The first resident protocol attempt `event-01` counted a pre-START
+high level. The corrected observation interval in `event-02` gave one
+answer in each of four RTL transfers with no program reloads.
+
+Clean `52e99b63`, `build/collective/resident-03`, matched the four
+transfers on RTL and guard-03 with digest
+`c579917596449ad7a892c26e713d05904214b26bc158d3d0edf3aa153d8b7fc1`.
+Next, `k-01` missed the transition into idle when all senders finished
+after the observer. The assertion looked only at pre-edge observations
+up to the last post-edge completion. Sampling one more edge fixed the
+measurement. `k-02` exercised a 32-event observer and agreement of three
+five-of-eleven labels in RTL. `k-03` reduced the labels to four of eleven,
+saving two observer words on the six agreement cases.
+
+Clean `094828c5`, `build/collective/count-04`, ran `resident`,
+`agreement` and `threshold_cases`. Each model recorded 234,605 edges
+with digest
+`b9801712519667814b0648fbda35e22e0b0865f148741b0c81ac9db31f75ea38`.
+The [positive agreement proof](collective-protocols.md#can-positive-agreement-use-fewer-slots)
+has its initial build record at `build/collective/agree-01/build.log`.
+It treats sampled slot values as inputs.
+
+Clean `2fb363f3`, `build/collective/sample-02`, ran `sampling`. Both
+digital models reproduced the silent fourth-slot miss, the corrected
+spacing and the fast synchronous case. Digest
+`82487b8ef03e866056ea3e23343cd2dec12fc6207ed3fc71c1a2f851030b9526`.
+`linked-01` then checked a variable threshold and both polarities of
+silent error in RTL.
+
+Clean `de9bdd16`, `build/collective/linked-02`, ran `dynamic` and
+`dynamic_controls`. Both models matched on 161,636 edges each with digest
+`53e4167c501ecab7d92f9cde223fc2d4870049cb3ae1ce058862ef9b6b1a3215`.
+The subsequent `select-01` tested the separate label wire, table lookup
+and the original dynamic cases on RTL. `pick-01` records the first build
+of the [selection theorem](collective-protocols.md#order-matters).
+
+The individual counter and receiver timings built at `pipe-01` and
+entered Git at `d6d86c80`. The [connected proof](collective-protocols.md#what-the-connected-proof-checks)
+built at `linked-proof-01`. Lean reported only `propext`,
+`Classical.choice` and `Quot.sound` for its three results.
+
+The raw [comparator](collective-comparison.md) passed the first nine
+RTL trials in `eq-01`. The host could not lower process priority in
+that sandbox. The simulation still ran at ordinary priority.
+`eq-02` additionally checked all three four-clock comparisons and a
+deliberately incorrect three-clock control. `cb3db911` records the
+runner and portable tests. The feedback model built at `order-proof-01`.
+
+Clean `cb3db911`, `build/collective/order-03`, ran `ordering`,
+`equality_control`, `raw_equality`, `selection` and `lookup`. The RTL and
+guard-03 each produced 27 device traces with 727,374 pre-edge observations
+in total, digest
+`a3386fc086ba8fdd0b0c4f3f0dba72191d434d8d48244225b2919d496edf505b`.
+They agree on the deliberately wrong answer too. Zero-delay digital
+models only. The preloaded operand proof entered Git at `fe548bcb`.
+The sender proof built at `programs-01`, `pulse-01` and `sender-01`.
+`#print axioms Pinwheel.Collective.Comparison.sends` reported only the
+three standard axioms.
+
+The [four-machine result](collective-comparison.md#four-connected-machines)
+built at `detectors-01`, `wires-01` and `network-01`.
+`#print axioms Pinwheel.Collective.Comparison.network` reported only
+`propext`, `Classical.choice` and `Quot.sound`. Its starting states
+are hypotheses.
+
+The first parallel schedule, `clocked-01`, ran in RTL. After a
+reporting change for scripted ports, clean `d37bd777` ran the same
+18 transactions in `clocked-02`. The `concurrent` results for RTL
+and guard-03 match, 103,185 edges each, digest
+`dc8cf8a48b7c4a639360ded99ea4cf54a99eb798afd81956b07fba5b5efdd90a`.
+The overlapping host test uses four quad ports.
+
+For the [public response proof](collective-comparison.md#from-arbitrary-power-up-registers-to-a-host-response),
+the build records are `packages-01`, `board-01`, `schedule-01`,
+`armcheck-01`, `clocked-witness-01`, `public-package-01` and
+`witness-package-01`. The cold replays in the witness library took
+63 seconds together. The final `#print axioms` on `three_results`,
+`operated` and `operating` returned the three standard axioms.
+The library coverage and witness reachability checks passed.
+
+Clean `0e3e613d`, `build/collective/trace-02`, repeated the `trace-01`
+RTL test with guard-03. The [three cold traces](collective-comparison.md#replaying-the-public-edges)
+match the independent source model for 28,785 edge records per model
+including boot and release. The 575,700-byte stream has digest
+`54006d34f8031988f58039afba017b3d9d06ff5d45585664b36b2455a0cabc4a`.
+The report digest is
+`38d40472308f5a47dcef590a51e6a0db450d2751c6e7f5d8383d760aa37992e6`.
+
+The first [three-way comparison](collective-order.md), `three-01`,
+checked 14 transactions plus four timing controls on RTL. Both
+the five-clock and eight-clock clamp delays returned successful
+but incorrect outcomes on their respective controls.
+
+Clean `878fa143`, `build/collective/three-02`, ran `trichotomy`
+and `clamp_controls`. Each model recorded 335,740 edges, digest
+`b9da022e68cfee940889e42a5ca71a28d65a2d9edb9c1033650934ec8ed7f5a8`.
+The [exact delay window](collective-order.md#exact-clamp-window)
+built at `earliest-01` and `window-01`, the reader lower bound at
+`deadline-01`. The three standard axioms suffice for `Order.result`,
+`Order.window` and `Order.Deadline.bound`.
+
+The in-memory RTL pilots `bit-01` through `bit-03` moved from seven
+clocks to six with an extra terminal event, then shared the start and
+result net. They are exploratory receipts. The durable
+[Boolean stream family](collective-logic.md) uses a different phase
+offset. `bit-04` checked all sixteen functions, two 64-bit XOR examples
+and a silent last-cell failure in RTL.
+
+The [six-clock lower bound](collective-logic.md#why-six-clocks) and
+the stream construction built in `temporal-01`. Checking `one_sample`
+needed no axioms. The three standard axioms suffice for `xor_period`
+and `stream`. These statements use raw samples and a rearming contract.
+
+Clean `733684c4` ran the Boolean functions in `bit-05`. The 472,868
+edges per model match between RTL and guard-03, report digest
+`24530b58f715e53218fac9553a1c5024df58250972284756d49d6525ffbc7c5b`.
+
+The [changing table](collective-table.md) emerged from a search over
+two suffixes with an additional slow clock. The initial order of the
+middle two entries failed Lean's `unique` check. The corrected order
+built in `lookup-01`. The RTL pilots `lut-01` and `lut-02` included
+a silent error with B early. The first durable predictor in `lut-03`
+missed B's earlier return to idle after the final Y boundary.
+`lut-04` passed all eight transactions after that correction. An
+empty-table test prompted an additional input check. All 36 portable
+tests passed.
+
+Clean `2f52499e`, `lut-05`, ran `changing_table` and `table_control`
+with 252,366 edge records per model. The matching report digest is
+`2b939fc33b168230fad829283c67a9f0f731b15994b61b8182f28eceecb0dbfb`.
+
+The first [five-clock SNI](ethernet-five.md) RTL pilots used the
+ordinary scheduled host. `sni-01` sent two good frames at one and two
+sampled clock highs. `sni-02` exposed delayed reservations and ended
+on the expected early rejection. `sni-03` exercised the fixed cold
+port scripts through release, including the early rejection as a
+separate busy-owner control. The subsequent edits made the leading
+boundary explicit and changed control names. All 38 tests passed.
+
+Clean `e0511995`, `sni-04`, checked 11 cold starts and 58,820
+public edge records per model. The RTL and guard-03 digest is
+`0294b729bcf7de6dc2dfd3a76dd7fa01ae9fca04d5b16a630dac94a5f3ace59e`.
+
+The [kernel checks](ethernet-five.md#checked-from-a-cold-upload)
+built at `five-support-01`, `five-run-01`, `five-package-01` and
+`five-witness-01`. Both widths took 41 seconds together. The
+three standard axioms suffice for `Five.transmit` and
+`Playback.faithful`. In `five-trace-01` the extended trace comparison
+reproduced the earlier comparison digest and matched the 11,204 SNI
+edges from the two scripts on RTL. The SNI reference digest is
+`373086f91ad472262a2d341fa21f54ff72e81df607e2fab2cf75a3e6c26bbd77`.
+
+Clean `be0ba377`, `five-trace-02`, compared 87,605 edges per model
+across `cold`, `sni` and `sni_controls`. Matching RTL and guard-03
+digest `bfffebcade31db9c98d9d00ee365b812879e5f0124dc6784339e190a162d1d24`.
+The 28,785 comparison and 11,204 nominal SNI records also matched
+the independent Lean traces. The other 47,616 were controls.
+
+The [input masks](ethernet-five.md#which-input-samples-matter)
+built at `needed-01`, `five-package-02`, `needed-02` and
+`needed-witness-01`. The three standard axioms suffice for
+`Playback.unchanged` and `Five.flexible`. The latter includes the
+fixed mask calculation. RTL pilot `needed-03` added the independent
+clock control. All 39 portable tests passed.
+
+Clean `ddd121e2`, `needed-04`, compared the two nominal frames and
+ten controls. Both models recorded 64,422 edges, matching digest
+`87ff50d6c561b0c52b4016f07f903dbae7db5524f16ef872b4d298ad4a71fdde`.
+The [phase study](ethernet-five.md#the-launch-decision-at-20-ns)
+reopened the guard-03 stock partitions. The timing parent is the
+retained `5fb3` worktree's `build/lean-timing`. The original budget
+is available under `build/submission/guard-dossier-20261229-01/inputs-01/build/lean-timing/budget-guard-03`
+there, report `c3e5b20d5d1cad7175755585a9c279ff449ffed0ee0ab9b2bc6a7864212d66ee`.
+Both reader modes passed. Lean builds `sni-path-01` and `sni-budget-01`
+checked the table and bounds. The three standard axioms suffice for
+`Serial.input`, `output`, `choices` and `boundary`.
+RTL pilot `sni-phase-01` checked the unchanged program, ten controls
+and all three other launch phases. The 40 portable tests passed.
+
+Clean `3f08398d`, `sni-phase-02`, compared 81,228 edges per model,
+digest `0451671ed672bf90418eb8ae2abe555cd437de06b00b46f2136c637ffdecb7e3`.
+The [combined theorem](ethernet-five.md#from-the-input-track-to-a-data-window)
+built in `sni-frame-01` and `sni-frame-witness-01`. The three standard
+axioms suffice for `Five.serial` and `Serial.realizable`.
+
+[Receive experiments](collective-receive.md) began at `stripe-01`
+and `stripe-02`, where the resolver incorrectly required active
+TX drive before START. A weak-low model for the disabled interval
+gave a correct 576-bit frame in `stripe-03`. The adjacent failures
+and exact drive transition passed in `stripe-04`. The one-receiver
+pilot `rate-02` exhibited the expected 129th-bit slip. In `rate-03`
+all seven RTL cases passed. The 43 portable tests passed too.
+
+The first minimum-gap calculations at `rate-01` and `rate-04`
+used a solver with additional native axioms and are excluded. The
+replacement case proof at `rate-05` uses just the standard three
+axioms for `Rate.History.gap` and `Rate.History.attempts`.
+
+Clean `fa559b5b`, `rate-06`, compared 87,161 edges per model over
+`single_limit`, `striped` and `stripe_controls`, digest
+`805ccc0910740fcb83a6f5b01d000a050b6ac02741cbd9793ab0534874fad5a1`.
+The [capacity proofs](collective-receive.md#a-lower-bound-with-the-actual-queues)
+built in `rate-07` and `rate-08`. Standard axioms suffice for
+`Receiver.capacity`, `one_twenty_nine`, `period_at_least_eight` and
+`two_at_three`.
+
+[One wire](collective-line.md) sent 1,025 bits in `line-01`. The
+pilot `line-02` checked 2, 63, 64 and 65 bits plus three delays.
+One unit test initially imposed a next-word deadline on the final
+partial chunk. The corrected 46 tests passed. The streaming driver
+in `line-03` passed 955,919 RTL edge records including all prior
+receive cases and the 65,535-bit count. That longest case used
+263,167 post-upload ticks. The TX and reassembled ASCII bit strings
+share digest `3fc39fd263a5ac0cb76b7bb495052545a459d72a9eb2c8d22989e858b1a7e61e`.
+
+Clean `6a662162`, `line-04`, `line`, `line_controls`, `striped` and
+`stripe_controls`, 157,149 edges per model. Digest
+`63e1161ba7116ffb7752c6998bba784acf9019b48b98259da1b10301eea4949d`.
+The [phase bounds](collective-line.md#how-far-can-the-clocks-move-apart)
+built at `phase-base-01` and `line-time-01`, with the standard three
+axioms for `Line.slower`, `faster`, `lane` and `limits`.
+The independent clock pilot `line-05` passed both boundaries and
+both one-unit misses on RTL. All 49 portable tests passed.
+
+Clean `eee0ce8f`, `line-06`, compared `drift`, `line`, `line_controls`
+and `line_max`. All 946,988 edges per model passed, including the
+maximum count and the two single-bit misses. Digest
+`4d3c0a38c85ea07e4bbccf1c1ee8089cde45a9bf4cbcfdb1ad1d0d2526c11d5d`.
+
+### Serial addition on two lines
+
+The [adder](collective-carry.md) uses independent seven-bit codes.
+`add-proof-01` and `add-proof-02` checked arithmetic in the raw model
+and the three-hit optimum for independently chosen tick masks.
+`add-01` passed six resident transfers, two wrong sampling offsets
+and a 1,024-bit addition in RTL. All 55 portable tests passed.
+
+Clean `9b9a72f0`, `add-02`, `adder`, `adder_controls` and `adder_long`
+compared 219,648 edges per model. Digest
+`5be4c8478f3a92f2ee404507a49aa397d94d481a4a7c44bc05f2f9ae55ec0cdb`.
+The two one-clock errors changed 198 to 453 and 130.
+
+`add-proof-03` through `add-proof-09` built the connection from
+accepted bit prefixes through four step histories to RX. The
+armed-state theorem `Carry.sum` uses the standard three axioms.
+`add-proof-10` through `add-proof-13` built the package replay and
+arbitrary-power-up witnesses `Carry.Cold.examples` (same axioms).
+An independent Lean trace check preserved the earlier `five-trace-02`
+comparison and SNI bytes and matched the first 2,562 edges per
+chip of the `add-02` resident transfer in both digital models.
+
+## 2026-12-29 — storing a state in the time left to wait
+
+The [single-guard study](collective-cycle.md) uses `281a9ee2`
+for the classification and symbol compiler, `098f5e35` for the
+parity and three-state pin tests, and `53efaa81` for the optimal
+libraries and observation theorem. The `cycle-01` through `cycle-03`
+and `cycle-06`, `cycle-07` directories are local Lean builds.
+`cycle-04` was the RTL screen. With clean source at `098f5e35`,
+`cycle-05` checked 632,133 chip edges per model in 648.441 s.
+The RTL and functional guard-03 results both have SHA-256
+`9908cfe79d8fc3bf163bcc5184b1f08e2c009be33bb0efb780dbb598c6dd0722`.
+Suites in order were cold, sni, adder_cold, parity, parity_controls,
+cycle, cycle_controls, adder, adder_controls and adder_long. See
+`build/collective/cycle-05/passed.json` for input identities.
+
+The first [feedback](collective-feedback.md) probes `five-01` and
+`five-02` were in-memory RTL pilots with a separate reader. The first
+duplex schedule `five-03` passed an empty tail to a parser requiring
+nonempty bits. It failed before the transfer. `five-04` used zero
+data for the empty offer and checked the presence of the expected
+waveforms for a 313-symbol trial. These exploratory transcripts are
+local. Use the tracked runner for repeatable comparisons.
+
+## 2026-12-30 — choosing functions with a pair of guards (UTC)
+
+The [feedback study](collective-feedback.md) has its Python synthesizer
+and public-pin programs at `654ea1f0`. The source-built `feedback-01`
+comparison of feedback and feedback_controls at that revision used
+58,660 chip edges per model and 68.973 s. RTL and guard-03 both gave
+`73d05218b147c08a28dbce44e2355cfc54f9c6b2ac25a7eee2c9d97b52b337ca`.
+The earlier `five-05` was an in-memory RTL screen of the same five
+cases. All 66 portable collective tests passed.
+
+`c2f6b692` connects the single phase rule to sampled-ready steps
+and bounds the hit count (`fuel-01`, `fuel-02`).
+`315c9abc` supplies the paired recurrence and positive witnesses
+(`feedback-proof-01` through `feedback-proof-04`). The focused
+audit with PinwheelWitness.Feedback counted 3,267 declarations
+and 1,657 theorems, with standard axioms only. `35c6abab` proves
+the sharp common duration (`feedback-proof-05`, `feedback-proof-06`).
+The witness builds took 43 and 13 seconds respectively.
+
+## 2026-12-30 — General feedback programs
+
+On `codex/collective-protocols` from `37b4ef8f`, the
+[feedback pair](collective-feedback.md) now has a proof against
+two Ready execution histories (`16c3b257`, local `pair-01`).
+[Scaling the orbit](collective-scale.md) uses `4d36b96c` for the
+two rotations, exchange and merge, `41d48d8d` for the compiler bound,
+and `cc00cbf7` for the exact fixed readout cost and composition.
+Local single-threaded Lake builds `ring-01` through `ring-08`
+under `build/collective/` culminated in
+`lake --no-cache build Pinwheel.Collective.RingClock` (41 jobs).
+The central theorems report only allowed axioms. This checks
+the logical contracts. The long five-state gate run is separate.
+
+## 2026-12-30 — Simultaneous interactions
+
+Local branch `codex/collective-protocols` from `37b4ef8f`.
+These are [source probes](collective-protocols.md#simultaneous-pin-experiments)
+in `build/collective/<tag>/`, with the simultaneous Lean driver,
+independent checks and retained controls. The local JSONs are the
+receipts. They predate the consolidated test list and need not share
+one source revision or a clean tree. Digest is over trace names and
+SHA-256s as defined in the study. Some sessions repeat between tags.
+Per-attempt CPU and memory are unrecorded. No gate comparisons in
+this table.
+
+| Tag | Sessions | Chip edges | Trace set SHA-256 |
+| --- | ---: | ---: | --- |
+| `barrier-source-01` | 4 | 34,735 | `1a36f1cd09aa2adad3f1224ebad3a3f8b5526c0f5fe7099de8920452b0d1cfef` |
+| `clocks-source-01` | 2 | 20,648 | `66aa53e99c4638815ec629f8d3bf1b668e939008bcfe55c6df4b003f68a7d1a5` |
+| `count-source-01` | 8 | 67,722 | `5b9e191a8524a8508b25fddd7d1e774a167cac9a4a91366325aed08cb2fde238` |
+| `count-source-02` | 9 | 1,809,418 | `48d5c84456588c64bd3a0ac03363ff5f6b1b6d278ad0fb6851d179bc32cbe7cb` |
+| `count-source-03` | 9 | 1,818,354 | `3227785c60f9d259bb8f78d9fc04fe9ddf5b9f2f4ecad1ddbc0fbae06a47412c` |
+| `final-source-01` | 1 | 103,056 | `622227c8ccda8cc4ce4fc40eb3891a67eb1311c92342ce51ea11d217fdba7cdd` |
+| `final-source-02` | 2 | 123,616 | `f4887fa27bf3af53447299a98bec6d04d72bcdda086400849bbff7a2bf22107f` |
+| `final-source-03` | 1 | 2,349,304 | `485ee1ac31ea42f6dcdac15bde6348b1969fad35d96ccb07ab0da6dead64fd2a` |
+| `matrix-source-01` | 3 | 34,770 | `71a346e1ed099a4818814f6a967ef05b32b37647c2b0716d55a4a4fda45e03fb` |
+| `ownership-source-01` | 4 | 158,768 | `286c06d717773a135483872d333b33c0dd12333f5652b357c7209ec1a7a6200b` |
+| `rank-source-01` | 2 | 1,291,882 | `3a01a3f24ff8d0e3d26d81000958c54f29338eb6a13554d1bc21a1b2f5a0b545` |
+| `relative-source-02` | 8 | 332,364 | `1b5bc0b3eeddc63e7fdb80c7a6986fa411efa6140e35671d28312ed257db74a5` |
+| `ring-source-01` | 5 | 6,211,000 | `7b486619c29a2f462dfe9e3a7e5a37ebfb9fa3af7deabaa8a62120ce3970d5c3` |
+| `rule-source-01` | 7 | 532,903 | `4265fc2022953efac4de9b90217e44a0a8f1022a21dc890dad718c402175dcf6` |
+| `runs-source-01` | 7 | 419,469 | `9da9e9753d45cb49d2a742576bbc41549ffe6229fa729cb0160d52eed0c693b4` |
+| `shared-source-01` | 3 | 189,186 | `0eeaa42843f07834d40672dbdfb9c5e6b008ab08e33eaf64fa1cdf3a613e0d00` |
+| `skew-source-01` | 8 | 452,176 | `cd6334930b4daf9d4cb3c382809a48985b1de2d32d01952e0a8a1f1b40840a93` |
+| `skew-source-02` | 1 | 2,350,296 | `e042637ea427c4cf28ef6d92f9d6ab6e6343b3fa5ff233a4680f10ed1caa1389` |
+| `triangles-source-01` | 5 | 580,551 | `e16b7bd9b23bf5387f05799c1781cf116bcc4754b6681fd641ba61b0fef5e416` |
+| `veto-source-01` | 11 | 759,540 | `06bc9a6b04ea51c247649562ed7a776879fe1dc93e010951ca2071b7fadd9e60` |
+| `veto-source-02` | 1 | 378,076 | `91526135daa2ac9280481dedebb75b57cc091fd92937460c13b0130e01eb2fd8` |
+| `vote-source-01` | 7 | 247,728 | `14c8a6c98bf8c8b1c6a8a853f78e8340661398dbd5faaae62338b807d2405a8e` |
+| `vote-source-02` | 2 | 3,438,024 | `6c8b1089285b79bc92c35c235457969d693e9b05344378ccdd4b0c2136df5f52` |
+
+[Ranking](collective-ranking.md) reached a 131-device query at
+`741f932f`. [Rules](collective-rules.md) use the programs at
+`29fb7d43`, the pooled bound at `312c3287` and composition at
+`e8e2c97a`. [Compatibility](collective-compatibility.md) progressed
+from a direct veto through `7a69f350`, the serial comparison at
+`928175d6`, [centered windows](collective-window.md) at `1104178c`
+and [duplex voting](collective-vote.md) at `1a93d0d2` with proofs
+through `cc6162f4`. See those studies for the failed timing controls,
+recovery traffic, and what each observation leaks.
+
+[Cardinality](collective-intersection.md) started at `fc40199a`.
+The first probes sent the refill 32 bits ahead, leaving some
+last frames late relative to the improved schedule. Keep those and
+the 42-bit version at `93160677`.
+[Barrier](collective-intersection.md#a-barrier-that-also-computes)
+is at `f3ecefa4`. [Triangles](collective-triangles.md) use
+`5f54c307`, `e85d0450`, `579d292d` and `da9142f9`.
+[Splitting ownership](collective-ownership.md) uses `a349e739`,
+`8630cea9`, `f4a750ad` and `5240e9d4`. The two-clock driver
+`2c122095` reproduced the earlier approval traces and enabled
+[the 66-state tour](collective-scale.md#compiler-and-two-clock-results)
+at `ee7515a4`. [Run counts](collective-runs.md) use `c67d02f3`,
+`8385f6fd`, `60a147ef` and `47defd93`. The initial
+`relative-source-01` failed before writing any JSON. The incorrect
+end-of-stream assumption and the corrected test are in that study.
+
+`networks-pilot-01/trial.log` at `9f53d8e0` records a combined call
+to the 25 short suites in `scripts/collective/networks.py`. All
+73 sessions passed, 2,057,683 chip edges in 110.99 seconds.
+The 65 overlapping inputs and traces agreed with earlier probes.
+The other eight are short ranking examples and controls. The combined trace digest
+is `330ca1e9343adcdeb0fb2e118530ade2bc3738ff8513b7250c1f68283a3b5b09`.
+
+## 2026-12-30 — Feedback costs
+
+[The rate study](collective-weights.md#a-price-for-keeping-four-alternatives)
+uses `17834b0c`, `065818e9` and `ae5d1c79`.
+The local explorations `capacity-pilot-01` through `-07` looked for
+the three independent prices and a way to obtain all integer residues.
+The first three-state choice in `-05` had unequal costs on C.
+The selected words in the [proof](../../Pinwheel/Collective/RateLoops.lean)
+have equal costs per repetition. `weight-proof-01` through `-06`
+under `build/collective/` contain the six one-thread Lake build logs.
+The 661-row witness check built in 4.8 s, the exact interior
+construction in 1.5 s. The theorem `Rate.saturated` uses only
+the three standard allowed axioms. The in-memory discovery scripts
+are unnecessary for these proofs. The [first decision](collective-protocols.md#first-decision-december-30)
+retains the simpler protocols as controls for further feedback work.
+
+## 2026-12-30 — Complete feedback tour
+
+Local `build/collective/feedback-02` from clean `654ea1f0` passed
+[the full five-state tour](collective-feedback.md#all-function-and-state-pairs)
+with RTL and the hash-checked guard-03 functional netlist. The inputs
+and runner were unchanged during the replay. Further proof, study
+and protocol work landed on the branch in the meantime. `passed.json`
+records 26,399.679 s through 07:25 UTC and both result SHA-256s
+`37f6914a34f787c17966c5e8bda7f42e50cc72c3f1ab4ba11f92b6a86de7017a`.
+A separate byte comparison passed on all 32 pairs of files,
+421,246,400 bytes per model. SHA-256 over sorted paths relative to
+`rtl/`, each followed by a space, chip edge count, space, binary
+file SHA-256 and LF, is
+`ce1014bfe3c4125ec0d737d4d24b653ddea043250816453a4f50acc5cfad5f56`.
+Keep both models' traces and provenance local. Timing and physical
+operation were not checked.
+
+## 2026-12-30 — Programs selected by unanimity
+
+For [the choice study](collective-choice.md), `09905041` proves
+necessity, `760c58e5` and `fcad8e52` supply the common charges
+and single-word compiler. `a66479cf` gives the three generators
+of differences, `13bb5162` sufficiency and the exact theorem.
+`40457122` is the executable comparison. `0da146c7` proves
+the shared alphabet result. `532d0a17` gives concatenation
+and exact reserves through the U read. The fixed-budget step
+uses the same core at `40457122`. Local Lean build logs in
+`build/collective/` are `order-price-01` through `-03`,
+`fee-proof-01` through `-04` and `choice-proof-01` through `-10`.
+The direct checks of `Choice.law`, `Choice.instructionSet`,
+`Weight.program` and `Choice.Estimate.align` use only the three
+allowed axioms. The two Python test modules together passed
+15 tests in 4.374 s. An earlier test of cycle integration used
+the reverse sign when checking the result. Correcting the test
+gave the recurrence in the study.
+
+Local `weight-pilot-01` through `-15` explored charges and identity
+words. `-16` and `-17` tried ordering with a fixed lower word.
+`-18` through `-23` explored the graph of pairs and the two
+aggregate costs. `-24`, `-25` and `-32` found generator pairs,
+`-26` and `-27` explored the reduction to 83 labels, and
+`-28` contains the smaller-panel counterexample. `-29` through
+`-31` sought economical common charges and closing bounds.
+`-33` through `-36` explored cycle representatives, payment ranges
+and a first sample of compiled pairs. The source and tests
+retain the constructive words and counterexample. Discovery
+scripts were in-memory probes. Keep the exploratory logs local
+for chronology. They are unnecessary to check the proofs.
+
+## 2026-12-30 — The two stop times
+
+[The readout study](collective-readout.md) follows the binary choice
+budget at `205b12c3`. `f4a7060a` implements the nine-symbol calendar.
+`1207ff6e` proves the time curves, `2d8745f3` the exact twelve-class
+limit. `0daafcad` tracks the last charge through Ready halt.
+`de4bfd75` proves the program result and optimal credit allocation
+with independent choices. `0aeddf6b` gives one launch reaching all
+36 rows, `5a044027` tests it via TX. The calendar proofs at
+`f09ef871` shorten the deadline and `cbc4d39e` adds correction of
+one tick of timestamp error.
+
+The local directory `build/collective/` contains the one-thread
+build receipts `drain-proof-01` through `-21`. The checks of
+`Drain.fixedLimit`, `Drain.observation`, `Choice.Command.timestamps`,
+`Calendar.calendar` and `Calendar.Counts.inverse` used only the
+standard three axioms. The two Python test modules passed 13 tests.
+The source pilots used the network driver, with one JSON per session
+and [the short suite digest](collective-protocols.md#simultaneous-pin-experiments)
+in each row. No RTL or gate comparison is included in these rows.
+
+| Tag and subset | Sessions | Chip edges | Combined trace SHA-256 |
+| --- | ---: | ---: | --- |
+| `burst-source-01`, `-02` calendar in each | 8 | 59,542 | `95654d6fddce63365305cf2194a91ee1a68321877e0cb3ed0ca6f969b0f84d9a` |
+| `burst-source-02` alias | 36 | 188,136 | `a83ef23bbb6f1236894c43c5a43809999ef903a17aedb54a6d051a9876ef7e40` |
+| `burst-source-03` calendar | 8 | 59,266 | `078f17e252a7486a8194b65282c39c0bfe011c051644de6c1d4e6b6eb3da1ce2` |
+
+The last replay keeps the TX inputs, match counts, stops, command
+counts and answers, including both wrong-credit controls.
+Each run closes six guard ticks earlier. `alias-01` and `alias-17`
+have different C reserves, 10 and 11. Both give (65,76) at the
+same TX length and identical loads. All 36 words matched the
+corresponding Lean test numbers. No RX traffic was used.
+
+Keep the exploratory logs `burst-pilot-01` through `-18` local.
+The first two search for the two-state encoding. `-03` predicts
+a wrong C time. `-04` corrects it and `-05` drops the trailing zero.
+`-06` tries bad credits. `-07` through `-12` explore the turn,
+timing classes and offsets. `-13` indexes outside its sampled
+grid. `-14` checks the valid ranges. `-15` finds all 52 pairs
+of ambiguous states with matching setups, `-16` one setup for
+all of them. `-17` explores calendar distances, `-18` applies all
+27 reading perturbations to each of eight earlier source sessions.
+All returned the same result as that session, including both
+incorrect setups. The in-memory search scripts are unnecessary
+for the tracked proofs and reproductions.
+
+### One changed phase edge, December 30
+
+[The retry study](collective-retry.md) changes a mathematical rule only.
+`retry-proof-01` through `-06` built the raw clock, cell,
+negative controls, neighboring assignments, two choices and
+owner selection at `58a3f8b0` and `76a5ab57`. `-07` through
+`-09` built the index, numerical search and both checked witness
+tables, including the example of two independent choices.
+The last target was `PinwheelWitness.Retry` with one Lean thread.
+
+`retry-audit-01/results.log` under `build/collective/`, clean
+`04d39b2c`, ran the [compiler and six tests](collective-retry.md#why-shorter-libraries-fail).
+Words are concatenated in lexicographic order of the tuple
+of targets. Arrival bytes use row-major order, low target first.
+
+| Item | Size | SHA-256 |
+| --- | ---: | --- |
+| 23-bit words | 3,125 | `78681bfd6d39ebf12b0e186032897ddb46c9187c44cb448f3800fbf44911622e` |
+| 40-bit words | 3,125 | `6294aa35d5678a17c9781e7f1ba80e6eae2fb8bd8a39070a24f2f5d4db651229` |
+| Arrival times k=3 | 729 | `dfcfab5d2aca14219ffd7334eda26f4bb226ffe34f961729639378d3e21928ee` |
+| Arrival times k=4 | 65,536 | `86b3eb5f37763483f0bba2d41ddbcb16ddc84b45ba7006a5ebeaade9b3861231` |
+| Arrival times k=5 | 9,765,625 | `e6daab9396f39019f71c0c75608e35878d6a97fa67398b30d9a7e34a0865694a` |
+
+The maximum pre-padding arrivals were 21, 39 and 55. There is
+no optimality claim here for k=3 or 4. The two-program negative
+control peaked at 104,734 live pairs. All 3,125 maps were
+covered in each position in the separate full-word sample.
+
+Retain the local exploratory logs `retry-pilot-01` through `-23`.
+The first six cover raw cells, one-word searches, reversal and
+missing targets. The permutation-only search at k=7 did not
+finish. `-07` and `-08` miss maps with restricted placements.
+`-09` and `-10` restrict both choices to permutations. `-11`
+partitions the whole space. `-12` to `-16` compare partial
+searches with and without billing data. `-17` shadows the
+word with an integer and stops on a type error. `-18` corrects
+that pilot but still misses two maps at k=5. `-19` finds both
+with unrestricted words, `-20` keeps only positions inside the
+moving interval. `-21` and `-22` pilot the final checks. `-23`
+counts candidate cuts for a shorter impossibility test.
+The exploratory commands and their transient tables are unnecessary
+to reproduce the reported checks.
+
+### Replaying joined chips, December 30
+
+At [the integrated runner](collective-protocols.md#verification-after-the-first-decision),
+`sim-source-01` and `sim-pilot-01` checked the two
+`relative_controls` cases, 14,740 chip edges. The combined
+network SHA-256 was
+`49f5824f84430dff118c75a36ce446f1c9a9677d85b41b41ac0c2ab8f0569fe0`
+in source, RTL and functional gates, including both wrong results.
+The latter pair's results SHA-256 was
+`3e6d47cf4fe69a130d919a9742bd868cc2d644cbe4ba65d0cc13ebc2d3c80f67`.
+
+At clean `70490d97`, `all-01` replayed the 46 regular and
+25 short suites on RTL and the existing guard-03 functional
+gate inputs. Both returned SHA-256
+`d3c71080119f438c37c59831cc7a58564c72dc3e304e89690d489ae09a08bf7d`.
+There were 7,918,579 chip edges per model, of which 5,860,896
+were regular. The remaining 2,057,683 edges across 73 joined
+sessions and 428 chip instances returned network SHA-256
+`330ca1e9343adcdeb0fb2e118530ade2bc3738ff8513b7250c1f68283a3b5b09`,
+matching `networks-pilot-01`. See the local `inputs.json`,
+`passed.json` and per-suite and partition records in
+`build/collective/` for each replay. No electrical tests.
+
+### Union, grouping and completion, December 30
+
+In [the coverage experiment](collective-union.md#working-coverage-program)
+`union-source-01` at the working files committed in `881ba454`
+has ten sessions, 146,614 chip edges and combined trace SHA-256
+`bcaca093a08fb6c2e73a1d3cf1fa847cae00eb30b692a9af303de49207932878`.
+This source pilot includes both wrong-credit controls.
+`python3.12 -B -m unittest -v test.test_collective_coverage`
+passed five tests. `union-proof-01` through `-04` built the four
+Lean modules through `Pinwheel.Collective.CoverageNoise` at
+`68436fe3`. The inspected dependencies of `Coverage.coverage`,
+`Coverage.hardware`, `Coverage.inverse`, `Coverage.sharp` and
+`Drain.correct` were a subset of the three standard axioms.
+Store the JSON and build logs in the usual local
+`build/collective/` attempt directories.
+
+### Large networks on RTL, December 30
+
+At clean `b53aa727` the `--large` replay `large-01` passed
+12 suites with 18 sessions, 824 chip instances and 17,519,574
+chip edges. RTL results SHA-256
+`f9a416fecc906cf07bccaca409d0701f7b688c7169437db1e683852b15fff04d`
+and network SHA-256
+`43523693d6902b516cd659cfe5c72e446109d2ca032f8300ac9cbc4659da1d75`.
+All 18 individual trace digests matched earlier source probes,
+using `veto-source-02` for `veto-large` and `count-source-03`
+for `duration-all`. The earlier variants of those tests differ
+as expected. The `rtl/` directory retains the partition results.
+These large comparisons do not include functional gates.
+
+### Timestamps at the public pins, December 30
+
+At clean `ae80ad2b`, [the five explicit suites](collective-union.md#repeating-the-pin-comparisons)
+in `timestamps-source-01` matched all 54 earlier trace hashes.
+`timestamps-01` then matched the same combined network SHA-256
+`05732afbdf8f49cf2f9b168c62ad5b6dc55830d5e16645d3d07e5c381f25e4ae`
+on RTL and frozen guard-03 functional gates. Each model covered
+394,016 chip edges over 186 instances. The full receipts had
+identical results SHA-256
+`a4682fc4d0e7aceb98475f476235c21561e42ea294aaffbdd53ec448f9c00f43`.
+The calendar sessions used 59,266 edges with the shortened close
+from `burst-source-03`. All 36 aliases used 188,136, and the
+coverage sessions used 146,614. See the local `passed.json`,
+`inputs.json`, and `{rtl,gates}/` records. These are ideal
+digital replays.
+
+### Coverage bounds, December 30
+
+At `8ac9e5bf`, `union-proof-05` through `-09` built the path
+model, checker, search and `PinwheelWitness.CoverageRate`.
+`Density.limits` uses only the standard three axioms. The three
+checked tables have 1,569, 1,252 and 3,762 rows respectively.
+The last build took 139 seconds on one thread. Kernel pilots
+`union-kernel-01` through `-07` document an interrupted check,
+then the reduced versions. The first reduction was stopped
+during rising memory use. Its time utility could not read
+kernel clock rate. Later trials checked smaller ranges,
+masked 288-bit rows at lookup and verified a full table in
+parts. Only the successful build covers all three bounds.
+`union-fold-01/trial.log` records the four candidates from the
+[separate closing search](../../scripts/collective/coverage_fold.py).
+These attempts are under `build/collective/`.
+
+### From coverage to scheduling, December 30
+
+At `468e8bec`, `union-proof-10` and `-11` rebuilt the smaller
+counterexample conditions for the three rates. The final build
+of `PinwheelWitness.CoverageRate` took 183 seconds. Earlier
+counts above describe `8ac9e5bf` only.
+
+[Scheduling](collective-booking.md) started with the lost match on
+a coverage probe. Under `build/collective/`, `booking-pilot-01`
+through `-03` give the paired guard samples, `-04` and `-05` the
+raw searches including the six-tick guard with reversed inputs.
+`-06` checks all one-day transitions through nine checkpoints
+at scales 2 through 8. `-07` checks full schedules on three
+exhaustive 4,096-case families plus longer examples. `-08`
+records the 22-date example, disturbances and credit aliases.
+`-09` through `-11` show actual source-model ports, including a
+late start at scale two and a successful return at two clock rates.
+
+`booking-source-01` stopped before simulation. A strict zip included
+the guard among the senders. After restricting it to the senders,
+`-02`, `-03` and `-04` produced the same 15 trace identities.
+Together these use 207,415 chip edges per attempt. Network trace
+SHA-256 `bc716f3ba80c753be4635a40d3ac33cd07cf9c4997b3a191df6e6606fe79619c`.
+The last also checks for the disagreement between RX and BUSY
+in the four specified controls. `booking-proof-01` built the Lean
+optimum and summary laws. These checks precede RTL replay.
+
+### Scheduling proof, December 30
+
+`booking-proof-02` through `-04` rebuilt the generalized stream
+address lemmas and the first event interface. `-05` through
+`-07` checked dates and the whole clock theorem, including the
+bounded tail. `-08` through `-15` checked the wired taps, duplex
+reservations and [the network](collective-booking.md#from-tx-acceptance-to-rx-capture).
+Final dependencies of `Booking.Network.solve` and `Booking.first`
+were propext, Classical.choice and Quot.sound. The optimum
+decoder used propext and Quot.sound. Attempt logs are in
+`build/collective/<tag>/build.log`. This is a Ready execution
+proof with the documented host, preamble and wire assumptions.
+
+### Inverse scheduling, December 30
+
+In `build/collective/`, `booking-pilot-12` compared layers at
+3, 5 and 7 stages. `-13` through `-16` recorded the search by
+rank, forced displacements, interval test and initial anomalies.
+`-17` passed a final empty block without its width, which the
+summarizer rejected. `-18` exercised the explicit identity and
+order examples. `-19` isolated the five feasible counterexamples.
+The replayable [compiler check](collective-synthesis.md#tests-and-counterexample)
+in `booking-search-01/trial.log` reproduced the counts, with at
+most 13,840 forced rows cached in any one survey.
+`booking-unit-01/test.log` reports nine passing tests, including
+three exhaustive calendar families at the raw event level.
+
+### Scheduling panel, December 30
+
+`booking-pilot-20` found the one-bit separation of B and B′.
+`booking-source-05` tested twelve panels with 229,902 chip
+edges. The timing inversion between 18 and 22 dates prompted
+`booking-source-06`, with 221,344 edges, network SHA-256
+`16b112d490937916d95b6734f9138734286ffb8f3fb8043f8fee577cec979e86`.
+`booking-pilot-21` checked the [controlled service comparison](collective-booking.md#source-results).
+`booking-source-07` reproduced all 15 non-panel source traces
+from `-04`. All attempts live under `build/collective/`.
+
+### Synthesis with periodic waits, December 30
+
+`build/collective/synth-proof-01` through `-03` each built a
+new Lean module, ending in `Pinwheel.Collective.SynthesisWord`.
+See the [exact-length theorem](collective-synthesis.md#proof-of-the-exact-interval)
+for arbitrary schedules of permitted waits. Source proofs and
+the executable compiler are tracked. Logs are local.
+
+### Phase translations, December 30
+
+`build/collective/synth-proof-04` through `-10` built the cycle,
+capacity, offset, rotation, even-position, turn and booking
+theorems in order. See the [uniform length tests](collective-synthesis.md#how-much-is-a-wait-position-worth).
+`synth-pilot-01` found two candidates for which a shortest word
+would need separate pauses on one trajectory. `-02` tested all
+4,096 three-date words on seven stages and all 128 seven-date
+words on five stages with a single permitted wait. Each target
+had a unique word. Both confirmed separate pauses. The local
+logs are research observations. The tracked theorems concern
+lengths, with no restriction on the number of pauses.
+
+### Timed holds, December 30
+
+`build/collective/synth-pilot-03` exercised single holds and
+pruning. `synth-search-01` checked both universal durations,
+41,875 prices and 61,072 sparse programs, including the larger
+even-position surveys. `synth-unit-01` passed 15 tests.
+`booking-source-08` ran nine more
+[panels](collective-holds.md#connected-source-comparison),
+133,818 source edges, trace SHA-256
+`cc44111c80dd44ec2bc1773f0d41de47865b7fcb31c04cb90a78f79ebd97da6a`.
+Network sources are tracked. These logs and source traces are local.
+
+### Feedback tour on the frozen gates, December 30
+
+Both checks began at clean `624fd9e9`. The four isolated receipt
+tests passed. The gate-only comparisons validated each complete
+prior RTL result digest and selected the listed suites. The new
+result hashes matched [the planned subset identities](collective-scale.md#checking-the-full-tour-on-the-functional-gates).
+`cmp` agreed on both pairs of result JSON files.
+
+| Under `build/collective/` | Prior RTL | Sessions | Edges | Seconds | Network trace SHA-256 |
+| --- | --- | ---: | ---: | ---: | --- |
+| `tour-pilot-01` | `all-01/rtl/ring.json` | 2 | 128,620 | 105.691 | `4e9543c29effd72757528e9b2b8ad9f278007a658d5a28e7547442934a5d966e` |
+| `tour-01` | `large-01/rtl/ring_large.json` | 3 | 6,082,380 | 4,938.881 | `8abe2067d76a7378476048de08f9e26e90962b37ccad089bdc21cee2d29c1ce9` |
+
+The long run overlapped work on independent studies. The runner
+verified the reference and model inputs at completion. The cited
+attempts are local evidence. No physical timing was modeled.
+
+### Scheduling runner interruption, December 30
+
+`build/collective/booking-01` at clean `f2a9dcd1` compiled RTL
+and opened an empty `rtl/bookings.json`. The suites returned
+generators, accepted by the per-record source pilots. The shared
+runner serializes a complete list, so JSON raised `TypeError`
+before any stimulus ran. Keep the directory. Return lists from
+all four suites and retry under a fresh tag. A local syntax
+check also caught a duplicated fixture assignment while making
+that conversion. Resolve it before retrying.
+
+### Minimum denial count, December 30
+
+`build/collective/synth-proof-11` through `-13` built through
+`Pinwheel.Collective.SynthesisPrune`. [The proof](collective-holds.md#minimum-number-of-vetoes)
+counts waits at the right boundaries and proves that all other
+vetoes can be deleted from a fixed program at once. The existing
+calendar equivalence continues to use the same word-period lemma
+moved to `SynthesisCycle`.
+
+`synth-proof-14` rebuilt both pruning and booking equivalence
+after moving the word-period lemma. All 17 jobs succeeded.
+
+### Booking on the frozen gates, December 30
+
+The list conversion passed the 15 unit tests. At clean `074ebae4`
+the [four suites](collective-booking.md#repeating-the-pin-comparisons)
+in `build/collective/booking-02` passed after 653.130 s. The 36
+cases contribute 175,573, 31,842, 221,344 and 133,818 chip edges
+respectively, 562,577 total per model. Both result SHA-256s were
+`dd2add7278f768d2a241c04cb2ca6c0b4b7dde8aa96725c227a58c3c917db010`.
+The four file pairs compared byte for byte. Both sets of trace
+digests agreed individually with `booking-source-07`, `-06` and
+`-08`. The combined network trace SHA-256 was
+`de7b40aceba7093cc8e05d3f0a9aaaa54eb689c49326c22e1bfa9cd4e84f7de3`.
+These are local source, RTL and zero-delay gate checks.
+
+### Private functions and routes, December 30
+
+Under `build/collective/`, `catalan-pilot-01` compared literal
+clamps to the permutation. `-02` reproduced the short-frame
+alignment failure, `-03` located the two legal residues, `-04`
+checked the repaired routing examples and `-05` selected an
+order witness. `catalan-search-01` checked simultaneous rules
+and compared the composition of the output tables. `-02`
+instead replayed a second word starting from the first output.
+The [survey](collective-catalan.md#first-results) matched.
+`catalan-unit-01` reports 21 passes, though assigning a read-only
+shell variable then failed. The corrected `-02` passed cleanly.
+`catalan-source-01` ran seven cases and 385,494 chip edges,
+network trace SHA-256
+`e058876cf72248068803e2e3d63acc300ac8274d337f86321b16443fcd7a4fc5`.
+`-02` preserved all seven and added a missing leg and a tie,
+432,724 edges in all with SHA-256
+`645d78c1b70c6e02748084cff22633ed808561fac2fde1601724787115b72c9f`.
+
+### Private functions on the frozen gates, December 30
+
+At clean `f3bafc5c`, `build/collective/catalan-01` ran
+[`rules_series` and `itineraries`](collective-catalan.md#replay)
+in 499.715 s. The 41,370 and 391,354 edges give 432,724 per model.
+The two file pairs were byte-identical. Both results hashed to
+`828128c2fa59dacbcccd3ace98e0bbf0c8e7603e5ef07a8d4d3d83abf17a9ab9`.
+All nine source trace digests matched `catalan-source-02`, with
+combined trace SHA-256
+`645d78c1b70c6e02748084cff22633ed808561fac2fde1601724787115b72c9f`.
+This is replay on zero-delay models, including a mixed-rate case.
+
+### Catalan frames, December 30
+
+`build/collective/catalan-proof-01` through `-06` built the
+frame, trajectory, placement, bit, alignment and series proofs.
+[The alignment and duration results](collective-catalan.md#exact-alignment-test)
+quantify over all programs with the given input and output
+origins. [The threshold proof](collective-catalan.md#one-bit-for-each-threshold)
+also establishes the position permutation at arbitrary widths.
+
+### Receive streams for routes, December 30
+
+`build/collective/catalan-proof-07` through `-11` built
+`CatalanGroup` through `CatalanReport`. [The result](collective-catalan.md#from-one-timetable-to-every-receive-stream)
+connects every compiled leg prefix to each participant's
+own capture ledger and the final value to guard completion.
+The network and service hypotheses of `BookingNet` still apply.
+
+### Sorting and programming, December 30
+
+`build/collective/sort-pilot-01` compared the label exchanges
+with the original rank placement for every nonempty wait
+subset and base at widths 2 through 8. All 3,549 tables
+agreed. `catalan-proof-12` through `-17` built the proofs from
+`CatalanSort` through `CatalanCost`, including the computable
+veto decision in `-14`. [The shift test](collective-catalan.md#the-layout-test-is-exact)
+covers arbitrary lists of cuts.
+
+### Time-varying masks, December 30
+
+Under `build/collective/`, `catalan-proof-18` through `-20`
+built [the translation](collective-catalan.md#simultaneous-dates)
+through `CatalanMasked`. `sort-search-01` matched exact
+reachability for 102,408 layouts, including a specific impossible
+shift for each rejection and 206,609 programs on the 15,568
+successful layouts. The nine tests in `sort-unit-01` passed.
+`sort-pilot-02` counted short frames through k=5 and observed
+dependencies between pairs of missing cuts through k=6.
+`front-pilot-01` compared the predicted slot costs of smaller
+[timetable layouts](collective-fronts.md).
+
+### Placement counts and losses, December 30
+
+`build/collective/sort-pilot-03` checked the size polynomial
+through eight labels. `-04` checked distinct probabilities and
+a vanishing factor. `-05` computed the even-phase counts for
+k=3,5,7. `-06` checked the reserve formula against shorter
+origins through 49 labels. `-07` checked the first polygon
+examples. `-08` tested the determinant with repeated weights
+and found that actual calendars distinguish dates.
+`sort-search-02` ran [the combined audit](collective-masks.md#reproduce)
+in 11.684 s. All twelve tests passed in `sort-unit-02`.
+The placement counts use public masks known before execution.
+
+### Timetable compression, December 30
+
+`build/collective/front-pilot-02` checked two complete routes
+under both public assumptions. `-03` chose omission sets with
+incorrect stale results. `front-search-01` passed the exhaustive
+width and [profile comparisons](collective-fronts.md#first-comparisons)
+in 13.494 s. `front-unit-01` passed 18 tests. The twelve
+connected source cases in `front-source-01` used 505,699 edges
+with network trace SHA-256
+`b0d9b53b73ec47f359914a64c4b88584907588d73cf7e67233e0d99710de63d9`.
+For both original eight-leg cases in `catalan-source-02`,
+the two new variants agreed on input services, provider-only
+arrivals, every leg result and all matching offers.
+
+### A library from one reference, December 30
+
+`build/collective/front-proof-01` through `-04` built
+`Front`, `FrontGroup`, `FrontIdentity` and `FrontTrace`.
+[One reference suffices](collective-fronts.md#why-one-reference-suffices)
+even for nonuniformly spaced labels. The equivalence for
+the arrival family uses the consecutive coordinate convention.
+
+### Timetable and repair replay, December 30
+
+`build/collective/front-01` at clean `1b47f750` matched all
+twelve `front-source-01` cases on RTL and the frozen netlist.
+Rechecked every field except the replay partitions and source
+flag. The RTL and gate files compared equal byte for byte.
+The two suites used 55,160 and 450,539 chip edges per model in
+922.652 s combined. Both result hashes are
+`62a4eda22a43ea6dbd1615e74824d2a42df6ec63e0304fa0bf50d92fb3239301`.
+Keep both receipts and traces local with the other
+[collective evidence](collective-protocols.md).
+[Replay commands](collective-fronts.md#replay-on-the-frozen-guard).
+
+`front-proof-05` exposed the bounded maximum in SynthesisMotion.
+`-06` through `-08` built FrontLayout, FrontCarry and FrontChain.
+[The equivalence](collective-fronts.md#the-two-extreme-profiles-decide-the-family)
+allows arbitrary changes of logical coordinates.
+
+### Changing coordinates, December 30
+
+`build/collective/front-pilot-04` accidentally used even
+widths for odd label counts. `-05` used an insufficient
+wrap update. Neither supports a bound. `-06` restored the
+full previous-period maximum and checked a direct rank
+test. `-07` examined repeated transitions up to 520 ordered
+placements in each partition. `-08` compared the consecutive
+rule. `-09` extracted the two-leg example, `-10` played
+132 profiles through each half, and `-11` extracted the two
+identity words. The [shortest pair](collective-fronts.md#two-different-blocks-can-be-cheaper)
+is independently certified. `front-proof-09` through `-13`
+built FrontMotion, FrontWidth, FrontSparse, FrontPanel
+and FrontPair.
+
+### Only release to a real label, December 30
+
+`build/collective/front-proof-14` through `-16` built FrontThin,
+FrontSlots and FrontCaps. `front-pilot-12` checked small
+fixed sparse configurations. `front-search-02` passed a
+first partition. `-03` expanded to the
+[seven-phase comparison](collective-fronts.md#independent-checks)
+in 42.930 s. Seven tests passed in `front-unit-02`. The
+[planar lower bound](collective-planar.md#why-even-one-sender-needs-n)
+uses a mathematical argument outside Lean.
+
+### Arbitrary per-date restrictions, December 30
+
+`build/collective/front-pilot-13` through `-16` tried a more
+general routing search on sparse and alternating examples
+and on varied and planted masks. They needed only the greedy
+first choice. `-17` stopped on an uninitialized counter.
+`-18` checked 25,000 masks after simplification, including
+5,285 accepted. These exploratory outputs led to the
+[direct construction](collective-planar.md#a-direct-construction-without-weights).
+
+`planar-search-01` passed six partitions. `-02` added all
+three-position two-date encoders and passed in 13.782 s.
+`planar-pilot-01` found failures of the two-extreme test.
+`planar-unit-01` passed six tests. See [scope, counts and
+commands](collective-planar.md#implementation-and-evidence).
+No physical flow. Keep the local logs with collective evidence.
+
+`planar-proof-01` through `-07` built Planar, PlanarOrder,
+PlanarMeet, PlanarGate, PlanarMinimum, PlanarDiagonal and
+PlanarExistence. These [strip lemmas](collective-planar.md#checked-strip-lemmas)
+are independent of the Python implementation.
+
+`planar-proof-08` separated the physical layout from its
+allowed graph. `-09` through `-17` built PlanarWheel, PlanarFrame,
+PlanarTests, PlanarRelease, PlanarCompiler, PlanarPrice,
+PlanarExamples, PlanarGroup and PlanarTransfer. `-18`
+rechecked the chain after editing. The [checked statement](collective-planar.md#checked-periodic-compiler)
+includes the variable-slot bound and returns a booking transfer.
+
+### Diagnosing a calendar, December 30
+
+`build/collective/planar-pilot-02` excluded each single
+uniform shift through h=9. `-03` tested the general barrier
+on the largest admissible cap per run through h=7, including
+expansion to the even checkpoints. `planar-search-03` checked
+all smaller caps too, and all test lists at h≤3, in 3.141 s.
+`planar-unit-02` passed ten tests. [Conditions and reproduction](collective-planar.md#complete-characterization-of-effective-tests).
+
+### A stream of comparisons, December 30
+
+At `9d05f181` opened [alignment](collective-alignment.md).
+`build/collective/alignment-proof-01` and `-02` built
+Alignment and AlignmentWords. The LCS result is a theorem
+about the Boolean worker grid and its two output borders.
+
+`alignment-proof-03` through `-06` built AlignmentClock,
+AlignmentLine, AlignmentRows and AlignmentSkew. `-07`
+rechecked after removing a weaker duplicate bound.
+[Signal interface](collective-alignment.md#checked-signal-interface).
+
+### Retiming the alignment pin, December 30
+
+`build/collective/alignment-pilot-01` stopped several search
+partitions at their breadth cap. `-02`, `-03` and `-05`
+tried bounded uniform links, including reads in the next
+frame. Some searches reached the conflict limit. `-04`
+gave an isolated four-tick cell. No single-engine impossibility
+is inferred from these local probes. Logs retain observations,
+not a replayable solver certificate.
+
+`alignment-source-01` tested two guards and a transmitter per
+row. `-02` and `-03` located TX enables. `-04` found a wrong
+prediction for a control. A late vertical tap moves repeated
+contacts to tick one. `-05` checked that the two misses in
+the relay give 11, not 10. `-06` produced the twelve
+[comparison traces](collective-alignment.md#first-source-results-and-pin-comparison)
+at 902,616 edges (ordered by label, SHA256
+`02d6df5a567e9ba9ddd5435b2cc53beba389ac3d16875c64554aa8cd91586283`
+of label, space, reference SHA256 and newline per session).
+Added the report-only check before committing at `68eab567`.
+
+`alignment-proof-08` through `-12` built AlignmentCell,
+AlignmentRelay, AlignmentTail, AlignmentStage and AlignmentArray.
+See the [row and matrix conclusions](collective-alignment.md#from-two-ready-engines-to-a-rectangular-processor)
+for the runtime assumptions.
+
+### Alignment through the host port, December 30
+
+`build/collective/alignment-01` replayed `alignments`,
+`alignment_controls` and `alignment_long` from the clean
+`68eab567` tree. RTL and frozen guard-03 functional gates
+took 1,014.884 s together. Both result hashes were
+`010854f0becfc19b4a7dfb00fe9ab5394214fb660aba183439713a66858002ea`.
+All 12 reference hashes matched `alignment-source-06`.
+Each model ran 430,746, 29,646 and 442,224 chip edges
+respectively. [Outcomes and limits](collective-alignment.md#digital-result).
+
+`alignment-proof-13` through `-15` built AlignmentSource,
+AlignmentPort and AlignmentSuppliers, connecting the
+[logical receive histories](collective-alignment.md#supplying-the-matrix-and-checking-each-answer)
+to arbitrarily many wired providers per row.
+
+### One text per transmitter, December 30
+
+At `25717a51` opened the [serial alignment test](collective-serial-alignment.md).
+`build/collective/serial-pilot-01` checked 5,580 pulse
+model cases. `serial-source-01` ran the first six-letter
+pattern, consuming 37,430 chip edges. `serial-source-02`
+ran eight probes with 867,562 edges in 36.11 seconds.
+Sorted reference group hash as for alignment
+`f4280fd200f396edd6fb1db52eab70c41dd565d0b4581c584c85c486d1c91ff1`.
+The two alignment unit modules passed ten tests after
+sharing the TX enable generator.
+
+### Counting the history of a vertex, December 30
+
+At `a3f433a0` opened [remoteness](collective-remoteness.md).
+`build/collective/remoteness-proof-01` through `-05`
+built Remoteness, RemotenessCode, RemotenessRecover,
+RemotenessPlay and RemotenessStrategy. The [recovery bound](collective-remoteness.md#a-count-can-be-a-lossless-recording)
+applies to all order-reversing maps from zero. The game
+interpretation is specific to successor vetoes.
+
+### Serial alignment at the digital boundary, December 30
+
+`build/collective/serial-01` ran `serial_lcs` and
+`serial_long` at clean `a3f433a0`. RTL and functional
+guard-03 gates each matched 440,662 then 426,900 chip
+edges. The result hash on both models was
+`b4e785aacdb5917145239910e5a6fd803c83f56d0bbb0912e6b84ea72b011631`
+with 929.167 seconds combined runtime. Reference hashes
+also match all eight `serial-source-02` probes.
+[Measurements and comparison](collective-serial-alignment.md#digital-result).
+
+### Expiring vetoes, December 30
+
+At `89972fe3`, `build/collective/remoteness-pilot-01` found
+examples of hot start, stale owner and delayed veto errors.
+`remoteness-source-01` ran two seven-chip graphs totaling
+27,580 edges. `remoteness-search-01` exhausted all 1,052,740
+cases in 11.059 s. `remoteness-source-02` passed the
+13 [planned comparison cases](collective-remoteness.md#first-circuit-and-comparison),
+445,722 edges, reference group hash
+`1320f628f4c30cfc5497671294f8d488cd75561ca7f16201d5ef98c36133b079`.
+Six unit tests in `test_collective_veto` also passed.
+
+`strobe-proof-01` through `-04` built Strobe, StrobeWindow,
+StrobeClear and StrobeBoard. The `Board` theorem assumes
+the stated update function on each data strobe.
+
+### Timed game values, December 30
+
+`build/collective/remoteness-01` on clean `59dfcd3f` ran
+`positions`, `position_controls` and `pulses`. RTL and
+functional guard-03 gates each matched 325,964, 25,610
+and 94,148 edges respectively. Both result hashes were
+`89a8ce1f664ebab9ad5f8e14c40673d547361252d26327017d8923a6d28143ab`.
+Combined time 500.387 seconds. All 13 reference hashes also
+matched `remoteness-source-02`. The later proof builds
+`strobe-proof-05` through `-07` checked StrobePulses,
+StrobeWires and StrobeGame from duplex clocks through
+[game values](collective-remoteness.md#from-public-pins-to-game-values).
+
+### Layered routing with private graphs, December 30
+
+At `42bcf455` opened [relations](collective-relations.md).
+Under `build/collective/`, `relations-pilot-01` established
+the clamp edges and `-02` predicted timing faults.
+`relations-cost-01` checked the two-party rank directly
+through ten edges and GF(2) coefficients on shapes up
+to 18 edges. `relations-design-01` and `-02` compared
+lane counts, shapes and host schedules.
+`relations-rings-01` passed 1,312 rotating layouts.
+The seven tests in `test_collective_relations` also passed.
+
+| Attempt | Sessions | Edges | Sorted reference group hash |
+|---|---:|---:|---|
+| relations-source-01 | 8 | 132,660 | `29deafaf9507fcc4075240e67c96958c9ab7a2b01d9df295a6b56c6bf5029503` |
+| relations-source-02 | 7 | 465,976 | `b0b7ebeecffb77ea75cc18fd57f1d2529cbc06d0edbe8f25b594578e92935977` |
+| relations-source-03 | 2 | 2,245,432 | `e5a14056000b33651a7ded036a8f6a12b4f5a75606eaddd8ec824a989737a28e` |
+
+Sorted hash uses the same name, space, hex, newline
+concatenation as alignment. The last attempt took 107.33 s.
+[Replay panel](collective-relations.md#replay-panel).
+
+### Counting path unions, December 30
+
+`build/collective/crossing-proof-01` through `-10` built
+CrossingSpan, Layers, Rank, Dialog, Trim, Send, Enum,
+Count, Scale and Local under the Crossing prefix.
+[The general costs and the 24-crossing instance](collective-relations.md#the-exact-price-of-an-ordinary-conversation)
+are kernel checked. The four declarations `Book.optimal`,
+`Book.both`, `cost` and `common` printed just the three
+standard axioms. These proofs compare ordinary serial
+conversations. No circuit correspondence is assumed
+in the lower bound.
+
+### Stationary tap and message costs, December 30
+
+`build/collective/meeting-proof-01` through `-08` built
+MeetingOrbit, Layout, Price, Turn, Read, Control, Stack
+and Payload under the Meeting prefix. `Layout.price`,
+`Covers.sample`, `Covers.correct`, `packed` and
+`price.received` print just the three usual axioms.
+[The schedule and two lower bounds](collective-relations.md#exact-cost-on-the-rings)
+concern independent preloads and simultaneous updates.
+
+### Wired transitions, December 30
+
+`build/collective/transit-proof-01` found a rewrite that
+still assumed high polarity. `-02` rebuilt the game using
+the shared train. `-03` through `-06` built TransitLabel,
+Clamp, Wires and Read. `Strobe.Wires.solves`,
+`Transit.Clamp.wave`, `Circuit.read` and `Circuit.count`
+print only the three standard axioms. See
+[the Ready assumptions](collective-relations.md#results-for-arbitrary-networks).
+
+### Route decision from a duplex reader, December 30
+
+`build/collective/transit-proof-07` through `-09` built
+TransitLink, Code and Answer. `Link.Lead.exec`,
+`Circuit.answer` and `panel` printed only the three
+standard axioms. See the [reduction to a particular
+RX bit](collective-relations.md#from-an-owners-tables-to-a-received-bit).
+It is for the simultaneous layout.
+
+### Early writes and immediate reuse, December 30
+
+`build/collective/fold-proof-01` and `-02` built FoldStep
+and FoldProduct. `Fold.exactCondition` used propext and
+Quot.sound, `Fold.product` also Classical.choice.
+[The phase change criterion](collective-turnaround.md#which-paths-does-the-phase-change-introduce)
+is exact on all starting sets. It has no electrical
+delay model.
+
+### Relation network replay, December 30
+
+`build/collective/relations-01` at clean
+`9b42aca2977f1d770101b6bd638dc6ca4cbfe041` finished in
+3,603.588 s. `paths`, `path_controls`, `crossings` and
+`crossing_large` matched all 17 source records above,
+2,844,068 chip edges per model. The sorted group
+reference hash was
+`c8e9a1fb65d0d23359214fb27a11d95495470b7741b636a0a2a47ddf8b05fbe0`.
+Identical RTL and guard-03 functional gate result hash
+`ab8f555622dffd017a1dbe2b64c5af453e658a3dfc8024129be23c6da143cb2b`.
+Compared the suite JSON bytes directly and checked every
+source field except partition metadata and source-only
+mode. [Decision and limits](collective-relations.md#replay-decision).
+
+### Closure and trajectory criteria, December 30
+
+`build/collective/concept-proof-01` through `-04` built
+ConceptStep, Column, Layer and Chain. `expressive`,
+`economical`, `exactCover` and `achievable` use only the
+three standard axioms. These are [incidence equations
+and composition results](collective-closures.md#what-the-two-passes-buy)
+without pin timing hypotheses.
+
+### Shared direction, December 30
+
+In `build/collective/`, `turn-test-01` and
+`turn-pilot-01` exposed stale partial RX on 3×2.
+`turn-test-02` passed after invalidation. Pilots
+`-02` and `-03` predicted both large runs and timing
+faults. `turn-test-03` caught a reused local variable
+for clamp start during the period generalization,
+fixed in `-04`. `turn-pilot-04` caught startup in a
+delayed B reading, `-05` checked the lead adjustment
+and `-06` selected the wider controls. `turn-test-05`
+passed all 14 relation and direction tests. The source
+groups, each with a sorted reference hash, were
+
+| Attempt | Sessions | Chip edges | Hash |
+|---|---:|---:|---|
+| turn-source-01 | 3 | 144,759 | `8cb04b833b1350ecbc6d6733750c33abcad4aee084bfc591d4a9a5bbdbb6d1c0` |
+| turn-source-02 | 2 | 1,719,256 | `2238513d0ab36d84fae637421213b77d84d4f6e8ac3d87544b61211bd24f073b` |
+| turn-source-03 | 3 | 83,286 | `2ee16cf19b08cd0b3e75d8ddb16277e29b86cd281137203f0d830aa266c9ae12` |
+| turn-source-04 | 7 | 317,933 | `e5956d80801b215a4cdfbf6aac461745d6ed4a9e01c0480910a8beeead8cceb5` |
+
+Compared both owners' returned vectors in `-02`
+against all 24 outputs of each `relations-source-03`
+session. [Gate panel](collective-turnaround.md#timing-results-and-proposed-replay).
+
+### Simultaneous one-hop propagation, December 30
+
+`build/collective/rotation-proof-01` through `-09` built
+RotationModel, Time, Separate, Limit, One, Blocks, Sweep,
+Circuit and Law. `Rotation.lower`, `law`, `sparse` and
+`examples` printed only the standard three axioms.
+[Exact threshold](collective-rotation.md#exact-result)
+at the level of arbitrary closure trajectories.
+
+### Composition, December 30
+
+`build/collective/concept-proof-05` and `-06` built
+ConceptLoop and Fuse. `repeatAll`, `fuse` and `foldAt`
+use only standard axioms.
+[Repetition and fusion](collective-closures.md#when-to-repeat-and-when-to-fuse).
+
+### Trigger cost, December 30
+
+`build/collective/pairs-proof-01` through `-10` built
+PairsModel, Columns, Sizes, Taps, Parts, Convex, Balanced,
+Stage, Budget and Law. `Pairs.law`, `lower` and `feasible`
+use only the standard three axioms. `examples` uses none.
+[Exact cost](collective-closures.md#exact-price-of-the-pair-trigger)
+for arbitrary programs in the stated interaction model.
+
+### Composing serial communication bounds, December 30
+
+`build/collective/formula-proof-01` through `-11` built
+FormulaIndex, Selector, Product, Full, Input, Count, Array,
+Rank, Dialog, Options and Classes. `Exact.same`,
+`Rated.cost`, `priced` and `replay` use only the
+three standard axioms. `Formula.size` uses none.
+[Two exact costs for independent formulas](collective-formulas.md#result).
+
+### Direction replay, December 30
+
+`build/collective/turn-01`, clean `65828b91`, took
+2,823.521 s. Replayed all four groups listed under
+[Shared direction](#shared-direction-december-30) with
+the [specified inputs](collective-protocols.md#replay).
+15 sessions, 2,265,234 chip edges per model. Combined
+reference digest
+`c77fa0bbcf0d9657b32b1b9571b590150f0204f61da5c83d9d2cc9433f9289c7`.
+Identical RTL and functional gate hash
+`8f3f57f0092a1002651e40275d268a94152353f7f0091aabd04b3ffc7e2f50d1`.
+Compared suite bytes directly and every source field
+apart from partition and source-only metadata.
+[Decision](collective-turnaround.md#replay-decision).
+
+### Order dimension, December 30
+
+`build/collective/pooling-proof-01` and `-02` built
+PoolingOrder and Embed. `Pooling.cost` uses just the
+three standard axioms.
+[Decoding and order](collective-dimension.md#the-order-test-is-exact).
+
+### Programmable closures, December 30
+
+`build/collective/context-pilot-01` checked five pulse
+predictions. `context-source-01` failed at 372, `-02`
+kept the mismatching pre-edge trace excerpt. Each used
+13,881 chip edges. `context-source-03` passed on the
+revised clamp with 13,881 edges, sorted reference hash
+`155982f3757d59e57deaf46335f46bb8e371d85981e78d62357cc47062288ce4`.
+`context-pilot-02` and `-03` identified lag controls.
+`context-test-01` passed 7 tests. `context-source-04`
+passed 11 sessions with 1,887,816 chip edges, hash
+`743d55a291fcf9c5e3a11c4058c5f9770d6b86caa08d22cfbb011b93608e4a33`.
+`context-test-02` passed 22 tests including timing,
+turnaround and relation regressions after allowing
+transmit-only sources in the shared guard checker.
+[Decision and replay panel](collective-closures.md#results-and-replay-choice).
+
+### Four exact widths, December 30
+
+`build/collective/pooling-proof-03` through `-12` built
+PoolingPlan, Separate, Budget, Probe, Limits, Levels, Path,
+Forced, Canonical and Law. `Pooling.reduced`, `decoded`,
+`canonical` and `exampleBounds` use only standard axioms.
+[Decision](collective-dimension.md#exact-widths).
+
+### What a passive word must reveal, December 30
+
+`build/collective/pooling-proof-13` through `-20` built
+PoolingLabels, Full, Rigid, Recover, Sheet, Signals, Reach
+and Pairing. Axiom reports for `Tight.rigid`, `iffRecover`,
+`Recover.pair`, `disclosure` and `coupled.exception` showed
+only standard axioms. [Result](collective-rigidity.md).
+[Adjusted the proposed clamp phase](collective-options.md#clearing-phase-correction)
+using the measured prior boundary before running that experiment.
+
+### Optimal wires and thresholds, December 30
+
+`build/collective/pooling-proof-21` through `-25`
+built PoolingThreshold, Stack, Match, Offer and Attain.
+`Bounded.budget`, `packed` and `attain` used only standard
+axioms. [Result](collective-rigidity.md#the-temporal-code-is-forced-too).
+[Additional readout test](collective-options.md#return-an-implementation-for-every-requirement).
+
+### Serial and feedback answers, December 30
+
+`build/collective/option-proof-01` through `-09` built
+OptionsRead, Prefix, Talk, Block, Least, Codes, Switch,
+Announce and Bridge. Axiom checks for `exactDate`, `sameDate`,
+`implementation` and `Run.balance` showed only standard
+axioms. [First-date cost](collective-formulas.md#yes-at-these-dimensions)
+and [paired answer law](collective-options.md#the-output-laws).
+
+### Closure replay, December 30
+
+`build/collective/context-01`, clean `b0e1ceed`, took
+2,508.338 s. All five suites specified in
+[the closure study](collective-closures.md#results-and-replay-choice),
+[standard inputs](collective-protocols.md#replay).
+12 cases with 1,901,697 chip edges per model.
+Sorted reference hash
+`0a3e62ecbffd3bdcabea29f089df5e4294be239b07610025fe9b07336303f138`.
+Identical RTL and functional gate digest
+`7bc5a401adcd9d1704906506374eb010a1283b5f767073a7d934c480847cc64f`.
+Direct byte comparison of suite JSON and field comparison
+against `context-source-03` and `-04` (except partitions
+and source-only marker). [Decision](collective-closures.md#digital-replay).
+
+### Reuse of the Ready guard, December 30
+
+`build/collective/option-proof-10` rebuilt StrobeGame
+and TransitAnswer with the [variable duration](collective-options.md#reuse-the-strobe-proof).
+Strobe word, active and waiting states now accept an
+optional duration with the old encoded three as default.
+No instruction or machine change.
+
+### Allocation by timed offers, December 30
+
+`build/collective/option-pilot-01` confirmed predicted
+events, RX and costs on the controls. `option-test-01`
+passed seven model tests. `option-source-01` passed
+23,796 edges, reference
+`423e71f6563b7a96354a9c9e27eaeb7691f5642443118817b28603d69eb57bbb`.
+`option-source-02` passed the remaining seven sessions,
+1,960,128 chip edges, sorted reference hash
+`0638d7cabca77767dd171f5aab3efac8ebac1c54197d5961308f70e1aa802566`.
+`option-pilot-02` checked frame times, costs, changed
+inputs and reply equality from those records. Added
+explicit packet, selection and displacement checks for
+replay. `option-test-02` passed 15 tests including
+the closure array. [Result and replay budget](collective-options.md#source-result-and-replay-choice).
+
+### Alternating guards, December 30
+
+`build/collective/alternate-proof-01` through `-10`
+built AlternateTick, Boot, Drain, Clear, Layer, Frame,
+Train, Law, Options and Report. Axiom checks on
+`Alternate.finish`, `Machine.go`, `select` and `answer`
+found only standard axioms.
+[Contract and result](collective-alternating.md#result-at-the-guard-interface).
+
+### Alternating drivers, December 30
+
+`build/collective/alternate-proof-11` through `-20`
+built Supply, Duties, Wave, Clamp, Rhythm, Phases,
+Harness, Rig, Data and Nets. `-21` through `-23`
+allow a choice of physical pin for each guard output.
+`-24` and `-25` connect the two banks. `-26` derives
+empty RX and TX histories at first reservation and
+`-27` rebuilt the full result. Only standard axioms
+for Show.onPin, Served.pristine and Wiring.report.
+[Decisions and remaining premises](collective-alternating.md#from-commands-and-connections).
+
+### Exported assignments, December 30
+
+`build/collective/alternate-proof-28` through `-33`
+built Export, Samples, Prefix, Timestamp, Votes and
+Assignment. Axiom checks on Served.exported,
+Wiring.index, Codes.votes and Wiring.assignment
+found only standard axioms.
+[Receiver result and assumptions](collective-alternating.md#at-the-receiver).
+
+### First window replay, December 30
+
+`build/collective/option-01/passed.json`, clean
+`086d8ac9551d12a7b7642d002b54e1c883826869`,
+2,041.291 s. Eight sessions. RTL and functional
+guard-03 gates each checked 1,983,924 chip edges,
+equal result hash
+`45838a2fc982dd8ecec2e3c1d5b854030aef6febca5abe3db21c281653247887`.
+Byte comparison of all four pairs of suite files passed.
+Sorted source trace hash
+`58449e2b06f8e4fa3cd38075f599289c0f62c71081002b9791d33c6948d01df2`.
+Compared all records with `option-source-01` and
+`option-source-02`, excluding only partition metadata
+and the source-only marker. [Result](collective-options.md#replay-and-limit).
+
+### One tick on each input, December 30
+
+[Comparison, source results and replay decision](collective-skew.md).
+`build/collective/skew-pilot-01` confirmed the ideal
+contact predictions. The name `skew-source-01` was already
+in use, refused by mkdir. Both old skew-source sets
+remain unchanged. New source records use `aperture-`.
+All 13 options and skew tests in `aperture-test-01`
+passed. `aperture-pilot-02` checked packet equality,
+aggregate host costs and case hashes.
+
+| Source run | Cases | Chip edges | Sorted source trace hash |
+| --- | ---: | ---: | --- |
+| `aperture-source-01` | 8 | 194,334 | `6ee0304ba2c1ddd46e336408bb2ffc94a3f05367b9b1503c46ad2a9e68f2bc5f` |
+| `aperture-source-02` | 4 | 3,558,840 | `9ee0d243fd7fec29861254b80b5d44fcfbc15f744d6532f32a845a89bea7c513` |
+| `aperture-source-03` | 4 | 95,184 | `8afcae6d0be956f120d26ffdeb426f6dec9b9c1a7ceb350a9439f73a5a2f3236` |
+
+Use `-03` for the four controls. The beyond-budget
+case changed the active grant alone. The earlier
+`-01` exceeded budget by one tick on both grants
+producing the same wrong answer. The three other
+controls have identical trace hashes. Combined hash
+for replay using the later controls
+`4be1bcecdfdff23b416e22f13a266ed38f7413c28c26fec6084dcc7073261882`.
+
+The first two digital proof steps, `skew-proof-01`
+and `-02`, built SkewTest and SkewClear. A contact at
+offset zero or one always covers the four-tick
+transmit interval needed at the next aperture. The
+two pre-test ticks suffice to clear simultaneous
+populations when a guard can still be inhibited at
+the leading tick. Wiring and network proofs in progress.
+
+### A common deadline under varying lags, December 30
+
+`build/collective/skew-proof-03` and `-04` expose
+the two-clock preparation interval and remove the
+quiet gap after the final clear. `-05` through
+`-12` built Together, Layer, Train, Law, Delay,
+Harness, Boot and Index. Only the standard axioms
+for Skew.finish, Harness.wire, Machine.go and
+Assembly.stamp. [Scope](collective-skew.md#the-feedback-proof).
+
+### Delayed drivers and FIFO observations, December 30
+
+`build/collective/skew-proof-13` and `-14` built
+Duties and Wave. Shared mask lemma and old instance in
+`alternate-proof-34` and `-35`, downstream build in
+`skew-proof-15`. `skew-proof-16` through `-22`
+built Clamp, Driver, Limit, Masks, Offers, Compose
+and Links. Shared RX transport and old instance
+in `alternate-proof-36` and `-37`, downstream
+build in `skew-proof-23`. `-24` and `-25` built
+Replies and Assignment. Axiom checks for both
+Wiring.assignment theorems, Skew.Wiring.result and
+Skew.Late.clock found only standard axioms.
+[Result and limits](collective-skew.md#the-assignment-under-changing-delays).
+
+### Cost of a question and of one observer, December 30
+
+Under `build/collective/`, `query-proof-01` through `-04`
+built the arbitrary-output quotient and probes at
+`ab1cd412`. `-05` through `-14` built the population,
+threshold, enumeration and [cost results](collective-queries.md)
+at `71686aa5`. `quota-proof-01` through `-05` built the
+[serial endpoint argument](collective-queries.md#exact-two-party-costs-for-the-512-window-family)
+at `7d5ea94b`. The single-guard observer built under
+`ordinal-proof-01` through `-03`.
+Only standard axioms in Query.quotient, canonical, canonical2,
+timed, Decodes.full, Quota.quota12, price, sameQuota, and
+both [listener results](collective-order-statistics.md#generic-listener)
+stamp and total. No pin result follows from these checks alone.
+
+### Bounded-lag feedback replay, December 30
+
+`build/collective/aperture-01/passed.json` from clean
+`31f00abf`, 3,352.83 s. [12 sessions](collective-skew.md#digital-replay),
+3,753,174 edges per implementation. RTL and guard-03 functional
+gates suite digest
+`39312d20cc86580bea148bbcb0a18c7c3bd737af9e2eefb44207d6999799e00b`.
+Checked suite byte identity and all source fields except
+partition/source-only metadata against `aperture-source-03`
+(controls), `-02` (large) and `-01` (four small cases).
+Sorted reference trace digest
+`4be1bcecdfdff23b416e22f13a266ed38f7413c28c26fec6084dcc7073261882`.
+Preserve the earlier two-delay control separately. Local
+generated outputs and [replay dependencies](collective-protocols.md#replay)
+only. No physical qualification.
+
+### Executable question compiler, December 30
+
+`build/collective/stat-test-01/run.log`, 17 tests across
+queries, statistics and skew. `query-enum-01/run.log` from
+`PYTHONPATH=scripts python3.12 -B -m collective.query_search`
+compared every Boolean question through four rows with
+independent sensitivity and every possible support family.
+[Counts, scope and converse](collective-queries.md#executable-compiler-and-converse).
+The test run used the new statistic listener mode too,
+before replay. These are host checks.
+
+### Order statistics at the pins, December 30
+
+`build/collective/stat-source-01` captured four controls
+and four small cases, `stat-source-02` the five large
+[listener results](collective-order-statistics.md#four-queries-at-once).
+Sorted reference digest over 13 cases and 4,912,770 edges
+`5c3985025e7739e0b9ca473f9ca961cdae7d16b5dcec8de257e48c52a00987ed`.
+After comparing all 1,044 replies in the 12-column pair,
+added that equality to the replay oracle. Same resource
+limits. One-tick time model, two ticks on a single path
+for the failure. No physical acceptance.
+
+### Order statistics from digital executions, December 30
+
+`build/collective/ordinal-proof-04` and `-05` rebuilt clearance
+and the existing assignment theorem. `-06` through `-10`
+built the five pieces of the
+[listener and answer proof](collective-order-statistics.md#from-the-pins-to-the-question).
+Only standard axioms in Ordinal.Probe.observe, quota,
+Ordinal.assignment and Skew.Wiring.assignment. Conditional
+Ready result. Rebuild from source. No run depends on a
+hand-edited generated input.
+
+### Order statistics replay, December 30
+
+`build/collective/stat-01/passed.json` at clean `bda002bd`,
+4,023.103 s. [All 13 sessions](collective-order-statistics.md#digital-replay)
+at RTL and guard-03 functional gates, 4,912,770 chip edges
+each. Both digests
+`1d9a8110b66e846693148a35858779586cc1a3d6dff2762abff02493e22203d8`.
+Compared the suite bytes and source fields with `stat-source-01`
+and `-02` excluding partitions and source mode. Recovered
+the same sorted reference digest
+`5c3985025e7739e0b9ca473f9ca961cdae7d16b5dcec8de257e48c52a00987ed`.
+Local outputs and [dependencies](collective-protocols.md#replay)
+only. Preserve the out-of-budget control and receipt.
+No timing or board acceptance.
+
+### One bit and its future states, December 30
+
+`build/collective/future-proof-01` through `-14` built
+the [finite lattice](collective-lattices.md#how-much-can-one-bit-remember)
+modules. Only standard axioms for Future.criterion, paint.unique,
+optimal, monotone, Separates.canonical, universal, displays and
+Separates.restrict. Enumeration, chain packing and decoder
+results are logical existence theorems. Local logs reproducible
+from source. No protocol timing claim.
+
+### Quota allocation at the pins, December 30
+
+Under `build/collective/`, `alloc-pilot-01` to `-03` tested
+pulses, a 30,030-edge prototype and sizes. `alloc-source-01`
+covers four controls and five edge cases. `-02` covers the
+two [paired experiments](collective-allocation.md#decision-to-replay).
+13 source cases, 3,133,086 edges, sorted reference digest
+`706978416eb5ad3c73450410161bd7f3e9241ab60e0af032463ca62bb1f92aca`.
+`alloc-test-01` passed 13 tests for allocation and statistics.
+`alloc-comparison-01/trial.log` compared the input timelines
+per tick (including framing), programs, networks and replies
+for each pair. Preserve the over-budget sample fault. Digital
+source only.
+
+### Stable allocation and conservation, December 30
+
+`build/collective/allocation-proof-01` through `-05` built
+the [stream laws](collective-allocation.md#conservation-at-a-cut).
+Only standard axioms in Allocation.unique, conservation,
+Tail.report and Tail.credit. These are independent of the
+digital implementation. Rebuild from source.
+
+### Digital allocation composition, December 30
+
+`build/collective/allocation-proof-06` through `-18` built
+the [physical-to-stream rules](collective-allocation.md#digital-composition-rule)
+and their arbitrary-depth composition. Only standard axioms in
+Allocation.system, count, tight, Timed.beat, Beat.tail,
+Receives.award, Alarm.read and Stage.result. Rebuildable
+proof logs. Conditional on the documented digital contracts.
+
+### Allocation replay, December 31
+
+`build/collective/alloc-01/passed.json`, clean `805666ea`,
+2,675.677 s. Recovered the complete receipt after the
+session interruption. [13 sessions](collective-allocation.md#digital-replay)
+and 3,133,086 chip edges per model. Compared all four
+suite files byte for byte. Combined result for RTL and
+functional gates alike
+`be35523c044fbc041b55a6e653a60be051f399fa32bc314a244942f9b639b6e1`.
+Checked against `alloc-source-01` and `-02`, excluding
+partitions and source mode. Same sorted trace digest
+`706978416eb5ad3c73450410161bd7f3e9241ab60e0af032463ca62bb1f92aca`.
+Preserve the receipt, failed-aperture control and the
+[local dependencies](collective-protocols.md#replay).
+No physical qualification.
+
+### Hall deficiency, sensitivities and return alphabet, December 31
+
+`build/collective/hall-proof-01` through `-16` built the
+[assignment and interface proofs](collective-hall.md#evidence).
+Only standard axioms in Ordered.maximum, Checked.maximum,
+Sweep.tight, least, greatest, raise, lower, offer, withdraw,
+Paid.service, Return.decode, Same.pull, Prefix.compose and
+exactTests. Rechecked the import of HallVisible after its
+build completed. No return circuit is assumed by these
+interface proofs.
+
+`hall-pilot-01` through length 8, `hall-search-01/run.log`
+through length 13 (11.066 s), `hall-test-01` four tests.
+Independent solver, all small perturbations, signature
+enumeration and two-job examples. Rebuildable local outputs.
+No chip edges or gate evidence in this step.
+
+### Deadline panel and return timing, December 31
+
+Under `build/collective/`, `hall-pilot-02` checked three
+mask edges (4,452 chip edges). `-03` and `-04` checked
+polarities and the pulse control with a 30,248-edge
+prototype. `-05` and `-06` record a failed and corrected
+[reachability prediction](collective-hall.md#a-failed-propagation-hypothesis).
+`hall-test-02` passed 16 host tests. `hall-source-01`
+covers controls and small cases. `-02` covers the two
+chains and the 512 panel. 15 sessions, 4,390,072 edges,
+sorted trace digest
+`912c07cce337ff7462eb528e776508f84ef2f0236f7537a5334051266d25c690`.
+Source model only. Preserve negative controls and paired
+trajectories.
+
+`mirror-proof-01` to `-05` include the generalized sensing
+rule, an intermediate rewrite failure at `-02` resolved
+by explicit sense equalities at `-03`, the same-phase
+completion observation and idle after masks. Rechecked
+HallProbe after changing the shared proof. The guard-03
+circuit is unchanged.
+
+### All optimal certificates by local choice, December 31
+
+`build/collective/preference-proof-01` through `-04`
+built the [private-preference rules](collective-preferences.md#a-projection-onto-all-optimal-certificates).
+Checked standard axioms of guide, Guide.priority, Guide.fixed,
+Closer.antisym, Guide.mono, image, Guide.project, Series.priority
+and Series.uniform. Rebuildable local logs. Assignment and
+date calculus only.
+
+### Two phases and reversal, December 31
+
+`build/collective/mirror-proof-06` to `-11` built the
+[guard lemmas](collective-preferences.md#a-return-stage-from-actual-guards).
+Only standard axioms in Solid.line, Blocked.long,
+Blocked.short, reflect, vetoWindow, waitFree, Bank.select
+and Bank.read. Regenerable local builds. Conditional on
+wiring and launch, with no new simulations.
+
+### Scheduling decisions from contacts, December 31
+
+`build/collective/mirror-proof-12` to `-18` built the
+[row and whole panel](collective-preferences.md#composing-a-whole-panel).
+Checked standard axioms in Front.sendOn, Back.answer,
+Monitor.measure, space, Wired.run, Wired.decide,
+Decision.lower, Decision.upper, phases, Bar.window and
+Bar.stop. Conditional transition proofs, rebuildable logs.
+No assumptions about a host changing programs mid-flight.
+
+### Four clocks per date, December 31
+
+`build/collective/timed-proof-01` through `-06`
+built the [strobe and first-free chain](collective-timed-formulas.md#the-five-clock-handoff).
+Only standard axioms in clock, Beat.share, Listen.fire,
+frontier, operate and Linked.observe. Local regenerable
+proof logs, no physical runs.
+
+### A compiler with a timing contract, December 31
+
+`build/collective/timed-proof-07` to `-12` built the
+[formula compiler](collective-timed-formulas.md#the-compiler).
+Only standard axioms in Runs.splice, Correct.both,
+Correct.either, Formula.cost, Formula.correct and
+Formula.execute. Conditional transition proof, no new
+simulations, rebuildable local outputs.
+
+### Dates, decoder order and priority rules, December 31
+
+`build/collective/timed-proof-13` through `-17`
+built the [canonical chain and menu](collective-timed-formulas.md#one-date-for-a-priority-decision).
+Checked standard axioms in Runs.trimmed, sectionOf, order,
+floor, Menu.cost, Menu.correct and Menu.execute. The general
+price lower bounds are written arguments. Regenerable local
+builds.
+
+### The blind interval as a computation, December 31
+
+`build/collective/team-proof-01` through `-11` built the
+[two readings](collective-teams.md#the-invariant).
+`-08` includes the corrected permitted high interval
+and rebuild through the shared bus. Checked standard
+axioms in Sends.drive, Window.pay, Scan.remaining, gate,
+Network.count, Reader.select, Answer.decode, Selection.read
+and Network.response. Conditional Ready proofs and local
+regenerable build outputs. No change to silicon.
+
+### A passive listener and a counter, December 31
+
+`build/collective/passive-proof-01` to `-08` built
+[the lower bound](collective-teams.md#a-limit-reached-by-counting-switches).
+Only standard axioms in mark.exact, half, packed, sparse,
+Allowed.small, length, adjacent and scale. Rebuildable
+logs, no simulation of the large set of passive listeners.
+
+### All allocation returns on pins, December 31
+
+`build/collective/hall-01` at `763b3064` passed
+[all 15 sessions](collective-hall.md#checking-the-full-replay)
+in 5,123.745 seconds. The sorted trace digest matches
+`hall-source-01` and `-02`. Full suite JSON matched
+between RTL and guard-03 functional cells, result digest
+`211096acd17b588daa94c3665fe6bd66915b1be4c8858cee970324c0b10c76c8`.
+Checked all source fields except replay partitioning and
+mode. Keep these local records and the skew control. No
+physical acceptance.
+
+### Exact price and adaptation, December 31
+
+`build/collective/passive-proof-09` through `-16` built
+[the augmented packing, adaptive paths and matching list](collective-teams.md#the-exact-price-of-waiting-for-one-match).
+Checked standard axioms in index.exact, few, paths,
+history, direct, misses.exists, compile and samePrice.
+Symbolic test counts, no materialization of huge lists.
+Local build logs can be regenerated.
+
+### Ordered formulas on pins, December 31
+
+In `build/collective/`, `timed-search-01` and `timed-test-01`
+passed the [layout search](collective-timed-formulas.md#exhaustive-price-check)
+and seven tests. `timed-source-01` and `-02` hold the
+34 simultaneous source cases, 4,340,340 chip edges, digest
+`e7644c364c4a54edcd6000c79e261824bd61f8646cdcbe9680762e6677483ebd`.
+Includes the isolated two-tick error. Retain all cases for
+comparison. The search log can be regenerated.
+
+### Polarity in the history bound, December 31
+
+`build/collective/passive-proof-17` to `-21` built the
+[weighted path bound](collective-teams.md#a-bound-for-either-polarity).
+`-19` rebuilds the common incidence bound and dependencies.
+Only standard axioms in firstClause, choices, region.price,
+missing.width, Record.estimate and polarities. Rebuildable
+logs.
+
+### A single-bit question, December 31
+
+`build/collective/passive-search-01` tested local signed
+truth tables, the [existence estimate](collective-existence.md)
+and the weaker plan-by-plan mixed history count.
+`passive-search-02` uses the proved polarity charge.
+`passive-test-01` and `-02` passed the three arithmetic
+and truth-table tests before and after the improvement.
+Smallest and largest checks retained. Regenerable local
+logs, no hardware runs.
+
+### Reusing a single credit counter, December 31
+
+`build/collective/team-test-01` hit the [43-role limit](collective-teams.md#team-experiments-on-pins).
+`team-test-02` checked rejection and the 42-role case,
+passing all four host tests. `team-source-01` and `-02`
+include both directions of the skew error, all 26
+sessions and 4,578,524 simultaneous source edges. Sorted
+trace digest
+`a36c5fcfdacb750dee6d3f6ba13f9d66a2b49a317991c0490c5d507dea810f18`.
+Protect the boundary failure and both source batches
+through replay.
+
+### Conflicting control names, December 31
+
+At `3a3a9056`, starting `timed-01` stopped at import
+with `ValueError: Repeated suite name`. No tag directory
+or trace was created. The original timed equality
+control already owns `timed_controls`. Rename just the
+new suite to `timed_margin`, preserving the individual
+case names and stimuli, and use a fresh tag.
+
+### The exact time of adaptive polling, December 31
+
+`build/collective/passive-proof-22` to `-29` built
+[the role adversary and achieving programs](collective-teams.md#exact-time-after-one-hit-per-plan).
+Only standard axioms in Allowed.expense, settleBoth,
+Solves.bind, borderMixed, partner, positive, frontier and
+scaleTime. All local build logs regenerable. Conditional
+on the test model. No hardware or clock rate implied.
+
+### Using the spare output as an address, December 31
+
+[Address.simultaneous](collective-addressing.md) combines
+three answers. The table is still an assumption here.
+`build/collective/address-proof-01` inferred the default
+output mask in the command lemma. Gave it explicitly.
+`-02` had a binder syntax error in Reader. Corrected it
+and rebuilt through PassiveFrontier in `-03`. Logs
+`-04` to `-10` cover hold, sensor, exact export and
+lookup. Standard axioms only in opening, report and
+simultaneous. Regenerable local proof outputs.
+
+### Table implementations and lower bound, December 31
+
+`build/collective/address-proof-11` and `-12` checked
+single and interval vetoes. In `-13` an unfinished
+batch lemma was written before fixing a rewrite using
+successor notation. `-14` through `-16` completed the
+[periodic table and solid price](collective-addressing.md#three-ways-to-supply-a-table).
+Axiom checks for all, single, band, limits, parity,
+batch, lower, costed, optimal and oddCost used at most
+the standard three. Local, regenerable logs.
+
+### Pooling an unresolved pair with a third plan, December 31
+
+[Five tests and four hits](collective-triples.md)
+in `build/collective/passive-proof-30`. Standard axioms
+only in triple and threeRoles. The two-plan lower bound
+is a separate mathematical argument. The proof log can
+be regenerated.
+
+### A complete price law for the proposed retry, December 31
+
+`build/collective/retry-proof-10` through `-19` built
+[Laps through Alphabet](collective-retry.md#controlling-the-clocks-as-well-as-the-state)
+including both builds of Debit at `-15` and `-16`.
+Only the standard axioms in budget, fill_iff, law and
+uniform. The durations are measured in k-tick frames,
+the charges are matches. No changed guard simulated.
+
+Local `union-pilot-01` through `-57` explored the existing
+crossed guards. Early traces and candidate programs through
+`-09`, reachable sets and density through `-24`, closes
+and timing through `-32`, rates through `-50`, sparse
+tests through `-56` and the booking example in `-57`.
+`-15` hit its 200,000 record limit and then tried to
+unpack an absent result. `-43` stopped at the sparseQuota
+assertion (857, −2, 0). Neither supports an inference of
+impossibility. Use the checked [density results](collective-union.md#removing-the-independent-slot-assumption).
+These were scratch probes with console logs only. Preserve
+the two failures. Exact exploratory inputs cannot be recovered
+from every log. The proof builds can be regenerated.
+
+### Separating the total from the state, December 31
+
+`build/collective/colors-proof-01` through `-05` built
+[Rows through Law](collective-colors.md#what-the-senders-can-choose-independently).
+Axiom checks on gather, route, assign and law used at
+most the standard three. Proof logs are local and
+regenerable. Counterfactual single-guard model only.
+
+### Exact cost of selective loss with three starts, December 31
+
+`build/collective/colors-proof-06` through `-11` checked
+[Parity through Gray](collective-colors.md#three-usable-states-require-exactly-2m-flags).
+Only the standard axioms in power, exponential and
+grayOptimal. Local, regenerable logs. The lower bound
+allows arbitrary masks at every flag. Neither direction
+requires a uniform bill.
+
+### Linear selective loss with one extra phase, December 31
+
+`build/collective/colors-proof-12` built
+[Linear](collective-colors.md#four-or-more-usable-states-suffice-in-linear-length).
+Only the standard three axioms in linear. Regenerable.
+The rows have different match totals.
+
+### Timed programs through functional cells, December 31
+
+`build/collective/timed-02/passed.json` from clean
+`5b6a1026` covers [four suites](collective-timed-formulas.md#digital-replay),
+34 sessions, 4,340,340 chip edges per model, 4,258.351 s.
+Guard-03 functional gates and RTL matched byte for byte,
+including the margin controls. Compared fields against
+`timed-source-01` and `-02` (only mode and partitioning
+may differ). All matched. Trace SHA-256
+`e7644c364c4a54edcd6000c79e261824bd61f8646cdcbe9680762e6677483ebd`,
+result SHA-256 on both models
+`c4d1b5d45faa42e69f51eb3d145f975682451372aaa3d6db787014c7d19afe46`.
+Retain the local receipt, reports and model inputs.
+No physical measurements.
+
+### Fixed-price coverage on three logical inputs, December 31
+
+`build/collective/colors-cell-01` explored the two ends
+of 1111? by raw clock replay, constant widths 0 through
+12 on each end, no other templates. The shortest
+combined length found was 15. The console log alone
+does not preserve the exploratory script.
+`colors-proof-13` and `-14` check
+[the construction](collective-colors.md#same-three-logical-inputs-constant-bill).
+Only the standard three axioms in cellChoice, balanced
+and fixedPrice. Theorems and logs can be regenerated.
+This is still the proposed countdown change.
+
+### Team count as an address, December 31
+
+`build/collective/address-estimate-01` counted 4,666,780
+edges. In `address-test-01` the combined test fixture
+reassigned the tap list while the counter prediction
+still used its initial delays. The last possible sample
+at 146 never appeared. Keep that failure. Reassign
+the counter too and guard against inconsistent wiring.
+`address-test-02` passed six tests (4,532 predictions).
+The two test runs and 18 additional predictions used
+under 10,000 of the 100,000 allowed.
+`address-source-01` checked controls, private tables
+and rules, 572,716 chip edges. `-02` checked the
+[large example](collective-addressing.md#an-address-nobody-sends)
+with 4,094,064 more. Combined trace SHA-256
+`4690f1e49126325d49e6675375eac191c407bc30b58ebb3b32dcb79c09519264`.
+Retain the JSON for model comparison. Earlier estimates
+and pulse checks are locally reproducible from the
+suite construction and tests.
+
+### Two-line adaptive trees, December 31
+
+`build/collective/tree-test-01` and `-02` pass. First before
+adding the miss subproblem. In `tree-search-01` Z3 4.15.5
+decoded a two-role witness without errors on 256 rosters.
+In `-02` it timed out after 240 s on 729 rosters, 25,873
+variables and 194,643 clauses. In `-03` the
+[opening miss](collective-triples.md#independent-check-of-the-unresolved-branch)
+on 144 rosters was UNSAT (0.19 s), input SHA-256
+`ab7cd536147edee1e73a001e86caa775e30213d5c0ec6b37054496465aef14ad`.
+No proof trace checked. Retain the local DIMACS inputs,
+solver diagnostics and decoding record.
+
+`tree-search-04` timed out at 180 s using Yices 2.7.0
+on the unrestricted tree with 400 rosters (14,358
+variables and 106,800 clauses). Retain this DIMACS file
+and diagnostics too. Total solver time below 421 s of
+the 20 minutes allocated. No solver timeout supports
+the negative claim.
+
+### Which five-state two-price decisions exist? December 31
+
+`build/collective/five-pilot-01` to `-07` explored the
+return graph, two-mask word, two-panel loops and
+triple, including the unpruned stop at 1,800,003
+records in `-02`. `-06` and `-10` were depth-limited.
+`-08` through `-15` checked positive slack, raw prices
+and graph patterns. `-13` stopped on the path at
+485,000 records. Finish in `-14` and `-15`.
+`-16` through `-18` tried backwards prices and explicit
+panels. These pilot logs do not retain all source.
+Use [the tracked checks](collective-five.md#independent-check-and-scope).
+`five-test-01` passes four tests. `five-search-01`
+returns 37 symbols and closes all four negative controls
+in 10.24 s. `five-check-01` used 5.31 s without panel
+or input quotients. All final host outputs are small
+and regenerable. No RTL or physical runs here.
+
+### The two-mask reduction, December 31
+
+`build/collective/five-proof-01` through `-04` built
+Maximal, Language, Pair and Bundles.
+[Classification](collective-five.md#what-has-been-proved-in-lean),
+lookup and twoEnough use the standard axioms only.
+The hypothesis Excludes remains a separate obligation.
+The positive construction does not use that hypothesis.
+Local proof logs regenerable.
+
+### Reducing unbounded length to finite closure, December 31
+
+`build/collective/five-proof-05` through `-09`
+built FiveGraph through FiveSymmetry. The proof
+of [Closed.excludes](collective-five.md#what-has-been-proved-in-lean)
+is conditional on an atlas, a labeled transition
+table, a valid potential and a closed set of states.
+Local build logs can be regenerated.
+
+[FiveMachine](../../PinwheelWitness/FiveMachine.lean)
+built in 3.5 s at `five-proof-10`. The checked graph
+matches fiveRows with 59 live labels and a valid
+ordered suffix potential. Closure remains separate.
+
+### Three-request checker development, December 31
+
+`build/collective/five-proof-11` through `-13` built
+Columns, Book and FiveGenerate. The generator proposes
+229-bit records in a tree. Only their decoded semantics
+go into the coverage proof. The early proof timing
+probes `five-kernel-01` through `-04` checked at most
+256 rows in Lean from an initial prefix. No closure
+claim. `-01` also hit the sandbox diagnostic for time
+statistics and a shell reporting error. `-02` to `-04`
+used ordinary timing. The 256-row probe took 3.77
+user seconds amid the gate replay. Try factoring the
+nine separate eligibility checks into an intersection
+of seven independently checked bit masks. Keep the
+simpler proof obligation as reference. These local
+development probes saved output only.
+
+`five-proof-14` to `-18` checked the faster filter and
+table, including all six-bit label pairs. On the same
+256 initial rows, `five-kernel-05` used 2.15 user
+seconds with the bit sets, `-06` used 1.85 with nine
+fixed tests too. `-07` tried four proof batches. Single
+samples, no wall time speed claim. Retain local logs.
+
+### Five-state obstruction closed, December 31
+
+At `42f9a1d7` with the new witness files,
+`build/collective/five-proof-19` generated 78,125
+records in 48 s. The host denied the priority adjustment
+and continued on one ordinary thread. `-20` built
+the 512 closure batches in 263 s, `-21` closed the
+[classification](collective-five.md#checking-several-columns-at-once).
+Both noTriangle and twoMasksOnly use only propext,
+Classical.choice and Quot.sound. No native decision
+axiom. The build logs and Lean objects are regenerable.
+
+### Turning the price into one measurement, December 31
+
+`build/collective/five-proof-22` through `-27`
+built Program, Rows, Returns, Totals, Meter and
+its concrete [witnesses](collective-five.md#two-different-counters-on-a-single-execution).
+reversibleLaw, twoPrices, onC and onE have only the
+standard axioms. The count contracts concern one
+execution on the four-tick model without stream limits.
+Build logs can be regenerated.
+
+### Four inputs, one kind of merge, December 31
+
+`build/collective/five-proof-28` to `-34` built
+Rank, Split, Unmerge, Reserve, Layers, Four and
+the concrete [FiveFour](collective-five.md#one-reserved-input)
+witness. allFour and exactMerges have only the standard
+axioms. These are recurrence results. Regenerable
+local proof logs.
+
+### Deciding arbitrary retry prices, December 31
+
+`build/collective/colors-proof-15` through `-20`
+checked Trim, splitting and [the finite criterion](collective-colors.md#a-finite-test-for-every-reversible-price-profile).
+decidePrices and compact use the standard axioms
+only. These logs are regenerable. No change to a
+physical guard or the earlier digital results.
+
+### The first change needs at most two items, December 31
+
+`build/collective/colors-proof-21` to `-25` built
+Flat through Spread. [witness and spread](collective-colors.md#a-local-test-for-the-first-change)
+use only standard axioms. The second result is a
+lower bound on aggregate variation on the proper
+supplies, with every k-state starting position
+covered. Local proof logs can be regenerated.
+
+### Three roles, December 31
+
+`build/collective/colors-proof-26` through `-45` built
+the [classification and constructions](collective-colors.md#a-construction-at-every-allowed-gap).
+binary, twoOrThree, triangleCost, tripleCost, dualRule
+and doubleRule were checked for dependencies. All use
+only the standard axioms. Regenerable proof logs.
+This is a proposed frame rule, separate from the
+actual crossed guards.
+
+### Team replay, December 31
+
+At `2d49117c`, [all 26 cases](collective-teams.md#team-experiments-on-pins)
+passed the RTL and functional gate replay at 4,578,524
+chip edges per model. The sorted source trace digest
+above agrees and the suite reports were byte-identical.
+Result SHA-256
+`29fb16ff8e6a6c921c03616680748aa8e4b30aba17a4186fab85b080d93a0452`.
+Retain local `build/collective/team-01` with inputs and
+control logs. Runner elapsed 5,396.818 s including source
+and partition checks. No timing annotation, pad or board
+evidence.
+
+### Register compiler and single-execution premium, December 31
+
+`build/collective/register-test-01` passed five tests.
+`register-size-01` recorded the two [compiled tables](collective-five.md#compiling-a-register-and-both-bills)
+and rank counts. `five-sweep-01` had no successful tour.
+It allowed 64 symbols per C and sign repair. `-02`
+diagnosed the ten shortest cores, all requiring a +5
+correction at even parity which was still missing at
+128. `-03` succeeded with 256 allowed (127,660 states,
+211 repairs), giving a first 355-symbol tour. Keep the
+failed template bound and successful replay, local logs.
+This is symbolic programming checked against raw ticks,
+without public interface evidence.
+
+### Exhausting the repeated-tour contract, December 31
+
+In `build/collective/`, `five-direct-01` built the E
+graph and `-02` stopped on its record budget. `-03`
+tested potentials. **Discard the conclusions of -04
+and -06**. Their exploratory lower bound used the wrong
+sign on already spent C. `-05` explored weights and
+`-07` corrected the sign. `-08` reached a relaxed
+solution at 320 and found a common suffix. `-09` through
+`-11` checked the 100,800 shortest paths, none with
+four cycles, and a 327-symbol construction. `-12`
+continued through 322 and `-13` lifted all lengths
+through 323. `five-cheap-01` and `-02` relaxed C.
+The final runner in `five-direct-14` independently
+rechecks the original-edge inequalities with the
+correct sign and repeats both [searches](collective-five.md#what-was-exhausted).
+705,964 prefix records, 36,984 after the backward
+check and at most 494,387 ordered records across two
+layers in the larger replay. Elapsed 33.532 s on
+this host. `tours-test-01` passed four checks including
+raw clocks. Keep positive and negative logs locally,
+including the invalid development probes for diagnosis.
+Only the final searches are needed to regenerate
+the minimum results.
+
+### Blending two charges into a histogram, December 31
+
+`build/collective/hist-pilot-01` through `-03` found
+the common-cost launch and explored one representative
+per price difference and permutation sign. Checked
+one 330-symbol candidate by raw ticks. `-04` and
+`-05` counted paths and found no nonzero scalar
+offset with identical phase update versus all ones
+through 31 symbols. `-06` estimated two halves.
+`-07` to `-09` explored phase corrections at length
+through 56, then combined them with the tours. `-10`
+and `-11` also allowed a nontrivial high word. The
+best capacities in the mixed sample did not change.
+`-12` checked the charges of the [two mixed candidates](collective-histogram.md#first-candidates)
+from raw ticks for each offer and start. Protect these
+local design probes until the tracked replay. No pin
+claim or complete frontier.
+
+### Shortest binary price witnesses, December 31
+
+`build/collective/colors-proof-46` through `-48` checked
+the [exact lengths](collective-colors.md#exact-lengths).
+leastWidth and relativeIff depend only on standard Lean
+axioms. Logs are regenerable locally. No device change
+or shortening of the unrestricted table compiler.
+
+### An answer addresses another vote, December 31
+
+`build/collective/address-01/passed.json` at clean
+`e4bc970b` confirms [18 cases](collective-addressing.md#outcome)
+and 4,666,780 edges per model, including the silent
+error. The trace digest matches the pilots above.
+RTL and guard-03 functional gate reports are byte identical
+with result digest
+`c3ff8e88e53b33ef52b7b0abdfb87dc1c3f707d24ed590d15e64367ce6c9a020`.
+Separately compared every source field except execution
+mode and partitioning. Elapsed 4,152.692 s. Protect inputs,
+receipts, pilot results, logs and digests locally. Partition
+binaries and traces are derived from the same inputs.
+No package, electrical or board conclusion.
+
+### First overlap tests, December 31
+
+`build/collective/overlap-test-01` passed eight host
+checks. `overlap-source-01` saved eleven cases, then failed
+in `overlap_pins.paired`, after both panel models had run.
+`frame_body(p, REQUEST_BITS)` raised
+`StreamProtocolError: Streaming frame CRC mismatch`.
+That checker takes a 160-bit logical width. The argument
+was 176, including the CRC. It also would have extracted
+the opcode at the wrong position. Both panel cases had
+already passed the actual chip response checks. No panel
+JSON saved. Use the transport's own request decoder in
+the pair check and repeat the panel under a fresh name.
+
+The corrected request check passed in
+`build/collective/overlap-source-02` (527,844 panel edges)
+and `-03` (8,158,188 on the long pair). Including the
+79,986 edges in eleven saved cases in `-01`, this gives
+8,766,018 for [replay](collective-overlap.md#replay-decision).
+`overlap-test-02` passed all nine, now including
+changed-control negatives. Keep JSON, failures, logs
+and digests locally. Source-only traces can be regenerated.
+
+### Joint histogram proofs, December 31
+
+`build/collective/histogram-proof-01` through `-36`
+cover the [square law](collective-overlap.md#the-general-square),
+the [start-to-halt proof](collective-overlap.md#starting-from-private-calendars),
+the interval packing bound and the [label extension](collective-phase-offers.md).
+During composition the first horizon module reused
+`recover` and `Fits` from other modules outside its own
+dependencies. The combined import check failed. Renamed
+to `fitPair` and `FitsTime`. Combined imports passed, and
+`Board.full`, `labelledSquare` and `phasePrices` report
+only the permitted standard axioms. Use the foundation
+gate for the full module graph. Proof-build logs are
+local and regenerable.
+
+### One sampled data line, December 31
+
+`build/collective/tally-proof-01` through `-23` and
+`meter-proof-01`, `-02` cover the [missing-prime law](collective-one-wire.md#the-triangle-is-sharp),
+the stronger even case and the two-engine observer
+proof. Separate combined imports with HistogramPhase
+passed. `Least.triangle`, both decoders, `even`,
+`odd`, `rawCapacity`, `Board.evenCase`, `Board.oddCase`
+and `Board.full` in Tally report only standard axioms.
+Reproducible local elaboration logs. No circuit changes.
+
+### Overlap replay, December 31
+
+`build/collective/overlap-01/passed.json` at clean
+`7d38e327` passed [15 sessions](collective-overlap.md#replay-decision)
+in 5,435.891 s. The same 8,766,018 edges and trace
+identity as all three source groups above. Rechecked
+the plain source fields against every case excluding
+mode and partition information, and compared RTL
+and gate JSON byte for byte. Both result digests are
+`c7cd9c0ec73fc4fcaac94d49d8c607ebe9517b51e20cc9bf44eeb471b77fb3e8`.
+Preserve inputs, results, logs and receipts locally.
+The large partition traces and executables are derived.
+No physical qualification.
+
+### Calendar and timing proofs, December 31
+
+`build/collective/tally-proof-24`, `blocks-proof-01`
+through `-06`, `meter-proof-03` through `-06`
+and `sampleline-proof-01` through `-03` cover the
+[block and budget laws](collective-blocks.md).
+Separate standard-axiom checks passed on exactLength,
+Packed.lift, Correct.stack, Tally.Later.full, the
+Ballot.read and Ballot.complete specializations
+and Meter.Start.readable.
+
+`stages-proof-01` through `-11` cover the ordered
+calendar, repeated jobs, divisor law, observer times
+and private union. `cadence-proof-01` through `-07`
+cover [repairs and the synchronized marker](collective-cadence.md#the-cost-is-exact).
+Standard-axiom checks on scheduling, Uniform.all,
+divisors, Pooled.permitted, simultaneous and synchronized
+passed. The latter two groups use their own imports.
+Keep all build logs locally. The proof outputs are
+regenerable. No simulator or timing result follows
+from these elaborations.
+
+### A periodic service experiment, December 31
+
+`build/collective/stages-test-01` passed all six
+host groups. `stages-source-01` confirmed [17 source
+cases](collective-blocks.md#replay-decision), including
+the error outside the supported skew range. The
+trace is reproducible from the scripts, branches
+and the local toolchain. Keep the original reports
+and logs for comparisons. No board claim.
+
+`cadence-proof-08` through `-12` cover biased
+finish times, both receive levels and [joint RX](collective-cadence.md#autonomous-threshold-conjunction).
+`Cadence.decideAll` and the earlier `Address.simultaneous`
+import together and use only the standard axioms.
+`repair-test-01` passed, then `repair-sweep-01`
+caught the unit-period corner. The expanded six
+tests in `repair-test-02` and `repair-sweep-02`
+passed after the [correction](collective-repair.md#first-boundary-correction).
+Preserve both attempts locally. The build outputs
+and sweeps are regenerable.
+
+### One-line pilots, December 31
+
+`build/collective/tally-test-01` passed nine tests.
+`tally-source-01` saved 15 cases, including the alias
+and corrupted answer, in 4,629,586 edges. Added the
+[matched baseline](collective-one-wire.md#what-the-saved-wiring-costs)
+at `23702e00`. `tally-source-02` supplied the other
+two cases in 2,987,364 edges. Separate independent
+installations followed by simultaneous execution.
+Preserve all JSON for replay. Pilots use the source
+engine only.
+
+### Two calendar prices, December 31
+
+`build/collective/repair-proof-01` through `-08`
+checked the prefix rule, upper bound, existence of
+weights, reset frames, [sharp bound](collective-repair.md#exact-price-and-an-attaining-calendar)
+and unit specialization. Both final theorems report
+only the standard axioms. Regenerable build logs stay
+local. This step concerns all finite slot lists in the
+mathematical model.
+
+### From prices to deadlines, December 31
+
+`build/collective/packing-proof-01` through `-08` cover
+the bills, two-bin lemma, prefix invariant, lower bound,
+emitted words, general CRT basis and [deadline
+equivalence](collective-packing.md#every-packing-gives-an-optimum).
+`Packing.packing` and `Packing.Basis.sufficient` report
+only the standard axioms. Logs are local and the builds
+are repeatable. The bound counts abstract input slots.
+
+### Queries at different rates, December 31
+
+`build/collective/spectrum-proof-01` through `-04`
+cover widths, bills, pooled prefixes and [exact stop](collective-spectrum.md#a-compositional-cost).
+`cadence-proof-13` and `-14` changed the sufficient
+duration requirement to the actual spare-credit bound
+internally and checked the original interface.
+`deadline-proof-01` through `-10` include the initial
+slot units, raw clock inequalities, assignment proof,
+shifted witnesses and [profile bounds](collective-deadlines.md#an-upper-limit-with-arbitrary-decoding).
+Standard-axiom checks passed on Wins.minimum, holds31At121,
+holds23At127, counts32At128 and labels23At128. Keep local
+logs. All are regenerable. No board or gate conclusion.
+
+### From drops to a captured bit, December 31
+
+`build/collective/cycle.profile-proof-01`, `cadence-proof-15`
+through `-19`, `spectrum-proof-05` and `-06` and
+`deadline-proof-11` through `-16` checked the timed tail,
+[rate clocks and shared read](collective-deadlines.md#a-timed-table-read).
+Cadence.pulseTail, Spectrum.alarmTail, Deadline.chooseMeter
+and Deadline.consult report only the standard axioms.
+These are local regenerable checks under explicit
+release, line and table contracts.
+
+### Staged service replay, December 31
+
+`build/collective/stages-01/passed.json` from clean
+`d8d1c9df` records the [17 sessions](collective-blocks.md#result-at-both-digital-cuts)
+at 4,965,352 edges on each of RTL and guard-03 functional
+cells, including the silent error. Compared with all
+`stages-source-01` fields except the source-only flag
+and partitions. Model reports identical. Keep the
+local traces and prior source pilots. Replay still
+depends on the earlier external netlist and PDK models.
+
+### Shared decisions and shortest programs, December 31
+
+All paths here are under `build/collective/`.
+`cadence-test-01` and `packing-test-01` passed five
+groups each. `cadence-source-01` received the [predicted
+bits](collective-cadence.md#what-the-bit-distinguished),
+including the two timed failures, 25 sessions in all.
+`packing-sweep-01/run.log` has the [574 independent
+checks](collective-packing.md#checking-the-shortest-paths-directly).
+The source pilots used `561ecff3` plus the pending
+replay-only and suite registration changes in
+`ef311718`. `workers-01/passed.json` at clean
+`c4fce399` records the [five-case check](collective-protocols.md#decision-on-replay)
+on RTL and gates. Keep the local comparison data,
+prior controls, source reports and logs. The checks
+are repeatable given the same tool and model inputs.
+
+### Bounded feedback, December 31
+
+`build/collective/rounds-proof-01` through `-06`
+cover prices, admissible offers, single rises,
+a whole batch, the surviving neighbor and the
+[adaptive lower bound](collective-rounds.md#how-many-parties-need-to-be-fixed).
+`Rounds.budget`, `parityOnce` and `parity` list
+only the standard axioms. These are regenerable
+local proof checks of an abstract communication
+model.
+
+### Partial-word bound, December 31
+
+`build/collective/rounds-proof-07` through `-11`
+checked the path count, probing, monotone transcripts
+and [4,429-position bound](collective-rounds.md#4429-positions-for-one-bit).
+`Rounds.staircase`, `bandCost` and `twoWords` report
+only the standard axioms. Keep the regenerable
+local build logs. This bound only applies to a fixed
+one-shot OR encoder at each party.
+
+### Single wire, self feedback and renewed losses
+
+The [single wire](collective-one-wire.md#result-on-both-digital-models)
+run launched December 31 and completed during an
+interruption. On resuming January 1 checked the
+status, both model outputs and all pilot fields
+under `build/collective/`. Keep `tally-01/passed.json`
+and traces with both sets of pilots. Same dependency
+on local models and functional gate limits as stages.
+`selfclock-proof-01..05` are reproducible checks
+of the [minimum charge construction](collective-self.md#minimum-charge-vector-in-the-frame-model).
+`arbitration-test-01` has the mistaken oversized offer
+expectation. [Corrected](collective-arbitration.md#offer-limit-check)
+in `arbitration-test-02` with six passing groups
+including the misplaced clock. Keep both logs.
+These last checks concern the host model only.
+
+### Line lookup, January 1
+
+`build/collective/lines-source-01` records the
+[seven source comparisons](collective-protocols.md#decision-on-shared-nets)
+at `d3f0ab00` with pending changes to both bank
+drivers. Keep these receipts with the stages and
+cadence pilots. Earlier programs must use their
+original driver for bit-identical metadata.
+
+### Pins behind a counter, January 1
+
+`selfclock-proof-06` gives the sharp
+[full-panel obstruction](collective-self.md#exactly-one-empty-phase).
+`pulse-clock-01..02` and `sink-proof-01..06`
+in `build/collective/` checked the
+[spare and terminal cases](collective-self.md#from-a-sampled-ready-execution).
+These are regenerable Lean builds. Keep their logs
+locally. No qualification result is affected.
+
+### Joined decisions and raw frames, January 1
+
+`build/collective/cadence-01/passed.json` records the
+[25 replay results](collective-cadence.md#both-digital-replays)
+and the unchanged trace after the bank driver change.
+Keep traces, source pilots and identified gate inputs.
+`selfclock-proof-07..11` checked the
+[recurrence to BUSY](collective-self.md#program-to-one-reply).
+`SelfClock.byteTable`, `driven`, `Sink.On.last` and
+`Sink.read` report only standard axioms. The Lean logs
+are regenerable, the hypotheses on the raw signals
+remain material.
+
+### Arbitration pilots, January 1
+
+Under `build/collective/`, `arbitration-source-01`
+checked [nine short runs](collective-arbitration.md#nine-small-source-results),
+`-02` [both 512-party inputs](collective-arbitration.md#512-parties-through-the-source-model).
+The pending public runner was unchanged across the two
+pilots. The branch advanced on unrelated switch proofs.
+Keep the 11 JSON results and pilot logs. In these trials
+the wires were connected through cold boot. Source-only
+elapsed clocks do not qualify a physical network.
+
+### A vote inside one register, January 1
+
+`build/collective/switch-proof-01..12` checked
+[the exact number of control edits](collective-switches.md#exact-cost-and-a-real-observer).
+`Switch.lower` and `Switch.optimal` use only the
+standard axioms. Keep these regenerable local proof
+logs. The active and inactive schedules have the
+same charges per input. Those charges can still
+depend on the unknown phase.
+
+### Arithmetic of the auction bound, January 1
+
+`build/collective/rounds-proof-12` checks the
+[4,592-position theorem](collective-rounds.md#4592-is-certified)
+by a factorial estimate. `Rounds.panel` reports
+only standard axioms. The log is regenerable.
+
+### Timing, computation and lookup, January 1
+
+The following checks use fresh paths in `build/collective/`.
+Keep the build logs. They can be regenerated from tracked
+sources with the pinned toolchain. The individual builds
+used one Lean thread alongside the partition replay.
+Spot checks of the named theorems with `#print axioms`
+returned only `propext`, `Classical.choice` and `Quot.sound`.
+
+* `inhibit-proof-01..14` and `admit-proof-01..09`
+  checked [one-bank wiring and greedy admission](collective-admissions.md)
+  through `Inhibit.program`, `Admit.solve` and `Admit.sharp`.
+* `revival-proof-01..10` checked [minimum lengths and
+  local balances](collective-revival.md) in `Revival.optimal`
+  and `Revival.atAddress`.
+* `banks-proof-01..03`, `handoff-proof-01..04`,
+  `layers-proof-01..06` and `pointer-proof-01..06` checked
+  [arbitrary wiring, repeated transfer, capacity and
+  communication](collective-handoff.md) in `Banks.program`,
+  `Handoff.physical`, `Layers.arbitrary` and `Pointer.exampleCost`.
+* `switch-proof-13..18` checked [miss capacity](collective-self.md#the-cost-of-prescribing-delays)
+  and [common charges](collective-switches.md#all-common-bills)
+  in `Switch.optimal_wait`, `Switch.slack` and `Switch.prices_iff`.
+
+A raw-contact condition is a hypothesis of the
+execution theorems. It is not a proof of what
+a population of TX chips supplies. The separate
+pin pilots are priced in the studies.
+
+### Arbitration replay and host checks, January 1
+
+`build/collective/arbitration-01/passed.json`
+at clean `3c8fbffe` records
+[the 11-session comparison](collective-arbitration.md#both-digital-replays-agree).
+12,843,388 chip edges per model in 5,378.619 s total.
+Compared both result sets and all fields with
+`arbitration-source-01..02`. Retain inputs, pass record,
+pilots and model JSON. The local replay directory
+was about 704 MiB including the generated traces
+and simulators, which are working material after
+comparison. Keep all material in place.
+
+`switch-proof-19..22` checked the
+[periodic action and inverses](collective-switches.md#exact-action-on-a-periodic-timeline).
+Axiom checks on `Switch.forward_iff`, `Switch.Acts.date`
+and `Switch.undo_iff` used only the standard three.
+`admissions-test-01`, `revival-test-01`,
+`handoff-test-01` and `switch-test-01` passed five
+host tests each at `3f4ab3d4` with later Switch work
+outside those test dependencies. Keep their short
+logs and the independent `revival-search-01/run.log`
+under `build/collective`. These mathematical trials
+are separate from connected executions.
+
+### First admission and time-table receipts, January 1
+
+Keep the receipts below in `build/collective/`.
+The local connected source runs had one independent
+quad port per chip. The driver and exercised scripts
+were unchanged during each run.
+
+* [Admission source](collective-admissions.md#the-first-edge-changes-every-later-job)
+  `admissions-source-01..02`, 13,769,488 edges total.
+  The second pilot used 468.47 s.
+* [Revival source](collective-revival.md#source-result-and-replay-decision)
+  `revival-source-01`, 421,891 edges in 19.024 s.
+* [First handoffs](collective-handoff.md#first-connected-source-checks)
+  `handoff-source-01`, 380,688 edges in 17.745 s.
+* [Deadline clocks](collective-deadlines.md#exact-timer-result)
+  `deadline-proof-17..18` checked `Deadline.exact_range`
+  with the standard axioms. `deadline-test-01` and
+  `deadline-price-01` measured only host predictions.
+  See [the pin decision](collective-deadlines.md#pin-selection)
+  and [mixed-length plan](collective-protocols.md#joining-uneven-cold-uploads).
+
+The pilot JSONs and summaries explain the measurements
+and expected failures. Routine build logs are regenerable.
+No new reference trace establishes physical acceptance.
+
+### Computation on the bus, January 1
+
+Local `build/collective/` receipts in addition to the
+first pilots. The UTC dates here follow the experiment
+clock. Tags and input digests disambiguate the host's
+local previous evening.
+
+* `handoff-source-02`, two [large lookup traces](collective-handoff.md#source-comparison-with-all-16-hops),
+  18,589,600 chip edges, 636.639 s.
+* `switch-source-01` failed at `6b787c0e`.
+  Protect its partial reports, log and six binary
+  port traces. `switch-diagnosis-01..03` isolate the
+  [startup failure](collective-switches.md#a-residual-pulse-at-startup).
+  `switch-test-02` passed six checks. At `6ddb6bed`
+  `switch-source-02..03` took 23.487 s and 188.980 s.
+  `switch-compare-01` matched the reassembled control.
+  `feedback-suites-01` checked the new suite registration.
+* `revival-01/passed.json` at clean `008a0cde`
+  records [RTL and functional replay](collective-revival.md#digital-result).
+  421,891 edges per model in 207.787 s total.
+  Matched the entire prior pilot apart from source
+  flag and partitioning. Keep the measured reports,
+  inputs and summary. Simulator binaries and intermediate
+  generated traces can be recreated with the same setup.
+* `radix-proof-01..09` and `splits-proof-01..03`
+  checked [the clocks](collective-arbitration.md#two-exact-interfaces)
+  and [their synthesizer](collective-prefixes.md#which-schedules-can-actually-occur).
+  `Radix.physical`, `Radix.classify_timed`,
+  `Splits.possible`, `Splits.Displays.query` and
+  `Splits.least_code` use at most the standard three
+  axioms. Proof object files are local rebuild products.
+
+These digital checks keep the competition candidate
+unchanged. No archival or removal action taken.
+
+### Two answers in a slot, January 1
+
+In `build/collective/` the tags `election-proof-01..04`,
+`alphabet-proof-01..05`, `anchor-proof-01..06` and
+`priority-proof-01..07` checked the aligned
+[priority and payload schedule](collective-prefixes.md).
+The head proof, lower bounds and clock equations
+in the study refer to source. Keep the failure
+context for any later host trial separately.
+
+* `duplex-proof-01..10` up to `58fee045`
+  cover [a pair of guarded responses](collective-reciprocity.md#what-the-theorem-checks),
+  the parallel drain and the policy RX.
+  These are distinct from earlier `duplex-NN`
+  build attempts for simultaneous TX and RX.
+* `obstruction-proof-01`, `handshake-proof-01..02`
+  and `cancel-proof-01..10` give the one-vote
+  obstruction, release, local test, sharp length
+  and [binary reduction](collective-reciprocity.md#what-the-tests-guarantee).
+* `cancel-proof-11..20` at or before `7db1107b`
+  check the triple comparison and the reverse
+  spanning tree construction. Direct axiom checks
+  on `Duplex.physical`, `Cancel.three`,
+  `Cancel.classification`, `Cancel.optimal`,
+  `Cancel.interface` and `Cancel.compress`
+  use at most propext, Classical.choice and
+  Quot.sound. These logs are local and reproducible.
+  Packet checks and physical claims remain separate.
+
+### Admission and election comparisons, January 1
+
+* At `56322439`, `build/collective/admissions-01/passed.json`
+  records [full agreement](collective-admissions.md#both-replays-reproduce-the-full-cascade)
+  in 4,850.094 s for 13 sessions. Protect the
+  inputs, comparison record, both model reports
+  and the earlier source pilots. The local 622 MiB
+  includes intermediate partitions which can be
+  rebuilt with the same functional gate inputs.
+* At `c6848b82`, `priority-test-01` and
+  `priority-source-01` (17.770 s) cover 12
+  [field-layout sessions](collective-prefixes.md#results-from-connected-uploads).
+  `reciprocal-test-01`, `reciprocal-search-01`,
+  `reciprocal-guards-01` and `reciprocal-source-01`
+  cover [the first reciprocal trials](collective-reciprocity.md#what-the-first-controls-showed).
+  Keep the search and control reports alongside
+  the primary pilot data. Deliberate wrong results
+  belong to the comparison.
+
+* `reciprocal-source-02..03` at the same source
+  commit took 64.351 and 36.077 s. These give
+  the [64-member receipt change](collective-reciprocity.md#one-change-chooses-a-different-partner-at-every-port)
+  and [cost of changing the order](collective-reciprocity.md#the-same-population-two-selection-rules).
+  `reciprocal-suites-01` verified registration
+  of all nine new suites and 150 total.
+  Preserve the 23 per-session records with
+  their inputs, timings and log digests.
+
+* `cancel-proof-21..27` through `4295308e` give
+  the [matching lower bound](collective-survivors.md#why-the-bound-matches)
+  by extending the chain one star at a time.
+  `Cancel.sharp` reports only propext,
+  Classical.choice and Quot.sound. Preserve
+  the constructions in source. The local Lean
+  build logs can be regenerated.
+
+* At `3719ee3e` the [loaded attendance rule](collective-survivors.md#what-the-guard-can-observe)
+  links triple choices to raw samples, RX and
+  detector balances. `cancel-proof-28..33`
+  complete. Both `Cancel.attendance` and
+  `Cancel.acceptedAt` use only the earlier three
+  axioms. The per-target logs in `build/collective`
+  can be recreated from this commit.
+
+* `cancel-proof-34..36` at `2157cab2` and
+  `cancel-proof-37..43` at `47119fb1` cover
+  [score recovery and the storage gap](collective-survivors.md#how-the-counts-recover-the-names).
+  The 64-member row uses kernel reduction.
+  `Cancel.equivalent`, `Cancel.space`,
+  `Cancel.encoding`, `Cancel.floor64` and
+  `Cancel.ceiling64` report at most propext,
+  Classical.choice and Quot.sound. Keep the
+  proof sources, rebuild the local logs as needed.
+
+* `cancel-proof-44..49` through `b95640c5` cover
+  the [ordered matching theorem](collective-reciprocity.md#what-equal-dates-certify).
+  `Cancel.matching` and `Cancel.singlePartner`
+  report the same three axioms. Keep the digital
+  replay status separate. These local build
+  receipts are reproducible from the branch.
+
+* At `983224a6` and `10f90b63`,
+  `cancel-proof-50..53` and `54..60` give
+  [the two compiler rules](collective-survivors.md#two-compiler-interfaces).
+  Direct axiom checks include `Cancel.normalForm`,
+  `Cancel.search`, `Cancel.superset`,
+  `Cancel.budget`, `Cancel.recognition` and
+  `Cancel.noStall`. All use at most propext,
+  Classical.choice and Quot.sound. Rebuild the
+  per-target logs from source. The finite trials
+  are separately specified in that study.
+
+## 2027-01-02 — Collective programs and review
+
+* The [two-wire board](collective-two-wires.md#decision) closes the
+  investigation. `two-pins-01` retains the interrupted comparison.
+  [The checked prefix](collective-two-wires.md#preserve-the-incomplete-comparison)
+  and `two-pins-02` at `5a976dba` have distinct records. The latter
+  ran 841,428 clocks on each backend, counted across all chips.
+  Reversing two inputs preserves the ballot and can cost both
+  lookups. Keep the false positives with the valid results.
+* [Flow](collective-interfaces.md) uses fixed spans, waits and one
+  counted operation for both peripherals and collectives. The
+  [two compatibility corpora](../../test/test_collective_firmware.py)
+  reproduce programs and schedules from `080f4f93`. The first review
+  of the joined cases undercounted 288 image instances. The corrected
+  count is 914 across 18 installations.
+* The [review record](collective-closeout.md#clean-reproduction)
+  binds the proofs at `863db169` to the final executable revision
+  `d8520ade`. Keep `build/validation/collective-clean-01` through
+  `04`, including the original macOS control failure. The [inventory
+  and recovery plan](collective-closeout.md#evidence-custody) covers
+  3,344 original attempts. The [deferred runs](collective-closeout.md#deferred-historical-replay)
+  retain the expectations set in `b7ad98b8`. The release candidate
+  is unchanged. No physical validation or external publication.

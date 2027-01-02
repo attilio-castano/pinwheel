@@ -712,5 +712,10 @@
   "max_blob_bytes": 1048576,
   "max_changed_bytes": 26214400,
   "max_changed_files": 1000,
-  "schema": 1
+  "schema": 2,
+  "source_history": {
+    "max_total_files": 4096,
+    "max_versions": 16384,
+    "max_version_bytes": 268435456
+  }
 }

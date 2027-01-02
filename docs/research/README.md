@@ -211,35 +211,57 @@ ignored output. Run historical exporters on their preserved source branch
 with their original baseline contracts. Never edit an old certificate to fit
 a new storage layout.
 
-Before a commit, stage the intended source/documentation and check the actual
-Git index. Before a PR, also check all introduced commit versions:
+Before committing, stage the intended files and check the actual Git index.
+Before a PR, check all the introduced versions with the same command.
 
 ```sh
 python3 -B scripts/check-artifacts.py
 python3 -B scripts/check-artifacts.py --base origin/main --head HEAD
 ```
 
-The guard is read-only: it installs no hooks and changes no Git configuration.
-It reads selected Git blobs, so forced additions and working-tree/index
-differences cannot hide a payload. The PR workflow supplies exact base/head SHAs
-with full checkout history; missing local comparison objects refuse without a
-network fallback. Commit-range mode checks intermediate versions too, including
-a payload added and then deleted before the final commit.
+The [guard](../../scripts/check-artifacts.py) reads only local Git objects.
+It installs no hooks and changes no Git configuration. The workflow selects
+exact base and head commits with full history. A missing comparison object
+fails the check. The policy comes from the selected index or head tree,
+so an unstaged edit cannot change it. Compare every distinct introduced
+**path, mode and blob**, including merge resolutions, copied paths and
+versions removed before the tip. Exclude a version already present at the
+same path and mode in the exact base.
 
-The reviewed policy in `tools/artifact-policy.json` caps ordinary changed blobs
-at 1 MiB, aggregate non-exempt changed bytes at 25 MiB and unique changed paths
-at 1,000. Build/cache/compiled paths and raw execution/archive payloads refuse.
-Exact path/mode/SHA/size exceptions preserve existing fixtures, historical
-compact evidence and illustrations; they do not permit changed or new payloads.
-Their provenance commit is descriptive, so squash merges need no old local
-commit object. The one local-evidence index is bounded to 4 MiB/16,000 strict
-five-field rows and cannot embed reports. The selected index/commit policy blob
-is authoritative; an unstaged policy edit cannot alter the check. A first-policy
-source review may explicitly supply `--bootstrap-policy` plus its exact
-`--bootstrap-policy-sha256` before that policy exists in the selected tree.
-Policy/checker changes and new fixture exceptions require ordinary source review;
-this cooperative publication gate is not a sandbox against rewriting itself.
-Passing it establishes publication bounds, not proof or physical qualification.
+[Policy 2](../../tools/artifact-policy.json) separates two questions.
+
+| What is bounded? | Limit |
+| --- | ---: |
+| An ordinary blob, in any revision | 1 MiB |
+| Material introduced across the whole review | 25 MiB |
+| Ordinary paths, including data, fixtures and generated text | 1,000 |
+| All paths, including source | 4,096 |
+| Distinct path, mode and blob versions | 16,384 |
+| Full bytes of non-exempt versions before sharing | 256 MiB |
+
+**How much did we introduce?** Each non-exempt file pays in full on first appearance.
+Ordinary files pay in full on each revision. For readable Lean, Python and
+Markdown (`.lean`, `.py`, `.md`), a later version at the same path and mode
+may reuse its predecessor's identical prefix and suffix. Charge everything
+between them, including unchanged material between distant edits. The two
+ends cannot overlap. Use first occurrences in Git's reverse topological
+order. A moved file pays again. Deleting a file never refunds bytes.
+
+**What must we inspect?** Always the entire version. Build, cache, compiled
+and raw execution paths still fail. The guard also rejects pin dumps,
+binary signatures, invalid UTF-8 and binary control bytes. Directories
+named `fixtures`, `generated`, `vendor`, `evidence` or `local-evidence`,
+explicit generation notices at the start and lines over 4,096 bytes
+disqualify a file from revision sharing. Humans still review authorship
+and relevance. A text heuristic cannot identify every generated report.
+
+Exact path, mode, SHA-256 and size exceptions preserve specific historical
+fixtures and illustrations. The [index](local-evidence/payload-index.jsonl)
+allows at most 4 MiB and 16,000 strict five-field rows. It cannot embed
+reports. A first policy review may use `--bootstrap-policy` with the exact
+`--bootstrap-policy-sha256` only before a policy exists in the selected tree.
+Policy and checker changes require source review. A pass establishes
+these bounds only. It grants no publication authority or chip qualification.
 
 Use fresh run tags where runners support them. Some older runners overwrite their
 success receipt; inspect that behavior before rerunning and preserve any evidence

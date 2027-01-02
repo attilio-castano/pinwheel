@@ -91,5 +91,15 @@ def audit_source(text, libs):
     """The whole-library audit text with each non-default library also imported."""
     if '\nimport Pinwheel\n' not in '\n' + text:
         raise RuntimeError('The audit no longer imports Pinwheel')
-    extra = ''.join(f'import {module}\n' for name, roots in libs if name != DEFAULT for module in roots)
+    # Private names use the module path even when the declaration lives
+    # in the Pinwheel namespace. Keep the historical template unchanged.
+    marker = 'text.startsWith "_private.Pinwheel."'
+    if text.count(marker) != 1:
+        raise RuntimeError('Check private declaration coverage in test/ProofAudit.lean')
+    modules = [module for name, roots in libs if name != DEFAULT for module in roots]
+    prefixes = {name for name, _ in libs} | set(modules)
+    more = ''.join(f' || text.startsWith "_private.{name}." || text.startsWith "{name}."'
+                   for name in sorted(prefixes - {DEFAULT}))
+    text = text.replace(marker, marker + more)
+    extra = ''.join(f'import {module}\n' for module in modules)
     return ('\n' + text).replace('\nimport Pinwheel\n', '\nimport Pinwheel\n' + extra, 1)[1:]

@@ -82,13 +82,15 @@ that changes `tt.sv` and expects the check to fail.
 
 ### Libraries
 
-`lakefile.toml` declares three libraries, and every Lean file must be imported
-from one of their roots:
+Every module under a library directory must be reachable from at
+least one of the four libraries declared in `lakefile.toml`.
+Tests and executable scripts have their own entry points.
 
 | Library | Contents | Built by |
 |---|---|---|
 | `Pinwheel` | the streaming chip stack: protocols, engine, compilers, hardware proofs | `lake build` (default) |
 | `PinwheelHardwareLibrary` | the reusable hardware library: RV32I processor and systems, memory adapters, stream composition, switches, UART timebases | `lake build PinwheelHardwareLibrary`, the foundation gate |
+| `PinwheelCollective` | [collective programs and studies](research/collective-review.md) | `lake build PinwheelCollective`, the foundation gate |
 | `PinwheelWitness` | non-vacuity witnesses | `scripts/check-witness.py` |
 
 A library can import any other, so proofs still connect across them; the split
@@ -97,6 +99,13 @@ a file that no library imports, so a new module must be added to a library
 root (usually through an existing `All.lean` or the library's root file). The
 hardware library takes about nine CPU-minutes to build. Five of those are one
 module, `Processor/CoreCircuitOutputs.lean`.
+
+For the [first-free calculus](../Pinwheel/Collective.lean) alone, use
+`lake build Pinwheel.Collective`. It needs only Lean's `Init`.
+`Pinwheel.Collective.FlowDateProbe` adds the counted source, guard,
+pulse and RX proofs. The research library imports these and all the
+specialized studies. Neither it nor the hardware library expands
+the default build.
 
 ### Witness library
 
@@ -111,7 +120,10 @@ python3 -B scripts/check-witness.py --tag NAME
 
 It builds the library, requires every file under `PinwheelWitness/` to be
 imported from `PinwheelWitness.lean`, and runs the axiom audit with the witness
-modules loaded. Results go to `build/witness/NAME/report.json`. The I²C read
+modules loaded. Private declarations in `PinwheelWitness` have their own
+module prefix. The gate injects an unused private axiom into a separate
+control and requires rejection naming that axiom. Results go to
+`build/witness/NAME/report.json`. The I²C read
 witness takes about 3 minutes and 8 GB. Its settled state is a checked-in
 literal; after changing the scenario, regenerate it with
 `lake env lean --run scripts/print_i2c_witness_settled.lean`. A stale literal
