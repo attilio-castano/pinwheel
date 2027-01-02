@@ -1398,3 +1398,68 @@ the generated check and 64.362 s overall.
 05 found the same result rows, RTL inputs,
 tools and exact `Check.lean` bytes as 01.
 This replaces no earlier receipt.
+
+## Edit or synthesize the reader
+
+Extend the existing clock editor. Make
+the sample phase, period and count
+individually editable. Offer the
+[optimal listener](collective-clock.md#compile-from-a-timing-budget)
+from a delay allowance. Keep it possible
+to change only the actual slip. Give one
+click from a good design to a first
+indistinguishable pair, then back to a
+working alternative. Show that two
+decoders with exactly the same RX can
+disagree. Charge the host for decoding.
+Test the saved ledgers, the emitted
+programs, timing claims and the boundary
+on a narrow screen too. Use the earlier
+local comparison limits and retain
+screenshots and scripts in fresh
+`show-*` attempts. For UI model comparisons
+allow 100,000 parameter tuples in ten
+minutes per local run, with one additional
+Node process and no browser network.
+
+[Design a reader](../programmability/index.html#design)
+starts at +1. The nominal table has no
+entry for `1101`. The three-bit code
+correctly says A64. At +2, B32 can
+also give `1101` at that very delay.
+Click through the rows to see both
+inputs, or use the two buttons for the
+first ambiguity over **all** allowed
+delays, even +0 and odd +2. Fitting
+again buys another WAIT. The one-tick
+case is a useful surprise. The RX word
+is complete at 865, four clocks before
+rise 27 reaches the tap. The host knows
+the result only when it reads that word.
+
+* `show-browser-17..19` include the
+  editor. 19 checked 62 excerpts across
+  all acts, seven widths and the live
+  four-input comparison. `show-export-11`
+  checked that all 62 Python files (53
+  distinct) were unchanged since 18.
+* `show-design-01-1..11` replayed the
+  edits with `--prove`. `show-export-10`
+  checked the exported programs against
+  those receipts. The +1 compiler output
+  and the hand edit `Reader(4, 4, 4)`
+  give byte-identical histories on both
+  devices. Testing the rating uses the
+  experimental delay. Decoding uses
+  only the bits and reader parameters.
+* `show-display-fast-01..02` compare
+  the stored clocks, images, deadlines,
+  words and labels. 02 includes those
+  eleven edits, the earlier thirteen
+  hand edits and the 80 paired examples
+  with both digital backends. Run
+  `python3.12 -B scripts/check-program-display.py --clock-grid`
+  with Node on PATH for the additional
+  1,322 programs × nine delays × four
+  classes. This last check compares two
+  executable models. It costs no RTL runs.

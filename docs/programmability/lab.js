@@ -6,6 +6,7 @@ const say = (id, text) => { el(id).textContent = text }
 const {bit, bits} = Pinwheel
 const defaults = {
   speak: {id: "hx711", setting: "B32", low: 4},
+  design: {setting:"A64",value:-123455,fit:true,bound:1,extra:1,lag:0,first:4,pitch:4,count:4,reference:"timer"},
   clock: {setting:"A128",value:-123456,reader:"three",extra:0,lag:0},
   cooperate: {left: 49, right: 62, book: "3067420", accept: 2, layout:"quiet", late:false, port:13},
   identify: {layout:"quiet",advance:0,trial:1,port:8,accept:2,book:"3067420",late:false},
@@ -17,6 +18,9 @@ const intros = {
   speak: ["One chip, <em>five languages.</em>",
     "Change the last few clock pulses of a sensor read. The first value stays the same. The next one tells you what you programmed.",
     "Give the clock a second listener", "clock"],
+  design: ["Beat <em>pulse 27.</em>",
+    "Can one chip tell what the other will do before it happens? Give the listener a timing budget, then test its limits.",
+    "Connect a team of chips", "cooperate"],
   clock: ["Listen to <em>the clock.</em>",
     "Only the first chip sees the data. At A128 the second chip can still tell an even reading from an odd one. Flip the last bit and watch pulse 25.",
     "Connect a team of chips", "cooperate"],
@@ -68,7 +72,7 @@ function readout(...rows) {
     `<div class="${style}"><div class="tag">${label}</div><strong>${value}</strong><small>${sub}</small></div>`).join(""))
 }
 function proofScope() {
-  if (watching()) return "The two programs, clock pulses, sample times, received bits and decoded label."
+  if (watching()) return "Both uploads, retained bits, table lookup, delay limit and first collision if one exists."
   if (act==="speak") return "Only the uploaded instruction words. The wire behavior is checked in RTL."
   if (relaying()) return "Agreement and handoff for this layout. Both trials through release and relaunch."
   if (act==="survive") return "The programs, wiring, raw inputs, drive pins, decision times and local results."
@@ -132,25 +136,100 @@ const levelAt = (name, fallback=0) => Number(scene.lines.find(l => l.name === na
 function loadImage(id) {
   return [comment(`Image ${names.indexOf(id)} of 4`), ...personalities[id].call, "", "terminal = pending.wait()", "pending.release()"]
 }
-const watching = () => activeKey === "clock"
+const designing = () => activeKey === "design"
+const watching = () => activeKey === "clock" || designing()
 function speakChoices() {
   html("presets",names.map((id,i) =>
     preset(id, i ? ["","UART","I²C","SPI","JTAG"][i] : "HX711 sensor", s.id === id)).join("")+
-    preset("clock","Tap the clock",watching()))
+    preset("clock","Tap the clock",activeKey==="clock")+
+    (watching() ? preset("design","Design a reader",designing()) : ""))
 }
 
-function clockReader() {
-  m = Pinwheel.clock(s)
-  if (s.setting!=="A128") say("lead","Only the first chip sees the data. Can the second tell which setting comes next? Move the last pulses out of step and try a different reader.")
+function designPlan() {
+  if (s.fit) return "fast/"+s.bound
+  return [s.first,s.pitch,s.count].join("/") + (s.reference==="timer"?"":"/"+s.reference)
+}
+
+function designCode() {
+  const bound = choose("bound","Design delay allowance",[0,1,2,3,4,8,16,32,64])
+  const timing = s.fit ? [
+    comment("Choose a delay allowance"),
+    `rx = ${fn("Reader.fastest")}(${bound})`,
+    comment(`Emits Reader(${m.phase}, ${m.pitch}, ${m.n}${m.align?", align=True":""})`),
+  ] : [
+    comment("First test, period, count"),
+    `rx = ${fn("Reader")}(${choose("first","First sample",span(s.pitch-2,3))}, ${
+      s.reference==="full"?lit(10):choose("pitch","Period",span(17-s.first,s.first))}, ${
+      choose("count","Samples",span(6,1))},`,
+    `    ${choose("reference","Time reference",s.pitch===10?["timer","wait","full"]:["timer","wait"],
+      k=>({timer:"align=False",wait:"align=True",full:"prefix=24"})[k])})`,
+  ]
+  code([...timing, "",
+    `q = ${fn("Trial")}("${choose("setting","Next channel and gain",["A128","B32","A64"])}", ${
+      choose("value","Current sensor value",[-123456,-123455,0,1])}, rx,`,
+    `    extra=${choose("extra","Actual extra delay",[0,1,2,3,4,8,16,32,64])}, lag=${
+      choose("lag","Delay on every pulse",[0,1,2,8,16,32])})`,
+    `row = ${fn("watch")}(q)`, 'print(rx.read_code(row["bits"]))'])
+  say("help",s.fit ? "Change extra to test the design. The decoder gets only the RX bits. Lag shifts the whole signal." :
+    "Align to rise 25 with a second WAIT, or count from rise 1. Each test costs one bit in the queue.")
+  const c = m.rating.boundary
+  const edit = s.fit ? action("open-plan","Edit timings") : action("fit",`Fit +${s.extra}`)
+  const challenge = !m.rating.covered ? (s.fit ? action("fit",`Fit +${s.extra}`) : "") :
+    c ? action("exceed",`Try +${c.j} tick${c.j===1?"":"s"}`) :
+    s.extra<64 ? action("stretch","Stretch to +64") : action("unwait","Remove WAIT")
+  html("actions",edit+challenge)
+}
+
+function alternatives() {
+  const cases = Pinwheel.alternatives(m.reader,s.extra)
+  const shared = row => cases.some(x=>x.label!==row.label && x.word===row.word)
+  const tip = cases.some(shared) ?
+    "Repeated words are underlined. Even knowing the exact delay won’t separate those inputs." :
+    "Choose a row to try that input. A dash means the nominal table has no unique match."
+  html("alternatives",`<table><caption>Try every input at +${s.extra}</caption>
+    <thead><tr><th>Input</th><th>${m.lead?"Suffix":"RX"}</th><th>Table</th><th>Code</th></tr></thead>
+    <tbody>${cases.map(row=>`<tr>
+    <th scope="row"><button type="button" data-do="input-${row.label}" aria-pressed="${on(row.label===m.label)}">${row.label}</button></th>
+    <td${shared(row)?' class="shared"':""}>${row.word.slice(m.lead)}</td>
+    <td>${row.table==="ambiguous"?"—":row.table}</td><td>${row.rating.key}</td>
+    </tr>`).join("")}</tbody></table>`+paragraph(tip))
+}
+
+function designReader() {
+  designCode()
+  alternatives()
+  const {margin,key,answer,covered,boundary:c}=m.rating
+  const codeName={blind:"None",nominal:"+0",one:"+1",aligned:"Any"}
+  const lead=m.rise+24-m.listener
+  const early=s.setting==="A64" && covered && lead>0
+  const table=m.observed==="ambiguous"?"no match":m.observed
+  readout(["RX · "+m.listener,m.bits.slice(m.lead),`Table · ${table}`,"binary"],
+    ["Host code",key,covered?answer:"no guarantee","binary "+(covered?"teal":"red")],
+    ["Max slip",codeName[margin],covered?"covers this edit":"outside limit",covered?"teal":"red"])
+  const title=margin==="blind" ? "Two settings, one word" : !covered ? "Outside the delay limit" :
+    early ? `Ready ${lead} clock${lead===1?"":"s"} before pulse 27` :
+    m.align ? "Let the edge start the timer" : "One code for different clocks"
+  const detail=early ?
+    `The reader finishes at ${m.listener}. Rise 27 reaches it at ${m.rise+24}. The width of pulse 26 already gives the setting away. The chip queues the bits until the host reads them.` :
+    !covered ? `The true class is ${m.label}. The code ${key} ${answer?"suggests "+answer:"has no label"}. Two different settings can still look identical.` :
+    m.align ? "The listener waits for rise 25. Extending the low gap moves the samples with the signal. The listener still has to finish by the scheduled read." :
+    "All four cases can be told apart in the indicated range of extra delay. Lag on the whole waveform has no effect because each listener starts from an edge."
+  const n=m.pitch===3?5:m.pitch<=5?4:3
+  const method=m.n<n ? "This train ends before the last required sample. Add tests or fit a new reader." :
+    `After service the host uses the first ${n} selection bits. It keeps the first and last and ORs the bits between them. Within the limit, <code>000</code> means odd, <code>100</code> even, <code>110</code> B32 and <code>111</code> A64.`
+  const edge = s.fit ?
+    `Allow ${s.bound} extra tick${s.bound===1?"":"s"}. The fastest reader finishes within ${20+s.bound} ticks of the predicted arrival of rise 25. Among these three forms, the compiler minimizes worst-case time, then upload words.` :
+    `Each sample occupies ${m.pitch} ticks. The receiver finishes ${m.n*m.pitch+5} ticks from ${m.align?"the actual":"the predicted"} arrival of rise 25.${m.lead?" The extra 24 prefix samples save one word.":""}`
+  const pair = c ? `First collision · ${action("alias-a",c.a+" +"+c.i)} and ${action("alias-b",c.b+" +"+c.j)} both give <code>${c.word}</code>. Try both.` :
+    "No collision at any finite common slip. The read deadline still applies."
+  return [title,[detail,method,edge,pair]]
+}
+
+function presetReader() {
   const options = {three:"4, 10, 3", four:"4, 5, 4", wait:"4, 10, 3, align=True",
                    early:"3, 11, 3", full:"4, 10, 3, prefix=24"}
   const wait = s.reader==="wait", four = s.reader==="four", right=m.label===m.observed
   const ambiguous=m.observed==="ambiguous", suffix=m.bits.slice(m.lead)
-  const [tx,rx]=m.images
-  speakChoices()
-  say("mode","Timing model")
-  say("circuit-title","Two Pinwheels")
-  say("language","Edit the gold values")
   code([comment("Offset, period, samples"),
     `rx = ${fn("Reader")}(${choose("reader","Clock listener program",Object.keys(options),k=>options[k])})`,
     `q = ${fn("Trial")}(`,
@@ -175,21 +254,34 @@ function clockReader() {
      "The nominal decoder has no entry for this word." :
      `It receives the valid code for ${m.observed} even though the true label is ${m.label}.`) :
     "The listener uses the first rising edge as its reference, so a constant lag does not change the answer."
-  notes(!right ? (ambiguous?"An unrecognized word":"A valid word, the wrong answer") :
+  return [!right ? (ambiguous?"An unrecognized word":"A valid word, the wrong answer") :
         wait ? "Wait for the edge again" : four ? "More samples, ten clocks faster" : "The last data bit changes the clock.",
     [`The first 24 rises shift the reading. On A128 the final wait first sees the last data bit through the two-stage sampler. A one ends pulse 25 after three ticks. A zero keeps it high for five. B32 and A64 add later rises.`,
      method,shift,
-     "Chip 2 queues the bits. The host reads them later and looks up the label in the nominal table."],
+     "Chip 2 queues the bits. The host reads them later and looks up the label in the nominal table."]]
+}
+
+function clockReader() {
+  const reader=designing()?designPlan():s.reader
+  m = Pinwheel.clock({...s, reader})
+  if (!designing() && s.setting!=="A128") say("lead","Only the first chip sees the data. Can the second tell which setting comes next? Move the last pulses out of step and try a different reader.")
+  const [tx,rx]=m.images
+  speakChoices()
+  say("mode","Timing model")
+  say("circuit-title","Two Pinwheels")
+  say("language","Edit the gold values")
+  const [title,story]=designing() ? designReader() : presetReader()
+  notes(title,story,
     `${tx.length} sender words · ${rx.length} listener words`,
     paragraph("Pinwheel 1 reads the sensor.")+hexWords(tx)+paragraph("Pinwheel 2 never drives a pin.")+hexWords(rx)+
       paragraph(`START counts 24 and ${m.bits.length}. Raw tests at ${m.times.join(", ")}. RX <code>${m.bits}</code>.`,
-        "Nominal codes"+(m.lead?" after the common prefix":"")+" · "+Object.entries(m.codes).map(([k,v])=>`${k} <code>${v}</code>`).join(" · ")),
+        "Nominal codes"+(m.lead?" after the prefix":"")+" · "+Object.entries(m.codes).map(([k,v])=>`${k} <code>${v}</code>`).join(" · ")),
     [`One PD_SCK output feeds the peer and a second chip’s input 0. DOUT reaches only chip 1. The two chips share a clock and launch, each with its own host port. No TX payload. Two RX words.`,
      `${m.commands} commands including upload. ${fmt(m.service)} active port clocks. The fixed script allows 1,716 ticks for boot and 1,981 for the two transfers in parallel. START is accepted at 90. DOUT is ready at 600. The host is quiet from tick 245 until 1,240.`,
      "A host already reading DOUT can trivially compute parity. This costs another chip when a second device has access only to the clock."],
     [`The page predicts levels. Circles mark raw sample times. Lean checks the programs, exact captured bits and retained replies with a digital peer and this delay model. A wrong decode can pass that check.`,
      'See <a href="../research/collective-clock.md">the timing argument</a> and <a href="../../scripts/collective/sensor_clock.py">the paired fixture</a>. No analog or board timing has been measured.'],
-    `--clock ${s.setting} --value ${s.value} --reader ${s.reader} --extra ${s.extra} --lag ${s.lag}`,
+    `--clock ${s.setting} --value ${s.value} --reader ${reader} --extra ${s.extra} --lag ${s.lag}`,
     "Replays both devices from cold. The listener gets only a delayed copy of the sender’s actual clock pin.")
 }
 
@@ -224,6 +316,12 @@ function clockTime() {
   if (k>=0) return `Chip 2 captures the ${m.bits[k]} it saw at ${t-2}. The displayed pins are pre-edge.`
   if (t<m.begin) return t<604 ? "The sensor goes ready at tick 600. The first rise is at 604." :
     "Chip 1 clocks 24 bits from DOUT. Chip 2 sees only the clock."
+  if (designing() && t===m.listener && s.setting==="A64" && m.listener<m.rise+24) {
+    const status=m.rating.covered?"The code identifies A64.":"The code cannot be trusted here."
+    return `Busy clears. ${status} Rise 27 reaches this tap at ${m.rise+24}.`
+  }
+  if (designing() && t===m.rise+24 && s.setting==="A64")
+    return t>=m.listener ? "Rise 27 reaches the tap. The reader has already finished." : "Rise 27 reaches the tap while the reader is busy."
   if (t===m.begin) return "Rise 25. The final data bit can still affect the width of this pulse."
   if (t>=m.listener) return "The reader has finished. The host is idle until tick 1,240."
   if (t<m.rise) return "Chip 2 has yet to see rise 25. The delayed copy arrives at "+m.rise+"."
@@ -883,6 +981,11 @@ function trace(k) {
     jumps = windowName==="data" ? jump(604,"First")+jump(834,"Last bit") :
       (windowName==="tail" ? jump(m.begin,"Rise 25") : "")+
       m.times.slice(m.lead).map(k=>jump(k,k)).join("")
+    if (designing() && windowName==="tail") {
+      jumps = jump(m.times[m.lead],"First test")+jump(m.listener,"Done")+
+        (s.setting==="A64"?jump(m.rise+24,"Rise 27"):jump(m.rise,"Rise 25"))
+      if (m.rating.covered && s.setting==="A64" && m.listener<m.rise+24) k ??= m.listener
+    }
   } else if (job) {
     windowName = windowName in m.windows ? windowName : "job"
     scene = m.windows[windowName]
@@ -934,6 +1037,7 @@ function python() {
     "from collective.bench import watch",
     "from collective.sensor_clock import Reader, Trial", "",
     ...lines, "",
+    ...(designing() ? ['# Test the claimed margin separately.', 'print(rx.rate(row["bits"], q.extra))', ''] : []),
     'for r in row["traces"]:',
     '    print(r["sha256"])',
   ]
@@ -1041,7 +1145,7 @@ function render(preserve=false) {
   const open = attr ? `[data-${attr}="${old.dataset[attr]}"]`+
     (old.dataset.bit !== undefined?`[data-bit="${old.dataset.bit}"]`:"") : null
   s = states[activeKey]
-  const [title, lead, next, link] = intros[watching() ? "clock" : act]
+  const [title, lead, next, link] = intros[watching() ? activeKey : act]
   document.querySelectorAll("nav a").forEach(a => {
     if (a.hash === "#"+act) a.setAttribute("aria-current","page")
     else a.removeAttribute("aria-current")
@@ -1051,6 +1155,8 @@ function render(preserve=false) {
   el("next").href = "#"+link
   html("next",`${next} <span aria-hidden="true">→</span>`)
   document.title = `Pinwheel · ${act[0].toUpperCase()+act.slice(1)}`
+  el("alternatives").hidden = !designing()
+  if (!designing()) html("alternatives","")
   if (act === "speak") watching() ? clockReader() : speak()
   if (act === "cooperate") {
     say("lead",s.layout==="quiet" ? lead :
@@ -1074,8 +1180,8 @@ function navigate() {
 }
 function select(key) {
   if (act === "speak") {
-    if (key==="clock") {
-      if (!watching()) location.hash="clock"
+    if (key==="clock" || key==="design") {
+      if (key!==activeKey) location.hash=key
       return
     }
     states.speak.id=key
@@ -1117,9 +1223,30 @@ function select(key) {
   }
   render()
 }
+function clockInput(label) {
+  if (label==="odd" || label==="even") {
+    s.setting="A128"
+    s.value=(s.value&~1)+Number(label==="odd")
+  } else s.setting=label
+}
+function editReader(key) {
+  if (key.startsWith("input-")) clockInput(key.slice(6))
+  if (key==="open-plan" || key==="unwait") {
+    Object.assign(s,{fit:false,first:m.phase,pitch:m.pitch,count:m.n,
+      reference:key==="unwait"?"timer":m.align?"wait":"timer"})
+  }
+  if (key==="fit") Object.assign(s,{fit:true,bound:s.extra})
+  if (key==="exceed") s.extra=m.rating.boundary.j
+  if (key==="alias-a" || key==="alias-b") {
+    const c=m.rating.boundary
+    s.extra=key==="alias-a"?c.i:c.j
+    clockInput(key==="alias-a"?c.a:c.b)
+  }
+}
 function control(key) {
   if (key==="clock") { location.hash="clock"; return }
   if (watching()) {
+    if (designing()) editReader(key)
     if (key==="flip") s.value^=1
     if (key==="even") Object.assign(s,defaults.clock)
     if (key==="break") Object.assign(s,{setting:"A64",reader:"three",extra:1})

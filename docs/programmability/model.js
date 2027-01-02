@@ -75,9 +75,68 @@ const Pinwheel = (() => {
     three: [4,10,3], early: [3,11,3], four: [4,5,4],
     full: [4,10,3,24], wait: [4,10,3,0,true],
   }
+  // Each compiled plan depends only on the user's program. A bound in
+  // fast/D and the delay applied to an experiment are independent inputs.
+  function schedule(name) {
+    if (Object.hasOwn(readers,name)) return readers[name]
+    const [a,b,n,reference] = name.split("/")
+    if (a==="fast") return +b===1 ? [4,4,4] : [3,3,5,0,+b>=2]
+    return [+a,+b,+n,reference==="full"?24:0,reference==="wait"]
+  }
+
+  const selection = {odd:[[0,3]], even:[[0,5]], B32:[[0,8],[12,15]], A64:[[0,8],[12,20],[24,27]]}
+  const highAt = (label,t) => Number(selection[label].some(([a,b])=>a<=t && t<b))
+  const labels = {"000":"odd","100":"even","110":"B32","111":"A64"}
+
+  function signature(reader,label,extra) {
+    const [first,pitch,n,skip=0,wait=false]=schedule(reader)
+    return list(skip+n,i=>{
+      const t=first+pitch*(i-skip)
+      return t<0 ? Number((t+240)%10<6) : highAt(label,t-(wait?0:extra))
+    }).join("")
+  }
+
+  function lookup(codes,bits) {
+    const matches=Object.keys(codes).filter(k=>codes[k]===bits)
+    return matches.length===1 ? matches[0] : "ambiguous"
+  }
+
+  function book(reader) {
+    const skip=schedule(reader)[3]||0
+    return Object.fromEntries(Object.keys(selection).map(k=>[k,signature(reader,k,0).slice(skip)]))
+  }
+
+  function alternatives(reader,extra) {
+    const skip=schedule(reader)[3]||0, codes=book(reader)
+    return Object.keys(codes).map(label=>{
+      const word=signature(reader,label,extra)
+      return {label,word,table:lookup(codes,word.slice(skip)),rating:rate(reader,word,extra)}
+    })
+  }
+
+  function rate(reader,bits,extra) {
+    const [,pitch,,skip=0,wait=false]=schedule(reader)
+    const count=pitch===3?5:pitch<=5?4:3
+    const w=bits.slice(skip,skip+count)
+    const key = w.length<4 ? w : w[0]+Number(w.slice(1,-1).includes("1"))+w.at(-1)
+    const answer=labels[key]??null
+    const seen=new Map()
+    for (let j=0;j<=2;j++) {
+      for (const b of Object.keys(selection)) {
+        const word=signature(reader,b,j)
+        if (!seen.has(word)) seen.set(word,[b,j])
+        const [a,i]=seen.get(word)
+        if (a!==b) return {margin:["blind","nominal","one"][j],key,answer,
+                           boundary:{a,i,b,j,word},covered:extra<j}
+      }
+    }
+    if (!wait) throw Error("Unaligned clock escaped the two-tick limit")
+    return {margin:"aligned",key,answer,boundary:null,covered:true}
+  }
+
   function clock({setting, value, reader, extra, lag, ready=600}) {
     const tx = sensor(setting,4,value)
-    const [phase,pitch,n,lead=0,align=false] = readers[reader]
+    const [phase,pitch,n,lead=0,align=false] = schedule(reader)
     const begin = ready+244, rise = begin+lag+extra
     const origin = align ? rise : begin+lag
     const times = list(lead+n,i => origin+phase+(i-lead)*pitch)
@@ -95,14 +154,9 @@ const Pinwheel = (() => {
     const label = setting==="A128" ? (value&1 ? "odd" : "even") : setting
 
     // The decoder knows only the reader program and the received bits.
-    // For the long program the common 24-bit prefix carries no distinction.
-    const nominal = {odd:[[0,3]], even:[[0,5]], B32:[[0,8],[12,15]], A64:[[0,8],[12,20],[24,27]]}
-    const codes = {}
-    for (const [key,intervals] of Object.entries(nominal)) {
-      codes[key] = list(n,i=>Number(intervals.some(([a,b])=>a<=phase+i*pitch && phase+i*pitch<b))).join("")
-    }
-    const matches = Object.keys(codes).filter(k=>codes[k]===bits.slice(lead))
-    const observed = matches.length===1 ? matches[0] : "ambiguous"
+    const codes=book(reader)
+    const rating=rate(reader,bits,extra)
+    const observed=lookup(codes,bits.slice(lead))
     const window = (start,end,cursor) => ({start,cursor,lines:[
       wave("DOUT",end-start,i=>data(start+i)),
       wave("PD_SCK",end-start,i=>sent(start+i)),
@@ -116,7 +170,7 @@ const Pinwheel = (() => {
       tail:window(begin-14,Math.max(listener+4,rise+32),test),
       read:window(origin-6,listener+3,test),
     }
-    return {reader,lead,label,observed,codes,bits,times,begin,rise,origin,sender,listener,
+    return {reader,phase,pitch,n,lead,align,rating,label,observed,codes,bits,times,begin,rise,origin,sender,listener,
             miss,windows,images:[tx.words,words],highs:tx.highs,lows:tx.gaps,
             commands:setup+8,service:setup*245+1972}
   }
@@ -291,7 +345,7 @@ const Pinwheel = (() => {
     return {rounds,replies,identified}
   }
 
-  return {sensor, clock, record, repair, quiet, ballot, relay, bit, bits, identify, rules}
+  return {sensor, clock, rate, schedule, alternatives, record, repair, quiet, ballot, relay, bit, bits, identify, rules}
 })()
 
 if (typeof module !== "undefined") module.exports = Pinwheel

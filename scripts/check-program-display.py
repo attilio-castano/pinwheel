@@ -1,7 +1,8 @@
 """Compare the offline page's small models with public RTL traces.
 
-Pass runs of demo-programs.py or the two clock suites. With --sensor-grid
+Pass runs of demo-programs.py or the clock suites. With --sensor-grid
 also run all 24 settings in the page, using one new Icarus instance.
+With --clock-grid compare every editable reader with the Python model.
 """
 import argparse
 from contextlib import contextmanager
@@ -10,7 +11,7 @@ import json
 from pathlib import Path
 import subprocess
 
-from collective import (dial_trials, echo, parallel, quiet, quiet_images, quiet_pins, quiet_trials,
+from collective import (demo_clock, dial_trials, echo, parallel, quiet, quiet_images, quiet_pins, quiet_trials,
                         receipts, relay, sensor_clock, showcase)
 from collective.seven_pins import ACCEPT
 from collective.toolchain import fresh, inputs, save, tool
@@ -80,11 +81,33 @@ def sensor(rows, pins=None):
             columns(m, [([x[12] for x in trial[start-1:]], 0), ([x[16] for x in trial[start:]], 0)])
 
 
+def clock_grid():
+    delays = (0, 1, 2, 3, 4, 8, 16, 32, 64)
+    names = list(sensor_clock.READERS) + [f"fast/{d}" for d in delays]
+    names += [f"{a}/{p}/{n}{ref}" for a in range(3, 17) for p in range(a, 17)
+              for n in range(1, 7) for ref in ("", "/wait", "/full") if ref != "/full" or p == 10]
+    for d in delays:
+        cases = display(*[("alternatives", name, d) for name in names])
+        for name, actual in zip(names, cases, strict=True):
+            reader = demo_clock.parse_reader(name)
+            expected = []
+            for label in sensor_clock.SHAPES:
+                bits = reader.pattern(label, d)
+                expected.append(dict(label=label, word=bits, table=reader.decode(bits),
+                                     rating=reader.rate(bits, d)))
+            same(f"{name} +{d}", actual, expected)
+    print(f"PASS  {len(names)} designs × {len(delays)} delays × four input classes")
+
+
 def clock(out, rows):
     """Compare every displayed tick and every programmed sample of each chip."""
     models = display(*[("clock", dict(setting=r["setting"], value=r["value"], reader=r["program"],
                                       extra=r["extra"], lag=r["lag"], ready=r["ready"])) for r in rows])
-    for r, m in zip(rows, models, strict=True):
+    tables = display(*[("alternatives", r["program"], r["extra"]) for r in rows])
+    for r, m, table in zip(rows, models, tables, strict=True):
+        selected = next(row for row in table if row["label"] == r["expected"])
+        same("selected input", selected, dict(label=m["label"], word=m["bits"], table=m["observed"],
+                                              rating=m["rating"]))
         sender, tap = sensor_clock.traces(out / r["directory"])
         for chip, log in zip((sender, tap), r["traces"], strict=True):
             same("clock trace", sha256(chip.records).hexdigest(), log["sha256"])
@@ -92,6 +115,10 @@ def clock(out, rows):
                     "commands", "service"):
             same(key, m[key], r[key])
         same("true label", m["label"], r["expected"])
+        actual = sensor_clock.Reader(m["phase"], m["pitch"], m["n"], m["lead"], m["align"])
+        same("reader program", actual, sensor_clock.Reader(**r["reader"]))
+        if "rating" in r:
+            same("decoded word and boundary", m["rating"], r["rating"])
         same("active taps", "".join(str(tap.column(19)[k] & 1) for k in m["times"]), r["bits"])
         for window in m["windows"].values():
             columns(window, [(sender.column(19), 0), (sender.column(15, True), 0),
@@ -99,9 +126,10 @@ def clock(out, rows):
 
 
 def clock_suites(out, receipt):
-    """Also accept standalone sensor_clock and sensor_wait comparison runs."""
+    """Also accept standalone paired clock suites."""
     names = receipt["provenance"].get("suites", [])
-    modes = {"sensor_clock": ("watch", 32), "sensor_wait": ("align", 16)}
+    modes = {"sensor_clock": ("watch", 32), "sensor_wait": ("align", 16),
+             "sensor_fast": ("fast", 32)}
     covered = []
     if not names or not set(names) <= modes.keys():
         return covered
@@ -114,8 +142,12 @@ def clock_suites(out, receipt):
             prefix, count = modes[name]
             same("number of trials", len(cases), count)
             for j, row in enumerate(cases):
-                row["program"] = next(k for k, v in sensor_clock.READERS.items()
-                                      if v == sensor_clock.Reader(**row["reader"]))
+                r = sensor_clock.Reader(**row["reader"])
+                if name == "sensor_fast":
+                    ref = "/wait" if r.align else "/full" if r.prefix else ""
+                    row["program"] = f"{r.first}/{r.stride}/{r.samples}{ref}"
+                else:
+                    row["program"] = next(k for k, v in sensor_clock.READERS.items() if v == r)
                 row["directory"] = f"{prefix}-{j:02d}"
             clock(folder, cases)
             covered.append(f"{name} {view} × {count}")
@@ -327,9 +359,12 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("runs", type=Path, nargs="*")
     p.add_argument("--sensor-grid", metavar="FRESH_TAG")
+    p.add_argument("--clock-grid", action="store_true")
     args = p.parse_args()
-    if not args.runs and not args.sensor_grid:
-        p.error("Give a replay directory or use --sensor-grid")
+    if not args.runs and not args.sensor_grid and not args.clock_grid:
+        p.error("Give a replay directory or use --sensor-grid or --clock-grid")
+    if args.clock_grid:
+        clock_grid()
     for out in args.runs:
         r = json.loads((out / "passed.json").read_text())
         tested = clock_suites(out, r) if "result_sha256" in r else []
