@@ -191,3 +191,19 @@ a module under `PinwheelWitness`, separately from the ordinary
 `Pinwheel` control. Use `review-board-*` to bring two complete
 powered sessions to the existing command line. Keep its assumptions
 and limits in [the board study](collective-two-wires.md).
+
+### Recovery check
+
+Take a local, index-only inventory of the idle `build/collective`
+tree. Keep the index in a new sibling directory. Count every attempt
+including empty or interrupted ones. Hash twice and require the same
+file identities, timestamps, modes and contents. Allow twenty minutes
+per inventory, 200,000 entries and 200 MiB of local metadata for the
+current tree. Use an independent SHA-256 pin to verify selected runs
+by relative name. Test missing and changed files, wrong pins, incomplete
+restores and a moved tree on **tiny synthetic inputs** first. Use
+the [existing inventory code](../../tools/pinwheel-evidence-pack/retain_build.py).
+No archiving, removal or modification of the original evidence.
+Keep the recorded identity of the primary checkout separate from that
+of a new reproduction. A successful rehash on the source volume leaves
+independent retrieval open.
