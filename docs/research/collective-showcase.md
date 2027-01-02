@@ -92,3 +92,61 @@ No change to the candidate. Use the judging
 [guidance](https://blog.janestreet.com/protocol-emulator-asic-competition/)
 on flexibility and evidence to keep an edit
 and its explanation on the short path.
+
+## A decision in two words
+
+Call the START acceptance edge zero. Read state
+just **before** each numbered edge. Program
+the ballot as [one guarded stream](../../Pinwheel/Collective/SevenWord.lean)
+and HALT. On output 0 a yes sinks in both
+phases. A no releases. The guard tests both
+bits for zero exactly once. The assembler
+budget is 1. Lean uses the predecessor 0 in
+`.misses 0`. The HOLD on the bank depends on
+the proposal alone up to and including the
+common sample.
+
+| Edge | Eight LOW clocks | With L LOW clocks |
+| --- | ---: | ---: |
+| Begin driving | 2 | 2 |
+| Sample physical inputs | 9 | L + 1 |
+| Test the second sampler | 11 | L + 3 |
+| No retained | 12 | L + 4 |
+| Yes returns to LOW | 13 | L + 5 |
+| Yes retained | 14 | L + 6 |
+
+So L = 1 works with ideal wires. L = 8 allows
+up to seven ticks to propagate a stable honest
+proposal. The adversary can change at every
+edge. It still needs a **common observation**.
+An equal late observation of one earlier faulty
+bit can be treated as the adversary's choice.
+Different arrivals at honest receivers are a
+different problem.
+
+[Start.record](../../Pinwheel/Collective/SevenRecord.lean)
+covers every permitted L and arbitrary raw inputs
+from an accepted START through the deadline and
+until inspection, assuming runtime and no RELEASE.
+`Local.read` connects the phase to the Ready
+engine status. No is FAULT. Yes is COMPLETED.
+Both are retained, nonbusy and idle. Only the
+former kept pc 0 and one remaining cell.
+No requires a normal, accepted status response
+from this program. A CRC error, a rejected
+command or absence of a response never means no.
+
+**A private witness for free in instruction
+space.** Also sink output 1 during LOW. HIGH
+begins regardless of success, so using it to
+indicate yes would lie. Instead, the transition
+back to LOW just before fetching HALT emits
+one more tick on a yes. The timeout goes
+straight to idle. This costs one optional
+probe pad per device, zero rows or cycles.
+`Start.probe` proves the distinguishing sample.
+Disconnect these pads from both buses.
+Local `show-proof-01..02` including the four
+literal images and the HALT word. Only the
+standard axioms. Transport, interconnection
+and propagation are separate checks.
