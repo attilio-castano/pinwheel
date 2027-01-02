@@ -45,6 +45,7 @@ or interrupted work.
 | 2026-12-30 | [General feedback](#2026-12-30--general-feedback-programs) | [Simultaneous interactions](#2026-12-30--simultaneous-interactions) and [match budgets](#2026-12-30--feedback-costs) |
 | 2026-12-31 | [Bounded feedback](#bounded-feedback-december-31) | [Single wire, self feedback and renewed losses](#single-wire-self-feedback-and-renewed-losses) |
 | 2027-01-01 | [Auction bound](#arithmetic-of-the-auction-bound-january-1) | [Admission, lookup and arbitration](#timing-computation-and-lookup-january-1), [pin checks and compilation](#computation-on-the-bus-january-1) |
+| 2027-01-02 | [Collective programs and review](#2027-01-02--collective-programs-and-review) | [Clean checks](collective-closeout.md#clean-reproduction) and [evidence custody](collective-closeout.md#evidence-custody) |
 
 ## Future receipt shape
 
@@ -9490,3 +9491,27 @@ context for any later host trial separately.
   Classical.choice and Quot.sound. Rebuild the
   per-target logs from source. The finite trials
   are separately specified in that study.
+
+## 2027-01-02 — Collective programs and review
+
+* The [two-wire board](collective-two-wires.md#decision) closes the
+  investigation. `two-pins-01` retains the interrupted comparison.
+  [The checked prefix](collective-two-wires.md#preserve-the-incomplete-comparison)
+  and `two-pins-02` at `5a976dba` have distinct records. The latter
+  ran 841,428 clocks on each backend, counted across all chips.
+  Reversing two inputs preserves the ballot and can cost both
+  lookups. Keep the false positives with the valid results.
+* [Flow](collective-interfaces.md) uses fixed spans, waits and one
+  counted operation for both peripherals and collectives. The
+  [two compatibility corpora](../../test/test_collective_firmware.py)
+  reproduce programs and schedules from `080f4f93`. The first review
+  of the joined cases undercounted 288 image instances. The corrected
+  count is 914 across 18 installations.
+* The [review record](collective-closeout.md#clean-reproduction)
+  binds the proofs at `863db169` to the final executable revision
+  `d8520ade`. Keep `build/validation/collective-clean-01` through
+  `04`, including the original macOS control failure. The [inventory
+  and recovery plan](collective-closeout.md#evidence-custody) covers
+  3,344 original attempts. The [deferred runs](collective-closeout.md#deferred-historical-replay)
+  retain the expectations set in `b7ad98b8`. The release candidate
+  is unchanged. No physical validation or external publication.

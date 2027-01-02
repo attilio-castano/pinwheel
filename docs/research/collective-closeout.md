@@ -83,10 +83,27 @@ additions, 1,742 live under `Pinwheel/Collective/`. These smaller
 proof modules are grouped by [imports](../../PinwheelCollective.lean).
 The change to the existing [inventory test](../../test/test_streaming_tt_replay_inventory.py)
 is explained [separately](#a-failed-checkout-and-its-control).
+
 One historical filename needs care. `50799632` reused the name of
 an earlier study. `c6fa58bc` restored the [team study](collective-teams.md)
 verbatim from `9df81fb4` and retained the new [crew study](collective-crews.md)
 under its own name. Both original blobs were checked.
+
+The [earlier policy](collective-review.md#first-audit) refused the full range.
+At `d8520ade`, `range-01` checked the revised guard against local
+`6d0c2b3b`. The full range passed. The check covered
+4,403 versions at 2,337 paths in 843 commits, with 139,516,231
+full bytes and 15,579,004 charged bytes. Eight ordinary paths. No
+exemptions. One intermediate path, `Pinwheel.lean`, ends unchanged.
+`cross-range-01` independently reconstructed the text revisions
+and byte totals. The final local checks use `range-02` and
+`cross-range-02` in `collective-clean-04`. They include the review
+text itself. Rerun on the actual base and tip before integration.
+
+```sh
+python3.12 -B scripts/check-artifacts.py --base main --head HEAD
+git diff --check main...HEAD
+```
 
 ## Clean reproduction
 
@@ -126,6 +143,46 @@ selected proofs. Times describe one run on this host.
   rows and checked the local GDS and nine saved partitions. No new
   extraction or timing signoff was performed.
 
+### Clean proofs and reuse
+
+In `03`, `foundation-01` built 2,744 modules and ran 8 kernel and 67
+executable suites in 4,564 seconds. Its audit covered 131,109
+declarations, including 81,540 theorems. The unapproved axiom
+control failed as required. `witness-01` checked all 27 witness
+modules. Its audit counted 66,621 declarations and 39,215 theorems
+in an overlapping environment. It also rejected the unused private
+axiom. The two counts must not be added.
+
+| Report in clone `03` | SHA-256 |
+| --- | --- |
+| `build/validation/collective-clean-01/report.json` | `8cc67ac1d63d14c4b3b8e64de79c93325ef4a3c737d84735d924670cfea2b4ba` |
+| `build/witness/collective-clean-01/report.json` | `1eb379a4ede71a67c94d1e320c43edb1ec2a4cc99b458cc32307f6c0db6600fa` |
+
+An independent check, `collective-clean-04/modules-pilot-01`, loaded
+both sets in `03`. The usual [audit](../../test/ProofAudit.lean)
+selects names by prefix. We selected by **declaring module** too.
+We matched the module names in `env.header.modules` against
+Git's Lean files under the four library roots. We paired each module
+with its entry in `env.header.moduleData` and ran `collectAxioms`
+once per distinct name in `constNames`. The local
+`ByModule.lean` and `owned.log` record the check.
+
+* All 2,771 modules matched. Across the four libraries the check
+  found 133,472 distinct declarations including 83,687 theorems.
+  Transitive dependencies used only `propext`, `Classical.choice`
+  and `Quot.sound` as axioms.
+* 44 names lay outside the regular prefixes. These include six
+  declarations in the earlier `ProcessorSystemFirmware` example
+  and seven equality or congruence lemmas in the collective studies.
+  All passed. This additional coverage describes this review.
+  The standard release audit still uses its prefix filter.
+
+In `04`, `reuse-01` matched all 3,045 recorded foundation input
+hashes, the complete set of witness modules, the toolchain and
+audit drivers. Only then did we reuse a local copy of the `03`
+Lake outputs. There was one cold foundation and witness build for
+these sources. The Python changes have their own checks below.
+
 ### A failed checkout and its control
 
 The first clone, `195c68b3`, ran 4,269 Python tests in `python-01`.
@@ -142,6 +199,128 @@ repetitions and all ten tests in that module. The production runner
 is unchanged. The original race can still interrupt a failing run
 before it writes a final receipt. Treat such an interruption as
 incomplete.
+
+### Final programming checks
+
+In `04`, `hardware-tools-01` stopped before installing anything
+because the fresh checkout had no `build` parent. `hardware-tools-02`
+created it and verified both pinned archives before installation.
+`sram-inputs-01` checked five SRAM dependencies. `frozen-test-inputs-01`
+staged the 22 historical inputs described [below](#what-can-already-be-recovered).
+`candidate-inputs-01` and `restore-views-01` checked the existing
+[rehearsal](journal.md#2026-12-29--guard-03-rehearsal) and recovered the
+three immutable views from the ZIP. The gate checks use that private
+local netlist and separate copies of the two pinned model sources.
+
+In the same clone, `python-01` passed **4,276** tests, 745 from
+the collective suites. There were 43 skips and no failures. Two
+tests use Linux process observations unavailable on macOS. Of the
+41 opt-in historical tests, 18 clean-source controls ran separately
+in `03`. The other 23 historical fixtures were outside this pass.
+The [compatibility checks](collective-interfaces.md) in `firmware-01`
+passed both fixed digests from `080f4f93`. They cover 4,139 image
+instances and 18 complete installations containing 914 images. The
+latter include schedules and wiring. This tests finite corpora.
+
+* `tour-01` ran all three acts in RTL and checked the selected Lean
+  claims. It took 19.3 seconds for pins and receipts, 22.5 seconds
+  including proofs with the local cache. `guide-01` ran all six
+  Python blocks in the revised [guide](../programmability/flow.md).
+  One chip received UART `0x96` and switched to SPI without reset. The
+  6,608-edge trace includes a 235-clock queue stall.
+* `session-controls-01` rejected a wrong upload, a missing write
+  and an extra script. A local variable in the inspection script
+  hid the directory name after those checks. The corrected
+  `session-controls-02` reproduced all three rejections with the
+  same raw pins. None received a checked calendar.
+* `flow-01` compared 12 connected sessions over 62,983 chip clocks.
+  The kernel checked the installed programs, passive contacts,
+  execution, polls, samples and queued results. Trace SHA-256
+  `da7f5a72b2284f56b0ce5d8917ef8d258d6aa6a7f552fef799840a9841862846`.
+* `board-01` replayed address `001000`. At 28 clocks per pair it
+  read address 9. At 29 it read the intended address 8. With the
+  inputs swapped on port 5 both reads yielded 1 and both statuses
+  reported FAULT. All four ballots were unchanged. The two
+  separate lookups and ballot decisions have kernel checks. The
+  warm reloads and lost-trigger control here are RTL observations.
+  For the earlier gate run see [the shared board](collective-two-wires.md#decision).
+* `short-01` compared the independent banks with a short in RTL.
+  The stimuli were identical for each wiring. In both trials all
+  six honest voters recorded no with separate wires and yes with
+  the short. One trial started with unanimous honest no. The
+  other was a split proposal. Only the first violates validity.
+
+### Representative functional gates
+
+Use [the focused comparison](collective-review.md#reproduce-the-representative-gate-pass)
+with the same guard-03 inputs. These are checks of logical behavior
+on the selected inputs. Chip edges sum the lengths of all participants'
+traces. They do not measure elapsed time on a board.
+
+* **Speak.** In `speak-01` the release RTL and gate model matched
+  the Flow tour byte for byte through UART, I²C, SPI and JTAG on one
+  powered chip. All three 22,323-edge recordings have SHA-256
+  `a4cacb076ff79221228d60c5ccda0a867a902944a64121c33a3a1c036ecd151c`.
+  Separate HX711 comparisons include a 50,000-clock host pause,
+  a missing sensor and a program that reads the right value while
+  selecting the wrong channel for the next conversion.
+* **Cooperate.** Three repair cases, 184,272 chip edges. One
+  START bit moved the vacancy from 2 to 4 and the answer from 1
+  to 0. Moving a blocker outside its timing window selected job
+  3 instead of 2.
+* **Survive.** Six cases, 83,118 chip edges. In the split
+  `111-000` the dash omits the faulty voter. Every voter saw the
+  **same** wire levels at each contact. Devices 1–3 needed
+  only the first successful test. Devices 5–7 needed a second
+  success too. With one LOW tick the new sinks came too late.
+  Omitting the [extra pulse](collective-echo.md#the-program)
+  at eight ticks let the earlier sinks release too soon. Neither
+  failure needs receiver skew. Delaying a fault at one receiver
+  is a [separate control](../programmability/README.md).
+
+The combined `representative-01` stopped at 600 seconds while
+building the second ballot network. It remains incomplete. It had
+finished both repair networks and the first ballot network. We
+kept the unfinished directory, including the executable without a
+build receipt. The first check in `representative-quiet-01`
+compared a relative testbench path
+to the absolute compiler argument and stopped. Resolving the
+directory first fixed the inspection.
+
+`representative-quiet-02` and `representative-vote-01` checked
+the original source and tool identities, build arguments and
+compiled hashes for the three finished groups. They reconstructed
+the networks from the programs and decoded every saved row again.
+Only the final two ballots required a new build and simulation.
+The four network testbenches, stimuli, complete pin files and
+decoded rows agree with the RTL tour. The recipe now gives each
+act a separate run. The recovery receipt times exclude the work
+already done in `representative-01`.
+
+The decoded rows have stable identities independent of local paths.
+
+| Output in `04/build/collective` | SHA-256 |
+| --- | --- |
+| `representative-quiet-02/quiet.json` | `95ffe6c50e4ce25a206228fcf9b82abf572de3644ca768ac9d566bdfcd276bd0` |
+| `representative-vote-01/vote.json` | `e9237b9eb87d5668a43b87c3a4af08a2ba82470d32b8004cacb68cc9fda50908` |
+
+### Release and local pages
+
+`release-rtl-01` regenerated all four release RTL files. They
+matched the workflow hashes and passed bring-up simulation in
+all three I²C modes. `site-01` checked the retained explorer
+recordings and the laboratory display against the RTL tour.
+`receipts-01` records the SHA-256 digests of the eight local
+reports for this pass, including the two recovered comparisons.
+
+`site-build-01` rebuilt the existing site in the clean checkout.
+`site-browser-01` exercised it offline from 320 to 1,360 pixels
+at seven widths and followed the reading path with scripts off.
+`lab-browser-01` checked the separate local laboratory at seven
+widths, including 2,187 layouts for paired votes and their repairs.
+Its 72 excerpts covered 63 distinct Python files. This last check
+parses the exports. Execution coverage comes from the examples
+above. Neither site was published.
 
 ### Deferred historical replay
 
@@ -232,6 +411,14 @@ assert fingerprint(".sv") == (
 | Local competition inputs | The [December 29 rehearsal](journal.md#2026-12-29--guard-03-rehearsal) in the separate `5fb3` worktree, `guard-dossier-20261229-01`, the private reference CDL, GDS, LEF, gate netlist, release ZIP, receipt, PDK models, toolchain and original timing data | Keep locally available through the competition. The local functional comparison consumes the verified netlist and two models. Timing extraction also needs the guard views and the nine-corner evidence. Preserve licenses and access controls. |
 | Fresh reproduction | Four independent local clones, logs, failures and new observations | Keep through review. All four are in temporary storage on the same machine. They provide no durable backup. |
 | Possible rebuilds | Lake caches, identified simulators and repeated report renderings | Confirm by rebuilding from pinned sources and inputs. Retain exact run directories until the observations have been restored independently. Nothing is approved for removal. |
+
+The four temporary directories on the review machine are named
+`pinwheel-collective-clean-20270102-01` through `-04`. At the end
+of this pass `du -sh` reported 349 MiB, 1.7 GiB, 1.7 GiB and
+7.9 GiB respectively, rounded. Some caches share blocks. Keep
+the corresponding logs in the research checkout with the runs.
+The last checkout contains private guard inputs and must remain
+private. Temporary storage can expire independently of Git.
 
 ### The original run tree
 

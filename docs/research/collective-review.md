@@ -492,13 +492,20 @@ the succession of four personalities and the sensor. For the two
 network examples pass the gate files to the same functions as the
 tour. Compare the observed rows, complete stimuli and pins and
 the generated testbenches. Include all three repair and six ballot
-cases in the tour, including deliberate failures. This check takes
-a few minutes. Use fresh names for both outputs.
+cases in the tour, including deliberate failures. Give each act a
+separate run and fresh output directory. Keep both receipts. On
+this host the combined network run exceeded ten minutes.
 
 ```sh
+(
+set -e
 python3.12 -B scripts/demo-entry.py --sensor --design guard-03 \
   --netlist "$NETLIST" --models "$MODELS" --out build/entry-demo/speak-01
-PYTHONPATH=scripts python3.12 -B - "$NETLIST" "$MODELS" build/collective/tour representative-01 <<'COMPARE'
+cmp build/collective/tour/speak.bin build/entry-demo/speak-01/rtl.bin
+cmp build/collective/tour/speak.bin build/entry-demo/speak-01/gates.bin
+for act in quiet vote
+do
+PYTHONPATH=scripts python3.12 -B - "$NETLIST" "$MODELS" build/collective/tour "representative-$act-01" "$act" <<'COMPARE'
 import json, runpy, sys, time
 from pathlib import Path
 from types import SimpleNamespace
@@ -507,7 +514,7 @@ from collective.demo_checks import Checks
 from collective.showcase import ballots
 from collective.toolchain import fresh, save, setup, unchanged
 
-netlist, models, tour, tag = sys.argv[1:]
+netlist, models, tour, tag, act = sys.argv[1:]
 ref = Path(tour)
 receipt = json.loads((ref / "passed.json").read_text())
 demo = runpy.run_path("scripts/demo-programs.py")
@@ -522,24 +529,30 @@ assert before["files"] == {str(k): v for k, v in files["rtl"].items()}
 tools = compiler, vvp, files["gates"]
 checks = Checks()
 opts = SimpleNamespace(repair=None, quiet_grid=False)
-reports = {}
-cases = {"quiet": demo["autonomous"](out, tools, opts, checks),
-         "vote": demo["survive"](out, tools, ballots(), checks)}
-for field, rows in cases.items():
-    save(out / f"{field}.json", rows)
-    assert json.loads((out / f"{field}.json").read_bytes()) == receipt[field]
-    for folder in (f"{field}-0", f"{field}-1"):
-        for file in ("network.sv", "replay/stimulus.hex", "replay/pins.hex"):
-            actual = (out / folder / file).read_bytes()
-            assert actual == (ref / folder / file).read_bytes(), (folder, file)
-    edges = sum((r["cost"] if field == "quiet" else r)["edges"] for r in rows)
-    reports[field] = dict(cases=len(rows), edges=edges, traces=[r["trace"] for r in rows])
-    print("PASS", field, len(rows), edges, "chip edges", flush=True)
-assert [(v["cases"],v["edges"]) for v in reports.values()] == [(3, 184272), (6, 83118)]
+if act == "quiet":
+    rows = demo["autonomous"](out, tools, opts, checks)
+    expected = (3, 184272)
+else:
+    assert act == "vote"
+    rows = demo["survive"](out, tools, ballots(), checks)
+    expected = (6, 83118)
+
+save(out / f"{act}.json", rows)
+assert json.loads((out / f"{act}.json").read_bytes()) == receipt[act]
+for folder in (f"{act}-0", f"{act}-1"):
+    for file in ("network.sv", "replay/stimulus.hex", "replay/pins.hex"):
+        actual = (out / folder / file).read_bytes()
+        assert actual == (ref / folder / file).read_bytes(), (folder, file)
+edges = sum((r["cost"] if act == "quiet" else r)["edges"] for r in rows)
+assert (len(rows), edges) == expected
 unchanged(netlist, models, files, info)
-save(out / "passed.json", dict(rtl=str(ref), provenance=info, results=reports,
+results = {act: dict(cases=len(rows), edges=edges, traces=[r["trace"] for r in rows])}
+save(out / "passed.json", dict(rtl=str(ref), provenance=info, results=results,
                                elapsed_seconds=round(time.monotonic()-start, 3)))
+print("PASS", act, len(rows), edges, "chip edges")
 COMPARE
+done
+)
 ```
 
 The two comparisons answer different questions. The Lean checks
