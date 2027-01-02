@@ -633,3 +633,42 @@ The prior generated `show-fold-six-02/Check.lean`
 also passes unchanged as `show-check-fold-pitch-01`.
 Physical margins and the correspondence of
 the uploaded implementation remain separate.
+
+### The exact price of protecting one more edge
+
+[Packing](../../Pinwheel/Collective/SingleBusPacking.lean)
+connects the table to the lower bound. With
+an ordinary marker every displacement 0–12
+occurs. To get z ≤ 10 put 10−z ticks of lag
+on the data path, at most two on each of the
+five legs. For z > 10 delay only the marker.
+Allowing 3 on that one tap adds exactly 13.
+These are fixed boards, one per displacement.
+
+`Storage.minimum` gives both witnesses and
+lower bounds. For every rule, the least
+total duration with **32** two-level pulse
+rows at fixed positions is 864 for the
+original contract and 928 for the extended
+one. The lower bound allows arbitrary
+assignments of values to level bits, different
+addresses and unequal row lengths. In
+particular no reshuffle of the 28-clock
+programs' answers can cover the extra edge
+for *all* rules. `Storage.installed` ties the
+witness to the actual sampled bit. The proof
+fixes the form of the storage, the one-sample
+observation and the six independent lags.
+It gives no global minimum on chips, total
+latency or instructions for a specific rule.
+Local `fold-six-proof-22`, standard axioms.
+
+For the editor, check the stronger user
+question as well. For **my** rule which
+inputs admit a wrong answer over the whole
+delay box? Compute this list before replay.
+Check that it is exact and attach a
+concrete failing board to every entry. Rank
+the three schedules for a known input, then
+for all inputs, keeping the original default.
+Use the same small budgets.
