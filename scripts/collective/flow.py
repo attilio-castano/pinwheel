@@ -1,4 +1,8 @@
-"""Compose conditional holds on one shared line. See FlowProgram.lean.
+"""Write local scripts and compose timed interactions.
+
+Use Script(Hold(...), Wait(...), Every(...)) for one device. Date and
+first_free compose reply times across devices. For conditional holds
+on one shared line use the slot language below. See FlowProgram.lean.
 
 Masks are little-endian sets of sites. A and B are two times in one slot.
 At either time a nonempty set of free speakers can put listeners on hold.
@@ -14,10 +18,9 @@ The extra phase is local to it. Blocks and ordinary schedules compose with +.
 
 from dataclasses import dataclass, field, replace
 
-from streaming_wire_cases import require
-
-from . import duplex, inhibition
-from .checks import natural
+from .checks import natural, require
+from .contacts import Every, Hold, Script, Wait, place, sinks
+from .dates import Date, Specification, Timing, first_free, nets, probe
 
 A, B = 1, 2
 BOTH = A | B
@@ -62,6 +65,7 @@ class Pulse:
         return not self.expire & A or quiet(self.b)
 
     def lower(self):
+        from . import duplex
         a, b = self.a or Vote(0), self.b or Vote(0)
         return duplex.Action(a.speakers, b.speakers, a.listeners, b.listeners, BOTH ^ self.expire)
 
@@ -226,6 +230,7 @@ class Program:
                 "One policy bit per possible count")
         require(local_enables is True or all(not isinstance(s, Ballot) for s in self.slots),
                 "The split layout needs locally known ballot enables")
+        from . import duplex
         return duplex.Tape(self.sites, tuple(s.lower() for s in self.expanded()),
                            tuple(int(s.sample) for s in self.slots),
                            "0"*(len(self.slots)-self.questions)+policy)
@@ -273,6 +278,7 @@ class Program:
         for s in self.slots:
             anchor &= ~s.yes.listeners
         require(anchor, "Renewal needs a participant never put on hold")
+        from . import inhibition
         ops = tuple(inhibition.Mask(s.yes.speakers, s.yes.listeners, s.enable) for s in self.slots)
         return inhibition.Tape(self.sites, ops, tuple(j for j, s in enumerate(self.slots) if s.sample))
 
