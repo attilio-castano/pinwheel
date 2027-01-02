@@ -141,21 +141,29 @@ class Every:
         yield Instruction("stream", cell, guard)
 
 
+def _delay(ticks):
+    """Shortest input-independent prefix with released outputs."""
+    integer(ticks, 0, 62*514, "Initial delay")
+    if ticks == 0:
+        return ()
+    if ticks == 2:
+        return (Wait(""),)  # Zero mask. The first test always succeeds.
+    if ticks < 4:
+        raise ValueError("A fixed prefix cannot spend one or three ticks")
+    return (Hold(ticks),)
+
+
 def place(tick, step):
     """Align a Wait or the first test of an Every to a local raw tick.
 
-    Expand with *place(...). No rounding. Delays of 1..3 need a different
-    layout. A previous wait or queue stall still shifts this whole block.
+    Expand with *place(...). A two-tick gap uses an unconditional wait.
+    A previous wait or queue stall still shifts this whole block.
     """
     integer(tick, 0, 62*514+257, "Raw tick")
     if type(step) not in (Wait, Every):
         raise ValueError("Place a wait or counted question")
     delay = tick - (step.at if isinstance(step, Every) else 0)
-    if delay == 0:
-        return (step,)
-    if delay < 4:
-        raise ValueError("Cannot place the sample with a delay below four ticks")
-    return Hold(delay), step
+    return (*_delay(delay), step)
 
 
 @dataclass(frozen=True, init=False)
@@ -176,10 +184,10 @@ class Script:
 
     def delayed(self, ticks):
         """Spend a fixed interval with outputs released before starting."""
-        integer(ticks, 0, 62*514, "Initial delay")
-        if ticks == 0:
+        prefix = _delay(ticks)
+        if not prefix:
             return self
-        return Script(Hold(ticks), *self.steps, idle=self.idle, fault=self.fault)
+        return Script(*prefix, *self.steps, idle=self.idle, fault=self.fault)
 
     def compile(self):
         """Lower to an ordinary checked upload. No host I/O."""

@@ -6,7 +6,7 @@ Run it from the repository root with
 `PYTHONPATH=scripts python3.12 -B your_file.py`. Only Python is needed.
 
 ```python
-from collective.flow import Script, Wait, Every
+from collective.flow import Every, Script, Wait, place
 
 get = Script(Wait("0", within=4), Every(5, at=2, sample=1))
 print(get.compile().words)
@@ -170,9 +170,22 @@ the current time, initially zero.
   or raise levels on the final bit. TX overrides its selected pad.
 * Constant holds use the fewest possible words of 4–514 ticks each.
   A changing hold fits one word with k in 2–257 and d−k−1 in 1–256.
-  `*place(u, step)` inserts a released hold to place the first test
-  at offset u. It rejects a one-, two- or three-tick gap. Any earlier
+  `*place(u, step)` places the step's first test at offset u. Earlier
   stalls or waits still move the whole block.
+
+### Shift the clock without changing its rate
+
+Try `sample = Every(3, at=1, sample=0)`. With count 3,
+`Script(sample)` reads at +1, +4 and +7. Both `Script(sample).delayed(2)`
+and `Script(*place(3, sample))` read at +3, +6 and +9. They use the
+same two-tick prefix, **`Wait("")`**. It releases the pads and its
+empty test succeeds on the first edge regardless of the inputs. The
+trace includes that hit at +0. The calendar lists only questions
+that need an input or capture a bit.
+
+There is no fixed released prefix of length one or three using waits
+and holds without relying on the inputs. Both helpers reject these
+gaps. Gaps of four ticks or more use ordinary holds.
 
 ## Reuse a peripheral
 

@@ -92,6 +92,32 @@ held participants is an extra hardware register. Schedules must
 realize them. An answer in a queue will not on its own select a new
 program. See the [three levels of reuse](collective-review.md#when-does-one-interaction-drive-the-next).
 
+### Moving an existing question by two clocks
+
+The first `place` helper rejected every positive gap below four.
+That was a limitation of the helper. An unconditional wait already
+spends exactly two ticks with released outputs. A one-tick or
+three-tick gap remains impossible with a fixed prefix of holds and
+input-independent waits. A hold costs at least four. On a constant
+raw input a successful wait tests true immediately, so any sequence
+of successful waits costs an even number of ticks.
+
+Two readers share one wire with a transmitter that sinks on [3,7).
+One reads every three ticks starting at +1. The other adds the
+[empty wait](../programmability/flow.md#shift-the-clock-without-changing-its-rate).
+They return `101` and `001`. Delay the wire by one tick and they now
+return `100` and `101`. These are pre-edge observations. The shift
+moves the entire train, preserving its rate.
+
+Under `build/validation/collective-clean-03/`, `flow-two-01` reproduced
+the old refusal and checked the explicit wait on RTL and in Lean.
+`flow-two-02` checked both helpers and the firmware comparison.
+`flow-two-03` added these cases to [the connected checks](../../scripts/check-flow.py).
+All twelve matched on executable Lean and RTL, 62,983 chip edges,
+trace digest `da7f5a72b2284f56b0ce5d8917ef8d258d6aa6a7f552fef799840a9841862846`.
+The kernel checked the two hit and sample schedules as part of
+the quoted runs.
+
 ## One wire and a moving origin
 
 A small [new program](../../examples/spread.py) checks whether

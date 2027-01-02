@@ -39,7 +39,7 @@ class Contacts(unittest.TestCase):
     def test_place(self):
         for guarded in (False, True):
             question = Every(13, at=7, sample=1, until="" if guarded else None)
-            for t in (7, 11, 521, 522, 7+514*62):
+            for t in (7, 9, 11, 521, 522, 7+514*62):
                 script = Script(*place(t, question))
                 timing = script.inspect(2)
                 rows = script.compile().source.instructions
@@ -48,10 +48,28 @@ class Contacts(unittest.TestCase):
                 self.assertEqual(timing.words, 2+(t-7+513)//514)
                 self.assertEqual(timing.questions[0].last, Window(t+13, t+13))
                 self.assertEqual(timing.retained, Window(t-7+29, t-7+29))
-            for t in (6, 8, 9, 10):
+            for t in (6, 8, 10):
                 with self.assertRaises(ValueError):
                     place(t, question)
         self.assertEqual(place(10, Wait("1")), (Hold(10), Wait("1")))
+
+    def test_two_ticks_without_changing_period(self):
+        sample = Every(3, at=1, sample=0)
+        base = Script(sample, idle="0", fault=True)
+        self.assertIs(base.delayed(0), base)
+        shifted = base.delayed(2)
+        self.assertEqual(shifted, Script(Wait(""), sample, idle="0", fault=True))
+        self.assertEqual(place(3, sample), shifted.steps)
+        self.assertEqual(place(2, Wait("1")), (Wait(""), Wait("1")))
+        # The spacer records a real hit, but requires no input condition.
+        pulse = [1]*3 + [0]*4 + [1]*3
+        run = shifted.trace(3, pulse)
+        self.assertEqual((run.hits, run.samples, run.rx), ((0,), (3, 6, 9), "001"))
+        self.assertEqual((run.outcome, run.retained), ("fault", 14))
+        self.assertEqual(shifted.inspect(3).retained, Window(14, 14))
+        for gap in (-1, False, 1, 3, 62*514+1):
+            with self.assertRaises(ValueError):
+                base.delayed(gap)
 
     def test_long_spans_and_changed_drive(self):
         for n in range(4, 1035):

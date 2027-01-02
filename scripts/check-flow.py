@@ -10,7 +10,7 @@ import sys
 from collective import duplex_install, echo, fabric_pins, fold, protocols, quiet, replay
 from collective import sensor_clock, seven, showcase, source_check
 from collective.checks import require
-from collective.flow import Every, Hold, Script, Site, Wait, fabric
+from collective.flow import Every, Hold, Script, Site, Wait, fabric, place
 from collective.slots import ACCEPT
 from collective.toolchain import ROOT
 
@@ -120,6 +120,14 @@ def cases():
                 inputs=("x", "y"), outputs=("x", "y"))
     yield trial("both", fabric(one=both).load(dict(one=6)))
 
+    # Same line and cadence. The second reader starts two ticks later.
+    stamp = Site(Script(Every(3, at=1), Hold(4, "0")), outputs=("line",))
+    sample = Every(3, at=1, sample=0)
+    phase = fabric(tx=stamp, now=Site(Script(sample), inputs=("line",)),
+                   later=Site(Script(*place(3, sample)), inputs=("line",)))
+    for lag in (0, 1):
+        yield trial(f"phase-{lag}", phase.load(dict(tx=0, now=3, later=3), lag=lag))
+
 
 def verify(refs):
     for name, hit, at, bit in (("last", 25, 47, "1"), ("split", 4, 26, "0"),
@@ -135,6 +143,11 @@ def verify(refs):
             "Guard and capture separated")
     for name, bits in (("empty", ""), ("feedback", "011"), ("full", "0"+"1"*63), ("both", "111111")):
         require(refs[name]["rx"]["one"] == bits, f"Wrong {name} response")
+    for lag, pair in enumerate((("101", "001"), ("100", "101"))):
+        r = refs[f"phase-{lag}"]
+        require(r["hits"]["later"] == [0] and r["samples"]["now"] == [1, 4, 7] and
+                r["samples"]["later"] == [3, 6, 9] and
+                (r["rx"]["now"], r["rx"]["later"]) == pair, "Changed clock or reception")
 
 
 def check(out, netlist, models, prove):
