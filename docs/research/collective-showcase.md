@@ -1506,3 +1506,14 @@ asks what a single scheduled contact can
 carry, and what it can control without
 an intervening host read. The larger
 repair and all failure controls stay.
+
+## From the same lookup to the vote
+
+[Seven chips, two wires](collective-two-wires.md)
+asks if we can move from one act to the next
+by reprogramming a powered network. Compare
+the general-purpose table and the two-bank
+predicate on the same inputs and the same
+connections. Look for a compiler rule in the
+difference between the signals at a pin and
+the ones an instruction actually consumes.

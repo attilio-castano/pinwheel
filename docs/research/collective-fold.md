@@ -784,3 +784,23 @@ Repeat the original eleven comparisons with
 ten-minute limits per backend, and recheck
 the saved proof examples. Preserve all the
 old receipts separately.
+
+At `29122393`, `fold-pins-02` passed
+`fold_six` in 420.117 s with identical RTL
+and functional gate results. `fold-pins-again-01`
+checked both against the original. Same design
+and model files, 964,964 chip edges per model,
+same 11 trace identities and every prior row
+field outside partition records, with four
+added fields about timing choice. Full trace
+digest `92059bd34c9cc4067318695795a0d564009f1434dc0dc1976bb5392c27f7039d`.
+`show-fold-recheck-01` rechecked the ten
+original Lean examples against their hashes.
+Three altered copies failed at the intended
+proposition. They omit address 18, prescribe
+width 28 for all inputs and claim RX zero for
+the wrong-answer run, respectively.
+
+The [next test](collective-two-wires.md)
+asks if the *same images* still work with
+two voting banks on the board.
