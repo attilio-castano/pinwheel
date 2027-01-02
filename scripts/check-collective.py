@@ -1,21 +1,18 @@
 """Compile unchanged Pinwheel RTL and replay selected multi-device experiments."""
 
 import argparse
-import json
-import os
 from pathlib import Path
 import re
-import shutil
-import subprocess
 import time
 
 from collective import experiments as exp
 from collective import (carry, clocked, correspondence, cycle, dynamic, equality, feedback_pins,
                         lanes, line, logic, networks, order, parity, receipts, resident, sni, solo, table)
+from collective.toolchain import fresh, git, inputs, save, tool
 from collective.wires import instances
-from streaming_8x4_jane_street_behavior import DEPTH, PDK_MODELS, RTL, TOP, bridge_source, compile_model
-from streaming_8x4_tt_rehearsal import digest, file_record, require
-from submission_precheck import GUARD, ROOT, view_hashes
+from streaming_8x4_jane_street_behavior import DEPTH, bridge_source, compile_model
+from streaming_8x4_tt_rehearsal import digest, require
+from submission_precheck import GUARD
 
 SUITES = {f.__name__: f for f in (exp.intersection, exp.bus_controls, exp.xor, exp.timed_controls,
                                    exp.tournament, exp.byte_cases, resident.resident,
@@ -39,35 +36,6 @@ DEFAULTS = tuple(SUITES) + SHORT
 SUITES.update(networks.SUITES)
 # About 20 million edges per model. Request this traversal explicitly.
 SUITES["feedback_full"] = feedback_pins.feedback_full
-
-
-def tool(name):
-    tools = os.environ.get("PINWHEEL_TOOLS")
-    path = (Path(tools) / "oss-cad-suite/bin" / name if tools else
-            Path(shutil.which(name) or ROOT / "build/tools/oss-cad-suite/bin" / name))
-    require(path.is_file() and os.access(path, os.X_OK), f"Put {name} on PATH or set PINWHEEL_TOOLS")
-    return path.resolve()
-
-
-def git(*args):
-    return subprocess.check_output(["git", "--no-optional-locks", *args], cwd=ROOT, text=True).strip()
-
-
-def save(path, data):
-    with path.open("x", encoding="utf-8") as stream:
-        json.dump(data, stream, indent=2, sort_keys=True)
-        stream.write("\n")
-
-
-def inputs(netlist, models):
-    files = {"rtl": {ROOT / "src" / name: sha for name, sha in RTL.items()}}
-    if netlist:
-        files["gates"] = {models / name: sha for name, sha in PDK_MODELS.items()}
-        files["gates"][netlist] = view_hashes(GUARD)[TOP + ".v"]
-    for group in files.values():
-        for path, sha in group.items():
-            file_record(path.parent, path.name, sha)
-    return files
 
 
 def network_summary(suites, results):
@@ -190,9 +158,7 @@ def main():
         parser.error("--source-only needs simultaneous network suites and no gate inputs")
     if len(set(args.suite)) != len(args.suite):
         parser.error("Select each suite once")
-    out = ROOT / "build/collective" / args.tag
-    require(out.resolve() == out and not out.exists(), "Need a fresh path under build/collective")
-    out.mkdir(parents=True)
+    out = fresh(args.tag)
     if args.source_only:
         source_run(args.suite, out)
     else:
