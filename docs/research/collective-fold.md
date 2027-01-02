@@ -1,0 +1,201 @@
+# Can six Pinwheels implement any five-input predicate?
+
+Act II of the [three experiments](collective-showcase.md).
+Opened January 2 at `3ebf064a`. The
+[repair](collective-quiet.md) uses a result as
+an address. Try to make that idea small enough
+to draw every wire and program a completely
+different task by editing a truth table.
+
+## The target
+
+Five separately held bits, one on each START
+as the integer 0 or 1, in a fixed order. The
+sixth device should return **one normal RX bit**
+with exactly the requested truth value. Any
+one of the 2³² tables. No host interpretation of
+intermediate results, no TX, no timeout as
+data, no new logic. Allow a shared clock and
+simultaneous launches. Ask for arbitrary fixed
+independent tap delays of 0, 1 or 2 clocks.
+Account for instruction memory, wiring, actual
+setup, service and readout, including the
+common timing signal. Try to break it with
+one extra tick. Compare with simply sending
+the bits to a processor.
+
+An input bit chooses how long a stream lasts.
+An earlier reply chooses when that stream
+begins. Then the same instructions produce
+a **shifted** table on one output. The next
+chip tests for a low on that wire at times
+when a second wire is also low. The first
+match starts its own stream. Can we keep
+the timing error local by having the reader
+itself send all the tests?
+
+## What to try
+
+1. Merge two input prefixes when their tables
+   of remaining answers coincide. Conversely,
+   if a common suffix can separate them, any
+   deterministic one-way implementation using
+   just a state at this cut must distinguish
+   them. Prove this claim with the exact
+   observation boundary. A whole waveform
+   can contain information absent from the
+   state. Keep every layer, including skipped
+   variables, to keep ownership fixed.
+2. Encode that state by the time of the
+   successful test. Alternate closely and
+   widely spaced tests so that each difference
+   between an incoming and an outgoing time
+   addresses a separate cell. Give the two
+   counts separate blocks. Find the necessary
+   separation under independent delays and
+   check the last boundary of each pulse.
+   Compare with no retiming and with the
+   same spacing at every step. Look for
+   smaller schedules for special tables.
+3. Lower the construction into the existing
+   assembler, checking the 64 words, durations,
+   wait budgets and normal completion. Aim
+   for proofs both of the construction and
+   its compositional use on `Ready.step`.
+   Check the generated images independently.
+   Require connected, cold RTL replay and
+   selected comparisons with the preserved
+   functional gate view, with all assumptions
+   resolved again on the recorded pins.
+4. Make it editable. Let a reader change a
+   single answer, compare the sites before
+   and after, change an input and break a
+   timing bound. Keep the examples small,
+   and a path to the larger repair.
+
+The independent reasoning in 1 is the
+standard suffix distinction. For context
+I checked Randal Bryant's [1986 paper on
+ordered binary decision diagrams](https://www.cs.cmu.edu/~bryant/pubdir/ieeetc86.pdf#page=1)
+on January 2, 2027 (author's updated copy).
+Use a fixed variable order and merge equal
+subfunctions. Retain redundant tests here.
+The scheduling, costs and the proposed
+realization with shifts need their own
+arguments. No priority claim.
+
+## Comparisons
+
+Use the [existing language study limits](collective-language.md#comparison-contract)
+for finite comparisons and one proof thread.
+Use `fold-*` for fresh local evidence under
+`build/collective`. A short connected pilot
+or set of viewer edits has the [showcase
+limits](collective-showcase.md#short-path-to-test)
+of one million chip edges and ten minutes per
+backend. Firmware words, input truth table,
+test contacts, first discrepancies, public
+commands and release are relevant evidence.
+One execution workload at a time. Decide
+any wider pin test here before running it.
+Keep Lean, finite model comparisons, RTL,
+functional gates and untested electrical
+assumptions separate. No changes to the
+competition chip or external actions.
+
+## Try adding the addresses first
+
+A simpler control might win. Store the
+function at **one** chip. Let each earlier
+site add a fixed delay times its bit to the
+pulse it hears. Have another site move the
+read marker in the opposite direction relative
+to the table. This pays for uncompressed
+prefixes and accumulated lag. It could also
+drop every re-timing strobe and all but
+**one** pulled-up wire, and work for **six**
+input bits. Test this first.
+
+Use integer script clocks including the
+START receipt, as in the repair. Accept at
+90. Put four pulses at 256, 280, 336 and 448,
+shifted by the low 1, 2, 3 and 4 bits of x
+times 14 and the accumulated wire delays.
+Put the independent marker at 672 plus 224
+if bit 4 is set. Let the table owner wait
+for the fourth pulse. Delay a further 448
+if bit 5 is set. Begin the 64 cells at 904
+plus the low nibble and bit 5 shifts and
+incoming lag. Sample 900 clocks after the
+marker. The intended physical cell is
+`x XOR 47`. Store zero by pulling low,
+one by releasing.
+
+Require correct service for **every** fixed
+delay assignment 0–2 between the six sinks
+and all listeners. Treat the digital bus as
+one shared line with separate propagation
+from each source to each tap. Include earlier,
+later and self taps. Keep all START traffic
+over before the first pulse. Include complete
+normal release and BUSY comparisons even in
+a timing failure. Compare with fresh small
+digital runs under the above limits, then
+derive sharp limits for the additive plan.
+Look for a useful interface for changing a
+function *and* the time paid to implement it.
+
+## Pilot
+
+* `fold-pilot-01` passed a relative output
+  path twice to Icarus. With an absolute
+  path `02` ran seven parity cases in a
+  single connected simulation per delay
+  layout. `03` opened its hex files as
+  characters instead of bytes. `04` read
+  the same files in binary mode. Every
+  public sample, drive, BUSY, host reply
+  and result agreed with a calculation
+  from the address alone. The fifth pulse
+  is the independent marker.
+* At uniform delay two, input 63 gives
+  marker 896, raw sample 1798, reader
+  finish at edge 1802. The table finishes
+  much later, at 2465. At zero delay,
+  input 0 gives 0. Moving just the tap from
+  port 4 to port 6 to **three** gives 1.
+  Input 1 gives 1 on both networks by the
+  same calculation. The slipped trial
+  completed normally.
+
+The [installer](../../scripts/collective/fold.py)
+does no lookup on the address. It compiles
+the table once. Arm each wait only during
+its own part of the exchange. Address
+bits enter separately on the START
+commands. Every port has one tap from
+each of the six drivers, including itself
+for a driver. No other signal nets besides
+the timing, power and host connections.
+
+`fold-unit-01` checked the physical bit of
+each of the 64 possible edits, ownership of
+all 64 START vectors, the 64 × 729 critical
+lag tuples, and each late address. One edit
+changes one enable bit at port 5. Replacing
+that image still requires uploading it.
+`fold-source-01` passed eleven source runs
+including a 3-bit comparison, a one-bit edit
+of its decision on a tie, a late tap which
+breaks the tie, a late tap which is hidden,
+the earliest and latest table cells, parity,
+a mixed table and constant low. This uses
+the executable Lean bank. Digest over
+the 964,964 simulated chip clocks
+`92059bd34c9cc4067318695795a0d564009f1434dc0dc1976bb5392c27f7039d`.
+
+Try these [eleven cases](../../scripts/collective/fold_pins.py)
+with the same executable source and the
+existing RTL and gate comparisons,
+up to ten minutes per backend. Retain
+the wrong result as a required control.

@@ -1496,3 +1496,13 @@ the corresponding RTL and gates from
 `sampler_sha256` in addition. Compare
 full receipts only within the same schema
 and with the same replay sources.
+
+## A smaller example of a reply as an address
+
+Try giving a programmer an entire yes/no
+table and no job-specific vocabulary.
+The [fold experiment](collective-fold.md)
+asks what a single scheduled contact can
+carry, and what it can control without
+an intervening host read. The larger
+repair and all failure controls stay.
