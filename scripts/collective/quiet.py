@@ -42,10 +42,10 @@ def wait(t, guard, cell=Cell()):
 
 
 def request(i):
-    # One match leads straight to the vote. The second possible match is
-    # five clocks later. A prior grant can only delay them.
+    # Zero skips the stream. One gives a single guarded match.
+    # This puts the skipped pulse nine ticks before a grant.
     at = FIRST + SLOT*(i % 6)
-    body = wait(at, Guard(1, 1, WaitLimit.misses(8)), Cell(low_cycles=2))
+    body = wait(at, Guard(1, 1, WaitLimit.misses(8)), Cell(low_cycles=6))
     mask = 3 if i == 4 or 6 <= i < 11 else 1
     grant = high(mask, SLOT-2-5, 7)
     # A's job 2 blocks job 4. Its first pulse only uses the grant wire.
@@ -156,7 +156,7 @@ def install(a, b, mask, book, *, lag=2):
               *(column(tuple(row >> i & 1 for row in book.eligible)) for i in range(3)),
               *(responder(i) for i in range(3)), table, reader())
     plans = bank.plans(images)
-    counts = [2-(x >> j & 1) for x in (a, b) for j in range(6)]
+    counts = [x >> j & 1 for x in (a, b) for j in range(6)]
     bank.launch(plans, counts+[7, 1]+[1]*6+[repeat, 1], 0)
     for i, p in enumerate(plans):
         bank.close(p, TAG, CLOSE, int(i == RX))

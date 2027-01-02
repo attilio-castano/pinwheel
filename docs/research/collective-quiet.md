@@ -103,3 +103,31 @@ simplifies the proof and changes exactly one
 START bit. Keep both the vote pulse and the
 delayed copy away from the other slots.
 Same comparisons and limits.
+
+### The zero-credit trial
+
+`quiet-pilot-03` reproduced the five answers.
+`quiet-pilot-04` reconstructed their pre-edge
+inputs, drive enables, levels, BUSY and queued
+RX results with [intervals computed from the
+words](../../scripts/collective/quiet_pins.py).
+Model a sink as a set of ticks. Compute provisional
+drives assuming any later port is silent. Resolve
+every input again with the **complete** drives
+and require exact closure. All 4,032 question
+positions and displacements matched in
+`quiet-table-01`. One unguarded periodic
+stream with one aperture per period suffices
+for each of the sixteen cyclic patterns.
+
+This trial has 94 uploaded words, six maximum,
+3,073 ticks through RELEASE, 39,696 active
+port ticks. Keep it. Can we save one word on
+each of the three longest images by sending
+a **veto** on no and releasing on yes? Then
+HALT would automatically prepare the final
+clean-up test. Check the last possible low
+tick from the preceding row against the
+earliest clean-up pulse. Try tightening the
+closing deadline after checking the latest
+output. Same bounded comparisons.
