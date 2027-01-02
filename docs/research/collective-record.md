@@ -233,3 +233,56 @@ this extra restriction separately. Do not
 assume a generic state machine must ignore the
 data it has just learned. Retain the earlier
 proofs even if they give a weaker bound.
+
+## Two ways to force the outcome
+
+At any prefix, suppose one writer starts clamping
+everything it can drive from now on. For any listener
+recording one of those wires, the unseen part of
+its record fills with lows. The future number of
+samples follows from the fixed width. Future sample
+**times** need not be known. Call the resulting
+common decision the prediction. At the empty prefix
+it is the listener's own bit. At deadline it is
+the actual answer. In between, advancing one tick
+can only change it by **saving a high** at that
+listener. See [Saved.quiet](../../Pinwheel/Collective/SevenPrefix.lean).
+A low is encoded as true in these proofs.
+
+* **Two voters, different wires, a shared writer.**
+  Suppose both propose b and record those wires.
+  To predict the effect of the next tick, try a
+  second possible tick with just the first wire
+  pulled low. The first voter's prediction stays b.
+  The second voter sees exactly the same two inputs
+  in either tick. Neither its recording wire nor
+  its other input can be the perturbed wire, by
+  separation of the colors. Hence its prediction
+  matches in both futures, even if later control
+  and samples diverge. Agreement keeps both at b.
+  [Online.pairAll](../../Pinwheel/Collective/SevenJoint.lean)
+  allows feedback of saved data.
+* **One wire, all its listeners recording from it.**
+  Add a restriction. On a clock saving data, each
+  controller knows the time, the save event and
+  the other pin, but cannot use the saved value
+  for future actions. Whether to save must also
+  be independent of that current value.
+  [Separate.advance](../../Pinwheel/Collective/SevenBlindSpot.lean)
+  constructs a second execution. If any listener
+  skips this tick, keep it. That listener preserves
+  the prediction. If all save, force the wire low.
+  The prediction again stays b. Nobody's control
+  history changes. A second writer sees identical
+  inputs throughout, since no writer can listen
+  to this wire. Its decision carries b back to
+  the original run by agreement.
+  [Separate.cohort](../../Pinwheel/Collective/SevenCohort.lean)
+  makes no periodicity assumption. It also covers
+  a fault that copies the honest behavior.
+
+Local `record-proof-07..10`, joint axiom check in
+`10/joint.log`. Next test whether one admissible
+history can meet the two hypotheses for opposite
+bits. The second uses the extra control restriction.
+Keep it explicit.

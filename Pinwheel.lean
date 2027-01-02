@@ -827,6 +827,10 @@ import Pinwheel.Collective.SevenPrivate
 import Pinwheel.Collective.SevenOwners
 import Pinwheel.Collective.SevenSwitch
 import Pinwheel.Collective.SevenWitness
+import Pinwheel.Collective.SevenPrefix
+import Pinwheel.Collective.SevenJoint
+import Pinwheel.Collective.SevenBlindSpot
+import Pinwheel.Collective.SevenCohort
 import Pinwheel.Collective.SevenEcho
 import Pinwheel.Collective.SevenEchoTest
 import Pinwheel.Collective.SevenEchoTail
