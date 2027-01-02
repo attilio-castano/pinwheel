@@ -172,3 +172,56 @@ controls. Eight rounds, 92,536 gate chip
 edges inside the [coverage budget](collective-showcase.md#coverage-experiment).
 Keep the delay variants on RTL. No electrical
 test. Preserve all attempts.
+
+### Result and cost
+
+At clean `d855f11e`, `show-echo-03` passed in
+277.332 seconds. All four RTL reports are
+byte-identical to the pilot. The digest of
+`rtl/results.json` is
+`c398c5ad1456c434d7861e2a0923e86526f525c4edaa644dc923e4756f63b9ea`.
+The eight connected guard-03 rounds reproduce
+the public RTL histories, **including the
+splits**. Local logs, stimuli, models, responses
+and `passed.json` under the attempt. Functional
+gates. Delays are digital RTL experiments only.
+
+| Program | 64-bit rows written | Cold commands | Cold wall | Per round |
+| --- | ---: | ---: | ---: | ---: |
+| Two words, seven voters | 14 | 21 | 736 | 6,902 |
+| Three words, seven voters | 21 | 28 | 981 | 6,902 |
+| Same + silent listener | 23 | 31 | 981 | 7,888 |
+
+One WRITE per row and one COMMIT per device,
+245 port clocks each. Cold wall includes one
+reset and assumes a separate host port per chip.
+Each round adds **986** clocks on each port.
+The last column adds them across ports. It
+includes START, two accepted status inspections
+and RELEASE. A decision only needs the **request**
+of START. Acceptance is at tick 90. Chip select
+is inactive over ticks 89 through 139. The
+clock and MOSI of that port stay low throughout
+this interval. This is why even the three-word
+experiment stops at L = 12 in this script.
+Resume the host to inspect, clear and reuse.
+
+With fixed proposals the two-word programs
+can also stay resident. With changed proposals
+those chips must change images or use a
+different mechanism. Repeating the full
+two-word upload on just **three** changed
+voters costs nine commands versus the seven
+extra upfront for the shared image. Both
+comparisons use the simple loader here.
+Rewriting one row per changed chip plus COMMIT
+would change the break-even point to **four**.
+The shared program spends more time deciding
+and one tick of propagation tolerance on the
+second contact. It allows the same hardware
+and software to listen on both sides of the
+agreement, and reuses the wires to tell a new
+device what happened. A trusted host with all
+proposals could just compute a bit, outside the
+challenge model. Neither construction gives a
+reliable result through arbitrary analog skew.

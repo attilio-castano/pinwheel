@@ -461,3 +461,51 @@ all models and batches.
 The [shared program](collective-echo.md)
 asks what happens when the same interaction
 must now drive another one.
+
+## Editing the three acts
+
+Use local HTML with no network, install or
+background process. Favor a few editable program
+arguments, a circuit, a movable timing cursor
+and a way to replay **the current edit**. Show
+the real words or input payload. Use the
+entry's existing colors, type and mark, keep
+the entry and the published path untouched.
+Keep the displayed model small enough to check
+directly against the Python programs. Do not
+invent timestamps when only logical results
+are available. State the origin of each time
+axis and which results are digital observations.
+
+* Keep the fixed four-image sequence and the
+  existing HX711 peer. Let a visitor change
+  the number of selection pulses and low time.
+  Check the following read. Sample short public
+  trace excerpts for the four protocols.
+* Offer both provider masks and a membership
+  test of the selected crew, subject to checking
+  the fixed host budget. Start with the exact
+  [proved pair](collective-return.md). Compare
+  first-free scheduling with the independent
+  greedy algorithm and let someone see what
+  reaching the sentinel means.
+* Start from a split vote, let the visitor
+  edit the fault trace, and give them the
+  original two words as well as the shared
+  three. Keep the fault waveform **fixed**
+  across a pair of LOW times, so changing just
+  one parameter can cause or avert a split.
+  Include both limits of the argument.
+
+For the first version allow up to 200,000
+chip edges per model per small peripheral
+comparison. Keep the [pilot budgets](#direct-digital-check)
+for the independent networks. One local
+workload. Use fresh names, standard Python,
+Icarus with the verified source files and
+existing local browser tooling. Use a fixed
+input enumeration for cross-checks, with
+the [language bounds](collective-language.md#comparison-contract).
+Decide larger final replays separately. Preserve
+failed and out-of-contract examples. No board,
+public site, hosted CI or submission.
