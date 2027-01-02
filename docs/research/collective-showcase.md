@@ -304,3 +304,80 @@ Use fresh `show-*` names. Decide on breadth
 and timing for comparison with guard-03 once
 costs are known. Do not change running code
 during a replay.
+
+### Pilot results
+
+* `show-seven-logic-01` checked all 1,024 cases.
+  There are 105 positive results among the 128
+  assignments, 735 among 896 fault cases.
+  The [fixed slot](../../scripts/collective/seven.py)
+  uses the active set as the free speakers.
+  Only its ideal predicate is being compared.
+* `show-direct-01` compared the public snapshots
+  and status packets. `02` then checked eleven
+  connected RTL cases. The timeout flags were
+  13 (valid, retained, fault), success 5 (valid,
+  retained). START returned 3 (valid, busy).
+  Two EXCHANGE0 reads and RELEASE were accepted,
+  all tagged 65537. An idle host through the
+  decision is built into the standard START gap.
+* A fault on 1, a single honest yes from 4.
+  A pulse on 9 gives yes. Pulses on 8 or 10 give
+  no. Allow **two** tests and 10 gives yes at
+  15. Delay the pulse on 9 by one tick at 7
+  alone and five honest devices return yes,
+  one no. Crossing the bad driver to both lines
+  manufactures yes from all honest no. At L = 8
+  eight ticks of delay on all taps lose even
+  seven yeses. Seven ticks on the honest taps
+  still worked with one fault released.
+* `show-direct-03` stopped while constructing
+  the first 63-chip stimulus. The harness assumed
+  all idle masks zero. Some programs really sink
+  in idle. Send the actual mask at COMMIT.
+  Check released **boot** and check the active
+  and retained part separately. With this change
+  `04` completed the pair in 13.10 seconds.
+  Every byte in all 126 port histories matched
+  both earlier models. The two interleaved trace
+  digests matched the source as well.
+* Clear the history of the external delay lines
+  at cold reset, to keep separate trials separate.
+  `05` compiled seven copies of guard-03 once
+  and simulated the seven common-topology cases
+  above, 84,378 chip edges. The entire input and
+  observation files agreed with RTL in `02`.
+  245.95 seconds, about 3.2 GiB maximum child
+  resident size. Zero-delay cells. No inference
+  about board timing or independent clock phases.
+* Keep the local logs, generated benches, control
+  and observation files including the stopped
+  attempt. `show-unit-01` passed the first five
+  portable checks including mutations to readback.
+
+## Coverage experiment
+
+Directly connect seven RTL chips for each of
+the 1,024 cases with L = 8, private probe and
+both constant adversary actions. Use cold resets
+and no other change between trials. Try to
+cover the resulting **complete per-chip records**
+with eight directly wired gate trials. Include
+both single-bank and mixed masks and each
+clamp with and without activity on the other
+bank. Use exact byte comparison including all
+inputs and outputs from reset to RELEASE. Count
+what was really run and what was covered by
+repeated local histories. Require full accounting
+of every observation. This can work because the
+hardware has no route to learn the other six
+images except through the public contacts.
+
+Allow 13 million connected RTL chip edges in
+batches, up to 240,000 gate edges for coverage
+and selected controls, one simulator at a time,
+20 CPU minutes per partition. Stop on a missing
+record, mismatch, undriven model or memory
+pressure. Keep the [previous limits](#direct-digital-check)
+for new pilots. Do not touch running inputs.
+No need for a gate model on the short route.
