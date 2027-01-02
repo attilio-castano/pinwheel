@@ -297,3 +297,79 @@ starting with the installed images, free in
 generation 1. The uninterrupted serial run
 through three transfers was checked separately.
 `quiet-proof-52..54` with standard axioms.
+
+## One bit of evidence
+
+Fix the programs and delays. Let F(x) be the
+first vacancy and cut(x, k) turn off both sets
+of requests beginning with job k. Then
+
+    F(cut(x, k)) = min(F(x), k).
+
+Earlier decisions cannot see the removed
+suffix. At k nobody is asking anymore.
+[`clip`](../../Pinwheel/Collective/FlowQuietTrim.lean)
+proves this through the feedback equations.
+It holds for any timing choices and permitted
+delays, including erased rules.
+
+Suppose two different schedules give different
+vacancies on one input. Cut just after the earlier
+vacancy. It stays put, and the other vacancy
+comes immediately after it. Thus if all adjacent
+addresses get different colors, testing the
+colors on all inputs distinguishes **every**
+different vacancy function. In the class of
+all such truncating functions this condition
+is also necessary. If j and j+1 have the same
+color, try the two functions min(x, j) and
+min(x, j+1). [`full` and `necessary`](../../Pinwheel/Collective/FlowQuietParity.lean)
+check the argument. The 149,981 count is
+a finite computation. The equality between
+the counts for vacancy and parity is general.
+
+A two-color table suffices. Use roster
+`0202020` with question `0010`. An odd
+job gives crew 1, an even job gives the
+fallback. The [reader proof](../../Pinwheel/Collective/FlowQuietTrim.lean)
+gives precisely parity by time 580. The
+original roster gives adjacent jobs different
+*crews*, so taking the crew preserves the
+same distinctions. Its original question
+merges some of them.
+
+### A single unknown job
+
+Assume the host can ask only for prefix cuts
+of one repeatable workload. It observes the
+final bit per trial. No access to contact
+times. If all n+1 outcomes are possible,
+every positive cut length through n is needed
+in a fixed list. Omit k < n and k−1 cannot be
+separated from k+1. Omit n and n−1 cannot
+be separated from n. All n cuts suffice by
+`threshold`. This is a worst case over the
+possible answers. Known inputs may help.
+
+**Adaptivity cuts the cost to the least h with
+n < 2ʰ.** First test the whole workload. The
+parity now fixes every other address as a
+candidate. Between any two successive
+candidates, a cut has the opposite parity,
+so we can bisect the list. In the six-job
+example it takes at most three trials.
+[`optimal` and `fromTruncation`](../../Pinwheel/Collective/FlowQuietAdaptive.lean)
+construct the tree and prove the matching
+binary lower bound. Cuts beyond the end leave
+the workload unchanged. The adaptive host
+does real work **between** trials. This is
+different from the unattended choice of job,
+crew and answer **within** each trial.
+
+Local `quiet-proof-55..57`. The app restarted
+during development of the last file. The first
+two had built, no replay was in flight. The
+last proof was restored and checked including
+the joint axiom report in `57`. The adaptive
+readout is a mathematical result. The three
+non-adaptive probes above are the pin test.

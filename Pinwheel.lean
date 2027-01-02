@@ -811,6 +811,9 @@ import Pinwheel.Collective.FlowQuietBaseline
 import Pinwheel.Collective.FlowQuietErase
 import Pinwheel.Collective.FlowQuietEquivalent
 import Pinwheel.Collective.FlowQuietSlip
+import Pinwheel.Collective.FlowQuietParity
+import Pinwheel.Collective.FlowQuietTrim
+import Pinwheel.Collective.FlowQuietAdaptive
 import Pinwheel.Collective.SevenWord
 import Pinwheel.Collective.SevenRecord
 import Pinwheel.Collective.SevenSplit
