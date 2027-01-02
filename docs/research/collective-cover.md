@@ -564,3 +564,9 @@ after correct scheduling. They do not grant that
 margin to any private TX, data capture or clock.
 
 [What if the gap drives the next offer?](collective-dates.md)
+
+For a direct application of the first **missing**
+date, try [returning it as a vote](collective-return.md).
+That test asks for the first uncovered job.
+It permits duplicates. Exclusive coverage still
+requires its own argument.
