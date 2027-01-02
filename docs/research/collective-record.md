@@ -353,3 +353,26 @@ hypotheses visible. Then use the same two taps for
 one extra observation as a counterexample in a
 different model. Keep that hypothetical circuit
 separate from the competition chip.
+
+[Machine.shift](../../Pinwheel/Collective/SevenLatency.lean)
+factors every execution with an accepted START
+and idle host clocks afterwards. Given a raw
+history h followed by y then x, the final
+state is exactly the one computed from h by
+running two clocks ahead, then inserting x and
+y as the sampler stages. The equation includes
+both queues and every field of Ready state.
+In these coordinates the next raw pair is
+available exactly when it is first used.
+
+[Machine.tick_blank](../../Pinwheel/Collective/SevenIsolate.lean)
+erases only RX payload storage and partial data.
+Counts, head, tail and used lengths still matter.
+[Seen.control and Seen.tick_eq](../../Pinwheel/Collective/SevenSense.lean)
+separate the two observations of the pair. Only
+a WAIT guard result changes control. Given that
+test, only a saved bit can still affect data.
+Local `record-proof-13..15`, `15/joint.log`.
+These are equations on the existing Ready model
+with an idle host after START. They are not
+gate or pad measurements.
