@@ -21,23 +21,17 @@ import sys
 import time
 from pathlib import Path
 
+import lean_libraries
+
 ROOT = Path(__file__).resolve().parents[1]
 LIBRARY = 'PinwheelWitness'
+TARGETS = [(LIBRARY, [LIBRARY])]
 
 
 def witness_modules(root=ROOT):
     """Witness modules reachable from the library root; reject unreachable files."""
-    modules = {'.'.join(p.relative_to(root).with_suffix('').parts): p
-               for p in (root / LIBRARY).rglob('*.lean')}
-    modules[LIBRARY] = root / (LIBRARY + '.lean')
-    seen = set()
-    def visit(name):
-        if name in seen or name not in modules:
-            return
-        seen.add(name)
-        for child in re.findall(r'^\s*(?:public\s+)?import\s+(\S+)', modules[name].read_text(), re.M):
-            visit(child)
-    visit(LIBRARY)
+    modules = lean_libraries.source_modules(root, TARGETS)
+    seen = {name for name, _ in lean_libraries.ordered_modules(TARGETS, modules)}
     missing = sorted(modules.keys() - seen)
     if missing:
         raise RuntimeError(f'Witness files not imported from {LIBRARY}.lean: {missing}')
@@ -45,11 +39,8 @@ def witness_modules(root=ROOT):
 
 
 def audit_source(root=ROOT):
-    """The whole-library audit with the witness library also imported."""
-    text = (root / 'test/ProofAudit.lean').read_text()
-    if '\nimport Pinwheel\n' not in '\n' + text:
-        raise RuntimeError('test/ProofAudit.lean no longer imports Pinwheel')
-    return ('\n' + text).replace('\nimport Pinwheel\n', f'\nimport Pinwheel\nimport {LIBRARY}\n', 1)[1:]
+    """Include private witness declarations, whose names use the module path."""
+    return lean_libraries.audit_source((root / 'test/ProofAudit.lean').read_text(), TARGETS)
 
 
 def main():
@@ -68,7 +59,7 @@ def main():
     out.mkdir(parents=True)
     commands = []
 
-    def run(command, label):
+    def run(command, label, *, reject=None):
         started = time.monotonic()
         result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
         log = result.stdout + result.stderr
@@ -76,7 +67,10 @@ def main():
         commands.append(dict(label=label, command=[str(c) for c in command], exit_code=result.returncode,
                              seconds=round(time.monotonic() - started, 1)))
         print(f'{label}: exit {result.returncode} in {commands[-1]["seconds"]} s', flush=True)
-        if result.returncode:
+        if reject is not None:
+            if result.returncode != 1 or reject not in log or 'forbiddenUnused' not in log:
+                raise RuntimeError(f'{label} did not reject the unused private axiom:\n{log[-4000:]}')
+        elif result.returncode:
             raise RuntimeError(f'{label} failed:\n{log[-4000:]}')
         return log
 
@@ -87,8 +81,16 @@ def main():
     counts = re.search(r'Pinwheel audit: (\d+) declarations, (\d+) theorems;', log)
     if not counts:
         raise RuntimeError('Missing witness audit summary')
+    # No real proof uses this declaration. The private-name filter alone
+    # must find it. Give the scratch file the same module prefix as a witness.
+    control = out / LIBRARY / 'PrivateControl.lean'
+    control.parent.mkdir()
+    control.write_text(audit.read_text().removesuffix('#audit_pinwheel\n') +
+                       'private axiom forbiddenUnused : False\n#audit_pinwheel\n')
+    run([lake, 'env', 'lean', '-R', out, control], 'reject-unused-private-axiom',
+        reject=f'Unapproved axioms in _private.{LIBRARY}.PrivateControl.')
     report = dict(modules=modules, audited_declarations=int(counts[1]), audited_theorems=int(counts[2]),
-                  commands=commands)
+                  unused_private_axiom_rejected=True, commands=commands)
     (out / 'report.json').write_text(json.dumps(report, indent=2) + '\n')
     print(f'Witness check passed: {out / "report.json"}', flush=True)
 

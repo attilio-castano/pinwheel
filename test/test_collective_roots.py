@@ -25,6 +25,12 @@ class ResearchImports(unittest.TestCase):
         self.assertLessEqual(research | {"Pinwheel.Collective"}, self.closure("PinwheelCollective"))
         self.assertNotIn("PinwheelWitness", self.closure("PinwheelCollective"))
 
+    def test_private_owners_are_checked_in_the_right_gate(self):
+        audit = libraries.audit_source((ROOT / "test/ProofAudit.lean").read_text(), libraries.gated(self.libs))
+        for prefix in ("Pinwheel", "PinwheelCollective", "PinwheelHardwareLibrary"):
+            self.assertIn(f'text.startsWith "_private.{prefix}."', audit)
+        self.assertNotIn("PinwheelWitness", audit)
+
     def test_first_free_only_needs_init(self):
         core = self.closure("Pinwheel.Collective")
         self.assertIn("Pinwheel.Collective.FlowDateWait", core)
