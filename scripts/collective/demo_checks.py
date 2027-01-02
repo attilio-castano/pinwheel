@@ -14,7 +14,7 @@ from .toolchain import ROOT
 SCOPE = {
     "speak": "UART, I2C, SPI and JTAG instruction words",
     "sensor": "Sensor instruction words for both reads in each trial",
-    "clock": "Sensor and listener programs, closed Ready execution and decoded clock samples",
+    "clock": "Sensor and listener programs, closed Ready execution, RX, delay margin and first collision if any",
     "repair": "Greedy job, crew and answer specification for the scheduled network",
     "quiet": "Images and selection, plus Ready RX for supported paths and the B1 → B2 slip",
     "identify": "Each transfer and the decoder. RTL separately checks reuse.",

@@ -31,6 +31,9 @@ abbrev Boundary (r : Plan) (m : Margin) (w : Option Collision) : Prop :=
   | some c => m.failure = some (max c.i c.j) ∧ c.a ≠ c.b ∧
       r.word c.a c.i = c.word ∧ r.word c.b c.j = c.word
 
+instance (r : Plan) (m : Margin) (w : Option Collision) : Decidable (Boundary r m w) := by
+  cases w <;> unfold Boundary <;> infer_instance
+
 structure Rating where
   margin : Margin
   key : List Bool
@@ -64,5 +67,8 @@ theorem rate {q : Trial} {rec : Record} {lookup : Option Label} {a : Rating}
     exact yes _ _ (Nat.le_refl _)
   rw [← edit.2.2.1,← edit.2.1,recovers]
   cases q.label <;> rfl
+
+instance (m : Margin) (d : Nat) : Decidable (m.covers d) := by
+  cases m <;> unfold Margin.covers <;> infer_instance
 
 end Pinwheel.Collective.Sensor

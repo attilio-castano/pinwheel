@@ -35,10 +35,13 @@ class Reader:
 
     def __post_init__(self):
         require(type(self.align) is bool and
-                all(type(k) is int for k in (self.first, self.stride, self.samples, self.prefix)) and
-                3 <= self.first <= 258 and 0 <= self.stride-self.first <= 255 and
-                self.prefix in (0, 24) and 1 <= self.samples <= 32-self.prefix and
-                (not self.prefix or self.stride == 10 and not self.align), "Choose a realizable clock reader")
+                all(type(k) is int for k in (self.first, self.stride, self.samples, self.prefix)),
+                "Use integer times and counts and a boolean align option")
+        require(3 <= self.first <= 258, "Choose a first sample from 3 to 258 ticks")
+        require(0 <= self.stride-self.first <= 255, f"Choose a period from {self.first} to {self.first+255}")
+        require(self.prefix in (0, 24) and (not self.prefix or self.stride == 10 and not self.align),
+                "A full prefix requires period 10 and no second WAIT")
+        require(1 <= self.samples <= 32-self.prefix, f"Choose 1 to {32-self.prefix} selection samples")
 
     @property
     def count(self):
@@ -151,7 +154,7 @@ class Trial:
                 -(1 << 23) <= self.value < 1 << 23 and 0 <= self.lag <= 32 and
                 0 <= self.extra <= 64 and 256 <= self.ready <= 840, "Outside the fixed host schedule")
         end = self.origin + self.reader.samples*self.reader.stride + 5
-        require(end <= READ, "Listener would finish after the read deadline")
+        require(end <= READ, f"Listener would finish at {end}, past the read deadline of {READ}")
 
     @property
     def origin(self):

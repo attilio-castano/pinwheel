@@ -806,3 +806,98 @@ counts up to 32 and periods through 27.
 The fastest test checks delay bounds 0
 through 64. Reproduce with `python3.12 -B
 -m unittest test.test_collective_sensor_clock`.
+
+### Try another program
+
+```sh
+python3.12 -B scripts/demo-programs.py --clock A64 --reader fast/1 --extra 1 --prove
+python3.12 -B scripts/demo-programs.py --clock B32 --reader 4/4/4 --extra 2 --prove
+python3.12 -B scripts/demo-programs.py --clock A64 --reader 3/3/5/wait --extra 64 --prove
+```
+
+`fast/D` asks for a design. `--extra`
+changes the actual delay, independently.
+`4/4/4` gives first test, period and count.
+Append `/wait` to reacquire the edge or
+`/full` at period 10 to use the 24
+preliminary samples. Keep at most 32
+samples altogether and finish by tick
+1240. Read `--reader 4/4/32 --lag 32
+--ready 831` for a boundary test. Raising
+831 to 832 should be refused before
+simulation.
+
+The [CLI](../../scripts/collective/demo_clock.py)
+quotes each program and its actual record.
+The short solver in [Python](../../scripts/collective/sensor_clock.py)
+looks for **two settings generating the
+same complete word** in increasing order
+of delay, through two clocks. Lean checks
+its verdict by the classification, including
+the collision word when one exists. The
+executable search is independent of the
+seven-prefix formula. The packed code can
+look valid outside its guarantee. Use the
+bound even for a decoder that happened to
+return the right answer.
+
+* `show-clock-claims-fast-01` could not
+  synthesize a decision procedure for the
+  optional collision. `show-clock-proof-43`
+  added the two cases. `show-clock-claims-fast-02`
+  passed all 32 generated claims. Proof 44
+  and claims 03 added checks of the true
+  label and whether this delay is covered.
+* `show-clock-negative-fast-01` changed
+  one quoted field at a time in test 10,
+  B32 one tick late. The original passed.
+  Lean rejected ten edits covering code,
+  margin, true and decoded labels,
+  coverage, collision word, delay,
+  label, missing collision and design
+  allowance.
+* `show-clock-unit-02..03` passed 15 tests.
+  `show-clock-fast-edit-01` ran 13 CLI
+  commands with `--prove`, including both
+  8-bit durations set to 255, a collision
+  without delay, the full RX chunk and the
+  five-preset tour. `show-clock-refusal-01..02`
+  verified ten diagnostic exits before
+  simulation. The second run includes the
+  earliest missed deadline, 1241 > 1240.
+
+The direct **pin comparison** at `8908b532`
+ran in 261.115 s. `show-clock-fast-01`
+records all 32 pairs, 236,608 chip edges
+per model, result SHA-256
+`dfcbbfba1aa7d2ea811ae9bb62975f3d9a2f8a44eb79ea28d4370f8586e77d4e`.
+The tool sources and local guard-03 inputs
+are listed in `inputs.json`. As before,
+use `scripts/check-collective.py` with
+`--suite sensor_fast` and the same pinned
+model arguments, or omit both model
+arguments to rerun RTL alone.
+
+`show-clock-pins-fast-01..02` recovered
+the edges from the separate pin files.
+02 compared every byte of RTL with the
+functional gate traces. At A64, ready
+840 and lag 32 the pre-edge observations
+in script time were as follows.
+
+| Reader | Extra | Bits | BUSY low | Rise 27 at tap | Decoding |
+|---|---:|---|---:|---:|---|
+| fast/0 | 0 | 11011 | 1136 | 1140 | A64 |
+| fast/1 | 1 | 1101 | 1137 | 1141 | A64 despite an empty nominal lookup |
+| fast/1 | 2 | 1101 | 1137 | 1142 | Same word as B32 at this delay |
+| fast/64 | 64 | 11011 | 1200 | 1204 | A64 |
+
+Checking only A64 at two ticks of extra
+delay would suggest success. The B32
+control also produces 111 after compression.
+At 32 samples, ready 831, period 4 and
+lag 32, BUSY cleared exactly at 1240.
+With 24 prefix bits, first 10 and one
+extra clock, prefix bit 24 was zero
+instead of one. All of this is digital
+evidence with the stated peer.

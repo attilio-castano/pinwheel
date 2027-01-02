@@ -39,7 +39,8 @@ def options():
     opt.add_argument("--sensor", choices=NEXT_CONVERSION, help="select the next conversion")
     opt.add_argument("--clock", nargs="?", const="tour", choices=("tour", *NEXT_CONVERSION),
                      help="listen on PD_SCK alone, optionally choose the sender setting")
-    p.add_argument("--reader", choices=demo_clock.READERS, help="listener program (default three)")
+    p.add_argument("--reader", metavar="PLAN", help="three (default), early, four, wait, full, "
+                   "fast/D for delay allowance D, or FIRST/PERIOD/COUNT[/wait|/full]")
     p.add_argument("--value", type=int, help="signed 24-bit reading (default -123456)")
     p.add_argument("--extra", type=int, help="extend the gap before rise 25 by 0–64 clocks")
     p.add_argument("--ready", type=int, help="assert DOUT ready at tick 256–840 (default 600)")
@@ -87,10 +88,10 @@ def options():
     a.all = not (a.speak or a.sensor or a.clock or a.repair or a.quiet_grid or a.identify or a.relay or a.vote is not None)
     try:
         if a.clock in NEXT_CONVERSION:
-            reader = a.reader or "three"
+            reader = "three" if a.reader is None else a.reader
             reading = -123456 if a.value is None else a.value
             ready = 600 if a.ready is None else a.ready
-            trial = demo_clock.Trial(a.clock, reading, demo_clock.READERS[reader], a.extra or 0, a.lag or 0, ready)
+            trial = demo_clock.Trial(a.clock, reading, demo_clock.parse_reader(reader), a.extra or 0, a.lag or 0, ready)
             a.clock = [(reader, trial)]
         if a.repair:
             a.repair = masks(a.repair, (6, 6, 4))

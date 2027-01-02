@@ -6,6 +6,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
+from collective.demo_clock import parse_reader
 from collective.sensor_clock import READ, READERS, Reader, Trial
 from streaming_ready_compile import decode
 
@@ -138,6 +139,18 @@ class Clock(unittest.TestCase):
         for bits in ("", "110", "1"*33, "1"*31+"x"):
             with self.assertRaises(RuntimeError):
                 r.read_code(bits)
+
+    def test_edits(self):
+        for name, r in READERS.items():
+            self.assertEqual(parse_reader(name), r)
+        for name, r in (("4/4/32", Reader(4, 4, 32)), ("3/3/5/wait", Reader.fastest(20)),
+                        ("4/10/3/full", READERS["full"]), ("fast/0", Reader.fastest(0)),
+                        ("fast/1", Reader.fastest(1)), ("fast/64", Reader.fastest(64))):
+            self.assertEqual(parse_reader(name), r)
+        for bad in ("", "/", "fast", "fast/-1", "fast/65", "4/4/3/", "4/3/1", "4/4/33",
+                    "4/4/3/full", "4/10/9/full", "4/4/3/wait/full", "4/10/3\n"):
+            with self.assertRaises(RuntimeError):
+                parse_reader(bad)
 
     def test_limits(self):
         for args in ((259, 259), (3, 259), (4, 4, 33), (4, 10, 9, 24),
