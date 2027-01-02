@@ -222,3 +222,71 @@ must have no such sender. Account for the
 different wire waveforms during drain. No
 numerical answers, private dates, phantom voter
 or data-dependent script length in the installer.
+
+## A compiler rule beyond priority scheduling
+
+Take a setup slot, then n jobs with both markers
+kept. Each site has exactly one potential speaking
+turn over the n jobs. Its request, blockers, side
+and other listeners can be arbitrary. Add each
+speaker to the listeners of its own side in that
+turn. Send every detector's terminal pulse, ignoring
+the date from setup.
+
+**The first empty job will supply a B vote in
+the corresponding slot of the next program.**
+If every job had some grant, slot n gets the
+vote. This uses zero passive sites and one
+three-row adapter. The original grants can
+include duplicates.
+
+1. [The change preserves all votes and relay bills](../../Pinwheel/Collective/FlowReturnRetire.lean).
+   It can only affect sites that will never speak
+   again. Induct on the unmodified future speakers.
+   This argument allows arbitrary renewals.
+2. [A new retirement occurs precisely on a vote](../../Pinwheel/Collective/FlowReturnDates.lean).
+   When a job gets a grant, at least its speaker
+   retires. Other affected sites can retire at the
+   same time. If nobody speaks, no ready site can
+   retire. With both markers kept, a spent site
+   stays spent. The date N−bill is the index of
+   the retiring slot, with N the length of the
+   entire word including setup.
+3. **The terminal hole needs care.** Without the
+   [speaking-turn condition](../../Pinwheel/Collective/FlowReturnAssigned.lean)
+   the tempting argument is false. Run one job
+   that gets a grant, with a second unused site
+   that hears no vote. The winner publishes 1.
+   The spare publishes 2. After skipping setup
+   the first hole is past the end of the two-row
+   receiver. A site with a turn must already be
+   spent by then or spend itself at that turn.
+   Hence the final [address is always in range](../../Pinwheel/Collective/FlowReturnGap.lean).
+4. [Return.bridge](../../Pinwheel/Collective/FlowReturnLink.lean)
+   composes the result with the actual detector
+   drains, width-twelve pulses and the adapter
+   engine through the new public waveform. Allow
+   eight ticks of detector-wire lag. Use phase
+   eight. The sum of maximum strobe displacement
+   and reply delay can be one. The assumptions
+   include the split program and drain contracts,
+   the real pin connections through the last
+   possible match, one accepted START, no restart
+   and both markers on the selected slot. This
+   does not by itself simulate either host or
+   the later machine consuming that waveform.
+
+One can preserve all winners and get the **same
+address** with one additional site per job. At
+job j it listens to both votes. If either answers,
+it gives date j after subtracting the setup slot.
+Otherwise it gives date n. If every job has an
+answer there is no site left to say n. This also
+leaves the complete bitmap of missing jobs. The
+zero-site construction consumes the winners and
+leaves no bitmap. Neither one checks that there
+was just a single grant. This is outside the
+[passive lower bound](collective-cover.md) on
+two separate grounds.
+
+Local `flow-proof-322..326`, standard axioms.
