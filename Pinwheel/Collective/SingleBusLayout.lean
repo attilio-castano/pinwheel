@@ -1,5 +1,6 @@
 import Pinwheel.Collective.SingleBusPins
 import Pinwheel.Collective.SevenSplit
+import Pinwheel.Collective.PassiveNets
 
 /-! Which two-bank layouts keep all the table contacts? Voting
 cares only whether both banks are low. The lookup cares which one
@@ -77,6 +78,22 @@ theorem low : Bank.high get (taps b j (front side turn)) = false ↔
 
 def pair : Bank.Pair Port :=
   ⟨taps b j (front side turn), taps b j (front side (fun k => !turn k))⟩
+
+/-- Pad zero belongs to exactly one bank. Neither spare output enters
+a bank. A swapped input order changes the labels, even on a layout
+that loses a trigger. -/
+def drivers (p : Port × Bool) :=
+  let w := pair side turn b p.1
+  (if p.2 then w.y else w.x).map fun t => (t.chip,t.pin)
+
+theorem conductors : Netlist.Realizes (drivers side turn b)
+    (fun p => some (if p.2 then !(turn p.1) else turn p.1))
+    (fun d => if d.2 = 0 then some (side d.1) else none) := by
+  rintro ⟨r,s⟩ ⟨i,p⟩
+  by_cases h : p = 0
+  · subst p
+    cases s <;> simp [drivers,pair,taps,front]
+  cases s <;> simp [drivers,pair,taps,front,h,Ne.symm h]
 
 theorem same (h : Fits side turn) : pair side turn b j = links b j (wiring side turn h) := rfl
 

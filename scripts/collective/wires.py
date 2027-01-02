@@ -10,7 +10,7 @@ from streaming_rtl import QuadRTL
 from streaming_transport import QuadTransport
 from streaming_wire_cases import EdgeTrace, require
 
-IDLE = dict(csn=1, sck=0, mosi=0)
+from .slots import IDLE
 
 
 def open_drain(pads, mask):

@@ -1,7 +1,8 @@
 """Compile the collective examples with the unchanged sampled-ready assembler."""
 
 from streaming_ready_compile import Cell, Guard, Instruction, Pins, lower
-from streaming_wire_cases import require
+
+from .checks import require
 
 HALT = Instruction("halt")
 GO = Guard(2, 0)  # a falling edge after arming with the second input high

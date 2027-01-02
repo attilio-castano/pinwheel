@@ -99,6 +99,28 @@ example : ¬clock.Summary (edit 3 fun r => { r with date := 2 }) := by decide +k
 example : ¬clock.Isolated (edit 2 fun r => { r with doneAt := r.doneAt-1 }) := by decide +kernel
 example : ¬({ clock with answer := !clock.answer } : Timing).Isolated measured := by decide +kernel
 example : ¬({ clock with horizon := 242 } : Timing).Summary measured := by decide +kernel
+-- A delayed copy of pad 0 can reproduce pad 1 at this listener.
+-- Even a perfect pin match can ask for an impossible passive board.
+def copied := edit 3 fun r =>
+  { r with taps := r.taps.map fun a =>
+      if a.chip = 0 then { a with pin := 0, delay := 10 } else a }
+
+example : ¬Pinwheel.Collective.Netlist.Passive (Timing.drivers copied) := by decide +kernel
+
+example : ¬clock.Summary copied := by decide +kernel
+
+example : clock.Wired copied := by decide +kernel
+
+example : clock.Isolated copied := by decide +kernel
+
+-- Counting the very same tap twice preserves digital levels and dates.
+def repeated := edit 2 fun r => { r with taps := r.taps ++ r.taps }
+
+example : Pinwheel.Collective.Netlist.Passive (Timing.drivers repeated) := by decide +kernel
+
+example : clock.Wired repeated := by decide +kernel
+
+example : ¬clock.Summary repeated := by decide +kernel
 -- Two observations of the same producer cannot demonstrate a reservation.
 example : ¬Timing.Reserves measured 2 2 := by decide +kernel
 """

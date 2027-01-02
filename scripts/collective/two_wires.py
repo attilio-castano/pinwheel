@@ -9,7 +9,7 @@ from streaming_wire_cases import require
 from . import bank, echo, fold, parallel
 from .checks import natural
 from .seven import Election, PEERS
-from .slots import ACCEPT
+from .slots import ACCEPT, nets
 
 
 @dataclass(frozen=True)
@@ -94,7 +94,7 @@ class Session:
                 commands[req.opcode] += 1
                 service += size
         wall = self.length+max(bank.cold_size(im.words) for im in self.images)
-        return dict(devices=len(self.plans), nets=2, words=commands[Opcode.WRITE], commands=commands.total(),
+        return dict(devices=len(self.plans), nets=len(nets(self.wires)), words=commands[Opcode.WRITE], commands=commands.total(),
                     frames={k.name: n for k, n in commands.items()}, service=service, wall=wall,
                     edges=wall*len(self.plans), tx_bits=0, rx_bits=2)
 

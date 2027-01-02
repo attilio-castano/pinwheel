@@ -21,7 +21,8 @@ from streaming_wire_cases import require
 
 from .correspondence import FIELDS as COLUMNS, ROOT, compare
 from .programs import binary, bits
-from .slots import FRAME, Port, Schedule, boot, receive, transaction
+# Older experiments build plans through this module too.
+from .slots import FRAME, Tap, boot, close, cold_size, launch, plans, receive, transaction
 
 SCRIPT = ROOT / "scripts/CollectiveBank.lean"
 LIBRARY = ROOT / "Pinwheel/Collective/Bank.lean"
@@ -29,21 +30,6 @@ SAMPLER = ROOT / "Pinwheel/Collective/BankPins.lean"
 DECODER = ROOT / "Pinwheel/Collective/BankUnpack.lean"
 FIELDS = len(COLUMNS)
 ENV = dict(os.environ, LEAN_NUM_THREADS="1")
-
-
-@dataclass(frozen=True)
-class Tap:
-    chip: int
-    pin: int
-    delay: int = 0
-
-    def __post_init__(self):
-        require(all(type(x) is int and x >= 0 for x in (self.chip, self.pin, self.delay))
-                and self.pin < 3, "Invalid tap")
-
-
-def plans(images):
-    return [Schedule(Port(1+len(image.words))) for image in images]
 
 
 def start(plan):
@@ -63,11 +49,6 @@ def wires(net):
     return [[[[t.chip, t.pin, t.delay] for t in line] for line in pair] for pair in net.wires]
 
 
-def launch(plans, counts, start):
-    for plan, n in zip(plans, counts, strict=True):
-        plan.add(start, Opcode.START, expected_generation=1, bit_count=n)
-
-
 def supply(plan, tag, start, word, period, *, skew=0):
     """Keep the first refill a few clocks ahead of a four-clock TX boundary."""
     require(period >= 4, "Unserviceable TX")
@@ -75,19 +56,6 @@ def supply(plan, tag, start, word, period, *, skew=0):
         tick = start+245+period*i-(4 if i else 0)+skew
         plan.add(tick, Opcode.EXCHANGE64, tag=tag, tx_offset=i,
                  data=bits_left(bits(word[i:i+64])))
-
-
-def close(plan, tag, end, length=0, *, offset=0):
-    """Retrieve up to two queued chunks after an input-independent deadline."""
-    require(0 <= length <= 64, "RX exceeds the queue")
-    tick = max(end, plan.end)
-    for i in range(0, length, 32):
-        plan.add(tick, Opcode.EXCHANGE0, tag=tag, tx_offset=offset, rx_ack=i)
-        tick = plan.end
-    if length:
-        plan.add(tick, Opcode.EXCHANGE0, tag=tag, tx_offset=offset, rx_ack=length)
-        tick = plan.end
-    plan.add(tick, Opcode.RELEASE, tag=tag)
 
 
 def receipt(log, tag, tx=0, rx=0):
@@ -150,25 +118,6 @@ def reference(specs):
                             cwd=ROOT, env=ENV, input=src, stdout=subprocess.PIPE, timeout=900, check=True)
     require(expected == source_digests(), "Bank source changed during evaluation")
     return sha256(src).hexdigest(), result.stdout
-
-
-def cold_size(words):
-    return 1 + 245*(1+len(words))
-
-
-def price(images, plans, periods, slow, length, release, tx, nets, *, rx=1):
-    """Charge boot up to the longest image, excluding idle from active service."""
-    cold = max(cold_size(im.words) for im in images)
-    words = sum(len(im.words) for im in images)
-    boot = words+len(images)
-    frames = [size for plan in plans for _, _, size in plan.frames]
-    return dict(devices=len(images), words=words, boot_commands=boot,
-                boot_service=FRAME*boot, service=FRAME*boot+sum(frames),
-                commands=boot+len(frames), wall=cold+length//slow,
-                wall_fast=cold*slow+length, release=release,
-                fast_ports=sum(k < slow for k in periods), slow_ports=periods.count(slow),
-                tx_bits=tx, rx_bits=rx, nets=nets,
-                edges=sum(cold+length//k for k in periods))
 
 
 def split(specs, length, result, periods=None):

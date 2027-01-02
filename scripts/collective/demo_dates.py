@@ -44,12 +44,15 @@ def measured (i : Fin {n}) : Card {n} :=
 """
 
 
+def reservations(job):
+    """Same announcing chips plus one reservation. Lean rechecks the relation."""
+    parents = [frozenset(a.chip for a in x) for x, _ in job.wires[:-1]]
+    return [(i, j) for j, line in enumerate(parents) for i in sorted(line)
+            if parents[i] and line == parents[i] | {i}]
+
+
 def claim(job, traces, row):
-    # Recognize a reservation from its incoming chips alone, ignoring
-    # pad numbers and delays. Lean rechecks this wiring before using it.
-    parents = [tuple(a.chip for a in x) for x, _ in job.wires[:-1]]
-    pairs = [(line[0], j) for j, line in enumerate(parents)
-             if len(line) > 1 and line[1:] == parents[line[0]]]
+    pairs = reservations(job)
     statement = "theorem session" if pairs else "example"
     checks = "".join(f"""
 example : Timing.FirstTwo measured {i} {j} :=

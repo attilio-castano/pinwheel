@@ -12,9 +12,7 @@ not contain the runtime values. See FlowDateTerm through FlowDateWait.
 from collections import defaultdict
 from dataclasses import dataclass, field
 
-from streaming_wire_cases import require
-
-from .checks import natural
+from .checks import natural, require
 
 
 @dataclass(frozen=True)

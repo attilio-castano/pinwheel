@@ -16,7 +16,7 @@ from . import bank
 from .checks import natural
 from .flow_date_emit import high, pulse
 from .programs import HALT
-from .slots import TAG
+from .slots import TAG, price
 
 
 RX = 6
@@ -107,7 +107,7 @@ class Network:
     periods: tuple = (1,)*7
 
     def budget(self):
-        return bank.price(self.images, self.plans, self.periods, 1, self.length, self.release, 0, 1)
+        return price(self, release=self.release)
 
 
 @dataclass(frozen=True)

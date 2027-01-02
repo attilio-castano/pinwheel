@@ -14,7 +14,7 @@ from .checks import natural
 from .dial import DEFAULT, Program
 from .flow_date_emit import high, pulse
 from .programs import HALT
-from .slots import ACCEPT, TAG
+from .slots import ACCEPT, TAG, price
 
 
 # Pre-edge clocks since the beginning of START framing. Acceptance is 90.
@@ -147,11 +147,9 @@ class Network:
     length: int
 
     def budget(self):
-        nets = {tuple((tap.chip, tap.pin) for tap in line) for p in self.wires for line in p if line}
         rounds = len(self.plans[RX].frames)//4
         last = self.length - self.length//rounds + CLOSE
-        return bank.price(self.images, self.plans, self.periods, 1, self.length, last, 0,
-                          len(nets), rx=rounds)
+        return price(self, release=last, rx=rounds)
 
 
 def install(a, b, mask, book, *, lag=2, program=DEFAULT):

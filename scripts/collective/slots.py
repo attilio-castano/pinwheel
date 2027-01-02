@@ -1,16 +1,53 @@
-"""A fixed schedule on one quad host port. No input depends on a reply."""
+"""Schedules and passive nets for a fixed set of quad host ports.
+
+No request depends on a reply. Construct and price the whole plan
+without a simulator. Each output pad can belong to only one net.
+"""
 from dataclasses import dataclass, field
 
-from pad_io import PadDrive
 from streaming_transport import Opcode, command, decode_response, require_accepted
-from streaming_wire_cases import require
 
-from .wires import IDLE
+from .checks import require
+
+IDLE = dict(csn=1, sck=0, mosi=0)
 
 # All offsets count from the deselected tick at the head of a frame.
 ACCEPT = 90  # START is accepted after 44 request nibbles and the closing edge
 FRAME = 245  # one ordinary transaction, including its response
 TAG = (1 << 16) | 1  # first generation, first transfer after a cold upload
+
+
+@dataclass(frozen=True)
+class Tap:
+    chip: int
+    pin: int
+    delay: int = 0
+
+    def __post_init__(self):
+        require(all(type(x) is int and x >= 0 for x in (self.chip, self.pin, self.delay))
+                and self.pin < 3, "Invalid tap")
+
+
+def nets(wires):
+    """Collect passive nets as driver pads → input pads. Ignore order and delays.
+
+    A driver belongs to only one conductor. If two inputs hear even one
+    common pad, they must hear the same set of pads. Empty inputs are
+    tied high. This recovers topology, independent of any waveform.
+    """
+    owner, receivers = {}, {}
+    for chip, pair in enumerate(wires):
+        require(len(pair) == 2, "Expected two inputs per chip")
+        for pin, line in enumerate(pair):
+            if not line:
+                continue
+            require(all(isinstance(t, Tap) and t.chip < len(wires) for t in line), "Missing driver")
+            pads = tuple(sorted((t.chip, t.pin) for t in line))
+            require(len(set(pads)) == len(pads), f"Repeated driver at input {(chip, pin)}")
+            for pad in pads:
+                require(owner.setdefault(pad, pads) == pads, f"Output {pad} would short two nets")
+            receivers.setdefault(pads, []).append((chip, pin))
+    return {pads: tuple(inputs) for pads, inputs in receivers.items()}
 
 
 def transaction(request):
@@ -39,6 +76,8 @@ def receive(request, samples):
 
 def boot(chip, image, *, gap=0):
     """Install after reset and gap deselected clocks. The default inputs are low."""
+    from pad_io import PadDrive
+
     require(type(gap) is int and gap >= 0, "Bad boot gap")
     drive = PadDrive(levels=0, enabled=3)
     chip.tick(**IDLE, initialize=1, drive=drive)
@@ -96,6 +135,50 @@ class Schedule:
             tick = start+size
         while True:
             yield IDLE
+
+
+def plans(images):
+    return [Schedule(Port(1+len(image.words))) for image in images]
+
+
+def launch(plans, counts, start):
+    for plan, n in zip(plans, counts, strict=True):
+        plan.add(start, Opcode.START, expected_generation=1, bit_count=n)
+
+
+def close(plan, tag, end, length=0, *, offset=0):
+    """Retrieve up to two queued chunks after an input-independent deadline."""
+    require(0 <= length <= 64, "RX exceeds the queue")
+    tick = max(end, plan.end)
+    for i in range(0, length, 32):
+        plan.add(tick, Opcode.EXCHANGE0, tag=tag, tx_offset=offset, rx_ack=i)
+        tick = plan.end
+    if length:
+        plan.add(tick, Opcode.EXCHANGE0, tag=tag, tx_offset=offset, rx_ack=length)
+        tick = plan.end
+    plan.add(tick, Opcode.RELEASE, tag=tag)
+
+
+def cold_size(words):
+    return 1 + FRAME*(1+len(words))
+
+
+def price(job, *, release, slow=1, tx=0, rx=1):
+    """Charge boot up to the longest image, excluding idle from active service."""
+    images, periods, length = job.images, job.periods, job.length
+    require(len(images) == len(job.plans) == len(periods) == len(job.wires) > 0,
+            "Missing images, scripts, clocks or wiring")
+    cold = max(cold_size(im.words) for im in images)
+    words = sum(len(im.words) for im in images)
+    boot = words+len(images)
+    frames = [size for plan in job.plans for _, _, size in plan.frames]
+    return dict(devices=len(images), words=words, boot_commands=boot,
+                boot_service=FRAME*boot, service=FRAME*boot+sum(frames),
+                commands=boot+len(frames), wall=cold+length//slow,
+                wall_fast=cold*slow+length, release=release,
+                fast_ports=sum(k < slow for k in periods), slow_ports=periods.count(slow),
+                tx_bits=tx, rx_bits=rx, nets=len(nets(job.wires)),
+                edges=sum(cold+length//k for k in periods))
 
 
 def together(network, plans, *, first=0, observe=None):

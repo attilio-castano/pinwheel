@@ -41,6 +41,11 @@ theorem code : mex l = k ↔ k ∉ l ∧ ∀ j < k, j ∈ l := by
 theorem numeral : mex (List.range m) = m := by
   simp [code]
 
+/-- Reordering or repeating a date has no effect. -/
+theorem mex_congr (e : ∀ k, k ∈ l ↔ k ∈ r) : mex l = mex r := by
+  rw [code]
+  simpa only [e] using code.mp (rfl : mex r = mex r)
+
 /-- Announcing the first vacancy reserves it. Inserting it into a list
 with arbitrary repeats leaves exactly one absent date before the next. -/
 theorem reserve {a b : Nat} :

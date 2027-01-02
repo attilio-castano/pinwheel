@@ -8,9 +8,7 @@ from dataclasses import dataclass
 from functools import cache
 from itertools import combinations
 
-from streaming_wire_cases import require
-
-from .checks import natural
+from .checks import natural, require
 from .flow_dates import Date, Gap, arrange, first_free
 
 

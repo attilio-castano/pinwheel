@@ -2,7 +2,11 @@
 from dataclasses import replace
 
 from streaming_transport import decode_request, decode_response
-from streaming_wire_cases import require
+
+
+def require(value, message):
+    if not value:
+        raise RuntimeError(message)
 
 
 def natural(i):

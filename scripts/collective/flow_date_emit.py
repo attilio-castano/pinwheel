@@ -6,9 +6,8 @@ the final fetch. See Comparison.emitPulse. Only the lengths and wiring
 are known at program construction time.
 """
 from streaming_ready_compile import Cell, Instruction
-from streaming_wire_cases import require
 
-from .checks import natural
+from .checks import natural, require
 
 MAX_ROWS = 64-2  # stream and HALT
 

@@ -10,16 +10,14 @@ from dataclasses import dataclass
 
 from streaming_ready_compile import Cell, Guard, Instruction, lower
 from streaming_transport import MAX_BITS
-from streaming_wire_cases import require
 
-from . import bank
-from .bank import Tap
-from .checks import natural
+from . import slots
+from .checks import natural, require
 from .flow_date_clock import Schedule
 from .flow_date_emit import emit, pulse
 from .flow_dates import Date, Gap, upper
 from .programs import HALT
-from .slots import ACCEPT, FRAME, TAG
+from .slots import ACCEPT, FRAME, TAG, Tap
 
 
 def producer(unit, timing):
@@ -76,9 +74,8 @@ class Installation:
     delays: tuple
 
     def budget(self):
-        base = bank.price(self.images, self.plans, self.periods, self.prefix.ratio,
-                          self.length, self.release, self.prefix.data,
-                          self.prefix.nets+self.schedule.layout.nets)
+        base = slots.price(self, slow=self.prefix.ratio, release=self.release, tx=self.prefix.data)
+        require(base["nets"] == self.prefix.nets+self.schedule.layout.nets, "Wrong net count")
         return dict(base, stages=self.schedule.layout.depth, producers=len(self.counts),
                     bound=max(self.schedule.bounds()), sample=self.schedule.sample,
                     preload=self.schedule.preload,
@@ -139,10 +136,10 @@ class Program:
                 wires.append((tuple(connect(key) for key in u.inputs), ()))
         wires.append(((connect((len(s.units)-1, 0)),), ()))
 
-        tail = bank.plans(self.images[len(p.images):])
+        tail = slots.plans(self.images[len(p.images):])
         local = [n for n in sizes if n is not None] + [1]
         for plan, launch, n in zip(tail, self.launches, local, strict=True):
-            bank.launch([plan], [n], launch)
+            slots.launch([plan], [n], launch)
         # close appends to a plan. Two loads must never share a mutable host.
         plans = deepcopy(p.plans)+tuple(tail)
         periods = p.periods+(ratio,)*len(tail)
@@ -151,7 +148,7 @@ class Program:
             require(all(plan.end == FRAME for plan in plans) and release > FRAME,
                     "Not a quiet interval")
         for i, plan in enumerate(plans):
-            bank.close(plan, TAG, release*ratio//periods[i], int(i == len(plans)-1))
+            slots.close(plan, TAG, release*ratio//periods[i], int(i == len(plans)-1))
         length = max(plan.end*k for plan, k in zip(plans, periods, strict=True))
         length += -length % ratio
         return Installation(s, self.images, tuple(wires), plans, periods, self.outputs,

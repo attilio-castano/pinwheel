@@ -19,7 +19,7 @@ from streaming_transport import Opcode, command
 from streaming_wire_cases import require
 
 from . import bank
-from .slots import receive, transaction
+from .slots import nets, receive, transaction
 
 HOST_IDLE = 32
 RESET = 64
@@ -33,14 +33,14 @@ require(RECORD.size == bank.FIELDS, "Pin record changed")
 def bridge(wires):
     """Integer tap delay counts fast ticks, even for a slow source."""
     n = len(wires)
-    require(n and all(len(pair) == 2 for pair in wires), "Missing sampled inputs")
+    require(n, "Missing sampled inputs")
+    nets(wires)  # A passive output may drive only one conductor.
     depth = max((t.delay for pair in wires for bus in pair for t in bus), default=0)
     links = []
     for i, pair in enumerate(wires):
         for bit, bus in enumerate(pair):
             terms = []
             for t in bus:
-                require(isinstance(t, bank.Tap) and t.chip < n, "Missing output")
                 offset = 3*t.chip + t.pin
                 terms.append(f"drive[{offset}]" if not t.delay else
                              f"past[{offset + 3*n*(t.delay-1)}]")

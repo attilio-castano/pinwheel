@@ -3,7 +3,8 @@
 Run all 1,024 networks on RTL. If supplied, run guard-03 on eight
 representatives. For every chip of every case check the full local
 history against a representative. A per-chip match does not count
-as another execution of the gate network. Use --echo for the
+as another execution of the gate network. Two extra RTL controls short
+the wires, outside the agreement theorem. Use --echo for the
 resident echo, --roles to price forwarding, --relay for two consecutive
 votes or --aperture for the staggered single pulse. Use --restart
 for the one-chip control on repeated STARTs. Use --board for two
@@ -20,6 +21,7 @@ import time
 from collective import echo, parallel
 from collective.seven import Election, trials
 from collective.seven_pins import inspect, install
+from collective.slots import nets
 from collective.toolchain import fresh, save, setup, unchanged
 from streaming_8x4_tt_rehearsal import digest, require
 
@@ -38,6 +40,26 @@ def batch(machine, folder, elections):
             for e, run, group in zip(elections, runs, traces, strict=True)]
     save(folder / "results.json", rows)
     return traces, rows
+
+
+def short_control(out, compiler, vvp, rtl, seen):
+    """Repeat two canonical ballots, physically shorting the two signal nets."""
+    cases = (Election(0, 0, "1"), Election(8, 0, "0"))
+    runs = [install(e, cross=True) for e in cases]
+    for e, run in zip(cases, runs, strict=True):
+        original = install(e)
+        require(e in seen and not e.check() and len(nets(original.job.wires)) == 2,
+                "Expected a canonical no on the two separate wires")
+        require(len(nets(run.job.wires)) == 1 and list(run.stimulus()) == list(original.stimulus()),
+                "Change only the connection")
+    model, log = parallel.compile_network(compiler, vvp, rtl, out, runs[0].job.wires)
+    save(out / "build.json", log)
+    groups = model.run(out / "short", runs)
+    rows = [dict(case=asdict(r.job.ballot), **inspect(r, g)) for r, g in zip(runs, groups, strict=True)]
+    require(all(r["decisions"] == [None]+[True]*6 and r["raw"] == [0]*7 for r in rows),
+            "The short must turn both ballots to yes")
+    save(out / "short/results.json", rows)
+    return dict(cases=len(rows), edges=sum(r["edges"] for r in rows))
 
 
 def check(out, netlist=None, models=None):
@@ -84,6 +106,7 @@ def check(out, netlist=None, models=None):
                   local_records=len(index), ports=sum(counts.values()), cover=rows,
                   rtl_trace_sha256=stream.hexdigest(), gate_cases=0, gate_edges=0)
     save(out / "rtl/cover.json", report)
+    report["short_rtl"] = short_control(out / "shorted", compiler, vvp, files["rtl"], seen)
     if netlist:
         print(f"Gates: {len(COVER)} connected representatives", flush=True)
         gates, log = parallel.compile_network(compiler, vvp, files["gates"], out / "gates", wires)

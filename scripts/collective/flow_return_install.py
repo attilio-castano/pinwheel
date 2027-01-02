@@ -16,7 +16,7 @@ from .flow import Program
 from .flow_date_install import Prefix
 from .flow_return import Handoff
 from .programs import HALT
-from .slots import ACCEPT, TAG
+from .slots import ACCEPT, TAG, price
 
 
 @dataclass(frozen=True)
@@ -92,7 +92,8 @@ class Installation:
         active = [b.program.sites for b in self.blocks]
         tx = sum(b.body.data for b in self.blocks[:-1])+self.blocks[-1].body.price()["tx_bits"]
         nets = sum(n+2 for n in active)+3+len(self.delays)
-        base = bank.price(self.images, self.plans, self.periods, 2, self.length, self.release, tx, nets)
+        base = price(self, slow=2, release=self.release, tx=tx)
+        require(base["nets"] == nets, "Wrong chain wiring")
         return dict(base, origins=[b.origin for b in self.blocks], sites=active,
                     slots=[len(b.program.slots) for b in self.blocks],
                     adapters=len(self.delays), image_depth=max(len(i.words) for i in self.images),

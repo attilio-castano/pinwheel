@@ -6,9 +6,7 @@ an input. References to earlier Flow detectors are bound at level zero.
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 
-from streaming_wire_cases import require
-
-from .checks import natural
+from .checks import natural, require
 from .flow_date_emit import segments
 from .flow_dates import Date, Gap, Layout, arrange, upper
 from .slots import ACCEPT, FRAME

@@ -2,6 +2,7 @@ import Pinwheel.Collective.BankPins
 import Pinwheel.Collective.BankUnpack
 import Pinwheel.Collective.FlowDateMex
 import Pinwheel.Collective.ReplayCircuit
+import Pinwheel.Collective.PassiveNets
 
 /-! A certificate for one edited, loaded date program. The incoming wires
 themselves are the operands. Producers come first, in dependency order.
@@ -131,9 +132,19 @@ def reader (r : Card n) :=
     (a.chip.val+2 = n ∧ a.pin.val = 0 ∧ r.origin = (data a.chip).origin ∧
       q.answer = ((data a.chip).date != r.date))) = true
 
+def drivers (i : Fin n) :=
+  (data i).taps.map fun a => (a.chip, a.pin)
+
+instance : Decidable (Netlist.Passive (drivers data)) := by
+  refine @decidable_of_iff _ _ Netlist.passive_iff.symm ?_
+  unfold Netlist.Consistent
+  infer_instance
+
 def Summary :=
-  2 ≤ n ∧ 2*q.slack < q.period ∧ ∀ i, let r := data i
-    r.decode.isSome = true ∧ r.count < 65536 ∧ 1 ≤ r.doneAt ∧ r.doneAt ≤ q.horizon ∧
+  2 ≤ n ∧ 2*q.slack < q.period ∧ Netlist.Passive (drivers data) ∧
+  ∀ i, let r := data i
+    (drivers data i).Nodup ∧ r.decode.isSome = true ∧ r.count < 65536 ∧
+    1 ≤ r.doneAt ∧ r.doneAt ≤ q.horizon ∧
     r.inputs < 2^(2*(q.horizon+1)) ∧ r.enables < 2^(3*(q.horizon+1)) ∧
     (if i.val + 1 = n then q.reader data r else q.producer data i)
 
@@ -164,10 +175,10 @@ instance : Decidable (q.Summary data) := by
   infer_instance
 
 /-- The second listener hears the first reservation as well as all
-original sources. Their pad numbers and propagation delays can differ. -/
+original sources. Their order, pad numbers and propagation delays can differ. -/
 def Reserves (i j : Fin n) :=
   i.val + 1 < n ∧ j.val + 1 < n ∧ parents data i ≠ [] ∧
-  parents data j = i :: parents data i
+  ∀ k, k ∈ parents data j ↔ k ∈ i :: parents data i
 
 def FirstTwo (i j : Fin n) :=
   let a := (data i).date
@@ -181,13 +192,17 @@ theorem Checked.reserve {i j : Fin n} (h : q.Checked data) (w : Reserves data i 
   apply Flow.Date.reserve.mp
   have value (s : Fin n) (ok : s.val + 1 < n) (live : parents data s ≠ []) :
       Flow.Date.mex (labels data s) = (data s).date := by
-    obtain ⟨_,_,_,_,_,_,stage⟩ := h.1.2.2 s
+    obtain ⟨_,_,_,_,_,_,_,stage⟩ := h.1.2.2.2 s
     rw [if_neg (Nat.ne_of_lt ok)] at stage
     obtain ⟨_,_,_,_,gate,_⟩ := stage
     rw [if_neg live] at gate
     exact gate.2.symm
   refine ⟨value i a nonempty,?_⟩
-  simpa [labels,link] using value j b (by simp [link])
+  have heard := (link i).mpr (List.mem_cons_self ..)
+  refine (Flow.Date.mex_congr ?_).trans (value j b (List.ne_nil_of_mem heard))
+  intro k
+  change k ∈ (i :: parents data i).map (fun p => (data p).date) ↔ k ∈ labels data j
+  simp only [labels,List.mem_map,link]
 
 instance (i j : Fin n) : Decidable (Reserves data i j) := by
   unfold Reserves

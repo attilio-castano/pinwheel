@@ -30,15 +30,18 @@ def links(size, fault, lag, late=None, cross=False):
 
     def bus(i, mask):
         return tuple(bank.Tap(j, 0, int(i == late) if j == fault else lag)
-                     for j in PEERS if mask & (1 << j) or (cross and j == fault))
+                     for j in PEERS if mask & (1 << j))
 
-    return tuple(tuple(bus(i, mask) for mask in BANKS) for i in range(size))
+    # A passive short merges the entire banks, even while the bad driver
+    # releases. An active copy of just its contribution would be different.
+    masks = (127, 127) if cross else BANKS
+    return tuple(tuple(bus(i, mask) for mask in masks) for i in range(size))
 
 
 def install(e: Election, *, lag=0, late=None, tries=1, cross=False):
     """Only honest paths get lag. late delays the faulty path to one receiver.
 
-    cross physically connects the fault to both lines as a negative control.
+    cross shorts the two banks together at the faulty contact.
     tries > 1 is a different, multi-sample program.
     """
     require(e.low+tries <= 40, "Leave time to decide before the START receipt clock")
