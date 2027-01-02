@@ -382,3 +382,35 @@ optimality. Local `language-rival-price-01` and
 `language-rivals-01`. Raw checks include all
 64 two-crew tables at three addresses, each first
 gap, each question and both layouts.
+
+### The directory produces dates
+
+[Return.address](../../Pinwheel/Collective/FlowReturnRow.lean)
+uses one virtual offer on B, by an index outside
+the actual crew list. In a directory with L pages
+before the chosen row and R after it, every crew's
+detector produces either L (unavailable) or
+L+1+R plus its index in the list (available).
+Ignore the first L+1+R dates and test for presence.
+[Return.assign and Return.call](../../Pinwheel/Collective/FlowReturnRow.lean)
+give the first available crew and its B waveform
+when the real detectors emit these dates, their
+pulses and the strobe reach the reader under the
+same timing contract, and there is a fallback.
+Local `flow-proof-327`, standard axioms. No spare
+physical voter assumed in the cost model.
+
+Close the remaining wiring implication under
+the [connected check](collective-dates.md#connected-verification-decision).
+Try adding the adapter's actual output to the
+real relay bus. Can we obtain the specified
+pulse dates without an assumed detector result
+or physical proxy? Keep the prepared starts,
+actual raw contacts, postamble and bounds on
+the wiring explicit. Limit this to the proof
+thread while the packet replay runs. The short
+tag `language-dates-01` used in that decision
+was already the unit test log. The runner
+refused it before simulation. Keep that log.
+The single digital attempt uses the fresh
+`language-dates-pins-01` at `547afe33`.

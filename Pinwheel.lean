@@ -760,6 +760,7 @@ import Pinwheel.Collective.FlowReturnDates
 import Pinwheel.Collective.FlowReturnAssigned
 import Pinwheel.Collective.FlowReturnGap
 import Pinwheel.Collective.FlowReturnLink
+import Pinwheel.Collective.FlowReturnRow
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel
