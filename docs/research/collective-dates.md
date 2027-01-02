@@ -86,3 +86,70 @@ replay decision separately before any larger run.
 All clocks, delays, release and loading schedules
 in this study are digital assumptions. No change
 to the candidate or the running driver.
+
+## Error follows the answer
+
+[The first gap](../../Pinwheel/Collective/FlowDateFirst.lean)
+gives an especially simple composition law. Take P
+ticks between dates, maximum displacement D with
+2D < P and pulses P+D ticks wide. Number relative
+to a common start. Arm a listener at D. Its first
+open sample is at
+
+    Pk + D + z,          0 ≤ z ≤ D
+
+where k is the first missing number. Write the new
+pulse after a fixed response time H. The next layer
+can use the same parameters, with origin advanced
+by D+H. An alternative uses pulses P ticks wide and
+polls once every P ticks at phase P−1. For D < P
+that version gives the exact date with no remaining
+displacement. The polling signal has to reach the
+listener.
+
+### Which wire delay matters?
+
+[Line.inheritDelay](../../Pinwheel/Collective/FlowDateDelay.lean)
+identifies z exactly. When k is zero, z is zero.
+Otherwise it is the **largest displacement among
+pulses at date k−1**. Every earlier date has ended
+by Pk+D. No later date can begin until after the
+latest possible opening. The predecessor's last
+pulse covers the entire remaining delay. Even a
+very late wire carrying date k+1 cannot hurt.
+This proof only bounds the dates below k.
+
+Suppose initial pulses are late by at most b ticks.
+Each subsequent connection can add any delay from
+zero to e ticks. The following invariant is closed
+under composition.
+
+    A pulse at date j is late by at most b + ej.
+
+A child at date j can reach a receiver by b+e(j+1).
+Only children with j < k matter, so we need
+b+ek ≤ D. A zero result resets the uncertainty.
+The induction counts **increasing dates**, even
+on a path much longer than the number of dates.
+One missed zero or an extra early transition would
+invalidate it.
+
+[Date.safe and Date.extend](../../Pinwheel/Collective/FlowDateWire.lean)
+prove this invariant for finite derivations with
+arbitrary branching. A gate with r inputs cannot
+answer above r ([Date.bound](../../Pinwheel/Collective/FlowDateMex.lean)).
+Hence b+er ≤ D is sufficient before knowing any
+answers. Every legal input family gives a first
+opening within the output bound. For example P=12,
+D=5, b=1 and e=1 permit arbitrary depth with
+fan-in four. This says nothing about the number
+of outputs on a device. It assumes intervals of
+fixed width translated as a whole, no early edges,
+and alignment of all incoming wires to the same
+local origin. A differently delayed rise and fall
+needs another analysis. The level offset and
+physical cost of alignment still count.
+
+Local `flow-proof-299..302`, standard axioms. This
+proof is at the pulse interface. Next test it at
+the instruction boundary.
