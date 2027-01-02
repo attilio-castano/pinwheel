@@ -3,10 +3,9 @@
 The same suite functions take None for source-only execution. Every suite
 also runs a problem-specific oracle including the designated wrong results.
 """
-from hashlib import sha256
-
 from streaming_wire_cases import require
 
+from .bank import summary as summary
 from . import (address_pins, admission_pins, alignment_pins, allocation_pins, arbitration_pins,
                barrier_pins, booking_panel, booking_pins, cadence_pins, catalan_pins,
                checkpoint_pins, compatibility_pins, context_pins, count_pins, coverage_pins, crossings,
@@ -140,17 +139,3 @@ ALL = (SHORT + LARGE + TIMESTAMPS + BOOKING + CATALAN + FRONTS + ALIGNMENTS
        + INTERACTIONS + DATES + (quiet_trials.quiet_repair, dial_trials.identify_rules))
 SUITES = {f.__name__: f for f in ALL}
 require(len(SUITES) == len(ALL), "Repeated network suite")
-
-
-def summary(reports):
-    """Content identity independent of partitioning and local paths."""
-    records = {}
-    edges = 0
-    for case in reports:
-        k = case["name"]
-        require(k not in records and case["edges"] > 0, "Repeated or empty experiment")
-        records[k] = case["reference_sha256"]
-        edges += case["edges"]
-    require(records, "Empty network suite")
-    content = "".join(f"{name} {records[name]}\n" for name in sorted(records))
-    return dict(sessions=len(records), chip_edges=edges, trace_sha256=sha256(content.encode()).hexdigest())

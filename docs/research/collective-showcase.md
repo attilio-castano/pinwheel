@@ -981,3 +981,43 @@ disagree. The masks are editable throughout.
   pair, a retention time, the second pair and a
   voter decision separately. All four altered
   claims failed as false.
+
+## A route from a fresh checkout
+
+Reduce unnecessary dependencies in the local
+replay. Keep the existing host, assemblers,
+peer models and provenance checks. A reader
+should be able to run the three acts with
+Python and Icarus and opt in to a small Lean
+check without running the foundation gate.
+Try the one-wire [swap](collective-aperture.md#one-loop-of-wire)
+as a bridge from programming one device to
+connecting devices. Compare real edited exports,
+including the timing failure. Keep checked
+mathematics and observed behavior separate in
+the output. The offline desk must work without
+installing anything.
+
+Use fresh `show-*` attempts and the same short
+comparison limits. Keep the largest sweep under
+a million public chip edges per run. Use one
+Lean thread for targeted checks and the pinned
+local toolchain. Before closeout test on tracked
+source files only with no repository-specific
+build cache, in an isolated fresh comparison
+directory. Keep receipts and failures.
+
+`show-deps-01..03` traced the modules loaded by
+`runpy.run_path("scripts/demo-programs.py")` on
+Python 3.12 with `scripts` on the path. Count
+the actual source files under this checkout
+in `sys.modules`, before invoking main.
+Moving [summary](../../scripts/collective/bank.py)
+out of the suite catalog reduced 274 files
+(197 collective) to 152 (75 collective) at
+this step. The host and competition runners
+retain their original dependencies. The
+catalog still exposes the same function.
+`show-identify-05..06` reproduced the full
+three-probe and autonomous suites, including
+both digests and every result row.

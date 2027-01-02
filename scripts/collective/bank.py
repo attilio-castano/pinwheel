@@ -317,3 +317,17 @@ def execute(runner, name, images, wires, scripts, length, *, refused=(), joined=
                   script_sha256=before, bank_sha256=build(), edges=len(result)//FIELDS,
                   packets=[[f"{r.packet:052x}" for r in log] for log in replies])
     return traces, replies, report
+
+
+def summary(reports):
+    """Content identity independent of partitioning and local paths."""
+    records = {}
+    edges = 0
+    for case in reports:
+        k = case["name"]
+        require(k not in records and case["edges"] > 0, "Repeated or empty experiment")
+        records[k] = case["reference_sha256"]
+        edges += case["edges"]
+    require(records, "Empty network suite")
+    content = "".join(f"{name} {records[name]}\n" for name in sorted(records))
+    return dict(sessions=len(records), chip_edges=edges, trace_sha256=sha256(content.encode()).hexdigest())

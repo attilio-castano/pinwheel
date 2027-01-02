@@ -11,8 +11,9 @@ import time
 from streaming_8x4_jane_street_behavior import succession
 from streaming_8x4_tt_rehearsal import digest, require
 from streaming_ready_hx711 import NEXT_CONVERSION, try_program
-from collective import (dial, dial_trials, echo, flow_layout, networks, parallel,
+from collective import (dial, dial_trials, echo, flow_layout, parallel,
                         quiet, quiet_images, quiet_pins, quiet_trials, relay, showcase)
+from collective.bank import summary
 from collective.bench import compile_chip, simulate
 from collective.toolchain import fresh, git, inputs, save, tool
 
@@ -169,7 +170,7 @@ def autonomous(out, tools, options):
                 timed = f"   predicted timeout at port {row['faults'][0]}" if row["faults"] else ""
                 print(f"       Outside 0–2 clocks. Intended job {j}, crew {k}, RX {row['expected']}.{timed}")
     if options.quiet_grid:
-        history = networks.summary([dict(name="quiet-"+r["name"], edges=r["cost"]["edges"],
+        history = summary([dict(name="quiet-"+r["name"], edges=r["cost"]["edges"],
                                          reference_sha256=r["trace"]) for r in rows])
         require(history["trace_sha256"] == QUIET_SUITE, "Different pin records")
         print(f"     {history['chip_edges']:,} chip edges   {QUIET_SUITE}")
@@ -212,7 +213,7 @@ def identify(out, tools, options):
                           f"   RX {r['answer']} @ {r['sample']}")
             reports.append(dict(name=dial_trials.label(group, name), edges=row["cost"]["edges"],
                                 reference_sha256=row["trace"]))
-    history = networks.summary(reports)
+    history = summary(reports)
     if options.identify == "all":
         require(history["trace_sha256"] == DIAL_SUITE, "Different three-round histories")
         print("     Each erased rule matches every output of free. B2’s raw input differs at six ticks.")
