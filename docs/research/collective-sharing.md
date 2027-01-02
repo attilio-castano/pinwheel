@@ -383,3 +383,31 @@ inputs and different B traffic are allowed. This
 bounds the uniform repertoire. The
 latency of an individual probe may be shorter. Local
 `flow-proof-273..274`, standard axioms.
+
+## Run the interface
+
+```sh
+PYTHONPATH=scripts python3.12 -B -m collective.flow_windows
+python3.12 -B -m unittest test.test_collective_flow_share
+```
+
+[Place](../../scripts/collective/flow_share.py) takes
+a family per independent owner. It computes the
+common markers before anyone selects a local input.
+For an early and a late priority program the
+[specialization](../../scripts/collective/flow_cover.py)
+can wire them side by side directly. The combined
+meter can read a simultaneous pair of conditions
+as one conjunction.
+
+[Executable witnesses](../../scripts/collective/flow_windows.py)
+from cold realize all 121 profiles. At **each**
+precision the scalar detector rule agrees on
+234,256 combinations of profiles, markers and
+private inputs. The 4,900 workable marker choices
+occur on 2,704 ordered pairs of profiles. Recheck
+the 10,816 resulting joint executions, comparing
+all intermediate states. Exactly 11 single-side
+signatures when the marker choices matter, 8 when
+only existence matters. Local `language-windows-01`
+and `language-share-01`, nine focused tests.
