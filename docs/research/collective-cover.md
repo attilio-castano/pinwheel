@@ -420,3 +420,54 @@ every date is occupied. Determine which pulses
 would actually have to be available for this to
 work on a shared wire. Compare this with the
 already implementable one-sum solution.
+
+## The price of carrying a result forward
+
+No detector bills and no sums. Keep only what
+another interaction could learn by continuing from
+these sites. The minimum rises to **2n**. In fact
+even giving the decoder all five exact final phases
+would leave this bound intact. This is independent
+of the number of later queries if those queries
+only use this observation. Exact pulses during
+earlier jobs, counters with differing residual
+budgets that can saturate during a query and
+subsequent access to the providers are separate
+interfaces.
+
+[The proof](../../Pinwheel/Collective/FlowMetersBoundary.lean)
+uses only two tests at each job j, shown here
+with j in brackets.
+
+    B … B [A] A … A      delete the bracketed A
+    A … A [A] B … B      add B inside the brackets
+
+* Detecting the deletion needs a site that heard
+  no B beforehand, listens to A here and hears
+  no A later. Otherwise the prefix has already
+  occupied it, the change has no effect, or a
+  later A restores the very same phase 4.
+* Detecting the addition needs one that heard
+  no A beforehand, listens **only to B** here
+  and hears no B later. A wins any simultaneous
+  contact and a later B would restore phase 6.
+
+[These 2n witnesses are all different](../../Pinwheel/Collective/FlowMetersSilent.lean).
+Two of the same kind would violate the restriction
+on later contacts. Two of opposite kinds would
+violate the restriction on earlier contacts, or
+disagree at the same job. Conversely just assign
+one site to each side of each job. Their **ready
+bits alone** recover any input word, including
+all invalid words (`Bank.recover`). Local
+`flow-proof-294..295`, standard axioms.
+
+For one, two and three sums the previous schedules
+already work with just the ready bits and those
+sums. Hence the price of discarding bills in the
+four-class model is exactly n−1 extra sites when
+there are no sums and n is positive. It is zero
+otherwise. These are bounds for **deciding**
+coverage with the stated observations. Writing
+out a specific policy bit or a repaired schedule
+still takes an actual computation.
