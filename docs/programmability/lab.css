@@ -186,6 +186,17 @@ summary::after {content:"+"; color:var(--red); font:22px var(--mono)}
 #next span {color:var(--red); margin-left:16px}
 footer {border-top:1px solid var(--line); flex-wrap:wrap; padding:20px 0 36px; font-size:14px; color:var(--muted); gap:12px}
 
+.chip-select,.local-state {display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap;
+  gap:8px; font-size:14px; padding-block:10px}
+.chip-select select {border:1px solid #8ca09b; padding:5px; border-radius:4px; background:white}
+.local-state {font:14px/1.4 var(--mono); color:var(--teal)}
+.disasm {list-style-position:inside; padding:0; margin:0 0 14px; font:14px/1.4 var(--mono)}
+.disasm li {padding:10px 12px; border-top:1px solid var(--line)}
+.disasm .current-word {background:#ffedc3}
+.disasm li::marker {color:var(--teal)}
+.disasm span {font:14px/1.5 var(--sans); display:block; margin-top:3px}
+#local p {font-size:14px; overflow-wrap:anywhere}
+
 @media(max-width:1080px) {
   .lab {grid-template-columns:minmax(365px,39%) minmax(0,1fr)}
   .editor,.circuit,#trace {padding-inline:18px}

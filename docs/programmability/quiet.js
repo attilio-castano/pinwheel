@@ -147,7 +147,7 @@ const Quiet = (() => {
       return {start,cursor,lines}
     }
     return {
-      grants:view(312,60,328,oe("B1 send",7,1),wire("B2 sees",8),oe("B2 grant",8,0),oe("A2 grant",2,0)),
+      grants:view(312,60,328,oe("B1 send",7,1),wire("B2 sees",8),oe("B2 OE",8,0),oe("A2 OE",2,0)),
       job:view(280,240,gap,wire("Grants",13),wire("Strobe",13,1),oe("Job OE",13,0),wire("At crew",17)),
       crew:view(gap-3,51,call,wire("Job",17),...list(3,j=>wire("Allow "+j,17+j,1)),wire("Race",21)),
       result:view(sample-13,30,sample,wire("Race",21),oe("Duty OE",20,0),wire("Duty",21,1),wire("RX busy",21,0,"busy")),
@@ -164,7 +164,7 @@ const Quiet = (() => {
     const job = Math.floor((sample-302)/36), crew = Math.floor((sample-302)/9)%4
     const answer = chips[21].rx[0]
     const contacts = chips.slice(17,20).map(c=>c.hits[0] ?? null)
-    const call = crew===3 ? gap : contacts[crew]
+    const call = crew===3 ? gap+37 : contacts[crew]
     return {granted, job, crew, sample, answer, matches:[gap,call],
             windows:windows(chips,gap,sample,crew,call), cards, links, chips, contacts}
   }

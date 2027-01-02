@@ -645,7 +645,7 @@ for default, mixed taps and late blocker,
 including literal images and START operands.
 Only the first two apply the closed theorem.
 
-At `07c32130`, with the layout tests pending,
+At `adcdc873`, with the layout tests pending,
 `quiet-erase-01` compared all 4,096 inputs with
 the fixed example roster and question to the
 same greedy jobs with just B1 → B2 omitted.
@@ -707,7 +707,7 @@ all outputs before any step. The program
 counter and internal states are model values.
 The reference greedy choices are calculated
 separately. `show-display-05` compared 18
-connected runs in `show-quiet-01..03` to
+connected quiet runs in `show-quiet-01..03` to
 these [display checks](../../scripts/check-program-display.py).
 All words, operands, taps, raw inputs, output
 enables and BUSY values at all 581 snapshots per
@@ -720,3 +720,27 @@ without the slipped blocker. The JS model
 reproduced the 512 grant changes and all programs
 reached successful completion. The healthy choices
 and decisions matched the independent greedy model.
+
+The [workbench](../programmability/index.html#cooperate)
+opens the 22 actual images. Pick a requester, move
+from tick 328 to 330 and inspect how a pad sample
+becomes a branch. The three-clock tap is arriving
+in that interval. Switch to the crew race for the
+consequence. The disassembly and internal cursor
+come from the interpreter.
+
+* `show-browser-06` checked two sizes. The label
+  check in `07` missed a real label on the program
+  selector. `08..09` passed with the corrected
+  test at seven widths. 25 excerpts exported,
+  20 distinct Python files. All exports identical
+  between these last two runs.
+* `quiet-export-01` checked 14 excerpts against
+  [previously run files](collective-showcase.md#from-a-browser-edit-to-python).
+  It ran all eleven changed exports, matching every
+  trace digest against the CLI including
+  `show-quiet-04` for a different sentinel.
+  Its log lists the separate `bench-*` runs.
+  `show-display-06` repeated the comparisons
+  through `show-quiet-04`. Preserve these with
+  the surrounding local attempts.

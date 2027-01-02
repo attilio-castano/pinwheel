@@ -6,7 +6,7 @@ const say = (id, text) => { el(id).textContent = text }
 const {bit, bits} = Pinwheel
 const defaults = {
   speak: {id: "hx711", setting: "B32", low: 4},
-  cooperate: {left: 49, right: 62, book: "3067420", accept: 2, direct: false},
+  cooperate: {left: 49, right: 62, book: "3067420", accept: 2, layout:"quiet", late:false, port:13},
   survive: {style:"resident", proposals:7, fault:4, script:"0011", low:2, late:0, lag:0, listen:false},
 }
 const states = Object.fromEntries(Object.entries(defaults).map(([k, s]) => [k, {...s}]))
@@ -15,14 +15,14 @@ const intros = {
     "Change the last few clock pulses of a sensor read. The first value stays the same. The next one tells you what you programmed.",
     "Connect copies of the chip", "cooperate"],
   cooperate: ["The reply is <em>an address.</em>",
-    "Two providers schedule six jobs. The first vacancy calls a crew. The crew selects a duty bit. The host never reads either address.",
+    "Two providers schedule six jobs. The first vacancy calls a repair crew. One edge names both the job and its crew. The host reads only the final bit.",
     "Give one chip permission to lie", "survive"],
   survive: ["One chip <em>can lie.</em>",
     "Seven devices vote on two shared wires. Take control of one driver and see what the others decide while the host is silent.",
     "Return to one chip", "speak"],
 }
 let act, s, m, windowName, scene, t, drag
-const colors = ["#006d68","#b44523","#265b8b","#765819"]
+const colors = ["#006d68","#b44523","#265b8b","#765819","#674d83"]
 const seq = (n, f) => Array.from({length:n}, (_, i) => f(i)).join("")
 const span = (n, a=0) => Array.from({length:n}, (_, i) => i+a)
 const on = v => v ? "true" : "false"
@@ -194,23 +194,27 @@ function circuit() {
 }
 
 function cooperate() {
-  m = Pinwheel.repair(s)
+  const quiet = s.layout==="quiet", short = s.layout==="public"
   const coverage = s.book==="1111110" && s.accept===8
-  const short = s.direct, crew = m.crew, a = m.granted[0], b = m.granted[1]
+  m = quiet ? Pinwheel.quiet(s) : Pinwheel.repair({...s,direct:short})
   const choices = seq(7,k=>`${k?",":""}<select class="row" data-key="row${k}" aria-label="Crew mask for ${k===6?"all covered":"job "+k}">`+
     seq(8,i=>`<option${i===Number(s.book[k])?" selected":""}>${i}</option>`)+"</select>")
-  html("presets", preset("repair","Repair crew",!coverage && !short)+preset("coverage","All covered?",coverage && !short)+
-    preset("direct",short?"Public table ✓":"Public table",short))
-  say("mode","Timing model")
+  html("presets", preset("quiet","Quiet · 22",quiet)+preset("flow","Scheduled · 63",s.layout==="flow")+
+    preset("direct","Public table · 48",short)+preset("coverage","All covered?",coverage))
+  say("mode",s.late?"Outside 0–2 clocks":quiet?"Word model":"Timing model")
   say("language","Edit digits")
-  say("circuit-title",short?"48 chips · 21 nets":"63 chips · 28 nets")
+  say("circuit-title",quiet?"22 chips · 10 nets":short?"48 chips · 21 nets":"63 chips · 28 nets")
   code([`a = ${mask("left",6,"Provider A job ")}`,`b = ${mask("right",6,"Provider B job ")}`,`q = ${mask("accept",4,"Accept crew ")}`,
     `rows = (${choices})`, "",
     `job = ${fn("forward")}(providers(a, b))`,`book = ${fn("Directory")}(3, rows)`,
-    ...(short ? [`key = book.specialize(q)`,`p, policy = query(7, key)`] :
-                [`crew = book.choose(job)`,`p, policy = query(4, q)`])])
-  html("help","Bit 0 is on the right. Rows run from job 0 to job 5, then all covered. Each row is a three-bit crew mask.")
-  html("actions",coverage ? action("covered","Toggle job 0 →") : action("edit","Flip A’s job 2 →"))
+    `crew = book.choose(job)`,`test = ${fn("query")}(4, q)`,
+    `net = ${fn("install")}(crew, *test, "${s.layout}"`+(s.late?",":")"),
+    ...(s.late ? [`              lag=${lit("late_blocker")})`] : [])])
+  html("help","Bit 0 is on the right. Rows 0–5 name eligible crews for each job. The last row handles full coverage.")
+  html("actions",(coverage ? action("covered","Toggle job 0 →") : action("edit","Flip A’s job 2 →"))+
+    (quiet ? action("delay",s.late?"Undo delay":"Delay B1 by 1") : ""))
+  if (quiet) return resident(coverage)
+  const crew=m.crew, a=m.granted[0], b=m.granted[1]
   readout([m.job===6?"Sentinel":"First vacancy",m.job===6?"All served":"Job "+m.job,"Match at "+m.matches[0]],
     short ? ["Public mask",bits(m.test,7),"Compiled before launch","binary"] :
             ["Selected",crew===3?"Fallback":"Crew "+crew,"Match at "+m.matches[1]],
@@ -243,7 +247,94 @@ function cooperate() {
     "The run writes <code>Check.lean</code>. Build <code>Pinwheel.Collective.FlowReturnSpecialize</code> with Lake, then use <code>lake env lean PATH/Check.lean</code> to check the answer independently.")
 }
 
+function resident(coverage) {
+  const changed = m.goal.answer!==m.answer
+  const data = m.granted.join()!==m.goal.granted.join()
+  const crew = m.crew===3 ? "Fallback" : "Crew "+m.crew
+  readout([m.job===6?"Sentinel":"First vacancy",m.job===6?"All served":"Job "+m.job,"Match at "+m.matches[0]],
+    ["Selected",crew,(m.crew===3?"Sent at ":"Match at ")+m.matches[1]],
+    [coverage?"All covered?":"In mask q?",yes(m.answer),changed?"Expected "+yes(m.goal.answer):"RX at "+m.sample,changed?"red":"teal"])
+  const fault = s.late ? [
+    "If B1 wins, its pulse first reaches B2 at 329, one clock after the raw sample. Every other path still takes two clocks.",
+    data ? `B grants ${bits(m.granted[1],6)} instead of ${bits(m.goal.granted[1],6)}. The intended answer was ${yes(m.goal.answer)} for job ${m.goal.job} and crew ${m.goal.crew}. The reader gets ${yes(m.answer)} at ${m.sample}.` :
+      "With these requests the late tap changes no grants. Reset, then delay B1 to see a wrong decision.",
+  ] : [
+    "Each provider accepts requests in order. At A, jobs 2 and 4 conflict, as do 4 and 5. At B, adjacent jobs conflict. A granted job gets a pulse on time. Skipped pulses arrive early, blocked ones late.",
+    `At tick ${m.matches[0]} the strobe finds no grant. The vacancy chip calls three crews by sending one pulse. Row ${m.job} is ${s.book[m.job]} in octal, or ${bits(Number(s.book[m.job]),3)} in binary. The first eligible crew wins. An empty row leaves the fallback.`,
+  ]
+  const info = m.sample-302-36*m.job-9*m.crew
+  const cases = (s.book==="3067420" && s.right===62 && s.accept===2 && (s.left===49 || !s.late && s.left===53))
+  const program = `<div class="chip-select"><label for="port">Inspect one program</label>
+    <select id="port" data-key="port">${m.cards.map((u,i)=>
+      `<option value="${i}"${i===s.port?" selected":""}>${i} · ${u.name}</option>`).join("")}</select></div>
+    <div id="local"></div>`
+  notes(s.late?(changed?"One tick changes the answer":data?"The bit hides a different grant":"One late tap"):"Read two addresses from one edge",
+    [...fault,`The race reaches the reader at ${m.sample} = 302 + 36 × ${m.job} + 9 × ${m.crew} + ${info}. Jobs are 36 clocks apart. Crews are nine clocks apart. At that instant the other wire carries bit ${m.crew} of q. The receive queue stores just that bit.`],
+    "Inspect the 22 programs",program,
+    ["22 chips, 10 pulled-up nets, one clock and 22 independent quad host ports. Simultaneous START at 90. All request bits are local counts. No TX payload or data-dependent host work. The last START receipt ends at 245. The next request begins at 580.",
+     "From cold, 91 words, 159 commands, 38,961 active port clocks and 2,792 clocks through release. A new roster or question can require reloading images. On the default edit only A2’s START count and its frame checksum change.",
+     "Choose Scheduled to keep the programs fixed across roster edits. Choose Public table if the compiler can see the roster and question together. A single host with all the inputs can calculate both addresses with much less hardware."],
+    [`The <a href="../../Pinwheel/Collective/FlowQuietClosed.lean">Lean theorem</a> starts with the images installed. It covers all requests, columns and questions with independent fixed tap delays of 0–2 clocks. ${s.late?"The late tap is outside that bound.":"Here each tap takes two clocks."}`,
+     cases?"This case also has matching digital pin histories from the Lean session model, RTL and functional gate simulation.":
+       "This edit runs in the page model. Use the command below to compare with RTL.",
+     `The <a href="../research/collective-quiet.md">timing derivation</a> explains why 36 and 9 work and where they fail. Physical margins remain unmeasured.`],
+    `--repair ${bits(s.left,6)} ${bits(s.right,6)} ${bits(s.accept,4)} --book ${s.book} --quiet${s.late?" --late-blocker":""}`,
+    "The run writes <code>Check.lean</code>. Build <code>Pinwheel.Collective.FlowQuietTrace</code> with Lake and run <code>lake env lean PATH/Check.lean</code> to check the edit. An out-of-range lag is flagged separately.")
+}
+
+function inspectProgram() {
+  const i = s.port
+  const c=m.cards[i], h=m.chips[i], active=h.pc[t]
+  const low = k=> k===0?"release":k===3?"sink both":"sink "+(k-1)
+  function instruction(row) {
+    if (row.op===2) return "HALT"
+    const polarity = row.mask===1 ? `input 0 = ${row.value}` : `1,0 = ${bits(row.value,2)}`
+    const limit = row.guard ? `Wait for ${polarity}, up to ${row.budget} tests. ` : ""
+    const name = row.op===1 ? `Stream × ${c.count}` : "Pulse"
+    const capture = row.rx ? "Queue input "+row.pin+". " : ""
+    return `<b>${name}</b> · LOW ${row.low} (${low(row.a)}). ${limit}${capture}HIGH ${row.high} (${low(row.b)}).`
+  }
+  const links = m.links[i].map((line,j)=>
+    `<p><b>Input ${j}</b> · `+(line.length?line.map(([k,p,d])=>`${m.cards[k].name}.${p} +${d}`).join(", "):"pulled high")+"</p>").join("")
+  const body = c.words.map((word,n)=>`<li${n===active?' class="current-word" aria-current="step"':""}>
+    <code>${word}</code><span>${instruction(Quiet.decode(word))}</span></li>`).join("")
+  html("local", `<div class="local-state">START ${c.count} · t ${t} · ${h.state[t]} · ${low(h.oe[t])}</div>
+    <ol class="disasm" start="0">${body}</ol>${links}`+paragraph("Numbers after a dot name output pads. +2 means two clocks of travel. The highlighted word and phase are model state. Pin values can be checked by replay."))
+}
+
+function quietTime() {
+  const [gap,call] = m.matches
+  if (windowName==="grants") {
+    const waiting = m.chips[8]
+    if (!bit(s.right,2)) return "B2 skips its guard. Its pulse is nine clocks early and cannot earn a grant."
+    if (t<328) return "B2 first tests the conflict wire at 328. A high output enable pulls the receiving wire low."
+    if (waiting.hits[0]===328)
+      return (s.late && bit(m.goal.granted[1],1)) ?
+        "B2 samples high at 328. B1 arrives at 329. At 330 the guard acts on the earlier high." :
+        "B2 sees a free wire at 328. Its grant pulse starts at 362."
+    return `B2 is blocked at 328. It waits for release at ${waiting.hits[0]}. Its output pulse misses the strobe.`
+  }
+  if (windowName==="job") {
+    if (t<gap) return "Low on Grants means at least one provider accepted the job. Only a low Strobe opens a test."
+    if (t<gap+5) return `The first high Grants with low Strobe is at ${gap}. A reply follows five clocks later.`
+    return `Job ${m.job} travels as one low pulse. The crews see it at ${gap+7}.`
+  }
+  if (windowName==="crew") {
+    if (m.crew===3) return `Nobody is eligible. The vacancy chip sends the fallback at ${call}. It reaches the reader at ${m.sample}.`
+    if (t<call) return "A low Job with high Allow lets that crew reply. Each crew adds nine more clocks than the previous one."
+    return `Crew ${m.crew} matches at ${call}. Its reply reaches the reader at ${m.sample}. Later replies cannot change the answer.`
+  }
+  if (windowName==="cleanup") {
+    const end = m.chips[19].state.indexOf("completed")
+    return `The clock wakes the waiting crews at 551. Crew 2 is done at ${end}. The reader has already sampled the duty wire.`
+  }
+  if (t<m.sample) return `The reader waits for Race to fall. Duty repeats the answer for each crew every 36 clocks.`
+  if (t<m.sample+3) return `At ${m.sample} the reader sees ${m.answer} on Duty. Its two-stage sampler delivers the bit to the guard.`
+  return `The FIFO holds ${m.answer} from ${m.sample+3}. The reader completes at ${m.sample+5}.`
+}
+
 function pipeline() {
+  const quiet = s.layout==="quiet", direct = s.layout==="public"
   const small = el("drawing").clientWidth < 510
   const p=m.job, c=m.crew
   const block = (x, y, w, top, bottom, active) => rect(x,y,w,112,active?"chosen":"part",6)+
@@ -252,24 +343,24 @@ function pipeline() {
     rect(x+i*spacing-9,y-9,18,18,bit(mask,i)?"filled":"empty")+
     (i===k ? rect(x+i*spacing-12,y-12,24,24,"focus") : ""))
   function providers(x,y) {
-    return block(x,y,194,"Providers","38 chips",windowName==="grants")+
+    return block(x,y,194,"Providers",quiet?"14 chips":"38 chips",windowName==="grants"||quiet && windowName==="job")+
       text(x+17,y+55,"A","label-t")+text(x+17,y+79,"B","label-t")+
       seq(6,i=>text(x+41+25*i,y+40,i,"label-t"))+
       cells(x+41,y+51,6,m.granted[0],-1,25)+cells(x+41,y+75,6,m.granted[1],-1,25)+
       (p<6 ? rect(x+29+p*25,y+27,24,60,"focus"):"")
   }
   function directory(x,y) {
-    return block(x,y,148,"Directory","15 chips",windowName==="job")+
+    return block(x,y,148,"Directory",quiet?"6 chips":"15 chips",quiet?["crew","cleanup"].includes(windowName):windowName==="job")+
       seq(7,k=>text(x+20+k*18,y+55,s.book[k],"mask-t"))+
       rect(x+11+p*18,y+36,18,27,"focus")+
       text(x+74,y+81,"Crew "+c,"answer-t")
   }
   function panel(x,y) {
-    const n=s.direct?7:4
-    const width=s.direct?218:128
-    const selected=s.direct?p:c
-    return block(x,y,width,"Reader","10 chips",windowName==="result"||windowName===(s.direct?"job":"crew"))+
-      cells(x+width/2-(n-1)*13,y+49,n,s.direct?m.test:s.accept,selected,26)+
+    const n=direct?7:4
+    const width=direct?218:128
+    const selected=direct?p:c
+    return block(x,y,width,"Reader",quiet?"2 chips":"10 chips",windowName==="result"||!quiet && windowName===(direct?"job":"crew"))+
+      cells(x+width/2-(n-1)*13,y+49,n,direct?m.test:s.accept,selected,26)+
       text(x+width/2,y+81,"RX "+m.answer,"answer-t")
   }
   function arrow(x,y,d,i) {
@@ -280,17 +371,18 @@ function pipeline() {
   const description=`Grants ${bits(m.granted[0],6)} and ${bits(m.granted[1],6)}. First gap ${p}. Reader samples ${m.answer}.`
   if (small) {
     const line=providers(2,4)+arrow(204,60,70,0)
-    if (s.direct) return svg(line+panel(282,4),description,124,502)
+    if (direct) return svg(line+panel(282,4),description,124,502)
     const second=directory(282,4)+panel(2,148)+
       path("M356 116V204H140m7 -5-7 5 7 5","route")+
       text(235,191,"Crew "+c,"route-label")+text(235,228,"t "+m.matches[1],"pulse-time")
     return svg(line+second,description,264,434)
   }
-  const line=s.direct? providers(40,25)+arrow(242,81,132,0)+panel(382,25) :
+  const line=direct? providers(40,25)+arrow(242,81,132,0)+panel(382,25) :
     providers(0,25)+arrow(201,81,77,0)+directory(285,25)+arrow(440,81,77,1)+panel(524,25)
   return svg(line, description, 160, 654)
 }
 function jobTime() {
+  if (s.layout==="quiet") return quietTime()
   if (windowName==="grants") {
     const j = Math.floor((t-350)/12)-1
     return j<0?"Setup loads both request masks.":`Job ${j}. A ${bit(m.granted[0],j)?"grants":"passes"}, B ${bit(m.granted[1],j)?"grants":"passes"}. Both share this slot.`
@@ -469,6 +561,7 @@ function inspect(tick) {
       `Rise ${j+1} selects the next conversion. ${s.setting} takes ${m.rises.length} rises in total.` :
       `Edge ${fmt(t)} of 22,323. Inputs and drives immediately before the edge.`)
   } else if (act === "cooperate") {
+    if (s.layout==="quiet") inspectProgram()
     html("drawing",pipeline())
     say("position",jobTime())
   } else {
@@ -483,11 +576,17 @@ function trace(k) {
   if (job) {
     windowName = windowName in m.windows ? windowName : "job"
     scene = m.windows[windowName]
-    const labels = {grants:"Grants",job:"Vacancy",crew:"Crew",result:"Read"}
+    const labels = {grants:"Grants",job:"Vacancy",crew:"Crew",result:"Read",cleanup:"Finish"}
     html("windows",Object.keys(m.windows).map(id =>
       `<button type="button" data-window="${id}" aria-pressed="${on(id===windowName)}">${labels[id]}</button>`).join(""))
     jumps = jump(scene.cursor,windowName==="grants" ? "Job 2" : windowName==="result" ? "Sample" : "Match")
-    if (["job","crew"].includes(windowName)) jumps += jump(scene.cursor+6,"Reply")
+    if (s.layout==="quiet") {
+      if (windowName==="grants") jumps = jump(328,"B2 tests")+jump(329,"+1 tick")
+      if (windowName==="job") jumps += jump(scene.cursor+5,"Reply")
+      if (windowName==="crew") jumps += jump(m.sample,"Winner")
+      if (windowName==="result") jumps += jump(m.sample+3,"Queued")
+      if (windowName==="cleanup") jumps = jump(551,"Wake")+jump(580,"Service")
+    } else if (["job","crew"].includes(windowName)) jumps += jump(scene.cursor+6,"Reply")
   } else {
     scene = m
     html("windows","")
@@ -500,7 +599,7 @@ function trace(k) {
     }
   }
   html("jumps",jumps)
-  say("trace-title",job ? "Slow clocks" : speech ? (m.rises ? "From DOUT ready" : "Public trace") : "From START")
+  say("trace-title",job ? (s.layout==="quiet"?"Clocks":"Slow clocks") : speech ? (m.rises ? "From DOUT ready" : "Public trace") : "From START")
   t = k ?? scene.cursor
   layout()
 }
@@ -520,20 +619,27 @@ function excerpt(node) {
 function python() {
   const lines = excerpt(el("code"))
   if (act === "cooperate") {
-    const port = s.direct ? "job" : "crew"
+    const quiet = s.layout==="quiet", isPublic = s.layout==="public"
     return [
       "from collective.bench import pins",
-      "from collective.flow_date_cases import forward, last",
+      "from collective.flow_date_cases import forward",
       "from collective.flow_return import Directory, query",
-      "from collective.flow_return_install import install",
+      "from collective.flow_layout import install",
       "from collective.parallel import Run",
-      "from collective.showcase import check_repair, providers", "",
+      "from collective.showcase import check_repair, providers",
+      ...(quiet ? ["from collective.quiet_pins import inspect"] : []),
+      ...(s.late ? ["from collective.quiet import late_blocker"] : []), "",
       ...lines, "",
-      `network = install(${port}, p, policy, last(${port}, 0))`,
-      "print(network.budget())",
-      "traces = pins(Run(network))",
-      "row = check_repair((a, b, q), network, traces, book"+(s.direct?", public=True":"")+")",
-      'print("Addresses", row["choices"], "at", row["matches"])',
+      "print(net.budget())",
+      "traces = pins(Run(net))",
+      ...(quiet ? [
+        "row = inspect(net, traces, a, b, q, book)",
+        'print("Addresses", row["observed"], "intended", row["choices"])',
+        'print("Delays within 0 to 2 clocks", row["certified"])',
+      ] : [
+        "row = check_repair((a, b, q), net, traces, book"+(isPublic?", public=True":"")+")",
+        'print("Addresses", row["choices"], "at", row["matches"])',
+      ]),
       'print("RX", row["answer"], "at", row["sample"])',
       'print(row["trace"])',
     ]
@@ -607,7 +713,11 @@ function render(preserve=false) {
   html("next",`${next} <span aria-hidden="true">→</span>`)
   document.title = `Pinwheel · ${act[0].toUpperCase()+act.slice(1)}`
   if (act === "speak") speak()
-  if (act === "cooperate") cooperate()
+  if (act === "cooperate") {
+    say("lead",s.layout==="quiet" ? lead :
+      "Two providers schedule six jobs. The host sends data on a fixed schedule. Each reply selects what happens next without an intermediate host read.")
+    cooperate()
+  }
   if (act === "survive") survive(preserve)
   say("source", python().join("\n")+"\n")
   trace()
@@ -625,11 +735,8 @@ function navigate() {
 function select(key) {
   if (act === "speak") s.id=key
   if (act === "cooperate") {
-    if (key === "direct") s.direct = !s.direct
-    else {
-      Object.assign(s,defaults[act])
-      if (key === "coverage") Object.assign(s,{book:"1111110",accept:8,left:63,right:63})
-    }
+    if (key === "coverage") Object.assign(s,{book:"1111110",accept:8,left:63,right:63,late:false})
+    else Object.assign(s,{layout:key==="direct"?"public":key,late:false})
     windowName="job"
   }
   if (act === "survive") {
@@ -648,6 +755,7 @@ function control(key) {
   if (key==="setting") s.setting = s.setting === "B32" ? "A64" : "B32"
   if (key==="personality") s.id=names[(names.indexOf(s.id)+1)%names.length]
   if (key==="edit") {s.left ^= 4; windowName="job"}
+  if (key==="delay") {s.late=!s.late; windowName="grants"; s.port=8}
   if (key==="covered") {s.left ^= 1; s.right &= 62; windowName="job"}
   if (key==="low") s.low=s.low===1 ? 2 : 1
   if (key==="hold") s.script=s.script==="1" ? "0" : "1"
@@ -670,6 +778,11 @@ document.addEventListener("change",e=>{
   const key=e.target.dataset.key
   if (!key) return
   const value=e.target.value
+  if (key==="port") {
+    s.port=Number(value)
+    inspectProgram()
+    return
+  }
   if (key.startsWith("row")) {
     const k=Number(key.slice(3))
     s.book=s.book.slice(0,k)+value+s.book.slice(k+1)
