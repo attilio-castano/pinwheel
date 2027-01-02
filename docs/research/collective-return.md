@@ -466,3 +466,38 @@ the proof thread in the existing replay budget.
 Test an arbitrary membership mask. Keep the
 real drain and measurement contacts visible,
 including the last possible meter hit.
+
+## The last bit
+
+[The meter](../../Pinwheel/Collective/FlowReturnMeasure.lean)
+sees the real bus, including the extra drive in
+each slot. At the blank it stops watching votes.
+Use its ordinary drain through interleaved gaps.
+[Offers.test](../../Pinwheel/Collective/FlowReturnQuestion.lean)
+takes a fixed Boolean list with one entry per
+address. Site zero offers on A when that list
+entry is true. The input supplies B exactly once.
+Select both. The total is the bit at the first
+witness. The ordinary policy that recognizes
+total one now returns this bit. If the underlying
+address is k and the list is x, this yields a
+sample of x[k] with no numerical input k to the
+reader program.
+
+The assumptions include the actual raw line
+contacts, terminal blank and drain, prepared
+meter, table timing and RX policy. The conclusion
+uses [Cadence.Sample](../../Pinwheel/Collective/CadenceReceiver.lean).
+It includes capture and a [readback implication](../../Pinwheel/Collective/AddressExport.lean)
+for a later valid release under the ledger
+contract. The scheduled releases themselves are
+checked in the packet tests. The theorem does
+not prove a particular driver will issue them.
+Local `flow-proof-332..333`, standard axioms.
+
+For the two six-job cases instantiate the
+logical calculation too. Keep the TX scripts and
+physical comparison fixed. Within the continuing
+one-thread verification, check the two first
+witnesses, final bit and sample times from the
+same program descriptions as the example.
