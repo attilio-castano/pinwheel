@@ -52,3 +52,43 @@ Retain fresh attempts. Separate mathematical
 proofs, executed checks on digital models and
 the physical assumptions needed on a board.
 Record further comparison decisions here.
+
+## Seven-device comparison
+
+Use one output per participant on its own bank,
+A into input 0 and B into input 1 on everyone.
+Disconnect all other outputs from voting.
+Give honest devices two words, START count 1,
+no TX or RX and idle released. First test eight
+LOW clocks and drive through HIGH as proposed.
+Check the unrestricted clock-by-clock fault by
+proof and all seven choices of fault, 64 honest
+assignments and both sampled actions by enumeration.
+Include 128 good runs. Require the same logical
+predicate as the corresponding Flow slot. Try
+a second contact time on a single wire, a
+participant on both nets, a singleton bank,
+a fault that acts only for one clock, a
+displaced sample and a longer guard budget.
+Ask whether feedback makes one shared line
+sufficient, or an always successful status plus
+RX on one pin sufficient on these two banks.
+Try to expose success on a disconnected probe
+with the existing rows. Charge any change.
+
+Use Ready execution and proofs about observations
+under the ideal wiring. Treat transport separately.
+For the first comparison use one proof thread,
+Std only and up to 10,000 short digital traces
+of at most 2,500 ticks for logic and Python
+checks. Keep local evidence under fresh
+`build/collective/show-*` attempts. Define pin
+replays after deriving the deadlines. Require
+a fixed decision with idle host pins after the
+START request. A later inspection must validate
+the transfer tag and distinguish a protocol
+error from an accepted read of a timeout.
+No change to the candidate. Use the judging
+[guidance](https://blog.janestreet.com/protocol-emulator-asic-competition/)
+on flexibility and evidence to keep an edit
+and its explanation on the short path.
