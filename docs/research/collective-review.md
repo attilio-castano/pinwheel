@@ -12,6 +12,8 @@ connect to it.**
 ## One branch, one review
 
 Review `codex/collective-protocols` as a whole against `main`.
+The [closeout](collective-closeout.md) gives the proposed change,
+clean verification record and [recovery plan](collective-closeout.md#evidence-custody).
 The earlier measurements below explain why the original publication
 check failed. Preserve the individual commits. The date-ordered
 [research journal](journal.md) records the search, including abandoned
