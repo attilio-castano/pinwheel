@@ -527,3 +527,54 @@ useful examples to a [three-part demonstration](collective-showcase.md)
 on the same digital chip. The calendar replay in
 progress has its own [decision](collective-silence.md#connected-decision).
 Let it finish before changing its runners.
+
+## The compiler in use
+
+```python
+from collective.flow_dates import Date, first_free
+from collective.flow_date_clock import Schedule, Timing
+from collective.flow_date_install import install
+
+a = Date("a", 2)
+b = Date("b", 2)
+k = first_free(a, b)
+c = Timing()
+s = Schedule(c.layout(first_free(a, k)), target=2, clock=c)
+fixed = install(s.quiet(), {"a": 0, "b": 1})
+print(fixed.budget())
+```
+
+Use `PYTHONPATH=scripts`. The [clock](../../scripts/collective/flow_date_clock.py)
+computes each origin and a static release bound.
+[Installation](../../scripts/collective/flow_date_install.py)
+constructs images, connections and complete host
+scripts. Use [the probe](../../scripts/collective/flow_date_pins.py)
+to check the raw clocks even when the answer is
+wrong. For a detector from an earlier program,
+[attach it](../../scripts/collective/flow_date_attach.py)
+at its own original level. The detector still
+needs its first output for its original contact.
+
+The [ternary table check](../../scripts/collective/flow_date_sweep.py)
+passes for all 19,683 functions of two inputs.
+**1,275** work at the original dates. **18,408**
+need and admit one extra date. At every requested
+delay compare to clustering by indistinguishable
+prefixes. Verify actual evaluation after physical
+placement. Across the three partitions there were
+16,281,405 visits to producers in the expression
+model. Componentwise maxima of 144 producers,
+16 levels of gates, 84 nets and 4 inputs per gate.
+This constructive bound says little about the best
+implementation of a given table. No claim of
+meeting a clock or fitting every such graph on
+a board. Local `language-tables-01` and
+`language-dates-01`, 15 focused tests.
+
+```sh
+for k in 0 1 2
+do
+  PYTHONPATH=scripts python3.12 -B -m collective.flow_date_sweep "$k"
+done
+python3.12 -B -m unittest test.test_collective_flow_dates test.test_collective_flow_date_clock
+```
