@@ -6,19 +6,16 @@ guard-03 netlist. Use --prove to check all quoted RTL executions in Lean,
 including the collision and controls. A single edit also works with --prove
 on the example itself.
 """
-import argparse
-from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 from itertools import product
-from pathlib import Path
 import sys
-import time
 
-from collective import bank, demo_checks, demo_dates, flow_date_pins, parallel
+from collective import demo_dates, flow_date_pins, replay
 from collective.checks import paired
 from collective.dates import Date, Specification, Timing, probe
 from collective.flow_date_install import install
-from collective.toolchain import ROOT, fresh, save, setup, unchanged
-from streaming_8x4_tt_rehearsal import digest, require
+from collective.toolchain import ROOT
+from streaming_8x4_tt_rehearsal import require
 from streaming_transport import Opcode
 
 sys.path.insert(0, str(ROOT))
@@ -134,76 +131,24 @@ def claim(name, job, traces, row):
 
 
 def check(out, netlist, models, prove):
-    start, files, compiler, vvp, info = setup(out, netlist, models)
-    groups = {}
-    refs = {}
+    trials, expected = [], {}
     for name, job, spare, wrong in cases():
-        groups.setdefault(job.wires, []).append((name, parallel.Run(job), wrong))
-        print("Lean session", name, flush=True)
-        traces, replies, report = bank.execute(None, name, job.images, job.wires, job.plans,
-                                                job.length, joined=True, periods=job.periods)
-        row = flow_date_pins.inspect(job, traces, wrong=wrong, evidence=(replies, report))
-        require(row["logical"][-1] == spare and row["expected"] == int(spare != row["target"]),
-                f"Different reference for {name}")
-        refs[name] = row
-    summary = bank.summary(refs.values())
-    save(out / "sessions.json", refs)
-    require(summary["sessions"] == 36 and summary["chip_edges"] < 1_000_000, "Unexpected test set")
-    for k in (0, 1):
-        paired(refs[f"radio-{k}-22"], refs[f"radio-{k}-20"], Opcode.START, 2 << 96, owner=0)
-    require(refs["last"]["answer"] == 1 and refs["collision"]["answer"] == 0, "Missed timing control")
+        expected[name] = spare
+        trials.append(replay.Case(name, job, "collision" if wrong else "dates",
+                                  partial(flow_date_pins.inspect, wrong=wrong), partial(claim, name)))
 
-    checks = demo_checks.Checks()
-    for kind, sources in files.items():
-        root = out / kind
-        root.mkdir()
-        deadline = time.monotonic()+600
+    def verify(refs):
+        require(len(refs) == 36, "Unexpected test set")
+        for name, row in refs.items():
+            spare = expected[name]
+            require(row["logical"][-1] == spare and row["expected"] == int(spare != row["target"]),
+                    f"Different reference for {name}")
+        for k in (0, 1):
+            paired(refs[f"radio-{k}-22"], refs[f"radio-{k}-20"], Opcode.START, 2 << 96, owner=0)
+        require(refs["last"]["answer"] == 1 and refs["collision"]["answer"] == 0, "Missed timing control")
 
-        def run(group):
-            j, (wires, entries) = group
-            print(kind, j, len(entries), flush=True)
-            folder = root / str(j)
-            machine, log = parallel.compile_network(compiler, vvp, sources, folder, wires)
-            save(folder / "build.json", log)
-            data = machine.run(folder / "replay", [run for _, run, _ in entries], deadline=deadline)
-            rows, claims = {}, {}
-            for (name, trial, wrong), traces in zip(entries, data, strict=True):
-                row = flow_date_pins.inspect(trial.job, traces, wrong=wrong)
-                require(row["trace"] == refs[name]["reference_sha256"], f"Pin disagreement on {name}")
-                rows[name] = row
-                if kind == "rtl":
-                    claims[name] = claim(name, trial.job, traces, row)
-            save(folder / "results.json", rows)
-            if kind == "gates":
-                for file in ("network.sv", "replay/stimulus.hex", "replay/pins.hex", "results.json"):
-                    require(digest(folder / file) == digest(out / "rtl" / str(j) / file),
-                            f"Different RTL and gate runs for {j} {file}")
-            return claims
-
-        with ThreadPoolExecutor(max_workers=4) as pool:
-            for claims in pool.map(run, enumerate(groups.items())):
-                for name, body in claims.items():
-                    checks.add(name, body, kind="collision" if name == "collision" else "dates")
-    unchanged(netlist, models, files, info)
-    receipt = checks.write(out, refs)
-    if prove:
-        receipt = demo_checks.prove(out, receipt)
-    save(out / "lean.json", receipt)
-    save(out / "passed.json", dict(summary=summary, provenance=info, backends=list(files),
-                                   proofs_checked=receipt["checked"],
-                                   elapsed_seconds=round(time.monotonic()-start, 3)))
-    print("PASS", summary, out)
+    replay.check(out, netlist, models, prove, trials, verify)
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--tag", required=True)
-    parser.add_argument("--prove", action="store_true")
-    parser.add_argument("--netlist", type=Path)
-    parser.add_argument("--models", type=Path)
-    args = parser.parse_args()
-    if bool(args.netlist) != bool(args.models):
-        parser.error("Provide --netlist and --models together")
-    if args.netlist:
-        args.netlist, args.models = args.netlist.absolute(), args.models.absolute()
-    check(fresh(args.tag), args.netlist, args.models, args.prove)
+    replay.main(__doc__, check)

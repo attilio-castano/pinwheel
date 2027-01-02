@@ -39,7 +39,7 @@ def follow(script, count, raw):
     return hits, samples, "".join(bits), now+2
 
 
-def inspect(job, traces):
+def inspect(job, traces, *, evidence=None):
     """Require completion by the requested tick, even inside a long START frame."""
     returned, times, hits, samples = {}, {}, {}, {}
     for name, tr, plan, timing, script in zip(job.names, traces, job.plans, job.calendars,
@@ -60,9 +60,15 @@ def inspect(job, traces):
         hits[name], samples[name], bits, end = follow(script, timing.count, raw)
         require((bits, end) == (returned[name], done), f"{name} differs from source timing")
         times[name] = done
-    return dict(rx=returned, retained=times, hits=hits, samples=samples,
-                trace=parallel.identity(traces, job.periods),
-                edges=sum(t.start+t.length for t in traces))
+    row = dict(rx=returned, retained=times, hits=hits, samples=samples,
+               trace=parallel.identity(traces, job.periods),
+               edges=sum(t.start+t.length for t in traces))
+    if evidence is not None:
+        _, report = evidence
+        require(row["edges"] == report["edges"] and row["trace"] == report["reference_sha256"],
+                "Cannot reconstruct the session")
+        row.update(report)
+    return row
 
 
 def line(bus):
