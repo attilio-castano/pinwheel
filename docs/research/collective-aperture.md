@@ -349,3 +349,58 @@ fault 4 sinking only at tick 20. These histories
 check the timing for those inputs on ideal
 digital nets. They leave the general refinement
 of mixed roles to the machine open.
+
+### Close the gap to the machine
+
+For L = 8 and **one installed vote from fresh
+state**, the two contacts now follow from the
+clocked machine.
+
+1. [SevenBoard](../../Pinwheel/Collective/SevenBoard.lean)
+   gives the three programs and the passive
+   listener. For each proposal the kernel checks
+   a reference run for each pair of answers.
+   START carries the proposal, including when
+   the installed program is shared.
+2. [SevenTwo](../../Pinwheel/Collective/SevenTwo.lean)
+   replaces the reference inputs by any history
+   with the same two coincidence bits at 9 and
+   20. The old second sampler stage affects
+   control only at those polls. There is no
+   receive data. All other state agrees after
+   setting aside the two live sample stages.
+   `Part.Seen.prediction` gives the output,
+   busy interval and exact retained phase for
+   every tick from 2 onwards.
+3. [SevenRelay](../../Pinwheel/Collective/SevenRelay.lean)
+   drives the two ideal wires with the actual
+   output enables. At 9 the honest outputs use
+   only proposals. At 20 they can also use the
+   first answer. This ordering is the reason we
+   can substitute the two-contact rule even with
+   feedback. `arbitrary` allows every waveform
+   of the one faulty output.
+4. [SevenHandoff](../../Pinwheel/Collective/SevenHandoff.lean)
+   lifts both directions. `consensus` shows
+   mere agreement already forces the first
+   answer in this family. `honest` gives
+   unanimity. `vote_iff` and `handoff_iff`
+   characterize when the installed programs
+   work, including what the eighth records.
+   `cost` counts the encoded rows for the
+   seven actual program images. All decisions
+   persist from tick 36 while hosts stay idle.
+
+```sh
+LEAN_NUM_THREADS=1 lake --no-cache build Pinwheel.Collective.SevenHandoff
+```
+
+Local `record-proof-38..43`, `43/joint.log`.
+The full proof starts at accepted START on the
+installed program. It assumes synchrony and
+identical instantaneous views of each bus.
+The listener has no output on the buses.
+The guard's intentional FAULT must
+be an acceptable no. Independent host ports,
+COMMIT, serial inspection, RELEASE and reuse
+across votes belong to the digital comparison.

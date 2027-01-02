@@ -113,15 +113,8 @@ theorem ambiguity (cover : Cover f) (idle : f i = .idle) : ¬Recovery f := by
   rw [same]
   exact (ok _).mpr (majority j i)
 
-theorem publish (f : Plan) :
-    Agreement f ∧ Recovery f ↔ Cover f ∧ ∀ i, f i ≠ .idle := by
-  rw [local_iff]
-  constructor
-  · rintro ⟨cover,get⟩
-    exact ⟨cover,fun _ idle => ambiguity cover idle get⟩
-  rintro ⟨cover,off⟩
-  refine ⟨cover,Whole,?_⟩
-  intro q
+theorem Cover.listen (cover : Cover f) (off : ∀ i, f i ≠ .idle) (q : Trial) :
+    Whole (pair f q) ↔ yes q := by
   refine ⟨?_,cover.second⟩
   intro both
   apply Classical.byContradiction
@@ -131,5 +124,14 @@ theorem publish (f : Plan) :
     cases e : bank q.fault <;> simp [e] at impossible
   rw [reply,if_neg no] at sends
   exact off i sends
+
+theorem publish (f : Plan) :
+    Agreement f ∧ Recovery f ↔ Cover f ∧ ∀ i, f i ≠ .idle := by
+  rw [local_iff]
+  constructor
+  · rintro ⟨cover,get⟩
+    exact ⟨cover,fun _ idle => ambiguity cover idle get⟩
+  rintro ⟨cover,off⟩
+  exact ⟨cover,Whole,cover.listen off⟩
 
 end Pinwheel.Collective.Seven.Forward

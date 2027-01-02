@@ -812,3 +812,38 @@ whether changing the wiring could give all
 seven honest devices an ordinary receive word.
 The [scope and comparisons](collective-record.md)
 keep this separate from the working solution.
+
+## Edit the seven programs
+
+Keep the three main experiments. For a second
+look at Survive, turn [the price of a second
+use](collective-aperture.md#the-price-of-a-second-use)
+into an editable program. Keep L = 8 and an
+eighth, silent listener. Make the **failure**
+a result the editor can find. A visitor chooses
+a role per voter, sees the cost and can try a
+witness of disagreement or a lost handoff.
+Include the converse case when no such witness
+exists. Compare those statements about all
+votes with individual traces.
+
+Before calling it checked, try to close the
+remaining gap from the two-contact theorem
+to installed Ready programs. Include the
+listener, the idle-low assignment, arbitrary
+per-tick fault and one common launch. Count
+the commands and how long the wires are used.
+Bind editable examples to Lean, the Python
+assembler and public-pin replay. Keep the
+[hypothetical receive
+change](collective-record.md#route-the-comparison-into-rx)
+out of the experiment on the actual chip.
+
+Use [the same comparison limits](collective-language.md#comparison-contract)
+in fresh `handoff-*`, `record-proof-*` or
+`show-*` attempts. For short public-pin
+comparisons keep the one million chip edge
+limit per run. Start from the mixed-role
+gate trials already in `echo-cost-pins-01`.
+Use the browser on local files only. Keep
+negative controls and any disagreements.
