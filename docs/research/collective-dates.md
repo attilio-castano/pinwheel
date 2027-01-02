@@ -374,3 +374,47 @@ fan-in d+M+1. One should also try a different
 presentation of the data, for instance changing
 which alternative arrives first. Local
 `flow-proof-313..314`, standard axioms.
+
+## A compiler to try
+
+Build the direct expressions first. Use fixed dates,
+named input dates and the one gate. Use the existing
+guarded stream count to install a named input. With
+one automatic match per P ticks and k+1 matches,
+a source should send its pulse at date k. Verify
+the predicted first tick and final fetch. Count
+the value in START even if there are zero data TX
+bits. End with one active-low equality sample by
+a scheduled receiver and verify when the final
+wire delay changes that bit.
+
+Try aligning expressions from the output backwards.
+Give every physical producer up to three distinct
+output nets. Copies of a gate can share the same
+input net. Count every copy, including any repeated
+placement of a private input. For earlier Flow
+detectors, accept only wiring that can use their
+actual outputs. Preserve a counterexample to
+numerical reuse of a signal at a physically
+incompatible stage. Compare an input-dependent
+schedule with fixed alignment and direct host
+evaluation of the same function.
+
+Implement the table construction independently.
+Compare its minimum delay with direct grouping by
+observable prefixes. Exhaust small tables, including
+partial and correlated ones, and time checks on
+direct expressions. Include an all-date
+permutation check, a cascade of first-fit decisions
+and a handoff from a different language. Use
+[the same comparison budget](collective-language.md#comparison-contract).
+Enumerate all delays on small cases. For larger
+graphs use worst cases, check the analytic bounds
+and keep changes to exactly one command field
+when possible. Test missing, extra and shifted
+pulses. Compare to a scan per level, messages
+with the local input, and a processor that knows
+all inputs. Try reducing the number of gates,
+ports and host transactions within the same
+observation contract. A packet replay will have
+its own decision.
