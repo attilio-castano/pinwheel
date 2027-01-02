@@ -199,3 +199,79 @@ with the same executable source and the
 existing RTL and gate comparisons,
 up to ten minutes per backend. Retain
 the wrong result as a required control.
+
+### One more tick fixes a bit at one
+
+Let m be the marker's delay into the
+reader. Let p be the sum of four delays
+on the way into the table and the one
+from the table to the reader. The read
+offset relative to the arriving waveform is
+
+    14 × (x XOR 47) + 10 + m − p.
+
+All 42 fixed independent taps cost
+zero to two ticks. Thus 0 ≤ p ≤ 10.
+The offset within the chosen entry
+is 0–12 inclusive. One pulse instruction
+plays two entries. The first gets 14 ticks.
+The second gets 13. The last tick of the
+row restores the first entry. This is why
+the one unused tick matters.
+
+Allow m up to **three**. The only way to
+use that last tick is m = 3 and p = 0.
+An odd physical slot then reads its even
+partner. In logical order this means
+forcing bit zero of x high. Across **any**
+table that is an exact substitution,
+including the case that its effect is
+invisible. Changing the intended tie at
+2 to a win and shifting that tap can give
+the same RX bit. They need not agree for
+every address or on the other pins.
+
+[Time](../../Pinwheel/Collective/SingleBusTime.lean)
+proves this formula. [Calendar](../../Pinwheel/Collective/SingleBusCalendar.lean)
+proves that the first low in each reserved
+interval is the intended pulse. It resolves
+every path, even from an output back to its
+own input. Both arguments assume the proposed
+drives. [Program](../../Pinwheel/Collective/SingleBusProgram.lean)
+checks instruction legality, the 66-word
+cost and independence of all but one program
+from the predicate. Local `fold-six-proof-01..03`,
+standard axioms. `fold-proof-01` was already
+used by the earlier folded product. The
+runner refused that name before building.
+
+### Connected replay
+
+`fold-pins-01` at `704f04d3`, 375.12 s.
+Eleven cases, 964,964 chip edges **each**
+on RTL and the guard-03 functional gate
+view. The script partitions the seven
+ports, checks every edge against the
+simultaneous Lean execution and resolves
+all the recorded drives again. Same trace
+digest as `fold-source-01`. Both result
+digests are
+`db36d5605d6584d7ecb59da92c7659b53bc20deb430eacf34bb96f29f46eb65d`.
+Keep the raw evidence and its protected
+[gate inputs](collective-protocols.md#replay)
+locally. From a clean checkout with the
+[toolchain](../development.md) installed,
+choose new tags.
+
+```sh
+python3.12 -B -m unittest test.test_collective_fold
+python3.12 -B scripts/check-collective.py --tag fold-source-example --source-only --suite fold_six
+python3.12 -B scripts/check-collective.py --tag fold-pins-example --suite fold_six
+```
+
+The last command runs RTL. Add `--netlist`
+and `--models` with the protected inputs to
+include functional gates. The receipt binds
+its own source identities and untracked
+digital outputs. No physical measurement
+is inferred.
