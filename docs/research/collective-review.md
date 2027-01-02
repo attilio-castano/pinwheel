@@ -72,3 +72,65 @@ future journal receipts by decision. Keep the
 run details in the technical owners. Do not
 remove, rebase or compress prior evidence to
 reduce the range count.
+
+## Integration decision, January 2
+
+Close discovery with [the two-wire experiment](collective-two-wires.md).
+Keep the entire local development history for **one review**.
+No merge or external action. Leave the competition design,
+frozen release evidence, historical admission authority and
+published site alone. Preserve the three examples and the local
+laboratory. Work on the programmer's interface, review structure,
+scientific record, reproduction and retention.
+
+At `5a976dba` against the local `main` at `6d0c2b3b`, a first
+count of every distinct introduced (path, mode, blob) gives
+
+| Measure | Count |
+| --- | ---: |
+| Commits in the range | 817 |
+| Introduced paths | 2,288 |
+| Versions | 4,186 |
+| Bytes still present in those versions at the tip | 11,099,243 |
+| Sum of the largest version of each path | 11,115,702 |
+| Entire versions including revisions | 137,404,023 |
+| Of which 183 versions of the research journal | 96,106,628 |
+
+Do not make the last tree the only test. A trace or large data
+file can enter history in the middle of an apparently small change.
+Do not give a file a free pass because of its name or location.
+Try bounded revision accounting for readable text. Charge the first
+version in full, then the bytes between the unchanged ends of
+successive versions at the same path and mode. The ends cannot
+overlap. Even the smallest change still undergoes the full blob
+checks. Keep an independent upper bound on the complete history,
+the number of versions and the number of paths. Keep original
+limits on ordinary material. Exercise the old policy, the new
+policy, isolated adversarial fixtures and the actual Git range.
+A policy pass grants no permission to publish.
+
+### Plan for checking the result
+
+* Separate everyday imports from the study collection. Preserve the
+  reachability check and the whole-library axiom audit. Test all
+  declared libraries and run the witness gate separately.
+* Start with an application written using the public operations.
+  Compare its independent specification, emitted images, contacts,
+  schedule, cost and returned result. Keep the original timing
+  failures, handoffs, wiring controls and protocol distinctions.
+* Use a clean local checkout outside this tree. Keep its source
+  identity and the logs. Run the portable gates, Python regressions,
+  selected RTL, verified functional gates and the appropriate
+  rejection controls. Check the current website independently of
+  the unpublished lab. Recheck the common paths against local main.
+* Inventory original local material separately from these fresh
+  checks. Verify available recovery paths. Record what remains
+  unprotected. No cleanup, archival or storage redirection.
+
+Use fresh local attempts in `build/collective`, `build/validation`
+and the corresponding standard gate directories. Keep the earlier
+comparison caps on replays, including the limit of four simulators.
+One main job at a time. Use the repository gates' bounds for full
+validation. Allow ten minutes per local publication audit. Keep
+the earlier read-only measurements, incomplete runs and first
+failures. Check local free space before large runs.

@@ -291,3 +291,64 @@ simulator per session, up to four concurrently
 with one common ten-minute deadline for each
 backend. Each simulator still contains all
 seven connected chips for a full session.
+
+`two-pins-02` at `5a976dba` completed in
+566.007 seconds. Four **connected** sessions
+per backend, 841,428 chip clocks each on
+RTL and guard-03 functional gates. Matching
+network testbenches, stimulus, complete
+public observations and decoded results.
+The results file in either directory has
+SHA-256
+`80a26319fed3e62e24b7f45fb0f37979179a95c1cc5b4d053b2ff86ce4b0ba57`.
+The lost and shared runs at 8 also have the
+same stimulus. On 9 and 63 the first four
+decisions are all yes. The lost-trigger run
+flags both table reads unusable, then makes
+the same four ballot decisions as the
+working board. No board or analog timing
+was measured.
+
+`python3.12 -B scripts/check-seven.py --board --tag NAME`
+with fresh NAME and Icarus on PATH repeats the
+RTL comparison. Add `--netlist FILE --models DIR`
+only with the [verified functional inputs](collective-showcase.md#direct-digital-check).
+
+### Decision
+
+Use the same wired board for both computations.
+The lookup supports every six-bit predicate.
+When the predicate is known to be two-bank
+coincidence, replace that table with the
+resident ballot and put a local result at
+**every honest device**. Keep the side
+condition on the first faulty contact. A
+third marker tick is outside the guarantee
+for the 28-clock table. The sharper program
+handles it. Neither table has a fault contract.
+
+| Portion | Words written | Commands | Active port clocks | Elapsed clocks |
+| --- | ---: | ---: | ---: | ---: |
+| First table, reset through inspection and RELEASE | 66 | 90 | 22,059 | 12,532 |
+| Replace with repaired table, inspect and release | 66 | 90 | 22,059 | 12,595 |
+| Replace with ballot, first transfer, two inspections and release | 21 | 56 | 13,762 | 1,966 |
+| Each additional ballot with two inspections and release | 0 | 28 | 6,902 | 986 |
+| Whole session including three additional ballots | 153 | 320 | 78,586 | 30,051 |
+
+Seven independent quad host ports make these
+elapsed times possible. Per port there are
+four command and four reply data bits, CS,
+serial clock, READY and BUSY. The two voting
+nets, common device clock and reset are
+separate. All 42 START counts are host inputs.
+There are no TX payload bits, only two RX bits
+plus the retained status reads. The table
+starts all its data pulses after the launch
+frames. The vote finishes during the silent
+gap of START itself. No host decision between
+the two ballot contacts. The **successive
+transfers** are a predetermined host script
+including reads, releases and reloads. If the
+same processor already knows x, a local test
+of two masks is simpler. Use this board when
+local ownership or replicated decisions matter.
