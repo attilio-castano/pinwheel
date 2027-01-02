@@ -134,3 +134,60 @@ One main job at a time. Use the repository gates' bounds for full
 validation. Allow ten minutes per local publication audit. Keep
 the earlier read-only measurements, incomplete runs and first
 failures. Check local free space before large runs.
+
+### Publication guard
+
+Adopt [bounded revision accounting](README.md#publish-selectively) in
+`aec82bbf`. The cost of a new file still starts at its full size.
+The hard limits on whole versions apply before any sharing.
+The [tests](../../test/test_artifact_policy.py) include files later
+removed from a large change, aliases, merges, binary inputs and exact
+historical exceptions. Review [the checker](../../scripts/check-artifacts.py)
+and [the data](../../tools/artifact-policy.json) together. There is no
+exception for this investigation. A path ending in `.lean` can still be
+generated, and meaningful review still requires reading the material.
+
+Local comparisons against `6d0c2b3b`, under `build/collective/`
+
+| Attempt | Evidence |
+| --- | --- |
+| `review-policy-02` and `04` | Per-object and batched Git reads produced the same three reports. Both reproduce the original rejection at `c566769a` against `37b4ef8f`. At `5a976dba` policy 1 rejects the path and byte totals. A provisional policy 2 prices the same 4,186 versions at 14,596,041 bytes. |
+| `review-policy-05` | 36 isolated tests pass, including intermediate binary and oversized files in the larger range. |
+| `review-policy-06/range.json` | The committed guard and policy at `aec82bbf` pass 819 commits, 2,292 paths, 4,192 versions, 137,523,211 full bytes, 14,700,185 charged bytes. Seven ordinary paths. No exceptions used. |
+| `review-policy-07` | All 18 historical clean-source controls pass. These run with `PINWHEEL_RUN_HISTORICAL_TESTS=1`. The pinned release manifest and its old policy retain their original meaning. |
+
+Rerun the full range at the actual review tip. Historical comparisons
+do not cover later commits.
+
+### A test for the interface
+
+Use two busy channels from 0 through 3. Announce the first free
+channel, feed it back as a reservation and ask whether channel 3
+is the next spare. The reference sorts all unused channels and
+takes the second. Change one START operand by one logical bit.
+Check for equal images, timing, contacts consistent with the changed
+data and no host activity from the end of START to readout.
+Keep a deliberately late result. Try at least one other expression
+with the same interface. The application should need no custom
+simulator, packet decoder or timing model.
+
+Use all 16 inputs at the nominal and longest supported delays for
+connected tests. Use the raw clock interpreter for all independent
+0–1 delays. Allow up to one million device clocks per replay, with
+fresh `review-date-*` attempts. Try a local proof for an edited
+program using the [causal replay rule](../../Pinwheel/Collective/ReplayCircuit.lean).
+The criterion for keeping it is whether the programmer can check
+the actual programs, local inputs and wires, including a disagreement
+that would be invisible in the final bit. Limit each proof check to
+the existing one-thread, ten-minute budget. Keep failures and their
+diagnostics. The gate-level input and the serial upload remain
+separate checks.
+
+Use `review-lean-*` and `review-witness-*` for the library split and
+audit checks. The default build should match the original root.
+Require the standalone first-free calculus to use only `Init`.
+In the witness gate, test the private declaration name produced by
+a module under `PinwheelWitness`, separately from the ordinary
+`Pinwheel` control. Use `review-board-*` to bring two complete
+powered sessions to the existing command line. Keep its assumptions
+and limits in [the board study](collective-two-wires.md).
