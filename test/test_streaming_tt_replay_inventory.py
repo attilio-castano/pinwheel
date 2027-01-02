@@ -16,7 +16,20 @@ import streaming_tt_replay_inventory as V
 
 class ExactReplayInventoryTests(unittest.TestCase):
     def test_isolated_host_child_owns_indirect_imports_and_refuses_escape_or_native_tools(self):
-        for mutation in (None,'outside-import','site-packages','native-tool','output-limit','timeout'):
+        popen = subprocess.Popen
+
+        def already_finished(*args, **kwargs):
+            # Exercise the final file-size check after a real, successful exit.
+            child = popen(*args, **kwargs)
+            try:
+                child.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                child.kill()
+                child.wait(timeout=3)
+                raise
+            return child
+
+        for mutation in (None,'outside-import','site-packages','native-tool','output-limit','output-exited','timeout'):
             with self.subTest(mutation=mutation),tempfile.TemporaryDirectory() as name:
                 root=Path(name).resolve();scripts=root/'selected/scripts';scripts.mkdir(parents=True)
                 module=scripts/'streaming_tt_opt_intake.py'
@@ -28,12 +41,17 @@ class ExactReplayInventoryTests(unittest.TestCase):
                 elif mutation=='site-packages':
                     body="import types,sys,sysconfig\nrogue=types.ModuleType('rogue')\nrogue.__file__=sysconfig.get_path('stdlib')+'/site-packages/rogue.py'\nsys.modules['rogue']=rogue\n"+body
                 elif mutation=='native-tool':body="import subprocess,sys\nsubprocess.run([sys.executable,'-c','pass'])\n"+body
-                elif mutation=='output-limit':body="print('x'*20000)\n"+body
+                elif mutation=='output-limit':
+                    # Keep the writer alive through the poll. A fast exit can race
+                    # the group signal on macOS. Test the finished case separately.
+                    body="import time\nprint('x'*20000,flush=True)\ntime.sleep(5)\n"+body
+                elif mutation=='output-exited':body="print('x'*20000)\n"+body
                 elif mutation=='timeout':body="import time\ntime.sleep(5)\n"+body
                 module.write_text(body);cfg=dict(root=str(scripts.parent),tools={'python':str(Path(sys.executable).resolve())})
                 cfgpath=root/'config.json';cfgpath.write_text(json.dumps(cfg));worker=root/'worker.json';worker.write_text('{}')
                 with patch.object(V,'ROOT',root),patch.object(V,'HOST_TIMEOUT',.2 if mutation=='timeout' else 5),\
-                        patch.object(V,'HOST_OUTPUT_LIMIT',10000):
+                        patch.object(V,'HOST_OUTPUT_LIMIT',10000),\
+                        patch.object(V.subprocess,'Popen',already_finished if mutation=='output-exited' else popen):
                     if mutation is None:
                         modules,identities,imports,execution=V.regenerate(cfgpath,worker,cfg,{})
                         self.assertEqual(modules,[]);self.assertEqual(identities,{})
@@ -46,7 +64,14 @@ class ExactReplayInventoryTests(unittest.TestCase):
                 self.assertEqual(len(reports),1);receipt=json.loads(reports[0].read_text())
                 self.assertTrue(receipt['process_group_closed'])
                 if mutation=='native-tool':self.assertIn('Native/tool execution forbidden',reports[0].with_name('stdout.log').read_text())
-                elif mutation in ('output-limit','timeout'):self.assertEqual(receipt['stop_reason'],mutation.replace('-','_'))
+                elif mutation in ('output-limit','output-exited'):
+                    self.assertEqual(receipt['stop_reason'],'output_limit')
+                    self.assertGreater(receipt['stdout_bytes'],10000)
+                    if mutation=='output-limit':
+                        self.assertLess(receipt['exit_code'],0)
+                    else:
+                        self.assertEqual(receipt['exit_code'],0)
+                elif mutation=='timeout':self.assertEqual(receipt['stop_reason'],'timeout')
 
     def fixture(self,base):
         repo=base/'repo';snapshot=base/'snapshot';worker=base/'worker';parent=base/'parent'
