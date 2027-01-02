@@ -286,3 +286,70 @@ Local `record-proof-07..10`, joint axiom check in
 history can meet the two hypotheses for opposite
 bits. The second uses the extra control restriction.
 Keep it explicit.
+
+## No fixed-length raw result with isolated captures
+
+There is always a clash, even with unlimited wires.
+One color has three writers. Any two of them record
+different wires. Each has to hear both others but
+cannot drive its own input. So they have the third
+as a common writer. For the opposite color there
+are at least two wires, since any writer must
+listen elsewhere. Pick one heard by at most one of
+the three. [Wired.wedge](../../Pinwheel/Collective/SevenTrio.lean)
+finds it.
+
+Give that wire's listeners the opposite vote
+and everyone else the first vote. In the
+all-honest execution two of the three must
+win by the first argument. All listeners on
+the chosen wire must win by the second.
+Designate each relevant writer as the possible
+fault in turn and let it follow its program.
+Some participant is honest in both descriptions
+of that **same** run. Contradiction.
+
+[Normal.impossible](../../Pinwheel/Collective/SevenImpossible.lean)
+needs no bound on duration, wire count, output
+fanout, local memory or decoding effort. It does
+need seven participants, two fixed input taps
+each, a known deadline, one possible fault and
+wired OR of low enables. The proposals can
+choose the program, lane and length. Each
+honest decision factors through the fixed number
+of data bits saved from its chosen lane. At
+each local program either the samples are
+isolated as above, or every capture fixes the
+data level, as when a guard tests that lane.
+A constant record cannot distinguish unanimous
+from sole dissenter.
+
+```sh
+LEAN_NUM_THREADS=1 lake --no-cache build Pinwheel.Collective.SevenImpossible
+```
+
+Thirteen jobs including setup. Lean Init. Local
+`record-proof-11..12`, final theorem and helpers
+checked for axioms in `12/joint.log`. This leaves
+status, variable-length records, changing lanes
+*during* the transfer, feedback from a saved bit
+and intermediate host reads outside the conclusion.
+The status ballot still has to assume that a
+deliberate timeout can serve as a local no.
+
+### Relating the bound to a program
+
+Check two potential gaps before applying this to
+the [machine](../../Pinwheel/Program/StreamingReadyExecution.lean).
+The clock samples the **previous second stage**.
+A controller could appear to use a captured raw
+pin in either of the two intervening clocks.
+Can it actually do so? Also, a program can
+contain multiple stream instructions. Check what
+the shared remaining count allows. Try deriving the
+control restriction and single lane from the
+execution functions, keeping any additional
+hypotheses visible. Then use the same two taps for
+one extra observation as a counterexample in a
+different model. Keep that hypothetical circuit
+separate from the competition chip.

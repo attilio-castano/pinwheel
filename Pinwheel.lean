@@ -831,6 +831,8 @@ import Pinwheel.Collective.SevenPrefix
 import Pinwheel.Collective.SevenJoint
 import Pinwheel.Collective.SevenBlindSpot
 import Pinwheel.Collective.SevenCohort
+import Pinwheel.Collective.SevenTrio
+import Pinwheel.Collective.SevenImpossible
 import Pinwheel.Collective.SevenEcho
 import Pinwheel.Collective.SevenEchoTest
 import Pinwheel.Collective.SevenEchoTail
