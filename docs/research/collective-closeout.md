@@ -96,6 +96,95 @@ selected proofs. Times describe one run on this host.
   rows and checked the local GDS and nine saved partitions. No new
   extraction or timing signoff was performed.
 
+### A failed checkout and its control
+
+The first clone, `195c68b3`, ran 4,269 Python tests in `python-01`.
+There were 56 skips and one error. A fast writer could exceed the
+limit and exit while the macOS poller was about to signal the process
+group. `process-control-02` and `process-observations-03..05` preserve
+the intermittent `PermissionError` and the successful repetitions.
+
+`080f4f93` separates the [two fixture schedules](../../test/test_streaming_tt_replay_inventory.py).
+One child flushes too much output and stays alive. The other has
+already exited successfully. Both must be refused for the size
+violation and report a closed group. `process-control-06` passed 24
+repetitions and all ten tests in that module. The production runner
+is unchanged. The original race can still interrupt a failing run
+before it writes a final receipt. Treat such an interruption as
+incomplete.
+
+### A comparison fixed before the final runs
+
+For an initial review use [the short commands](collective-review.md#reproduce-the-central-comparisons).
+The full comparison takes several hours. It requires the gate
+inputs described there. Supply `NETLIST` and `MODELS` and use a
+fresh checkout with those tools available. The tags below are part
+of the fingerprint. Run once in a separate shell.
+
+```sh
+set -e
+set -- --netlist "${NETLIST:?}" --models "${MODELS:?}"
+python3.12 -B scripts/check-flow.py --tag pins-flow-01 --prove "$@"
+python3.12 -B scripts/check-dates.py --tag pins-dates-01 --prove "$@"
+python3.12 -B scripts/check-seven.py --tag pins-board-01 --board "$@"
+python3.12 -B scripts/check-seven.py --tag pins-seven-01 "$@"
+python3.12 -B scripts/check-collective.py --tag pins-quiet-01 --suite quiet_repair "$@"
+python3.12 -B scripts/check-collective.py --tag pins-fold-01 --suite fold_pitch "$@"
+python3.12 -B scripts/check-collective.py --tag pins-sni-01 --suite sni_phase --suite sni --suite sni_controls "$@"
+python3.12 -B scripts/check-collective.py --tag pins-clock-01 --suite sensor_clock "$@"
+python3.12 -B scripts/check-collective.py --tag pins-wait-01 --suite sensor_wait "$@"
+python3.12 -B scripts/check-collective.py --tag pins-fast-01 --suite sensor_fast "$@"
+python3.12 -B scripts/check-collective.py --tag pins-vacancy-01 --suite date_sources \
+  --suite date_exits --suite date_controls --suite return_jobs --suite return_controls "$@"
+python3.12 -B scripts/check-collective.py --tag suite-01 "$@"
+python3.12 -B scripts/check-collective.py --tag scale-01 --large
+```
+
+For `d8520ade` we first computed the expected digests in `collective-clean-04/references-01..03` from the
+following earlier attempts. The default and large suites are
+`all-01` and `large-01`. For the eleven smaller checks in command
+order use
+
+1. `flow-two-03` in `collective-clean-03` and `review-date-05`.
+   Both had RTL only. Require identical gate files for those 28 raw
+   files and 14 testbenches.
+2. `two-pins-02`, `show-cover-01` plus the shorted control from
+   `review-wiring-05`, `quiet-pins-01` and `fold-pitch-pins-01`.
+3. `sni-phase-02`, `show-clock-05`, `show-clock-07`,
+   `show-clock-fast-01` and `language-dates-pins-01`.
+
+The original set contains 5,282 raw files, 977,999,409 bytes.
+Some are development runs with uncommitted changes. We compare
+the observed bytes without assuming that checking out their commit
+reconstructs the runs. To check a fresh replay independently, first
+require all thirteen runners to pass, then run this Python from the
+repository root. The fingerprint binds every relative path and the
+contents of its raw stimulus, pin, reference or testbench file. It
+excludes timestamps, compiled executables and receipt metadata.
+
+```python
+from hashlib import sha256
+from pathlib import Path
+
+top = Path("build/collective")
+cases = "board clock dates fast flow fold quiet seven sni vacancy wait".split()
+tags = [f"pins-{case}-01" for case in cases] + ["scale-01", "suite-01"]
+
+def fingerprint(*extensions):
+    files = {p.relative_to(top).as_posix(): p
+             for tag in tags for p in (top / tag).rglob("*")
+             if p.is_file() and p.suffix in extensions}
+    h = sha256()
+    for name, path in sorted(files.items()):
+        h.update(f"{sha256(path.read_bytes()).hexdigest()}  {name}\n".encode())
+    return len(files), h.hexdigest()
+
+assert fingerprint(".bin", ".hex") == (
+    5310, "441d394290746c00073557eac3896388e7dc953142b7bd2cda620bbab0352f19")
+assert fingerprint(".sv") == (
+    44, "8470d77e5126170edcbe5f662f3314baca5920f8009b5654d102fc030132b0ce")
+```
+
 ## Evidence custody
 
 ### What to keep
