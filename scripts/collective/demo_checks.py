@@ -18,6 +18,7 @@ SCOPE = {
     "board": "Uploaded words, launches, wiring, two separate Ready lookups and four ballot decisions. "
              "Warm reloads and the missing-trigger timeout are checked in RTL.",
     "dates": "Date equations, installed words, counts, taps and unique Ready run through the read deadline",
+    "collision": "Unique Ready execution returning equality despite two different dates",
     "fold": "Seven images, six START bits, 42 taps, exact queued bit, exposed inputs and choice of timing",
     "repair": "Greedy job, crew and answer specification for the scheduled network",
     "quiet": "Images and selection, plus Ready RX for supported paths and the B1 → B2 slip",
@@ -72,7 +73,7 @@ class Checks:
         self.cases = []
         self.scope = {}
 
-    def add(self, name, text):
+    def add(self, name, text, *, kind=None):
         modules = set()
         lines = text.strip().splitlines()
         while lines and lines[0].startswith("import "):
@@ -82,7 +83,7 @@ class Checks:
         case = len(self.cases)+1
         body = "\n".join(lines).strip()
         require(modules and re.search(r"^example[ (]", body, re.MULTILINE), "Empty Lean check")
-        self.scope[name] = SCOPE[name]
+        self.scope[name] = SCOPE[kind or name]
         self.modules.update(modules)
         self.cases.append(f"namespace Replay{case}\n\n-- {self.scope[name]}\n{body}\n\nend Replay{case}\n")
 
@@ -139,6 +140,6 @@ def prove(out, receipt):
     print("     Checking Check.lean", flush=True)
     run("lean-check", "env", "lean", "-DwarningAsError=true", str(path))
     require(before == sources(modules) and receipt["sha256"] == digest(path), "Proof inputs changed")
-    for scope in receipt["scope"].values():
+    for scope in dict.fromkeys(receipt["scope"].values()):
         print("    ", scope)
     return dict(receipt, checked=True, version=version, sources=before, commands=commands)

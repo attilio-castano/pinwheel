@@ -3,14 +3,15 @@
 The scheduler knows the latest date of each source. It never evaluates
 an input. References to earlier Flow detectors are bound at level zero.
 """
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 
 from streaming_wire_cases import require
 
-from .cadence_pins import ACCEPT
-from .flow import natural
+from .checks import natural
 from .flow_date_emit import segments
 from .flow_dates import Date, Gap, Layout, arrange, upper
+from .slots import ACCEPT, FRAME
 
 
 @dataclass(frozen=True)
@@ -56,7 +57,7 @@ class Schedule:
         require(all(segments(self.clock, u.offsets) is not None for u in self.units),
                 "Clock cannot represent this placement")
         require(type(self.preload) is bool, "Bad preload option")
-        b = (245 if self.preload else ACCEPT)+self.clock.period+3
+        b = (FRAME if self.preload else ACCEPT)+self.clock.period+3
         if self.base is None:
             object.__setattr__(self, "base", b)
         require(natural(self.base) and self.base >= b, "Insufficient time for a counted source")
@@ -65,7 +66,7 @@ class Schedule:
 
     def quiet(self):
         """End all START frames before any stream runs."""
-        return replace(self, base=max(245+self.clock.period+3, self.base), preload=True)
+        return replace(self, base=max(FRAME+self.clock.period+3, self.base), preload=True)
 
     @property
     def units(self):
@@ -121,11 +122,20 @@ class Schedule:
                    for (i, _), t in shifts.items())
 
     def shifts(self, delays):
-        shifts = dict(delays)
-        edges = self.edges
-        require(shifts.keys() <= set(edges) and all(map(natural, shifts.values())),
-                "Unknown edge or invalid delay")
-        return {key: shifts.get(key, 0) for key in edges}
+        # Refuse duplicate keys and bool/float aliases such as (False, 0).
+        pairs = delays.items() if isinstance(delays, Mapping) else delays
+        try:
+            pairs = tuple((key, value) for key, value in pairs)
+        except (TypeError, ValueError) as exc:
+            raise RuntimeError("Expected (chip, pad) to delay pairs") from exc
+        shifts = dict.fromkeys(self.edges, 0)
+        seen = set()
+        for key, value in pairs:
+            require(type(key) is tuple and len(key) == 2 and all(map(natural, key)) and
+                    key in shifts and key not in seen and natural(value), "Unknown edge or invalid delay")
+            shifts[key] = value
+            seen.add(key)
+        return shifts
 
 
 @dataclass(frozen=True)

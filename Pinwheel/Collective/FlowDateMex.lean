@@ -41,4 +41,26 @@ theorem code : mex l = k ↔ k ∉ l ∧ ∀ j < k, j ∈ l := by
 theorem numeral : mex (List.range m) = m := by
   simp [code]
 
+/-- Announcing the first vacancy reserves it. Inserting it into a list
+with arbitrary repeats leaves exactly one absent date before the next. -/
+theorem reserve {a b : Nat} :
+    mex l = a ∧ mex (a :: l) = b ↔
+      a < b ∧ a ∉ l ∧ b ∉ l ∧ ∀ j < b, (j ∉ l ↔ j = a) := by
+  rw [code,code]
+  simp only [List.mem_cons,not_or]
+  constructor
+  · rintro ⟨⟨free,full⟩,⟨ne,next⟩,hit⟩
+    have lower : ¬b < a := fun lt => next (full b lt)
+    refine ⟨by omega,free,next,?_⟩
+    intro j lt
+    exact ⟨fun h => (hit j lt).resolve_right h,fun e => e.symm ▸ free⟩
+  rintro ⟨lt,free,next,only⟩
+  refine ⟨⟨free,?_⟩,⟨Nat.ne_of_gt lt,next⟩,?_⟩
+  · intro j h
+    exact Decidable.byContradiction fun miss => (Nat.ne_of_lt h) ((only j (Nat.lt_trans h lt)).mp miss)
+  intro j h
+  by_cases m : j ∈ l
+  · exact Or.inr m
+  exact Or.inl ((only j h).mp m)
+
 end Pinwheel.Collective.Flow.Date

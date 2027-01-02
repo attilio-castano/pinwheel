@@ -5,14 +5,11 @@ intermediate pulse edges and stop dates are observations for verification.
 """
 from streaming_wire_cases import require
 
-from . import bank
-from .arbitration_pins import combine
-from .duplex_install import ORIGIN
-from .duplex_raw import motion
-from .final_pins import match
+from . import bank, parallel
+from .checks import match
 from .flow_date_clock import replay
 from .flow_date_install import install
-from .lanes import TAG
+from .slots import ACCEPT, TAG
 
 
 def wave_at(s, unit, start, length, pad=0):
@@ -27,6 +24,10 @@ def wave_at(s, unit, start, length, pad=0):
 
 def prefix_checks(source, reference, starts, p, s, traces, replies):
     """Use the old duplex checks, with no meter and one extra detector pulse."""
+    from .arbitration_pins import combine
+    from .duplex_install import ORIGIN
+    from .duplex_raw import motion
+
     q = source.program.sites
     base = q+2
     through = p.release
@@ -84,17 +85,42 @@ def trial(runner, name, s, values, delays=(), *, source=None, wrong=False):
     traces, replies, report = bank.execute(runner, "date-"+name, fixed.images, fixed.wires,
                                            fixed.plans, fixed.length, joined=True,
                                            periods=fixed.periods)
+    return inspect(fixed, traces, source=source, wrong=wrong, evidence=(replies, report))
+
+
+def inspect(fixed, traces, *, source=None, wrong=False, evidence=None):
+    """Use the same tick and expression oracles after either independent backend."""
+    s = fixed.schedule
     price = fixed.budget()
-    require(report["edges"] == price["edges"], "Unexpected trace size")
+    require(len(traces) == len(fixed.images) and
+            sum(tr.start+tr.length for tr in traces) == price["edges"], "Unexpected trace size")
+    require(bool(fixed.prefix.images) == (source is not None), "Missing or extra split program")
+    if evidence is None:
+        replies = [tr.responses(plan) for tr, plan in zip(traces, fixed.plans, strict=True)]
+        report = dict(trace=parallel.identity(traces, fixed.periods),
+                      programs=[im.words for im in fixed.images], boot=[tr.start for tr in traces],
+                      packets=[[f"{r.packet:052x}" for r in log] for log in replies])
+    else:
+        replies, report = evidence
+        require(report["edges"] == price["edges"], "Unexpected reference size")
+    if s.preload:
+        require(tuple(map(bank.start, fixed.plans)) == fixed.counts+(1,), "Wrong local counts")
+        for i, tr in enumerate(traces):
+            tr.quiet(fixed.release)
+            stops = tr.stops()
+            require(len(stops) == 1 and stops[0] > ACCEPT, f"Unexpected stop at port {i}")
+            stop = stops[0]
+            busy = bytes(ACCEPT)+bytes([1])*(stop-ACCEPT)+bytes(tr.length-stop)
+            match(i, "busy", tr.column(14), busy)
     for i, log in enumerate(replies):
         require(not any(r.fault for r in log), f"Fault on {i}")
 
-    inputs, external = dict(values), {}
+    inputs, external = dict(fixed.inputs), {}
     if source is not None:
         trace, bills, labels, external = source.reference(s)
         inputs.update(labels)
         report.update(holds=bills.holds, offers=bills.offers, votes=bills.votes, dates=trace.dates)
-    lag = s.shifts(delays)
+    lag = s.shifts(fixed.delays)
     r = replay(s, fixed.counts, lag, external=external)
     if source is not None:
         prefix_checks(source, trace, r.start, fixed.prefix, s, traces, replies)

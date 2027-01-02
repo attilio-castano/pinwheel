@@ -18,7 +18,7 @@ from streaming_wire_cases import EdgeTrace, payloads
 
 from . import parallel, sensor_clock
 from .wires import instances
-from .toolchain import fresh, inputs, save, tool
+from .toolchain import fresh, inputs, save, setup, tool, unchanged
 
 
 def compile_chip(out, tools):
@@ -47,6 +47,27 @@ def pins(run):
     """Drive all ports on their declared schedules and return their public observations."""
     traces, = simulate(*local(), "network", [run])
     return traces
+
+
+def observe(job, *, prove=False):
+    """Run a loaded date program. RX=0 means equality. Check all pins after execution."""
+    from . import demo_checks, demo_dates
+    from .flow_date_pins import inspect
+
+    out = fresh(f"bench-{time_ns()}")
+    print("Local pins in", out, flush=True)
+    _, files, compiler, vvp, info = setup(out)
+    traces, = simulate(out, (compiler, vvp, files["rtl"]), "network", [parallel.Run(job)])
+    row = inspect(job, traces)
+    unchanged(None, None, files, info)
+    save(out / "result.json", row)
+    checks = demo_checks.Checks()
+    checks.add("dates", demo_dates.claim(job, traces, row))
+    receipt = checks.write(out, {"dates": row})
+    if prove:
+        receipt = demo_checks.prove(out, receipt)
+    save(out / "lean.json", receipt)
+    return row
 
 
 @contextmanager
