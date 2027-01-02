@@ -1,3 +1,4 @@
+import Pinwheel.Collective.FlowQuietDial
 import Pinwheel.Collective.FlowReturnEdit
 
 /-! A silent interval between START and export. One seven-tick
@@ -6,16 +7,6 @@ wire can inhibit another job. State t precedes edge t. -/
 namespace Pinwheel.Collective.Flow.Quiet
 
 open Admit Return Line
-
-abbrev Lag := Fin 3
-
-def slot (i : Nat) := 256 + 36*i
-
-def During (t a w : Nat) := a ≤ t ∧ t < a+w
-
-/-- Position 0 for a skipped stream, 9 for an immediate match,
-14 through 16 after a losing wait. -/
-def Position (u : Nat) := u = 0 ∨ u = 9 ∨ 14 ≤ u ∧ u ≤ 16
 
 def pulse (i u : Nat) (d : Lag) (t : Nat) :=
   During t (slot i - 11 + u + d.val) 7

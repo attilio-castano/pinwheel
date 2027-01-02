@@ -777,6 +777,7 @@ import Pinwheel.Collective.FlowReturnReach
 import Pinwheel.Collective.FlowReturnWidth
 import Pinwheel.Collective.FlowReturnHear
 import Pinwheel.Collective.FlowQuietVote
+import Pinwheel.Collective.FlowQuietDial
 import Pinwheel.Collective.FlowQuietSelect
 import Pinwheel.Collective.FlowQuietRace
 import Pinwheel.Collective.FlowQuietCapacity

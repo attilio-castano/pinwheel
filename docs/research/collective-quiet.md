@@ -744,3 +744,6 @@ come from the interpreter.
   `show-display-06` repeated the comparisons
   through `show-quiet-04`. Preserve these with
   the surrounding local attempts.
+
+The [next check](collective-dial.md) tries to
+turn the observed fault into a programming rule.
