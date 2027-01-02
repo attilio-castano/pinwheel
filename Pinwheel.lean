@@ -880,6 +880,10 @@ import Pinwheel.Collective.SensorSchedule
 import Pinwheel.Collective.SensorDelay
 import Pinwheel.Collective.SensorPeriod
 import Pinwheel.Collective.SensorRegular
+import Pinwheel.Collective.SensorBasis
+import Pinwheel.Collective.SensorPrefix
+import Pinwheel.Collective.SensorCost
+import Pinwheel.Collective.SensorCompress
 import Pinwheel.Collective.SensorQueue
 import Pinwheel.Collective.SensorBorder
 import Pinwheel.Collective.SensorWait

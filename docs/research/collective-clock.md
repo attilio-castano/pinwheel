@@ -518,3 +518,154 @@ and idle drive. `show-clock-edit-06` took
 11.6 s for the three-act RTL run with the
 clock tour. `show-check-clock-edit-06` checked
 the combined clock and repair claims.
+
+## Program the tests
+
+Can a visitor specify sample times, see what
+breaks and repair the program with a proof?
+Try lowering all choices of first sample,
+period and count supported by the Python
+reader. Preserve the five existing programs
+and nominal lookup. First vary schedules
+with one through four samples, first ≥ 3
+and period ≥ first. Include choices that
+collide even without delay. Give an explicit
+ambiguity or a checked decoding guarantee
+over **all** four settings and a range of
+unknown extra delays. A replay of one good
+label alone would miss this distinction.
+
+Try to derive a fastest reliable program
+for zero, one and two ticks of delay. Price
+the wait, the extra RX bit and the lookup
+separately. In particular, what happens if
+the host ORs the middle two bits of the
+four-sample result? For any claim of
+optimality specify which listener family,
+decoder, time origin and delays are in scope.
+Compare a common slip with an independent
+change of each sample. Keep the direct wire
+test, an edited program that fails and one
+that improves. Do not ascribe a calculation
+by the decoder to the chip.
+
+Use the earlier clock replay limits per
+attempt with fresh `show-clock-*` names.
+For finite checks allow up to 500,000
+schedules or examples per partition, 10
+minutes, no external service. For Lean keep
+the same one-thread local checks and require
+that the earlier generated proof still runs.
+Preserve the host deadline. Use the prior
+offline workflow for edits on the page.
+
+`show-clock-search-01` compared 420
+progressions. Eight worked at nominal
+timing. The middle OR recovered both
+one-tick cases for (4,4,4) and (4,5,4).
+It also merged settings on (4,10,4) and
+(3,11,4). One tick of delay applied to
+*just* the observation at 12 still defeats
+the faster of the two working programs.
+
+The four-probe limit on this search looks
+artificial. The minimum period is three.
+Probe 15 can be reached exactly by **five**
+tests instead of four. Extend the question
+to every positive number of probes and
+every realizable first sample and period.
+Try to classify *all* such clocks by the
+shortest prefix that still decodes. Compare
+the Pareto boundary in RX count and time.
+Allow up to one 32-bit RX chunk in a
+hardware test, including any prefix bits,
+and retain the active host read deadline.
+
+### Seven prefixes are enough
+
+Suppose the listener already has an origin
+for the selection. It takes n samples at
+s, s+p, …, s+(n−1)p. Let **3 ≤ s ≤ p**,
+as in one receiving STREAM row. For an
+unshifted selection the following list is
+complete. Every successful schedule starts
+with one of these prefixes, and every
+extension of one still works. There is no
+upper bound on s, p or n in the proof.
+
+| First | Period | Minimum count | Stream ticks | Unknown common 0–1 | Independent 0–1 |
+|---:|---:|---:|---:|:---:|:---:|
+| 3 | 3 | 5 | 15 | | |
+| 3 | 4 | 4 | 16 | | |
+| 4 | 4 | 4 | 16 | yes | |
+| 3 | 5 | 4 | 20 | | |
+| 4 | 5 | 4 | 20 | yes | yes |
+| 4 | 10 | 3 | 30 | | |
+| 3 | 11 | 3 | 33 | | |
+
+**One decoder works whenever any decoder
+can.** Keep the first five samples at
+period 3, four at periods 4 and 5, and
+three otherwise. Return the first bit,
+the OR of all the interior bits and the
+last bit of this prefix. The answer is
+always one of the same four words 000,
+100, 110, 111, in order from odd to A64,
+under the corresponding assumptions.
+This postprocessing happens **after**
+service. It can ignore every later sample.
+
+* [Basis](../../Pinwheel/Collective/SensorBasis.lean)
+  uses the three gaps between the nested
+  signals. To hit the first, s is 3 or 4.
+  The second is reached by the fourth
+  sample at the latest because p ≥ 3.
+  That leaves only seven possible periods.
+  Testing the third gap gives the table.
+* [Prefix](../../Pinwheel/Collective/SensorPrefix.lean)
+  compares odd one tick late and even on
+  time. Sample 4 is mandatory, so s = 4.
+  A common slip must also work with start 3.
+  This leaves periods 4 and 5. Slip only
+  sample 12 in the B32 trace and **every**
+  extension at period 4 still collides
+  with even. Period 5 keeps its first four
+  bits correct under independent errors.
+* [Compress](../../Pinwheel/Collective/SensorCompress.lean)
+  proves both equivalences `universal` and
+  `universalEach` for any delay bound. The
+  forward implications construct the same
+  code even when the raw words change. At
+  period 4 the two middle bits can trade
+  places under common slip. Their OR stays
+  put. The reverse implications follow
+  from injectivity. At two ticks of
+  uncertainty both sides are impossible.
+* [Cost](../../Pinwheel/Collective/SensorCost.lean)
+  characterizes every feasible pair of
+  upper bounds on count and stream time.
+  With no slip the minimal pairs are
+  (3,30), (4,16) and (5,15). With common
+  slip only (4,16) remains. Independent
+  slips require (4,20). The receiver
+  completes five ticks after this
+  stream budget measured from its
+  selection origin. Reacquiring that
+  origin with a second WAIT costs a
+  word and moves the deadline with
+  the delayed selection.
+
+These results allow any decoder on the
+recorded selection samples. The bounds
+do not apply to other inputs, to other
+information about the delay or to a
+program that changes its timing during
+selection. Independent errors are a
+mathematical experiment on the sampled
+bits. The cable simulation inserts a
+single common delay.
+
+Local `show-clock-proof-28..31` built the
+four modules. The last `joint.log` records
+the usual three axioms. Reproduce with
+`lake --no-cache build Pinwheel.Collective.SensorCompress`.

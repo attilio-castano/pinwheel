@@ -1390,3 +1390,11 @@ low-drive condition is proved at the
 `Bank` and `FlowQuietSlip`. 17 checked
 `scripts/CollectiveBank.lean` with warnings
 as errors.
+
+`show-portable-04` at `9d2c7f06` loaded
+114 local Lean files, with 11.412 s for RTL,
+50.646 s for dependencies, 2.214 s for
+the generated check and 64.362 s overall.
+05 found the same result rows, RTL inputs,
+tools and exact `Check.lean` bytes as 01.
+This replaces no earlier receipt.
