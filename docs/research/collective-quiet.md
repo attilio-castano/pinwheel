@@ -569,3 +569,30 @@ include audits of these theorems using only
 standard axioms. The proof does not establish
 how the serial host realizes the contract,
 boot, RTL equivalence or physical timing.
+
+### Checking the installer
+
+From the checkout run
+
+```sh
+LEAN_NUM_THREADS=1 lake --no-cache build Pinwheel.Collective.FlowQuietTrace
+PYTHONPATH=scripts LEAN_NUM_THREADS=1 python3 -B -m collective.quiet_images
+```
+
+[Lean](../../scripts/QuietImages.lean) computes 128
+complete installations from the definitions in
+the proof. [Python](../../scripts/collective/quiet_images.py)
+rebuilds from the same inputs. `quiet-images-01`
+checks every program word, idle pins, START
+operand, tap, address, first vacancy time, sample
+time and answer. Each provider takes every
+six-bit input. Each column independently ranges
+over all 128 bit strings. The question ranges
+over all sixteen masks. These are projections,
+not the full Cartesian product. In
+`quiet-images-02` flipping the START count,
+a program bit, a tap delay, the vacancy time or
+the answer separately failed the comparison
+and the originals passed. This executable check
+can catch disagreement between the installers.
+Only Lean's definitions underlie the theorem.
