@@ -444,6 +444,45 @@ and timing inputs untouched. Give the new checks their own identities.
   receipts change later, check those changes, the remaining range
   and that the executable inputs are still identical.
 
+### Reproduce the central comparisons
+
+Use the [local prerequisites](../programmability/README.md) and
+one clean checkout. Start with the cold tour. Each tag below names
+a **new** directory under `build/collective/`. Run the commands in
+order and change the tags on a second pass.
+
+```sh
+python3.12 -B scripts/demo-programs.py --tag tour --prove
+python3.12 -B scripts/demo-programs.py --tag address --board 001000 --prove
+PYTHONPATH=scripts python3.12 -B examples/spread.py 0 1 0 --width 1 --prove
+python3.12 -B scripts/check-flow.py --tag local --prove
+python3.12 -B scripts/check-dates.py --tag dates --prove
+python3.12 -B scripts/check-seven.py --tag votes
+python3.12 -B scripts/check-seven.py --tag board --board
+```
+
+The first two commands check the claims named in the generated
+`Check.lean` files. Compare the status **and** returned data in
+`address/passed.json`. The next three include connected execution
+checks for scripts, directed pulses and the timing controls.
+Compare the `phase-0` and `phase-1` entries in `local/sessions.json`.
+The same sample times give different bits.
+In `dates/Check.lean` inspect the proof that `copied` satisfies
+`Wired` but has no passive realization.
+
+The last two commands run the network testbench.
+Read `votes/rtl/cover.json` separately from the shorted trials in
+`votes/shorted/short/results.json`. Compare `board/rtl/shared/8` with
+`board/rtl/lost/8`. The stimulus is identical.
+
+For the functional gate pass use fresh tags and append both
+`--netlist "$NETLIST" --models "$MODELS"` to the last **four** commands.
+Use the recovered guard-03 Verilog and the directory containing
+the [two pinned models](collective-showcase.md#direct-digital-check).
+The evidence for the [eight representatives](collective-showcase.md#seven-device-comparison)
+covers the local histories of all 1,024 elections. Only those eight
+elections execute on the gates. The shorted controls execute on RTL.
+
 ### A wiring check before simulation
 
 The compiler lists taps **per listener**. A simulator can resolve

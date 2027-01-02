@@ -118,6 +118,35 @@ Some names require 1+(n−1)(n−2)/2 slots, the sharp worst case.
 Both statements are mathematical, with the implementation
 requiring the specified initial conditions and timing.
 
+### One language for both kinds of time
+
+Read the [Flow guide](../programmability/flow.md) with an eye on
+**who chooses the next instant**. Given queue credit, a clocked read
+samples at a programmed offset. A wait lets the wire choose the
+origin for the next operation. One script can do both. Its single
+count belongs to the launch, so a different local value can move
+a pulse without a new upload.
+
+* [An HX711 listener](collective-clock.md) reads three bits from
+  the clock alone to learn the next gain. In the example two extra
+  ticks before the suffix make A64 look like B32. Replace four ticks
+  of fixed delay with room to wait for the start of the suffix.
+  The same three samples now recover A64.
+* [The spread test](collective-interfaces.md#one-wire-and-a-moving-origin)
+  uses three transmitters and one shared wire. Each one delays a
+  pulse according to its own reading. The first arrival starts a
+  timer at a fourth chip. A single sample tests whether the last
+  arrival was close enough. There is no need to reconstruct either
+  extreme. For spacing P and independent delays from 0 to D, P > 2D
+  suffices with the specified pulse width. At P ≤ 2D even the
+  complete waveform **relative to the first arrival** can fail to
+  distinguish equal from unequal readings.
+
+[These recipes](collective-interfaces.md#what-unifies) share their
+source operations, timing rules and assembler with the programs
+below. A bit in RX, a successful wait and a retained fault have
+different uses on this chip.
+
 ### What can a reply do next?
 
 The [final comparison](collective-review.md) keeps one chip design.
