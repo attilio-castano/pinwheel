@@ -310,3 +310,95 @@ pulse schedules and guards. The next checks
 are whether the question stream implements
 every mask there and which schedules the
 actual Ready programs emit.
+
+### Does another address fit?
+
+Hold the question-independent, ordered reply
+times and independent taps fixed. Let a
+periodic question waveform be arbitrary.
+Use one guard and place the forced wake-up
+seven row periods after arming it. Compare
+this whole class, then specialize to one
+repeated question cell. Keep the pure timing
+model separate from synthesis and from
+observed device behavior. Try the alternating
+question even when the cell period need not
+divide the row period. Use the same local
+proof limits. No broader claim about all
+compositions or chips.
+
+[Capacity](../../Pinwheel/Collective/FlowQuietCapacity.lean)
+gives an exact price. For h positive ordinary
+crews, one fallback and maximum independent
+tap delay d, **all** Boolean questions fit
+some such ordered periodic layout of row
+length P iff
+
+```
+P ≥ h (4d+1) + (3d+1).
+```
+
+Indeed every tick in the uncertainty interval
+is attainable. The three forward delays,
+minus one delay on the table, give −d to 3d.
+The fallback loses one forward delay. If two
+intervals share even one tick, a question
+accepting just the first address asks that tick
+to have two different values. This includes
+the wrap to the next row. Conversely, paint
+each disjoint interval with the associated
+bit. For this bound the waveform has no
+instruction budget.
+
+Require 7P+d < 255 for the delayed wake-up.
+Then at d=2 at most three ordinary crews fit.
+With all three we get 34 ≤ P ≤ 36. Uniform
+spacing forces 36 and 9. With three crews
+d=3 cannot work even with unequal spacing.
+`quiet-proof-04` checked these results with
+standard axioms only.
+
+There is less freedom on the real question
+interface. Ask just mask 1010 at the same
+four positions for all seven rows. Let the
+question be a steady train with integer
+period q and at most one rising edge per
+period. The bounds in
+[Train](../../Pinwheel/Collective/FlowQuietTrain.lean)
+give **P=36, q=18 and the first three positions
+0, 9, 18**. The last can lie from 27 through
+29 by this argument. We use 27.
+
+Here is the counting argument. The first two
+answers require nine consecutive samples
+apiece of opposite value. Those residues
+must be disjoint, so q ≥ 18. There must be
+two rises in each row, at least q apart
+globally. From the end of the first nine
+zeros through the beginning of the last
+seven ones there is room for at most 7P−16
+ticks between the first and last rises.
+Hence 13q ≤ 7P−16. But P ≤ 36. The only
+possible pair is (36,18). Another zero
+at 18 forces the first run of ones to
+start by 9, and another one at 27 forces
+the next run of zeros to start by 18.
+`Capacity.geometry` in `quiet-proof-05`
+uses the independent tap model even for
+mask 1010 alone. It never assumes q divides P.
+
+This prices a particular interface. The table
+knows the question, independently of which
+job or crew is chosen. Each job is reachable
+([witnesses](../../Pinwheel/Collective/FlowReturnReach.lean)),
+and a one-hot or empty roster row can select
+any of the four responders. The lines are
+preprogrammed, every query is answered by
+one sample, and the steady portion of the
+train spans the answer windows. Triggering
+the table from the job wire, precombining it
+with the roster, calibrating delays, using
+different numbers of propagation stages, or
+moving the final wake-up changes the problem.
+The lower bound is specific to this interface.
+Physical margins remain unmeasured.

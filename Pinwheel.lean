@@ -779,6 +779,8 @@ import Pinwheel.Collective.FlowReturnHear
 import Pinwheel.Collective.FlowQuietVote
 import Pinwheel.Collective.FlowQuietSelect
 import Pinwheel.Collective.FlowQuietRace
+import Pinwheel.Collective.FlowQuietCapacity
+import Pinwheel.Collective.FlowQuietTrain
 import Pinwheel.Collective.SevenWord
 import Pinwheel.Collective.SevenRecord
 import Pinwheel.Collective.SevenSplit
