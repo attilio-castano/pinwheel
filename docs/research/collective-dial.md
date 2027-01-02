@@ -168,7 +168,9 @@ port clocks, 119,548 chip edges. The decoder
 gets only the three accepted RX bits.
 The checker also compared each chip's drives,
 inputs, BUSY and responses. The three 000
-signatures have different raw pin histories.
+signatures have different full pin histories,
+including the upload. See the six raw sample
+differences below.
 See `build/collective/quiet-probe-01/passed.json`.
 The evidence about reuse across RELEASE here
 is digital.
@@ -397,3 +399,126 @@ the answer. Keep the broken link as a
 negative control for **which program was
 uploaded**. Even a correct identification
 of the effective program can get this wrong.
+
+### A three-bit experiment
+
+Open [Program B2](../programmability/index.html#identify).
+Select the middle trial. At 328 B2 is testing
+whether B1 won. Try the extra tick and click
+**+1 tick**. The diagram and scope now point
+to the pulse that would have stopped B2.
+Change the rule to `needs(0)` and sample all
+the way back at 283. Both edited durations
+are visible under the circuit.
+
+```sh
+python3.12 -B scripts/demo-programs.py --identify 0 --late-blocker
+python3.12 -B scripts/demo-programs.py --identify --tag THREE
+python3.12 -B scripts/check-program-display.py build/collective/THREE
+LEAN_NUM_THREADS=1 lake --no-cache build Pinwheel.Collective.FlowQuietSlip
+LEAN_NUM_THREADS=1 lake --no-cache env lean build/collective/THREE/Check.lean
+```
+
+With a fresh tag use the first command for one
+program, the second for all seven cases. The
+number is the advance. Supply 0, 9, 18, 36 or
+45. The comparison with the offline page also
+needs Node. The generated Lean file checks
+the 21 single transfers and the seven three-bit
+identifications. Each isolated program has
+the same image, schedule and START operand as
+in its corresponding transfer. The Python
+checker also checks transaction tags, exports
+and release in the uninterrupted sessions.
+`dial-unit-02` caught a repeated first command
+in place of the second.
+
+```sh
+python3.12 -B scripts/check-collective.py --suite identify_rules --source-only --tag MODEL
+python3.12 -B scripts/check-collective.py --suite identify_rules --tag BOTH --netlist "$NETLIST" --models "$MODELS"
+```
+
+Use the same verified dependencies as for
+[quiet repair](collective-quiet.md). At
+`c592fbac` the simultaneous model in
+`dial-source-01`, both partitioned targets
+in `dial-pins-01` (344.9 s) and the prior
+direct RTL agree. Seven cold histories of
+119,548 chip edges each. The digest over
+the seven names and public trace identities is
+`1ed2848011c43d88a2e64b2f4b0be9cbf20d89aadba1c6c118f2b5d2059fe945`.
+The RTL and functional gate result records
+also match. Digital only.
+
+`show-identify-01` (12.8 s) and `03`
+(12.4 s) reproduced that digest on direct
+RTL. `02` separately delayed an **irrelevant**
+tap for `needs(0)`. Still 110. The seven
+series and this control have their own
+generated proof checks in
+`show-check-identify-01..03`. The first
+version was prepared from the older direct
+record, byte identical to the next check.
+
+### Which difference can the observer see?
+
+`dial-difference-01` compared the free run
+with each of the others, then
+[`compare_free`](../../scripts/collective/dial_trials.py)
+in `show-identify-03` checked the following
+predictions directly. Compare each slipped
+program separately with the timely free program.
+
+* At B2 the host uploads different words.
+  From the start through the last release,
+  every observed level, output enable, BUSY,
+  READY and reply from all 22 chips agrees.
+* The **only** raw data input differences are
+  at B2 on the leading and trailing edges of
+  B1’s three pulses. Relative to each START,
+  319 and 326, then 328 and 335, then 335
+  and 342. The two slipped programs share
+  even these inputs.
+* The general theorem is about the level
+  and enable outputs and the abstract result.
+  Agreement of serial and status outputs is
+  an additional observation for this run.
+  A program loader can still tell the chips
+  apart. Only the RX bits enter the classifier.
+
+### Rechecking the path
+
+* `show-identify-options-01` rejected seven
+  incompatible option lists and accepted
+  three valid calls. `show-identify-04`
+  and `show-check-identify-04` reproduced
+  the 12 earlier networks. The slipped
+  blocker now has a proved prediction even
+  for the default demo. The late grant,
+  question and release remain controls
+  outside that proof.
+* `show-check-negative-01` deliberately
+  changed one word, one delay, the second
+  trial's rule and the decoded rule in a
+  copy of the generated Lean file. Eight
+  false goals, including the predicted bit.
+* `show-display-07..08` checked
+  [the page](../../scripts/check-program-display.py)
+  against the public pin records. Each trial
+  checks 581 consecutive input, enable and
+  BUSY values on all 22 chips. Also verifies
+  the B2 first high, images, counts and
+  decoded rule. The page starts each trial
+  at the first START edge. It does not
+  model the serial transfers.
+* `show-browser-10` failed to load after
+  an incorrectly quoted proof link. Fixed
+  the source and asserted no page errors
+  at startup. `11..12` passed offline at
+  seven widths. 33 excerpts and 28 distinct
+  Python files. `dial-export-01` checked
+  the first 25 exports unchanged from
+  `show-browser-09` and ran the eight new
+  files against the corresponding trace
+  identities. No page sends code or data
+  to a server.

@@ -7,6 +7,7 @@ const {bit, bits} = Pinwheel
 const defaults = {
   speak: {id: "hx711", setting: "B32", low: 4},
   cooperate: {left: 49, right: 62, book: "3067420", accept: 2, layout:"quiet", late:false, port:13},
+  identify: {layout:"quiet",advance:0,trial:1,port:8,accept:2,book:"3067420",late:false},
   survive: {style:"resident", proposals:7, fault:4, script:"0011", low:2, late:0, lag:0, listen:false},
 }
 const states = Object.fromEntries(Object.entries(defaults).map(([k, s]) => [k, {...s}]))
@@ -21,7 +22,7 @@ const intros = {
     "Seven devices vote on two shared wires. Take control of one driver and see what the others decide while the host is silent.",
     "Return to one chip", "speak"],
 }
-let act, s, m, windowName, scene, t, drag
+let activeKey, act, s, m, windowName, scene, t, drag
 const colors = ["#006d68","#b44523","#265b8b","#765819","#674d83"]
 const seq = (n, f) => Array.from({length:n}, (_, i) => f(i)).join("")
 const span = (n, a=0) => Array.from({length:n}, (_, i) => i+a)
@@ -196,14 +197,16 @@ function circuit() {
 function cooperate() {
   const quiet = s.layout==="quiet", short = s.layout==="public"
   const coverage = s.book==="1111110" && s.accept===8
-  m = quiet ? Pinwheel.quiet(s) : Pinwheel.repair({...s,direct:short})
+  if (!probing()) m = quiet ? Pinwheel.quiet(s) : Pinwheel.repair({...s,direct:short})
   const choices = seq(7,k=>`${k?",":""}<select class="row" data-key="row${k}" aria-label="Crew mask for ${k===6?"all covered":"job "+k}">`+
     seq(8,i=>`<option${i===Number(s.book[k])?" selected":""}>${i}</option>`)+"</select>")
-  html("presets", preset("quiet","Quiet · 22",quiet)+preset("flow","Scheduled · 63",s.layout==="flow")+
+  html("presets", preset("quiet","Quiet · 22",quiet&&!probing())+preset("identify","Program B2",probing())+
+    preset("flow","Scheduled · 63",s.layout==="flow")+
     preset("direct","Public table · 48",short)+preset("coverage","All covered?",coverage))
   say("mode",s.late?"Outside 0–2 clocks":quiet?"Word model":"Timing model")
   say("language","Edit digits")
   say("circuit-title",quiet?"22 chips · 10 nets":short?"48 chips · 21 nets":"63 chips · 28 nets")
+  if (probing()) return identify()
   code([`a = ${mask("left",6,"Provider A job ")}`,`b = ${mask("right",6,"Provider B job ")}`,`q = ${mask("accept",4,"Accept crew ")}`,
     `rows = (${choices})`, "",
     `job = ${fn("forward")}(providers(a, b))`,`book = ${fn("Directory")}(3, rows)`,
@@ -264,22 +267,121 @@ function resident(coverage) {
   ]
   const info = m.sample-302-36*m.job-9*m.crew
   const cases = (s.book==="3067420" && s.right===62 && s.accept===2 && (s.left===49 || !s.late && s.left===53))
-  const program = `<div class="chip-select"><label for="port">Inspect one program</label>
-    <select id="port" data-key="port">${m.cards.map((u,i)=>
-      `<option value="${i}"${i===s.port?" selected":""}>${i} · ${u.name}</option>`).join("")}</select></div>
-    <div id="local"></div>`
   notes(s.late?(changed?"One tick changes the answer":data?"The bit hides a different grant":"One late tap"):"Read two addresses from one edge",
     [...fault,`The race reaches the reader at ${m.sample} = 302 + 36 × ${m.job} + 9 × ${m.crew} + ${info}. Jobs are 36 clocks apart. Crews are nine clocks apart. At that instant the other wire carries bit ${m.crew} of q. The receive queue stores just that bit.`],
-    "Inspect the 22 programs",program,
+    "Inspect the 22 programs",programs(),
     ["22 chips, 10 pulled-up nets, one clock and 22 independent quad host ports. Simultaneous START at 90. All request bits are local counts. No TX payload or data-dependent host work. The last START receipt ends at 245. The next request begins at 580.",
      "From cold, 91 words, 159 commands, 38,961 active port clocks and 2,792 clocks through release. A new roster or question can require reloading images. On the default edit only A2’s START count and its frame checksum change.",
      "Choose Scheduled to keep the programs fixed across roster edits. Choose Public table if the compiler can see the roster and question together. A single host with all the inputs can calculate both addresses with much less hardware."],
-    [`The <a href="../../Pinwheel/Collective/FlowQuietClosed.lean">Lean theorem</a> starts with the images installed. It covers all requests, columns and questions with independent fixed tap delays of 0–2 clocks. ${s.late?"The late tap is outside that bound.":"Here each tap takes two clocks."}`,
+    [`The <a href="../../Pinwheel/Collective/FlowQuietClosed.lean">Lean theorem</a> starts with the images installed. It covers all requests, columns and questions with independent fixed tap delays of 0–2 clocks. ${s.late?'A <a href="../../Pinwheel/Collective/FlowQuietSlip.lean">separate theorem</a> predicts the effect of this late tap. It erases B2’s condition.':'Here each tap takes two clocks.'}`,
      cases?"This case also has matching digital pin histories from the Lean session model, RTL and functional gate simulation.":
        "This edit runs in the page model. Use the command below to compare with RTL.",
      `The <a href="../research/collective-quiet.md">timing derivation</a> explains why 36 and 9 work and where they fail. Physical margins remain unmeasured.`],
     `--repair ${bits(s.left,6)} ${bits(s.right,6)} ${bits(s.accept,4)} --book ${s.book} --quiet${s.late?" --late-blocker":""}`,
-    "The run writes <code>Check.lean</code>. Build <code>Pinwheel.Collective.FlowQuietTrace</code> with Lake and run <code>lake env lean PATH/Check.lean</code> to check the edit. An out-of-range lag is flagged separately.")
+    "The run writes <code>Check.lean</code>. Build <code>Pinwheel.Collective.FlowQuietSlip</code> with Lake and run <code>lake env lean PATH/Check.lean</code> to check the edit. The B1 delay uses a separate theorem about erasing a rule.")
+}
+
+function programs() {
+  return `<div class="chip-select"><label for="port">Inspect one program</label>
+    <select id="port" data-key="port">${m.cards.map((u,i)=>
+      `<option value="${i}"${i===s.port?" selected":""}>${i} · ${u.name}</option>`).join("")}</select></div>
+    <div id="local"></div>`
+}
+
+const shifts = Object.keys(Pinwheel.rules).map(Number)
+const probing = () => act==="cooperate" && s===states.identify
+
+function identify() {
+  const {rounds, replies, identified} = Pinwheel.identify(s)
+  m = rounds[s.trial]
+  const lost = s.late && s.advance<18
+  html("title","Time is <em>the program.</em>")
+  say("lead","Program one of five rules into B2. Give the network three different requests and see if three one-bit answers tell you which rule is running.")
+  say("mode",s.late?"B1 → B2 takes 3":"Word model")
+  say("language","Choose a rule")
+  code([
+    `pairs = [(3, 4), (3, 6), (3, 7)]`,
+    `rule = ${choose("advance","B2 rule",shifts,k=>Pinwheel.rules[k])}`,
+    `p = DEFAULT.${fn("edit")}("B", 2, rule)`, "",
+    `net = ${fn("series")}(pairs, 2, BOOK,`,
+    `             lag=${lit(s.late?"late_blocker":"2")},`,
+    `             program=p)`, "",
+    `traces = ${fn("pins")}(Run(net))`,
+    `bits = ${fn("read")}(traces, net)`,
+    `print(bits, ${fn("identify")}(bits))`,
+  ])
+  const which = Pinwheel.rules[s.advance].at(-2)
+  html("help",s.advance===18?"None lets B2 win whenever it asks. The guard tests an empty part of the wire." :
+    `B2 can win only if B${which} ${s.advance%36?"asked, even if it lost":"didn’t win"}. Choose another rule to move the first test.`)
+  html("actions",action("rule","Next rule →")+action("delay",s.late?"Undo delay":"Delay B1 by 1"))
+  const reply = rounds.map((r,i) =>
+    `<button type="button" data-trial="${i}" aria-pressed="${on(i===s.trial)}">
+      <span class="tag">Trial ${i+1} · B=${[4,6,7][i]}</span><strong>RX ${r.answer}</strong>
+      <small>Job ${r.job} · Crew ${r.crew}</small></button>`).join("")
+  html("readout", reply+`<div class="verdict"><span>Select a trial</span>
+    <b class="${lost?"red":"teal"}">${replies} → ${identified}${lost?" · changed":""}</b></div>`)
+  const words = m.cards[8].words.map(Quiet.decode)
+  const explanation = lost ?
+    `The extra tick erases B2’s rule. The three replies now say “free”. In fact every output pin agrees with removing the rule on a timely network, for every workload. Watch B2’s input to see the difference.` :
+    s.late ? "This rule never listens for B1. Delaying that one path leaves the answers alone. Try avoid(1) or needs(1)." :
+    "Two bits have only four possible values. These three suffice even though the reader never gets a job number. Delay B1 by one tick to test the limit."
+  notes(lost?"A late wire can erase a rule":"Which rule gave these three answers?",
+    ["A asks for jobs 0 and 1. B asks for 2, then adds 1, then adds 0. If B2 loses, the first vacancy is 2, crew 1 wins and the answer is yes. Otherwise job 3 goes to crew 0, giving no. One upload serves all three trials.",
+     "A missing request sends an early pulse. A grant sends one nine ticks later. The guard waits for high. Sampling a low delays B2 just enough to miss its grant. Five chips share this input. Only B0 and B1 can reach B2 in time for its test.",
+     `${s.advance?"Moving the test "+s.advance+" clocks earlier sets":"The default timing sets"} the first HIGH to ${words[0].high} and the last LOW to ${words[2].low}. Their sum stays 256. The grant slot stays put. Only two of B2’s four words change between rules.`,
+     explanation],
+    "Inspect the 22 programs",programs(),
+    ["22 chips, 10 pulled-up nets, one clock and 22 simultaneous host ports. 91 words uploaded once. The host sends all three sets of START commands on a fixed schedule. Each answer comes back after the choice, then RELEASE makes room for another trial.",
+     "Three trials from cold take 5,434 clocks through release. 251 commands, 61,513 active port clocks, no TX data. Reprogramming B2 requires a new image. Reading its code directly would be cheaper if it were accessible."],
+    [`The <a href="../../Pinwheel/Collective/FlowQuietSlip.lean">Lean proof</a> identifies the rule from three independent executions with all delays in 0–2 ticks. A separate theorem explains why 3 or 4 on a selected path can erase the dependency.`,
+     !s.late || lost ? "These three transfers have identical digital traces from Lean, RTL and the functional gate model. Each erased program drives exactly the same outputs as the free program. B2’s input differs at six clocks across those transfers." : "Try this edit on RTL using the command below.",
+     "The page simulates each transfer starting at START. The local command uses one uninterrupted RTL session through three releases. The program counter is model state. Physical timing remains open.",
+     `<a href="../research/collective-dial.md">All five signatures and the failure cases</a>`],
+    `--identify ${s.advance}${s.late?" --late-blocker":""}`,
+    "The command prints the rule inferred from the three RX bits. Build <code>Pinwheel.Collective.FlowQuietSlip</code> with Lake and run <code>lake env lean PATH/Check.lean</code> for the individual transfers.")
+}
+
+function timingDiagram() {
+  if (windowName!=="grants") return pipeline()
+  const rows = m.cards[8].words.map(Quiet.decode)
+  const first=scene.cursor, hit=m.chips[8].hits[0], sent=m.chips[8].oe.indexOf(3)
+  const small = el("drawing").clientWidth<490
+  const w = small?404:616, middle=w/2, right=w-114
+  const x = w*rows[0].high/256
+  const duration = (pos, length, label, value, active) =>
+    rect(pos,126,length,19,active?"chosen":"part")+
+    text(pos+length/2,158,value,"assembly")+
+    text(pos+length/2,177,label,"legend")
+  const pc = m.chips[8].pc[t], phase = m.chips[8].state[t]
+  const bar = duration(1,x-3,"First HIGH",rows[0].high,pc===0 && phase==="high")+
+    duration(x+2,w-x-3,small?"LOW":"Last LOW",rows[2].low,pc===2 && phase==="low")
+  const wire = (y,k) =>
+    rect(1,y-19,69,38,m.chips[k].oe[t]&2?"chosen":"part")+
+    text(35,y+6,"B"+(k-6),"assembly")+path(`M70 ${y}H${middle-90}V53`,m.chips[k].oe[t]&2?"route":"tap")
+  const live=bit(m.chips[8].raw[t],0)
+  const select=t>=first && t<=hit
+  const circuit = wire(26,6)+wire(80,7)+
+    path(`M${middle-90} 53h22m-6 -5 6 5-6 5`,live?"tap":"route")+
+    rect(middle-62,8,124,92,select?"chosen":"part",6)+
+    text(middle,33,"B2 · wait high","assembly")+
+    text(middle,58,"test "+first,"pulse-time")+
+    text(middle,81,"match "+hit,"legend")+
+    path(`M${middle+62} 53H${right-7}m-6 -5 6 5-6 5`,m.chips[8].oe[t]?"route":"tap")+
+    rect(right,15,113,76,m.chips[8].oe[t]?"chosen":"part",6)+
+    text(right+56,39,"Send "+sent,"assembly")+
+    text(right+56,64,sent===362?"On time":"Too late","route-label")+
+    text(right+56,81,"slot 362","legend")
+  return svg(circuit+bar,`B2 tests at ${first}, matches at ${hit} and sends at ${sent}. First HIGH ${rows[0].high}, last LOW ${rows[2].low}.`,188,w)
+}
+
+function ruleTime() {
+  const hit=m.chips[8].hits[0], first=scene.cursor, sent=m.chips[8].oe.indexOf(3)
+  if (t<first) return `B0 and B1 use one wire. A high send signal pulls B2’s input low after ${s.late?"two ticks from B0 or three from B1":"two ticks"}.`
+  if (t>=sent) return `B2 drives at ${sent}. ${sent===362?"The grant arrives in time for the test at 364.":"The strobe at 364 already found a vacancy."}`
+  if (hit>first) return `Low at ${first}. B2 waits until ${hit}. A delay of ${hit-first} ticks moves the grant past its slot.`
+  const missed = s.late && s.advance<18 && !bit(m.chips[8].raw[first+1],0)
+  return missed ? `High at ${first}. The pulse arrives at ${first+1}, too late to stop B2. The sampler delivers that first high at ${first+2}.` :
+    `High at ${first}. The first test passes. B2 will send at 362. Change the rule to move the test.`
 }
 
 function inspectProgram() {
@@ -562,8 +664,8 @@ function inspect(tick) {
       `Edge ${fmt(t)} of 22,323. Inputs and drives immediately before the edge.`)
   } else if (act === "cooperate") {
     if (s.layout==="quiet") inspectProgram()
-    html("drawing",pipeline())
-    say("position",jobTime())
+    html("drawing",probing()?timingDiagram():pipeline())
+    say("position",probing() && windowName==="grants" ? ruleTime() : jobTime())
   } else {
     html("drawing",banks())
     say("position",voteTime())
@@ -576,12 +678,13 @@ function trace(k) {
   if (job) {
     windowName = windowName in m.windows ? windowName : "job"
     scene = m.windows[windowName]
-    const labels = {grants:"Grants",job:"Vacancy",crew:"Crew",result:"Read",cleanup:"Finish"}
+    const labels = {grants:probing()?"B2 rule":"Grants",job:"Vacancy",crew:"Crew",result:"Read",cleanup:"Finish"}
     html("windows",Object.keys(m.windows).map(id =>
       `<button type="button" data-window="${id}" aria-pressed="${on(id===windowName)}">${labels[id]}</button>`).join(""))
     jumps = jump(scene.cursor,windowName==="grants" ? "Job 2" : windowName==="result" ? "Sample" : "Match")
     if (s.layout==="quiet") {
       if (windowName==="grants") jumps = jump(328,"B2 tests")+jump(329,"+1 tick")
+      if (windowName==="grants" && probing()) jumps = jump(scene.cursor,"Test")+jump(scene.cursor+1,"+1 tick")+jump(m.chips[8].oe.indexOf(3),"Send")
       if (windowName==="job") jumps += jump(scene.cursor+5,"Reply")
       if (windowName==="crew") jumps += jump(m.sample,"Winner")
       if (windowName==="result") jumps += jump(m.sample+3,"Queued")
@@ -618,6 +721,17 @@ function excerpt(node) {
 
 function python() {
   const lines = excerpt(el("code"))
+  if (probing()) return [
+    "from collective.bench import pins",
+    "from collective.dial import DEFAULT, avoid, needs",
+    "from collective.dial_trials import identify, read",
+    "from collective.parallel import Run, identity",
+    "from collective.quiet import late_blocker, series",
+    "from collective.showcase import BOOK", "",
+    ...lines, "",
+    "print(net.budget())",
+    "print(identity(traces, net.periods))",
+  ]
   if (act === "cooperate") {
     const quiet = s.layout==="quiet", isPublic = s.layout==="public"
     return [
@@ -701,7 +815,7 @@ function render(preserve=false) {
   const [attr] = Object.keys(old.dataset)
   const open = attr ? `[data-${attr}="${old.dataset[attr]}"]`+
     (old.dataset.bit !== undefined?`[data-bit="${old.dataset.bit}"]`:"") : null
-  s = states[act]
+  s = states[activeKey]
   const [title, lead, next, link] = intros[act]
   document.querySelectorAll("nav a").forEach(a => {
     if (a.hash === "#"+act) a.setAttribute("aria-current","page")
@@ -726,8 +840,9 @@ function render(preserve=false) {
 function navigate() {
   const hash = location.hash.slice(1)
   if (!Object.hasOwn(states,hash) && act) return
-  act = Object.hasOwn(states,hash) ? hash : "speak"
-  windowName = "job"
+  activeKey = Object.hasOwn(states,hash) ? hash : "speak"
+  act = activeKey==="identify" ? "cooperate" : activeKey
+  windowName = hash==="identify" ? "grants" : "job"
   for (const d of document.querySelectorAll("details")) d.open = false
   render()
   if (hash !== "replay") window.scrollTo(0,0)
@@ -735,9 +850,15 @@ function navigate() {
 function select(key) {
   if (act === "speak") s.id=key
   if (act === "cooperate") {
-    if (key === "coverage") Object.assign(s,{book:"1111110",accept:8,left:63,right:63,late:false})
-    else Object.assign(s,{layout:key==="direct"?"public":key,late:false})
-    windowName="job"
+    if (key === "identify") {
+      if (!probing()) { location.hash="identify"; return }
+      windowName="grants"
+    } else {
+      if (key === "coverage") Object.assign(states.cooperate,{book:"1111110",accept:8,left:63,right:63,late:false})
+      else Object.assign(states.cooperate,{layout:key==="direct"?"public":key,late:false})
+      if (probing()) { location.hash="cooperate"; return }
+      windowName="job"
+    }
   }
   if (act === "survive") {
     if (key === "shortened") {
@@ -755,6 +876,7 @@ function control(key) {
   if (key==="setting") s.setting = s.setting === "B32" ? "A64" : "B32"
   if (key==="personality") s.id=names[(names.indexOf(s.id)+1)%names.length]
   if (key==="edit") {s.left ^= 4; windowName="job"}
+  if (key==="rule") {s.advance=shifts[(shifts.indexOf(s.advance)+1)%shifts.length]; windowName="grants"; s.port=8}
   if (key==="delay") {s.late=!s.late; windowName="grants"; s.port=8}
   if (key==="covered") {s.left ^= 1; s.right &= 62; windowName="job"}
   if (key==="low") s.low=s.low===1 ? 2 : 1
@@ -767,7 +889,13 @@ document.addEventListener("click",e=>{
   if (!b) return
   const d=b.dataset
   if (d.preset) select(d.preset)
-  if (d.reset !== undefined) {states[act]={...defaults[act]}; windowName="job"; render()}
+  if (d.reset !== undefined) {
+    const key=activeKey
+    states[key]={...defaults[key]}
+    windowName=key==="identify"?"grants":"job"
+    render()
+  }
+  if (d.trial !== undefined) {s.trial=Number(d.trial); render()}
   if (d.do) control(d.do)
   if (d.mask) {s[d.mask]^=1<<Number(d.bit); render()}
   if (d.step) inspect(t+Number(d.step))
@@ -783,6 +911,7 @@ document.addEventListener("change",e=>{
     inspectProgram()
     return
   }
+  if (key==="advance") {windowName="grants"; s.port=8}
   if (key.startsWith("row")) {
     const k=Number(key.slice(3))
     s.book=s.book.slice(0,k)+value+s.book.slice(k+1)

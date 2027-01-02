@@ -11,12 +11,17 @@ import time
 from streaming_8x4_jane_street_behavior import succession
 from streaming_8x4_tt_rehearsal import digest, require
 from streaming_ready_hx711 import NEXT_CONVERSION, try_program
-from collective import echo, flow_layout, networks, parallel, quiet, quiet_images, quiet_pins, quiet_trials, showcase
+from collective import (dial, dial_trials, echo, flow_layout, networks, parallel,
+                        quiet, quiet_images, quiet_pins, quiet_trials, showcase)
 from collective.bench import compile_chip, simulate
 from collective.toolchain import fresh, git, inputs, save, tool
 
 
 SUCCESSION = "a4cacb076ff79221228d60c5ccda0a867a902944a64121c33a3a1c036ecd151c"
+
+
+DIAL_SUITE = "1ed2848011c43d88a2e64b2f4b0be9cbf20d89aadba1c6c118f2b5d2059fe945"
+ADVANCES = {str(dial.DEFAULT.edit("B", 2, rule).timing(8)): name for name, rule in dial_trials.NAMES.items()}
 
 
 def masks(bits, widths):
@@ -33,11 +38,13 @@ def options():
     opt.add_argument("--repair", nargs=3, metavar=("LEFT", "RIGHT", "ACCEPT"),
                      help="two 6-bit requests and one 4-bit mask, e.g. 110001 111110 0010")
     opt.add_argument("--vote", help="7-bit proposals, device 1 on the right, e.g. 0000111")
+    opt.add_argument("--identify", nargs="?", const="all", choices=("all", *ADVANCES),
+                     help="read B2's rule in three trials, optionally choose its advance in clocks")
     opt.add_argument("--quiet-grid", action="store_true", help="12 autonomous replays including four bad timings")
     p.add_argument("--book", metavar="ROWS", help="7 octal crew masks, job 0 first, e.g. 3067420")
     layout = p.add_mutually_exclusive_group()
     layout.add_argument("--quiet", action="store_true", help="compile --repair for simultaneous launch")
-    p.add_argument("--late-blocker", action="store_true", help="delay B1 → B2 by an extra tick with --quiet")
+    p.add_argument("--late-blocker", action="store_true", help="delay B1 → B2 by an extra tick for --quiet or one --identify case")
     layout.add_argument("--public", action="store_true", help="specialize --repair when the whole table is known")
     p.add_argument("--low", type=int, help="sensor gap (1–256) or ballot LOW clocks (1–12)")
     p.add_argument("--style", choices=("simple", "resident", "shortened"), help="ballot program")
@@ -53,8 +60,8 @@ def options():
         p.error("Use ballot options with --vote")
     if not a.repair and (a.book is not None or a.public or a.quiet):
         p.error("Use --book, --quiet or --public with --repair")
-    if a.late_blocker and not a.quiet:
-        p.error("Use --late-blocker with --quiet and --repair")
+    if a.late_blocker and not (a.quiet or a.identify in ADVANCES):
+        p.error("Use --late-blocker with --quiet and --repair, or with a single --identify advance")
     if a.book is not None and (len(a.book) != 7 or set(a.book)-set("01234567")):
         p.error("Use one octal digit per job, followed by the all-covered row")
     a.book = showcase.Directory(3, tuple(map(int, a.book))) if a.book else showcase.BOOK
@@ -62,7 +69,7 @@ def options():
         p.error("Use --low with --sensor or --vote")
     if a.sensor and a.low is not None and not 1 <= a.low <= 256:
         p.error("Choose 1–256 low clocks")
-    a.all = not (a.speak or a.sensor or a.repair or a.quiet_grid or a.vote is not None)
+    a.all = not (a.speak or a.sensor or a.repair or a.quiet_grid or a.identify or a.vote is not None)
     try:
         if a.repair:
             a.repair = masks(a.repair, (6, 6, 4))
@@ -138,7 +145,7 @@ def autonomous(out, tools, options):
     if "after" in plans:
         single_edit(plans["before"], plans["after"])
         print("     Before → after changes only A2’s START count, 0 → 1, and the frame CRC.")
-    checks = ["import Pinwheel.Collective.FlowQuietTrace\n"]
+    checks = ["import Pinwheel.Collective.FlowQuietSlip\n"]
     for index, group in enumerate(groups.values()):
         directory = f"quiet-{index}"
         traces = simulate(out, tools, directory, [r for _, _, _, r in group])
@@ -166,6 +173,51 @@ def autonomous(out, tools, options):
     print(f"     {c['commands']} commands including boot. No TX or host decisions. Read after tick 580.")
     print(f"     {c['service']:,} active port clocks. {c['wall']:,} clocks through release from cold.")
     print("     Optional kernel checks in Check.lean. Timing faults are marked separately.", flush=True)
+    return rows
+
+
+def identify(out, tools, options):
+    groups = dial_trials.groups()
+    if options.identify != "all":
+        name = ADVANCES[options.identify]
+        groups = [("late", quiet.late_blocker, [name])] if options.late_blocker else [("steady", 2, [name])]
+    checks = ["import Pinwheel.Collective.FlowQuietSlip\n"]
+    rows, reports = [], []
+    free = None
+    print("II   Find one rule in 22 programs. Three transfers, one installation.", flush=True)
+    for group, lag, names in groups:
+        runs = [dial_trials.make(name, lag) for name in names]
+        results = simulate(out, tools, group, runs)
+        for name, run, traces in zip(names, runs, results, strict=True):
+            row = dial_trials.inspect(run, traces, name)
+            if options.identify == "all":
+                if name == "free":
+                    free = traces
+                if group == "late":
+                    row["differences"] = dial_trials.compare_free(free, traces)
+            advance = dial.DEFAULT.edit("B", 2, dial_trials.NAMES[name]).timing(8)
+            row.update(directory=group, advance=advance)
+            rows.append(row)
+            checks.append(quiet_images.series(len(rows), run.job, row))
+            print(f"     {group:6s} {name:8s}   test {328-advance}   RX {row['bits']}"
+                  f" → {row['identified']:8s}" + ("   rule erased" if name != row["identified"] else ""))
+            if options.identify != "all":
+                for (a, b), r in zip(dial_trials.PROBES, row["rounds"], strict=True):
+                    j, k = r["observed"]
+                    print(f"       A {a:06b}   B {b:06b}   job {j}   crew {k}"
+                          f"   RX {r['answer']} @ {r['sample']}")
+            reports.append(dict(name=dial_trials.label(group, name), edges=row["cost"]["edges"],
+                                reference_sha256=row["trace"]))
+    history = networks.summary(reports)
+    if options.identify == "all":
+        require(history["trace_sha256"] == DIAL_SUITE, "Different three-round histories")
+        print("     Each erased rule matches every output of free. B2’s raw input differs at six ticks.")
+    print(f"     {history['chip_edges']:,} chip edges   {history['trace_sha256']}")
+    c = rows[0]["cost"]
+    print(f"     Each series uses {c['commands']} commands and {c['service']:,} active port clocks."
+          f" {c['wall']:,} clocks from cold through release.")
+    (out / "Check.lean").write_text("".join(checks), encoding="utf-8")
+    print("     Check.lean covers each installed transfer separately. RTL also checks reuse.")
     return rows
 
 
@@ -245,6 +297,8 @@ def main():
         reports.update(speak(out, tools, a.speak or a.all, sensor))
     if a.quiet or a.quiet_grid or a.all:
         reports["quiet"] = autonomous(out, tools, a)
+    elif a.identify:
+        reports["identify"] = identify(out, tools, a)
     elif a.repair:
         reports["repair"] = cooperate(out, tools, [a.repair], a.book, a.public)
     if a.vote or a.all:

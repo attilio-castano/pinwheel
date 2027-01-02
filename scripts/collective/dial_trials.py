@@ -90,6 +90,27 @@ def inspect(run, traces, name):
                 trace=parallel.identity(traces, net.periods))
 
 
+def compare_free(ordinary, slipped):
+    """Test erasure at all pin outputs through upload, service and release.
+
+    The serial uploads on B2 differ. Even the returned quad data, READY
+    and BUSY in these three transfers coincide. Only the data inputs
+    described by the affected tap should distinguish the executions.
+    """
+    changes = []
+    for i, (a, b) in enumerate(zip(ordinary, slipped, strict=True)):
+        require(a.start == b.start and a.length == b.length, "Different control schedule")
+        for k in range(12, 17):
+            require(a.records[k::bank.FIELDS] == b.records[k::bank.FIELDS], f"Output {k} differs on {i}")
+        changes.extend((i, t) for t, (x, y) in enumerate(zip(a.column(19), b.column(19), strict=True))
+                       if x != y)
+    # The missing request, grant, and refusal on B1 each shift by a tick.
+    step = ordinary[0].length//3
+    require(changes == [(8, j*step+t+end) for j, t in enumerate((319, 328, 335))
+                        for end in (0, 7)], "Expected six distinguishing raw inputs")
+    return len(changes)
+
+
 def identify_rules(runner):
     reports = []
     for group, lag, names in groups():

@@ -92,6 +92,12 @@ code,#code {font-variant-ligatures:none}
 #readout small {font-size:13px; display:block; line-height:1.4}
 #readout strong {font:normal clamp(26px,2.8vw,39px)/1.17 var(--serif); letter-spacing:-.04em; display:block; margin:4px 0}
 #readout .binary strong {font:clamp(20px,2.2vw,29px)/1.55 var(--mono); letter-spacing:-.04em}
+#readout [data-trial] {padding:7px 2px; border-radius:5px; border:1px solid transparent}
+#readout [data-trial]:hover {border-color:var(--teal)}
+#readout [data-trial][aria-pressed=true] {background:#e9f4ed; border-color:var(--teal)}
+#readout .verdict {display:flex; justify-content:space-between; align-items:baseline; gap:6px; flex-wrap:wrap;
+  grid-column:1/-1; border:none; font-size:14px; padding:10px 0 0}
+.verdict b {font:600 15px var(--mono)}
 .teal {color:var(--teal)}
 .red {color:var(--red)}
 .leg {fill:#829490}

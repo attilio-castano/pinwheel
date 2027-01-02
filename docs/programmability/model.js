@@ -192,14 +192,25 @@ const Pinwheel = (() => {
     return {steps, first, second, lines, result, done, split, covered, start: 0, cursor: simple ? first : second}
   }
 
+  const compiler = typeof module !== "undefined" ? require("./quiet.js") : Quiet
   function quiet(s) {
-    const compiler = typeof module !== "undefined" ? require("./quiet.js") : Quiet
     const result = compiler.run(s)
     const goal = repair({...s,direct:false})
     return {...result, goal, test:goal.test, table:goal.table}
   }
 
-  return {sensor, record, repair, quiet, ballot, bit, bits}
+  const rules = {0:"avoid(1)", 9:"needs(1)", 18:"None", 36:"avoid(0)", 45:"needs(0)"}
+  function identify({advance,late}) {
+    if (!Object.hasOwn(rules,advance)) throw Error("Unknown B2 program")
+    const rounds = [4,6,7].map(right=>compiler.run({left:3,right,book:"3067420",accept:2,advance,late}))
+    const replies = rounds.map(r=>r.answer).join("")
+    // Only three bits reach this decoder. It has no access to the program.
+    const identified = {"010":"avoid(1)", "100":"needs(1)", "000":"free",
+                        "001":"avoid(0)", "110":"needs(0)"}[replies]
+    return {rounds,replies,identified}
+  }
+
+  return {sensor, record, repair, quiet, ballot, bit, bits, identify, rules}
 })()
 
 if (typeof module !== "undefined") module.exports = Pinwheel

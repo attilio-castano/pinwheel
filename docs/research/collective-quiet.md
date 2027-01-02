@@ -692,8 +692,11 @@ Append `--late-blocker` for the fault, drop
 `--quiet` for the general installer or replace
 it with `--public` for the public table.
 The directory printed by the command contains
-`Check.lean`. With the proof modules built,
-check it with `lake env lean PATH/Check.lean`.
+`Check.lean`. For the current version first build
+`Pinwheel.Collective.FlowQuietSlip` with Lake,
+then check it with `lake env lean PATH/Check.lean`.
+The [three-bit experiment](collective-dial.md#a-three-bit-experiment)
+explains why this also covers the late blocker.
 Changing layouts changes installation and wiring.
 Inside the quiet layout, changing requests alone
 affects only START counts and frame checksums.

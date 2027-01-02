@@ -51,7 +51,7 @@ async function exercise(browser, out) {
   }
   async function geometry() {
     const issues=await page.evaluate(()=>{
-      const clipped = Array.from(document.querySelectorAll("#code div,#readout>div,#board,#plot,.command"))
+      const clipped = Array.from(document.querySelectorAll("#code div,#readout>div,[data-trial],#board,#plot,.command"))
         .filter(e=>e.scrollWidth > e.clientWidth+1).map(e=>e.innerText)
       if (document.documentElement.scrollWidth>innerWidth) clipped.push("page overflow")
       for (const el of document.querySelectorAll("button,input,select,[role=slider]")) {
@@ -63,6 +63,7 @@ async function exercise(browser, out) {
     assert.deepEqual(issues,[],page.url()+" "+JSON.stringify(issues))
   }
   await page.goto(pageURL)
+  assert.deepEqual(errors,[])
   await command("--sensor B32 --low 4")
   await shot("speak")
   await button("setting")
@@ -179,6 +180,42 @@ async function exercise(browser, out) {
   await command("--vote 0000111 --style simple --low 8 --fault 7 --wave 1 --lag 5 --late 2")
   await select("fault",0)
   await command("--vote 0000111 --style simple --low 8 --lag 5")
+  await go("cooperate")
+  await preset("identify")
+  await page.locator("[data-trial='1']").waitFor()
+  await command("--identify 0")
+  await shot("identify")
+  assert.equal(await label("time"),"t 328")
+  assert.match(await label("readout"),/010 → avoid\(1\)/)
+  assert.match(await label("position"),/until 335/)
+  await click("[data-jump='369']")
+  await click("[data-trial='0']")
+  assert.match(await label("position"),/passes/)
+  await click("[data-window='result']")
+  assert.equal(await label("time"),"t 416")
+  await click("[data-trial='1']")
+  assert.equal(await label("time"),"t 389")
+  for (const [advance,bits] of [[9,"100"],[18,"000"],[36,"001"],[45,"110"]]) {
+    await button("rule")
+    await command("--identify "+advance)
+    assert.equal(await label("time"),"t "+(328-advance))
+    assert.ok((await label("readout")).includes(bits+" →"))
+  }
+  await select("advance",0)
+  await click(".verify")
+  await button("delay")
+  await command("--identify 0 --late-blocker")
+  assert.match(await label("readout"),/000 → free · changed/)
+  assert.match(await label("position"),/arrives at 329/)
+  await shot("erased")
+  await select("advance",9)
+  await command("--identify 9 --late-blocker")
+  assert.match(await label("readout"),/000 → free · changed/)
+  await select("advance",45)
+  await command("--identify 45 --late-blocker")
+  assert.match(await label("readout"),/110 → needs\(0\)/)
+  await preset("quiet")
+  await page.locator("[data-mask='left']").first().waitFor()
   for (const width of [1360,1080,880,768,660,390,320]) {
     await page.setViewportSize({width,height:844})
     for (const act of ["speak","cooperate","survive"]) {
@@ -196,6 +233,15 @@ async function exercise(browser, out) {
           await preset(id)
           await geometry()
         }
+        await preset("identify")
+        await page.locator("[data-trial='1']").waitFor()
+        await click("[data-reset]")
+        await geometry()
+        if (width===390) await shot("identify-phone")
+        await click("#binary-title")
+        await click("#export summary")
+        await button("delay")
+        await geometry()
       }
       if (act==="survive") {
         await preset("slip")

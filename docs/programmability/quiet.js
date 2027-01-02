@@ -29,7 +29,7 @@ const Quiet = (() => {
     return [count, block(208-2*period+width+9*first), stream(period-width-1,width,0,1)]
   }
 
-  function code({left,right,book,accept}) {
+  function code({left,right,book,accept,advance=0}) {
     const chips = []
     function put(name, count, ...ops) {
       const words = ops.concat(2n).map(w => w.toString(16).padStart(16,"0"))
@@ -37,8 +37,9 @@ const Quiet = (() => {
     }
     for (let i=0; i<12; i++) {
       const j = i%6, a = i<6
-      const grant = after(29, i===4 || i>=6 && i<11 ? 3 : 1, 7)
-      put((a?"A":"B")+j,bit(a?left:right,j),...when(256+36*j,1,1,8,6),
+      const early = i===8 ? advance : 0
+      const grant = after(29+early, i===4 || i>=6 && i<11 ? 3 : 1, 7)
+      put((a?"A":"B")+j,bit(a?left:right,j),...when(256+36*j-early,1,1,8,6),
           grant,...(i===2 ? [after(28,2,7)] : []))
     }
     put("Clock",7,block(165),stream(34,1,0,1),after(39,2,4))
@@ -137,7 +138,7 @@ const Quiet = (() => {
     return chips.map(c=>c.hist)
   }
 
-  function windows(chips, gap, sample, crew, call) {
+  function windows(chips, gap, sample, crew, call, advance) {
     const wire = (name,i,pin=0,field="raw") => ({name,i,pin,field})
     const oe = (name,i,pin) => wire(name,i,pin,"oe")
     function view(start, count, cursor, ...channels) {
@@ -147,7 +148,9 @@ const Quiet = (() => {
       return {start,cursor,lines}
     }
     return {
-      grants:view(312,60,328,oe("B1 send",7,1),wire("B2 sees",8),oe("B2 OE",8,0),oe("A2 OE",2,0)),
+      grants:advance!==undefined ?
+        view(276,106,328-advance,oe("B0 send",6,1),oe("B1 send",7,1),wire("B2 sees",8),oe("B2 OE",8,0),wire("Grants",13)) :
+        view(312,60,328,oe("B1 send",7,1),wire("B2 sees",8),oe("B2 OE",8,0),oe("A2 OE",2,0)),
       job:view(280,240,gap,wire("Grants",13),wire("Strobe",13,1),oe("Job OE",13,0),wire("At crew",17)),
       crew:view(gap-3,51,call,wire("Job",17),...list(3,j=>wire("Allow "+j,17+j,1)),wire("Race",21)),
       result:view(sample-13,30,sample,wire("Race",21),oe("Duty OE",20,0),wire("Duty",21,1),wire("RX busy",21,0,"busy")),
@@ -166,7 +169,7 @@ const Quiet = (() => {
     const contacts = chips.slice(17,20).map(c=>c.hits[0] ?? null)
     const call = crew===3 ? gap+37 : contacts[crew]
     return {granted, job, crew, sample, answer, matches:[gap,call],
-            windows:windows(chips,gap,sample,crew,call), cards, links, chips, contacts}
+            windows:windows(chips,gap,sample,crew,call,s.advance), cards, links, chips, contacts}
   }
 
   return {run,decode}

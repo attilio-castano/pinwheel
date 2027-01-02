@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 import subprocess
 
-from collective import echo, parallel, quiet, quiet_pins, quiet_trials, showcase
+from collective import dial_trials, echo, parallel, quiet, quiet_images, quiet_pins, quiet_trials, showcase
 from collective.seven_pins import ACCEPT
 from collective.toolchain import fresh, inputs, save, tool
 from streaming_8x4_jane_street_behavior import DEPTH, EDGE, bridge_source, compile_model
@@ -132,27 +132,60 @@ def autonomous(out, rows):
                 if lag != 2 and lag is not quiet.late_blocker:
                     args["wires"] = r["wires"]   # Extra timing controls, outside the interactive page.
                 m, = display(("quiet", args))
-                same("links", m["links"], r["wires"])
-                same("granted", m["granted"], r["grants"])
-                same("first strobe", m["matches"][0], r["vacancy"])
-                same("race", m["contacts"], r["contacts"])
-                same("heard", [m["job"], m["crew"]], r["observed"])
-                same("intended", [m["goal"]["job"], m["goal"]["crew"]], r["choices"])
-                same("sample", [m["sample"], m["answer"]], [r["sample"], r["answer"]])
-                for i, (card, chip, tr) in enumerate(zip(m["cards"], m["chips"], signals, strict=True)):
-                    same("words", card["words"], [f"{w:016x}" for w in net.images[i].words])
-                    same("credits", card["count"], quiet_pins.start(net.plans[i]))
-                    for key, k in (("raw", 19), ("oe", 16), ("busy", 14)):
-                        same(f"{i} {key}", chip[key], list(tr.column(k, k != 19)[:581]))
-                channels = {
-                    "grants": [(7,16,1),(8,19,0),(8,16,0),(2,16,0)],
-                    "job": [(13,19,0),(13,19,1),(13,16,0),(17,19,0)],
-                    "crew": [(17,19,0),(17,19,1),(18,19,1),(19,19,1),(21,19,0)],
-                    "result": [(21,19,0),(20,16,0),(21,19,1),(21,14,0)],
-                    "cleanup": [(12,16,1),(19,19,0),(19,19,1),(21,19,0),(19,14,0)],
-                }
-                for name, terms in channels.items():
-                    columns(m["windows"][name], [(signals[i].column(k, k != 19), p) for i, k, p in terms])
+                compare_words(m, r, net, signals)
+
+
+def compare_words(m, r, net, signals, *, probe=False):
+    same("links", m["links"], r["wires"])
+    same("granted", m["granted"], r["grants"])
+    same("first strobe", m["matches"][0], r["vacancy"])
+    same("race", m["contacts"], r["contacts"])
+    same("heard", [m["job"], m["crew"]], r["observed"])
+    if not probe:
+        same("intended", [m["goal"]["job"], m["goal"]["crew"]], r["choices"])
+    same("sample", [m["sample"], m["answer"]], [r["sample"], r["answer"]])
+    for i, (card, chip, tr) in enumerate(zip(m["cards"], m["chips"], signals, strict=True)):
+        same("words", card["words"], [f"{w:016x}" for w in net.images[i].words])
+        same("credits", card["count"], quiet_pins.start(net.plans[i]))
+        for key, k in (("raw", 19), ("oe", 16), ("busy", 14)):
+            same(f"{i} {key}", chip[key], list(tr.column(k, k != 19)[:581]))
+    channels = {
+        "grants": [(7,16,1),(8,19,0),(8,16,0),(2,16,0)],
+        "job": [(13,19,0),(13,19,1),(13,16,0),(17,19,0)],
+        "crew": [(17,19,0),(17,19,1),(18,19,1),(19,19,1),(21,19,0)],
+        "result": [(21,19,0),(20,16,0),(21,19,1),(21,14,0)],
+        "cleanup": [(12,16,1),(19,19,0),(19,19,1),(21,19,0),(19,14,0)],
+    }
+    if probe:
+        channels["grants"] = [(6,16,1),(7,16,1),(8,19,0),(8,16,0),(13,19,0)]
+        first = m["windows"]["grants"]["cursor"]
+        high = next(t for t in range(first, first+8) if signals[8].column(19)[t] & 1)
+        same("B2 first high", m["chips"][8]["hits"], [high])
+    for name, terms in channels.items():
+        columns(m["windows"][name], [(signals[i].column(k, k != 19), p) for i, k, p in terms])
+
+
+def identify(out, rows):
+    groups = {}
+    for r in rows:
+        groups.setdefault(r["directory"], []).append(r)
+    for group, cases in groups.items():
+        require(group in ("late", "steady"), "Unexpected timing class")
+        late = group == "late"
+        with reader(out / group / "replay") as read:
+            for r in cases:
+                run = dial_trials.make(r["name"], quiet.late_blocker if late else 2)
+                net = run.job
+                signals = read(run)
+                same("trace", parallel.identity(signals, net.periods), r["trace"])
+                model, = display(("identify", dict(advance=r["advance"], late=late)))
+                same("three RX bits", model["replies"], dial_trials.read(signals, net))
+                same("recorded RX bits", model["replies"], r["bits"])
+                same("inferred rule", model["identified"], r["identified"])
+                transfers = dial_trials.transfers(net, r["name"])
+                for j, (m, row, one) in enumerate(zip(model["rounds"], r["rounds"], transfers, strict=True)):
+                    part = [dial_trials.segment(tr, j, one.length) for tr in signals]
+                    compare_words(m, dict(row, wires=quiet_images.wires(one)), one, part, probe=True)
 
 
 def survive(out, rows):
@@ -231,6 +264,9 @@ def main():
         if "quiet" in r:
             autonomous(out, r["quiet"])
             tested.append("22-chip programs and all pins")
+        if "identify" in r:
+            identify(out, r["identify"])
+            tested.append("three-round decoder and every local transfer")
         if "repair" in r:
             repair(out, r["repair"])
             tested.append("repair")
