@@ -150,3 +150,51 @@ Local `show-proof-01..02` including the four
 literal images and the HALT word. Only the
 standard axioms. Transport, interconnection
 and propagation are separate checks.
+
+## Close the two wires
+
+Start with [Election.solve](../../Pinwheel/Collective/SevenClosed.lean).
+The whole environment is the seven bits, the optional
+fault location and its arbitrary sequence of
+sink/release actions, plus the choice of timing
+and probes. The construction feeds the two wires
+back into seven actual Ready step functions,
+starting from free engines with the image in
+place, generation 1 and START count 1. All later
+engine commands are idle. Each tick uses a single
+pre-edge snapshot. The dummy state of a faulty
+engine is ignored. With eight LOW clocks, **only
+action 9 can matter**. From 14 onward all honest
+devices store the same result, including on split
+votes. The theorem assumes no program loading,
+host frontend or electrical model in its loop.
+There is a proof of the premises, including the
+feedback law, for this whole construction.
+
+The [network theorem](../../Pinwheel/Collective/SevenNetwork.lean)
+is more general. It allows any Ready queue depth,
+any start edge, and separately delayed honest taps,
+including the device's own. A pre-edge sample
+from the allowed interval can only see the
+proposal. The effective faulty bit still has to
+be common. Agreement follows from common input
+and identical guard logic. Sending different
+proposals, marking different local probes and
+inspecting at different times are all fine.
+
+[Criterion](../../Pinwheel/Collective/SevenSplit.lean)
+gives the exact condition **for this particular
+predicate and direct drives**. Each bank needs
+an honest driver, and some bank must be entirely
+honest. For necessity try unanimous yes with
+all bad drivers released, then unanimous no
+with every bad driver sinking. These two tests
+also suffice. Thus the 3 + 4 wiring even tolerates
+any two faults confined to one bank. One on
+each bank can force yes. The construction does
+not count votes. Two yeses in opposite banks
+beat five noes, four yeses in bank B alone lose.
+
+Local `show-proof-03..05`. Ready model, standard
+axioms. No statement here about a desynchronized
+receiver, a high driver or a miswired pad.
