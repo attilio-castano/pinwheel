@@ -268,3 +268,26 @@ between them, the miswired timeout and the
 particular BUSY and pad histories have separate
 digital checks. Local `two-proof-05` and
 `two-proof-01a/joint.log`, standard axioms.
+
+### Preserve the incomplete comparison
+
+At `49038781`, `two-pins-01` finished three
+connected RTL cases and reached the gate
+simulator timeout of 600 seconds after
+39,026 complete output rows of 90,153.
+The process group stopped. Keep the log in
+`two-pins-log-01`. `two-first-01` rechecked
+the input hashes and the **first** 30,051
+rows only. On x = 8 the testbench, controls,
+observations and decoded results match
+byte for byte. Public record SHA-256
+`416cd11362011e2140da32b34dd09345ed2f242f2104a58fa6acf86c95e8a7ab`.
+No result from the second partial case.
+The lost-trigger comparison had yet to start.
+
+Retry the four cases at the same limits.
+Share only the compiled model. Run one
+simulator per session, up to four concurrently
+with one common ten-minute deadline for each
+backend. Each simulator still contains all
+seven connected chips for a full session.

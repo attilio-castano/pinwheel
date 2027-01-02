@@ -10,6 +10,7 @@ from functools import lru_cache
 from hashlib import sha256
 from pathlib import Path
 import struct
+import time
 
 from process_group import run_captured
 from streaming_8x4_jane_street_behavior import BRIDGE, TOP, compile_model
@@ -246,7 +247,7 @@ class Machine:
     executable: Path
     wires: tuple
 
-    def run(self, out, cases):
+    def run(self, out, cases, *, deadline=None):
         """Batch independent cold trials with one topology per compilation."""
         out.mkdir()
         require(cases and all(c.job.wires == self.wires for c in cases), "Wiring changed")
@@ -257,8 +258,10 @@ class Machine:
                 for pins in case.stimulus():
                     f.write(f"{pins:0{width}x}\n")
         log = out / "simulate.log"
+        seconds = 600 if deadline is None else min(600, deadline-time.monotonic())
+        require(seconds > 0, "No time left for simulation")
         process = run_captured([str(self.vvp), str(self.executable)], cwd=out,
-                               timeout=600, log_path=log)
+                               timeout=seconds, log_path=log)
         require(process.returncode == 0, f"Simulation failed, see {log}")
         with stimulus.open("rb") as feed, (out / "pins.hex").open("rb") as answers:
             traces = [c.read(feed, answers) for c in cases]

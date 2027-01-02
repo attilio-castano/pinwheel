@@ -163,30 +163,54 @@ def check_resident(suite, out, netlist=None, models=None, *, roles=False):
 
 
 def check_board(out, netlist, models):
-    """The exact same host trajectory can conceal a lost trigger."""
+    """Check a wiring control with exactly the same host and fault stimulus.
+
+    One vvp per session, seven connected chips per simulator. Never split
+    a run at a reload or reset the board between its transfers.
+    """
+    from concurrent.futures import ThreadPoolExecutor
     from collective import two_pins, two_wires
-    from collective.bench import simulate
 
     start, files, compiler, vvp, info = setup(out, netlist, models)
-    calls = (("shared", two_pins.NORMAL, (8, 9, 63)), ("lost", two_pins.BROKEN, (8,)))
+    cases = (("shared", two_pins.NORMAL, (8, 9, 63)), ("lost", two_pins.BROKEN, (8,)))
     report = {}
-    for name, board, xs in calls:
-        jobs = [two_wires.install(x, board=board) for x in xs]
-        for kind, sources in files.items():
-            key = kind+"-"+name
-            print(key, xs, flush=True)
-            traces = simulate(out, (compiler, vvp, sources), key, jobs)
-            rows = [two_pins.inspect(run, group, board) for run, group in zip(jobs, traces, strict=True)]
-            save(out / key / "results.json", rows)
-            report[key] = dict(edges=sum(r["cost"]["edges"] for r in rows),
-                               results=digest(out / key / "results.json"))
+    for kind, sources in files.items():
+        folder = out / kind
+        folder.mkdir()
+        jobs = []
+        deadline = time.monotonic()+600
+        for name, board, xs in cases:
+            root = folder / name
+            model, log = parallel.compile_network(compiler, vvp, sources, root, board.wires())
+            save(root / "build.json", log)
+            for x in xs:
+                jobs.append((model, name, board, x))
+
+        def replay(job):
+            model, name, board, x = job
+            key = name+"/"+str(x)
+            run = two_wires.install(x, board=board)
+            print(kind, key, flush=True)
+            traces, = model.run(folder / key, [run], deadline=deadline)
+            result = two_pins.inspect(run, traces, board)
+            save(folder / key / "result.json", result)
             if kind == "gates":
-                for path in ("network.sv", "replay/stimulus.hex", "replay/pins.hex", "results.json"):
-                    require(digest(out / ("rtl-"+name) / path) == digest(out / key / path),
-                            f"Different gate history for {path}")
-    with (out / "rtl-shared/replay/stimulus.hex").open("rb") as shared:
-        different = (out / "rtl-lost/replay/stimulus.hex").read_bytes()
-        require(shared.read(len(different)) == different, "Wiring control changed the host")
+                for path in ("stimulus.hex", "pins.hex", "result.json"):
+                    require(digest(out / "rtl" / key / path) == digest(folder / key / path),
+                            f"Different gate history for {key} {path}")
+            return key, result
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            rows = dict(pool.map(replay, jobs))
+        require(digest(folder / "shared/8/stimulus.hex") == digest(folder / "lost/8/stimulus.hex"),
+                "Wiring control changed the stimulus")
+        if kind == "gates":
+            for name, _, _ in cases:
+                require(digest(out / "rtl" / name / "network.sv") == digest(folder / name / "network.sv"),
+                        "Changed network")
+        save(folder / "results.json", rows)
+        report[kind] = dict(edges=sum(r["cost"]["edges"] for r in rows.values()),
+                            results=digest(folder / "results.json"))
     unchanged(netlist, models, files, info)
     save(out / "passed.json", dict(provenance=info, results=report, elapsed_seconds=round(time.monotonic()-start, 3)))
     print("PASS", report, out)
