@@ -2,7 +2,7 @@
 "use strict"
 const assert = require("node:assert/strict")
 const {spawnSync} = require("node:child_process")
-const {mkdirSync} = require("node:fs")
+const {mkdirSync, writeFileSync} = require("node:fs")
 const path = require("node:path")
 const {pathToFileURL} = require("node:url")
 const {chromium} = require("playwright")
@@ -11,7 +11,7 @@ const pageURL = pathToFileURL(path.resolve(__dirname, "../docs/programmability/i
 async function exercise(browser, out) {
   const context = await browser.newContext({offline:true,viewport:{width:1360,height:940}})
   const page = await context.newPage()
-  const errors = [], programs = []
+  const errors = [], programs = [], exports = new Set()
   page.on("pageerror", error=>errors.push(error.message))
   page.on("request", request=>{if (!request.url().startsWith("file:")) errors.push(request.url())})
   page.on("requestfailed", request=>errors.push(request.url()))
@@ -31,7 +31,7 @@ async function exercise(browser, out) {
   async function command(expected) {
     assert.equal(await label("command"),"python3.12 -B scripts/demo-programs.py "+expected)
     // Read the selected options, since textContent alone would include every option.
-    programs.push(await page.evaluate(()=>{
+    const block = await page.evaluate(()=>{
       const box=document.getElementById("code")
       const copy=box.cloneNode(true)
       const originals=box.querySelectorAll("select,input")
@@ -40,7 +40,14 @@ async function exercise(browser, out) {
         v.replaceWith(old.tagName==="INPUT" ? old.value : old.selectedOptions[0].text)
       })
       return Array.from(copy.querySelectorAll("div"),line=>line.textContent).join("\n")
-    }))
+    })
+    const source = await page.locator("#source").textContent()
+    const snippet = expected.startsWith("--s") ?
+      block.split("\n").map(v=>v ? "    "+v : "").join("\n") : block
+    assert.ok(source.includes(snippet), block)
+    programs.push(block,source)
+    exports.add(source)
+    if (out) writeFileSync(path.join(out, "program-"+(programs.length/2)+".py"),source,{flag:"wx"})
   }
   async function geometry() {
     const issues=await page.evaluate(()=>{
@@ -48,7 +55,7 @@ async function exercise(browser, out) {
         .filter(e=>e.scrollWidth > e.clientWidth+1).map(e=>e.innerText)
       if (document.documentElement.scrollWidth>innerWidth) clipped.push("page overflow")
       for (const el of document.querySelectorAll("button,input,select,[role=slider]")) {
-        if (![el.innerText,el.getAttribute("aria-label")].some(v=>v?.trim())) clipped.push("missing label")
+        if (![el.innerText,el.getAttribute("aria-label")].some(v=>v?.trim())) clipped.push("missing label "+el.outerHTML.slice(0,200))
       }
       return clipped
     })
@@ -140,6 +147,7 @@ async function exercise(browser, out) {
       if (act==="survive") {
         await preset("slip")
         await click("#binary-title")
+        await click("#export summary")
         await geometry()
       }
     }
@@ -150,7 +158,7 @@ async function exercise(browser, out) {
   assert.equal(check.status,0,check.stderr)
   await context.close()
   assert.deepEqual(errors,[])
-  console.log(`PASS  ${programs.length} Python excerpts, three acts, seven viewport widths, offline`)
+  console.log(`PASS  ${programs.length/2} excerpts and ${exports.size} distinct Python files, three acts, seven viewport widths, offline`)
 }
 
 async function main() {

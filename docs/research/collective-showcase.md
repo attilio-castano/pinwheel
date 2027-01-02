@@ -739,3 +739,67 @@ arguments and layout from 320 to 1,360 px.
 The final run parsed 19 displayed Python
 excerpts. This tests the interface separately
 from the digital comparisons above.
+
+### From a browser edit to Python
+
+Keep the short commands. Also make it possible
+to take the actual lines displayed in the page,
+with their imports, fixtures and checks, into
+a Python file. Use the same assemblers, host,
+pin simulator and peer models. No code evaluated
+in the page. Compare the continuous four-image
+program with the complete recorded pins. For
+the sensor, inspect both returned numbers.
+For networks, check the resulting pin histories
+independently of the displayed answers.
+Use fresh `bench-*` paths and the same small
+limits. Separate the copy of the program for
+exploration from the full regression checks.
+
+`show-display-03` passed seven more edits on
+the short path. `show-remove-01` removed the
+pulse at L = 2. `show-slip-01` displaced one
+receiver and split the honest answer 5 to 1.
+`show-slide-01` and `show-slow-01` included
+five clocks of honest delay. `show-cover-row-01..02`
+changed the final row, question and coverage.
+`show-edit-02` asked for A64 with eight low
+clocks. These are digital pin results for the
+displayed cases, including the intentional
+counterexamples.
+
+Expand **Take this program into Python** below
+a replay command. Save the result outside
+the checkout. With Icarus and Python 3.12, run
+`PYTHONPATH=scripts python3.12 -B /path/to/trial.py`
+from the root. [The bench](../../scripts/collective/bench.py)
+supplies devices and peers. To turn a repair
+example into a different protocol, replace the
+oracle as well as the program. Keep the raw
+`pins` call independent of the oracle.
+
+* `show-browser-04` saved 19 excerpts in complete
+  files and flagged a hidden button label. After
+  an explicit label `05` passed including those
+  files. The two sets are identical, with 14
+  distinct files. `show-export-01..02` executed
+  all 14. `03` matched all eleven network digests
+  and both sensor results. The four changes of
+  personality reproduced every byte of
+  `show-path-02/speak.bin`.
+* `show-export-04` found an output enable
+  difference when comparing the standalone
+  sensor against the continuous grid. The line
+  is **released** from cold and **driven low**
+  on a reload, until the new program takes over.
+  The fixture attaches the peer after the load.
+  Provide a defined low externally during release.
+  `05..06` isolated all differences in busy,
+  levels, enables, wires, known bits and raw
+  inputs to the first 1,560 or 1,805 clocks
+  after reset, ending before the first pulse.
+  The standalone programs add two initialization
+  clocks to the table above. See the local
+  `show-export-06/run.log` for the per-program
+  `bench-*` directories. Keep the failed
+  comparisons with the passing ones.

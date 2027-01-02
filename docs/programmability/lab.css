@@ -178,6 +178,9 @@ summary::after {content:"+"; color:var(--red); font:22px var(--mono)}
 .command code {word-break:break-word; font-size:14px}
 .command button {white-space:nowrap; font-size:14px}
 .command button:hover {background:var(--teal)}
+#export {margin-top:20px}
+#export .command {align-items:flex-start}
+#source {max-width:100%; min-width:0; overflow:auto; font-size:13px; padding-block:6px}
 #copied {display:block; color:var(--teal); font-size:14px}
 #next {margin:42px 0; text-decoration:none}
 #next span {color:var(--red); margin-left:16px}
@@ -232,12 +235,11 @@ footer {border-top:1px solid var(--line); flex-wrap:wrap; padding:20px 0 36px; f
   .mask button {width:1.85em}
   .channel {font-size:12px}
   .toolbar {position:relative; display:block}
-  .reset {position:absolute; right:0; top:-43px; display:none}
   .options {justify-content:flex-start}
   .options button {flex:1; white-space:nowrap; padding-inline:7px}
   #presets {gap:3px}
   #windows button {min-height:36px}
-  .toolbar .reset {display:flex; position:static; margin-left:auto; margin-top:6px; min-height:26px}
+  .toolbar .reset { margin-left:auto; margin-top:6px; min-height:26px}
   #drawing {padding-block:16px}
   #readout {padding:13px 0 18px}
   #readout>div {padding-left:7px}

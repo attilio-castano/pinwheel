@@ -39,7 +39,7 @@
   </div>
   <div class="lab">
     <section class="editor" aria-labelledby="program">
-      <h2 id="program" class="label">Program <span id="language">Python</span></h2>
+      <h2 id="program" class="label">Python <span id="language">Python</span></h2>
       <div id="code"></div>
       <div class="editor-foot">
         <p id="help"></p>
@@ -81,6 +81,16 @@
        Python 3.12 and Icarus Verilog on your path.</p>
     <div class="command"><code id="command"></code><button type="button" id="copy">Copy command</button></div>
     <p id="receipt"></p>
+    <details id="export">
+      <summary>Take this program into Python</summary>
+      <p>Save the code as <code>trial.py</code>. From the project root run
+         <code>PYTHONPATH=scripts python3.12 -B trial.py</code> with Icarus on your path.
+         The program uses the same local pins and prints a trace digest. The command above runs the full comparison for this example.</p>
+      <div class="command">
+        <pre id="source" tabindex="0" aria-label="Complete Python program"></pre>
+        <button type="button" id="copy-program" aria-label="Copy Python program">Copy Python</button>
+      </div>
+    </details>
     <span role="status" id="copied"></span>
   </section>
   <a id="next" href="#cooperate"></a>

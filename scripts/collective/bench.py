@@ -1,0 +1,86 @@
+"""Small local RTL fixtures for the Python programs in docs/programmability.
+
+The command-line checks use the same builders, with their own reference
+answers. The fixtures deliberately take no expected chip outputs.
+"""
+from contextlib import contextmanager
+from time import time_ns
+
+from streaming_8x4_jane_street_behavior import DEPTH, bridge_source, compile_model
+from streaming_peers import StreamingJTAGPeer, StreamingSPIPeer
+from streaming_ready_hx711 import Sensor, TwoReadPeer
+from streaming_ready_peers import StreamingI2cPeer, payloads as i2c_payloads
+from streaming_ready_transport import ReadyHost
+from streaming_rtl import QuadRTL
+from streaming_transport import QuadTransport
+from streaming_uart_peers import AbsoluteUartPeer, UartPlan
+from streaming_wire_cases import EdgeTrace, payloads
+
+from . import parallel
+from .toolchain import fresh, inputs, save, tool
+
+
+def compile_chip(out, tools):
+    compiler, _, files = tools
+    bridge = out / "bridge.sv"
+    bridge.write_text(bridge_source(DEPTH))
+    exe, log = compile_model(compiler, out, "rtl", [*files, bridge])
+    save(out / "build.json", log)
+    return exe
+
+
+def simulate(out, tools, name, runs):
+    compiler, vvp, files = tools
+    machine, log = parallel.compile_network(compiler, vvp, files, out / name, runs[0].job.wires)
+    save(out / name / "build.json", log)
+    return machine.run(out / name / "replay", runs)
+
+
+def local():
+    out = fresh(f"bench-{time_ns()}")
+    print("Local pins in", out)
+    return out, (tool("iverilog"), tool("vvp"), inputs(None, None)["rtl"])
+
+
+def pins(run):
+    """Drive all ports on their declared schedules and return their public observations."""
+    traces, = simulate(*local(), "network", [run])
+    return traces
+
+
+@contextmanager
+def device():
+    """Keep the same powered chip, queue and host through all the loads."""
+    out, tools = local()
+    exe = compile_chip(out, tools)
+    trace = EdgeTrace(out / "pins.bin")
+    try:
+        with QuadRTL(tools[1], exe, record_limit=0, record_sink=trace) as chip:
+            host = ReadyHost(QuadTransport(chip), depth=DEPTH)
+            host.initialize()
+            yield host, chip
+    finally:
+        record = trace.close()
+        save(out / "trace.json", record)
+    print(record["edges"], "edges", record["sha256"])
+
+
+def send_byte(host, chip, value, quarter=4):
+    start = chip.cycle + 16
+    chip.device = AbsoluteUartPeer(UartPlan(quarter, value, start, "valid"))
+    host.transport.idle(16 + 40 * quarter + 8)
+
+
+def i2c_target(plan):
+    return StreamingI2cPeer(plan, i2c_payloads()[1], profile="varying")
+
+
+def connect(chip, protocol, count):
+    tx, rx, bits, _ = payloads(protocol, count)
+    chip.device = (StreamingSPIPeer(tx, rx) if protocol == "spi" else
+                   StreamingJTAGPeer(int.from_bytes(tx, "little"), int.from_bytes(rx, "little"), count))
+    return bits
+
+
+def sensor(chip):
+    chip.device = TwoReadPeer(Sensor(-123456, chip.cycle + 600))

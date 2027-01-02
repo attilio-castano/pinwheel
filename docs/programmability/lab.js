@@ -75,25 +75,29 @@ function notes(heading, body, wordsTitle, words, price, evidence, command, recei
 
 const personalities = {
   uart: {
-    call: ["image = <b>uart_image</b>(4)", "loaded = host.load(image)", "pending = loaded.submit(bit_count=8)"],
+    call: ["image = <b>uart_image</b>(4)", "loaded = host.load(image)", "pending = loaded.submit(bit_count=8)", "send_byte(host, chip, 0x96)"],
+    resultLine:'print("UART", hex(decode(pending.rx_bits, fault=terminal.fault).value))',
     peer:"Serial TX", pins:["RX"], kind:"i", result:"0x96", unit:"16 clocks per bit", cost:"14 commands",
     blurb:"Start at the falling edge. The low start bit and low bit 0 touch. Bits 1 and 2 hold RX high across the next two cells.",
     label:"Receiving a byte", edge:"start", marker:2713,
   },
   i2c: {
-    call:["image = <b>i2c_image</b>()", "p = pack_read(0x52, 64)", "pending = host.load(image).submit(", "    p.tx_bits, bit_count=p.bit_count", ")"],
+    call:["image = <b>i2c_image</b>()", "loaded = host.load(image)", "p = pack_read(0x52, 64)", "chip.device = i2c_target(p)", "pending = loaded.submit(", "    p.tx_bits, bit_count=p.bit_count", ")"],
+    resultLine:'print("I2C", project(p, pending.rx_bits, fault=terminal.fault).data.hex())',
     peer:"Target 0x52", pins:["SCL","SDA"], kind:"bb", result:"64 bytes", unit:"Read with stretching", cost:"42 commands",
     blurb:"At edge 12,980 the chip has released SCL. The target still holds the line low. The input rises at 12,993. The bus can now finish the stop.",
     label:"Who holds the clock?", edge:"release", marker:12980,
   },
   spi: {
-    call:['image = <b>ready_image</b>("spi")', "pending = host.load(image).submit(", "    tx_bits, bit_count=64", ")"],
+    call:['image = <b>ready_image</b>("spi")', "loaded = host.load(image)", 'tx_bits = connect(chip, "spi", 64)', "pending = loaded.submit(", "    tx_bits, bit_count=64", ")"],
+    resultLine:'print("SPI", packed_bits(pending.rx_bits, msb_first=True).hex())',
     peer:"SPI target", pins:["SCK","MOSI","MISO","CS"], kind:"ooio", result:"64 bits", unit:"Full duplex", cost:"12 commands",
     blurb:"One clock carries data in both directions. Chip select stays low in this excerpt. The peer checks what the chip sent while the host checks what came back.",
     label:"Two messages at once", edge:"clock", marker:15567,
   },
   jtag: {
-    call:['image = <b>ready_image</b>("jtag")', "pending = host.load(image).submit(", "    tx_bits, bit_count=65", ")"],
+    call:['image = <b>ready_image</b>("jtag")', "loaded = host.load(image)", 'tx_bits = connect(chip, "jtag", 65)', "pending = loaded.submit(", "    tx_bits, bit_count=65", ")"],
+    resultLine:'print("JTAG", packed_bits(pending.rx_bits, msb_first=False).hex())',
     peer:"JTAG target", pins:["TCK","TMS","TDI","TDO"], kind:"oooi", result:"65 bits", unit:"Scan and update", cost:"22 commands",
     blurb:"On the final shift the program raises TMS for the exit. The scan spans a 64-bit transfer boundary. The target checks its state and the data shifted in.",
     label:"The last bit changes the route", edge:"exit", marker:21270,
@@ -103,6 +107,9 @@ const names = ["hx711", ...Object.keys(personalities)]
 const fmt = n => n.toLocaleString("en-US")
 const levelAt = (name, fallback=0) => Number(scene.lines.find(l => l.name === name)?.values[t-scene.start] ?? fallback)
 
+function loadImage(id) {
+  return [comment(`Image ${names.indexOf(id)} of 4`), ...personalities[id].call, "", "terminal = pending.wait()", "pending.release()"]
+}
 function speak() {
   const edit = s.id === "hx711"
   m = edit ? Pinwheel.sensor(s.setting, s.low) : Pinwheel.record(s.id)
@@ -113,7 +120,8 @@ function speak() {
   say("language", edit ? "Edit the gold values" : "Loaded image")
   if (!edit) {
     const r = personalities[s.id], index = names.indexOf(s.id)
-    code([comment(`Image ${index} of 4`), ...r.call, "", "terminal = pending.wait()", "pending.release()"])
+    code(loadImage(s.id))
+    say("lead","Start with a serial receiver. Change only the program and its connections to stretch a clock, exchange data and scan a register. The chip stays powered.")
     html("help", `One uninterrupted run. The four images share the same core. The sensor uses a separate run.`)
     const next = names[(index+1)%names.length]
     html("actions", action("personality", next === "hx711" ? "Edit the sensor →" : "Load "+names[index+1].toUpperCase().replace("2","²")+" →"))
@@ -131,7 +139,7 @@ function speak() {
   code([comment("Select the next conversion"),`p = ${fn("hx711_image")}(`,
         `    "${choose("setting","Next channel and gain",["A128","B32","A64"])}",`,
         `    data_low_ticks=${choose("low","Clocks low after each bit",span(8,1))}`,")","",
-        comment("Read the current 24 bits"),"loaded = host.load(p)","read = loaded.submit(bit_count=24)"])
+        comment("Read the current 24 bits"),"loaded = host.load(p)","sensor(chip)","read = loaded.submit(bit_count=24)"])
   html("help", `Change the gain or the gap between pulses. The follow-up read always runs A128.`)
   html("actions", action("setting", "Try "+(s.setting === "B32" ? "A64" : "B32")+" →"))
   readout(["First read","−123,456","24 data pulses"],["Clock rises",m.rises.length,`${i+1} to select ${s.setting}`],
@@ -497,6 +505,91 @@ function trace(k) {
   layout()
 }
 
+// The expanded file uses the same lines as the editor. Keep typed literals
+// restricted to the last accepted vote script and the declared choices.
+function excerpt(node) {
+  const copy = node.cloneNode(true)
+  const fields = node.querySelectorAll("select,input")
+  copy.querySelectorAll("select,input").forEach((v,i) => {
+    const old = fields[i]
+    v.replaceWith(old.tagName === "INPUT" ? s.script : old.selectedOptions[0].text)
+  })
+  return Array.from(copy.querySelectorAll("div"), line => line.textContent)
+}
+
+function python() {
+  const lines = excerpt(el("code"))
+  if (act === "cooperate") {
+    const port = s.direct ? "job" : "crew"
+    return [
+      "from collective.bench import pins",
+      "from collective.flow_date_cases import forward, last",
+      "from collective.flow_return import Directory, query",
+      "from collective.flow_return_install import install",
+      "from collective.parallel import Run",
+      "from collective.showcase import check_repair, providers", "",
+      ...lines, "",
+      `network = install(${port}, p, policy, last(${port}, 0))`,
+      "print(network.budget())",
+      "traces = pins(Run(network))",
+      "row = check_repair((a, b, q), network, traces, book"+(s.direct?", public=True":"")+")",
+      'print("Addresses", row["choices"], "at", row["matches"])',
+      'print("RX", row["answer"], "at", row["sample"])',
+      'print(row["trace"])',
+    ]
+  }
+  if (act === "survive") return [
+    "from collective.bench import pins",
+    "from collective.echo import decisions",
+    "from collective.showcase import Ballot", "",
+    ...lines, "",
+    "row = trial.check(run, pins(run))",
+    'print("Decisions", decisions(row))',
+    'print("Common guarantee", row["certified"])',
+    'print(row["trace"])',
+  ]
+  const indent = body => body.map(v => v ? "    "+v : "")
+  if (s.id === "hx711") return [
+    "from collective.bench import device, sensor",
+    "from streaming_ready_hx711 import collect, hx711_image", "",
+    "with device() as (host, chip):", ...indent(lines),
+    '    print("First", collect(read))', "",
+    "    # Read the same way after any edit",
+    "    again = host.load(hx711_image())",
+    '    print("Next", collect(again.submit(bit_count=24)))',
+  ]
+  const all = names.slice(1).flatMap(id => {
+    const box = document.createElement("div")
+    box.innerHTML = loadImage(id).map(line => `<div>${line}</div>`).join("")
+    return ["", ...(id===s.id ? lines : excerpt(box)),
+      ...(id==="uart" ? [] : ["chip.device.check(pending.rx_bits)"]),
+      personalities[id].resultLine, "chip.device = None"]
+  })
+  return [
+    "from collective.bench import connect, device, i2c_target, send_byte",
+    "from streaming_ready_compile import i2c_image",
+    "from streaming_ready_transport import pack_read, project",
+    "from streaming_uart_compile import project as decode, uart_image",
+    "from streaming_uart_legacy_cases import ready_image",
+    "from streaming_wire_cases import packed_bits", "",
+    "with device() as (host, chip):", ...indent(all),
+  ]
+}
+
+async function copyText(id, label) {
+  try {
+    await navigator.clipboard.writeText(el(id).textContent)
+    say("copied",label+" copied.")
+  } catch {
+    const range=document.createRange()
+    range.selectNodeContents(el(id))
+    const selection=window.getSelection()
+    selection.removeAllRanges()
+    selection.addRange(range)
+    say("copied",label+" selected. Copy it with your keyboard or context menu.")
+  }
+}
+
 function render(preserve=false) {
   const old = document.activeElement
   const [attr] = Object.keys(old.dataset)
@@ -516,6 +609,7 @@ function render(preserve=false) {
   if (act === "speak") speak()
   if (act === "cooperate") cooperate()
   if (act === "survive") survive(preserve)
+  say("source", python().join("\n")+"\n")
   trace()
   if (open && !document.contains(old)) document.querySelector(open)?.focus({preventScroll:true})
 }
@@ -607,19 +701,8 @@ plot.addEventListener("keydown",e=>{
                 PageUp:t+10, PageDown:t-10, Home:scene.start, End:last()}
   if (Object.hasOwn(keys,e.key)) {e.preventDefault(); inspect(keys[e.key])}
 })
-el("copy").addEventListener("click",async()=>{
-  try {
-    await navigator.clipboard.writeText(el("command").textContent)
-    say("copied","Command copied.")
-  } catch {
-    const range=document.createRange()
-    range.selectNodeContents(el("command"))
-    const selection=window.getSelection()
-    selection.removeAllRanges()
-    selection.addRange(range)
-    say("copied","Command selected. Copy it with your keyboard or context menu.")
-  }
-})
+el("copy").addEventListener("click",()=>copyText("command","Command"))
+el("copy-program").addEventListener("click",()=>copyText("source","Python"))
 window.addEventListener("hashchange",navigate)
 window.addEventListener("resize",layout)
 navigate()

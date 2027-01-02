@@ -8,10 +8,11 @@ from pathlib import Path
 import shutil
 import time
 
-from streaming_8x4_jane_street_behavior import DEPTH, bridge_source, compile_model, succession
+from streaming_8x4_jane_street_behavior import succession
 from streaming_8x4_tt_rehearsal import digest, require
 from streaming_ready_hx711 import NEXT_CONVERSION, try_program
 from collective import echo, parallel, showcase
+from collective.bench import compile_chip, simulate
 from collective.toolchain import fresh, git, inputs, save, tool
 
 
@@ -74,11 +75,8 @@ def options():
 
 
 def speak(out, tools, sequence=True, sensor=None):
-    compiler, vvp, files = tools
-    bridge = out / "bridge.sv"
-    bridge.write_text(bridge_source(DEPTH))
-    exe, log = compile_model(compiler, out, "rtl", [*files, bridge])
-    save(out / "build.json", log)
+    _, vvp, _ = tools
+    exe = compile_chip(out, tools)
     reports = {}
     if sequence:
         evidence = succession(vvp, exe, out / "speak.bin")
@@ -96,13 +94,6 @@ def speak(out, tools, sequence=True, sensor=None):
             print(f"     {r['next_conversion']:4s}   low {r['low_cycles'][0]:3d}   {r['pulses']} rises"
                   f"   data {r['sample']}   next label {r['following']['sample']:+d}")
     return reports
-
-
-def simulate(out, tools, name, runs):
-    compiler, vvp, files = tools
-    machine, log = parallel.compile_network(compiler, vvp, files, out / name, runs[0].job.wires)
-    save(out / name / "build.json", log)
-    return machine.run(out / name / "replay", runs)
 
 
 def cooperate(out, tools, masks, book, public):
