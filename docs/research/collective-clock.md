@@ -717,3 +717,64 @@ the axioms. `show-check-clock-generic-01..02`
 rechecked the original generated Lean for
 the default tour and the four other clock
 edits without regenerating it.
+
+### Compile from a timing budget
+
+The best time has a simple form. Measure
+from the predicted arrival of rise 25,
+240 ticks after rise one reaches the tap.
+Let D bound a common extra delay in the
+low gap. Require all four labels from the
+entire returned word alone, for every
+integer delay in [0,D].
+
+**The minimum worst-case time to retained
+completion is D + 20 ticks.** Minimize
+uploaded listener words next.
+
+| D | Reference | First | Period | Count | Listener words |
+|---:|---|---:|---:|---:|---:|
+| 0 | Timer | 3 | 3 | 5 | 4 |
+| 1 | Timer | 4 | 4 | 4 | 4 |
+| 2 or more | New WAIT | 3 | 3 | 5 | 5 |
+
+On an A64 read at the largest slip, the
+word is complete **four clocks before
+rise 27 reaches the tap**. The shape of
+pulse 26 already distinguishes the longer
+program. This is an early retained word.
+Actual host inspection still waits until
+tick 1240.
+
+[Return](../../Pinwheel/Collective/SensorReturn.lean)
+closes the possible prefix loophole. A plan
+that distinguishes all classes even at zero
+delay must choose first 3 or 4, where every
+preliminary sample precedes selection.
+The prefix then gives no information about
+the delay either. `Plan.complete` relates
+separation by the full word to the simple
+three-bit rule above. [Margin](../../Pinwheel/Collective/SensorMargin.lean)
+gives the exact range for every plan.
+[Fast](../../Pinwheel/Collective/SensorFast.lean)
+proves both the lower bound and the choice
+at ties among **these three forms of
+listener**, including the 3-word variant.
+It concerns completion in the Ready model,
+not the first time a human with a scope
+can guess the answer.
+
+[Certificate](../../Pinwheel/Collective/SensorCertificate.lean)
+can check the concrete RX, nominal lookup,
+compressed answer, service deadline and a
+pair of whole words colliding at the first
+failing delay bound. A plan reacquiring the
+edge and covering every bound has no such
+pair. Large mathematical delays can violate
+the separate service deadline.
+
+`show-clock-proof-39..42` built these
+modules. Recheck with `lake --no-cache
+build Pinwheel.Collective.SensorCertificate
+Pinwheel.Collective.SensorFast`. See joint
+axiom checks in 41 and 42.

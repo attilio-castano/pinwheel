@@ -907,6 +907,10 @@ import Pinwheel.Collective.SensorAcquire
 import Pinwheel.Collective.SensorPair
 import Pinwheel.Collective.SensorDecode
 import Pinwheel.Collective.SensorCheck
+import Pinwheel.Collective.SensorReturn
+import Pinwheel.Collective.SensorMargin
+import Pinwheel.Collective.SensorCertificate
+import Pinwheel.Collective.SensorFast
 import Pinwheel.Collective.ReplayCircuit
 import Pinwheel.Collective.ReplayVote
 import Pinwheel.Collective.SevenEcho
