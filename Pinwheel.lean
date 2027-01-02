@@ -896,6 +896,7 @@ import Pinwheel.Collective.SensorWords
 import Pinwheel.Collective.SensorAcquire
 import Pinwheel.Collective.SensorPair
 import Pinwheel.Collective.SensorDecode
+import Pinwheel.Collective.SensorCheck
 import Pinwheel.Collective.SevenEcho
 import Pinwheel.Collective.SevenEchoTest
 import Pinwheel.Collective.SevenEchoTail

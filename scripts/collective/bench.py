@@ -16,7 +16,8 @@ from streaming_transport import QuadTransport
 from streaming_uart_peers import AbsoluteUartPeer, UartPlan
 from streaming_wire_cases import EdgeTrace, payloads
 
-from . import parallel
+from . import parallel, sensor_clock
+from .wires import instances
 from .toolchain import fresh, inputs, save, tool
 
 
@@ -63,6 +64,20 @@ def device():
         record = trace.close()
         save(out / "trace.json", record)
     print(record["edges"], "edges", record["sha256"])
+
+
+def pair(vvp, exe, out, name, trial):
+    def runner(label, n, *, scripted):
+        return instances(vvp, exe, out / label, n, scripted=scripted)
+    return sensor_clock.run(runner, name, trial)
+
+
+def watch(trial):
+    """Run the original sensor program and a second chip connected only to its clock."""
+    out, tools = local()
+    row = pair(tools[1], compile_chip(out, tools), out, "clock", trial)
+    save(out / "result.json", row)
+    return row
 
 
 def send_byte(host, chip, value, quarter=4):

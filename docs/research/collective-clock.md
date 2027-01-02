@@ -469,3 +469,52 @@ dependencies in `26/joint.log`. No proof
 of the physical link, synchronizer aperture,
 converter timing, emitted RTL or gate
 equivalence follows from these Lean results.
+
+### Check your edit
+
+```sh
+python3.12 -B scripts/demo-programs.py --clock
+python3.12 -B scripts/demo-programs.py --clock A64 --reader three --extra 1
+python3.12 -B scripts/demo-programs.py --clock A64 --reader four --extra 1
+python3.12 -B scripts/demo-programs.py --clock A64 --reader wait --extra 64
+```
+
+Use `--value` for a signed 24-bit sample,
+`--ready` for tick 256 through 840 of the
+script and `--lag` for a common shift of 0
+through 32 clocks. The extra gap affects
+the observer alone. The other choices for
+`--reader` are `early` and `full`. All
+five cases compile to the same target.
+
+Each run leaves both binary pin histories
+and a Lean file. It applies [check](../../Pinwheel/Collective/SensorCheck.lean)
+to the **specific** programs just exercised.
+The equality includes idle levels and
+enables, upload words, counts, pulse count,
+sample indices, completion bounds and RX.
+A legal but incorrect name passes only when
+it really does name that RX at nominal timing.
+An unrecognized word must lie outside all
+four nominal signatures. The proof relates
+the quoted numbers to the two-deep Ready
+model. The [Python harness](../../scripts/collective/demo_clock.py)
+provides the numbers and separately checks
+the Icarus runs.
+
+`show-clock-proof-27` built the check.
+`show-clock-edit-01` passed digitally but
+its generated Lean needed to expose the
+name predicate before deciding equality.
+`02..05` covered all five readers, both
+signed extrema and B32 outside the code.
+See `show-clock-claims-01`. The negative
+test `show-clock-negative-01` mutated one
+field at a time in the tour's Check.lean.
+All eight changes failed at the expected
+equality, covering upload, sample index,
+completion, RX, decoded name, delay, count
+and idle drive. `show-clock-edit-06` took
+11.6 s for the three-act RTL run with the
+clock tour. `show-check-clock-edit-06` checked
+the combined clock and repair claims.

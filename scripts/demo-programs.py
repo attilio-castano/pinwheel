@@ -11,9 +11,10 @@ import time
 from streaming_8x4_jane_street_behavior import succession
 from streaming_8x4_tt_rehearsal import digest, require
 from streaming_ready_hx711 import NEXT_CONVERSION, try_program
-from collective import (dial, dial_trials, echo, flow_layout, parallel,
+from collective import (demo_clock, dial, dial_trials, echo, flow_layout, parallel,
                         quiet, quiet_images, quiet_pins, quiet_trials, relay, showcase)
 from collective.bank import summary
+from collective.demo_checks import Checks
 from collective.bench import compile_chip, simulate
 from collective.toolchain import fresh, git, inputs, save, tool
 
@@ -36,6 +37,12 @@ def options():
     opt = p.add_mutually_exclusive_group()
     opt.add_argument("--speak", action="store_true", help="four successive images on one chip")
     opt.add_argument("--sensor", choices=NEXT_CONVERSION, help="select the next conversion")
+    opt.add_argument("--clock", nargs="?", const="tour", choices=("tour", *NEXT_CONVERSION),
+                     help="listen on PD_SCK alone, optionally choose the sender setting")
+    p.add_argument("--reader", choices=demo_clock.READERS, help="listener program (default three)")
+    p.add_argument("--value", type=int, help="signed 24-bit reading (default -123456)")
+    p.add_argument("--extra", type=int, help="extend the gap before rise 25 by 0–64 clocks")
+    p.add_argument("--ready", type=int, help="assert DOUT ready at tick 256–840 (default 600)")
     opt.add_argument("--repair", nargs=3, metavar=("LEFT", "RIGHT", "ACCEPT"),
                      help="two 6-bit requests and one 4-bit mask, e.g. 110001 111110 0010")
     opt.add_argument("--relay", nargs=2, metavar=("PULSE", "IDLE"),
@@ -53,12 +60,16 @@ def options():
     p.add_argument("--style", choices=("simple", "resident", "shortened"), help="ballot program")
     p.add_argument("--fault", type=int, help="faulty voter 1–7, 0 for none")
     p.add_argument("--wave", help="0 release or 1 sink, longer strings start at acceptance")
-    p.add_argument("--lag", type=int, help="honest tap delay in clocks")
+    p.add_argument("--lag", type=int, help="tap delay in clocks for --clock or --vote")
     p.add_argument("--late", type=int, help="delay the faulty tap to this honest voter one clock")
     p.add_argument("--listen", action="store_true", help="attach passive listener 8 at the second test")
     p.add_argument("--tag", help="fresh directory name under build/collective (default unique)")
     a = p.parse_args()
-    vote_options = (a.style, a.fault, a.wave, a.lag, a.late)
+    vote_options = (a.style, a.fault, a.wave, a.late)
+    clock_options = (a.reader, a.value, a.extra, a.ready)
+    if a.clock not in NEXT_CONVERSION and (any(x is not None for x in clock_options)
+                                           or a.lag is not None and a.vote is None):
+        p.error("Choose --clock A128, B32 or A64 with the clock options")
     if a.vote is None and (a.listen or any(x is not None for x in vote_options)):
         p.error("Use ballot options with --vote")
     if not a.repair and (a.book is not None or a.public or a.quiet):
@@ -72,8 +83,14 @@ def options():
         p.error("Use --low with --sensor or --vote")
     if a.sensor and a.low is not None and not 1 <= a.low <= 256:
         p.error("Choose 1–256 low clocks")
-    a.all = not (a.speak or a.sensor or a.repair or a.quiet_grid or a.identify or a.relay or a.vote is not None)
+    a.all = not (a.speak or a.sensor or a.clock or a.repair or a.quiet_grid or a.identify or a.relay or a.vote is not None)
     try:
+        if a.clock in NEXT_CONVERSION:
+            reader = a.reader or "three"
+            reading = -123456 if a.value is None else a.value
+            ready = 600 if a.ready is None else a.ready
+            trial = demo_clock.Trial(a.clock, reading, demo_clock.READERS[reader], a.extra or 0, a.lag or 0, ready)
+            a.clock = [(reader, trial)]
         if a.repair:
             a.repair = masks(a.repair, (6, 6, 4))
         if a.relay:
@@ -92,7 +109,7 @@ def options():
     return a
 
 
-def speak(out, tools, sequence=True, sensor=None):
+def speak(out, tools, checks, sequence, sensor, clock):
     _, vvp, _ = tools
     exe = compile_chip(out, tools)
     reports = {}
@@ -111,6 +128,10 @@ def speak(out, tools, sequence=True, sensor=None):
         for r in pair.values():
             print(f"     {r['next_conversion']:4s}   low {r['low_cycles'][0]:3d}   {r['pulses']} rises"
                   f"   data {r['sample']}   next label {r['following']['sample']:+d}")
+    if clock:
+        trials = demo_clock.tour() if clock == "tour" else clock
+        reports["clock"], proof = demo_clock.watch(out, vvp, exe, trials)
+        checks.add(proof)
     return reports
 
 
@@ -138,7 +159,7 @@ def single_edit(left, right):
     require(changes == [(2, 0, 1 << 96)], "Expected one changed START bit")
 
 
-def autonomous(out, tools, options):
+def autonomous(out, tools, options, claims):
     plans, groups, rows = {}, {}, []
     for label, m, book, lag in quiet_cases(options):
         net = flow_layout.install(*flow_layout.source(*m, book), lag=lag)
@@ -174,14 +195,14 @@ def autonomous(out, tools, options):
                                          reference_sha256=r["trace"]) for r in rows])
         require(history["trace_sha256"] == QUIET_SUITE, "Different pin records")
         print(f"     {history['chip_edges']:,} chip edges   {QUIET_SUITE}")
-    (out / "Check.lean").write_text("".join(checks), encoding="utf-8")
+    claims.add("".join(checks))
     print(f"     {c['commands']} commands including boot. No TX or host decisions. Read after tick 580.")
     print(f"     {c['service']:,} active port clocks. {c['wall']:,} clocks through release from cold.")
-    print("     Optional kernel checks in Check.lean. Timing faults are marked separately.", flush=True)
+    print("     Timing faults are marked separately.", flush=True)
     return rows
 
 
-def identify(out, tools, options):
+def identify(out, tools, options, claims):
     groups = dial_trials.groups()
     if options.identify != "all":
         name = ADVANCES[options.identify]
@@ -221,12 +242,12 @@ def identify(out, tools, options):
     c = rows[0]["cost"]
     print(f"     Each series uses {c['commands']} commands and {c['service']:,} active port clocks."
           f" {c['wall']:,} clocks from cold through release.")
-    (out / "Check.lean").write_text("".join(checks), encoding="utf-8")
+    claims.add("".join(checks))
     print("     Check.lean covers each installed transfer separately. RTL also checks reuse.")
     return rows
 
 
-def cooperate(out, tools, masks, book, public):
+def cooperate(out, tools, masks, book, public, claims):
     layout = "public" if public else "flow"
     runs = [parallel.Run(flow_layout.install(*flow_layout.source(*m, book), layout)) for m in masks]
     budget = runs[0].job.budget()
@@ -245,10 +266,9 @@ def cooperate(out, tools, masks, book, public):
                      f"    ({job}, {crew}, {'true' if r['answer'] else 'false'}) := by",
                      "  decide +kernel", ""])
         rows.append(r)
-    (out / "Check.lean").write_text("\n".join(lean), encoding="utf-8")
+    claims.add("\n".join(lean))
     c = rows[0]["cost"]
     print(f"     {c['commands']} commands on a fixed schedule, no intermediate address read")
-    print("     Optional Lean calculation written to Check.lean", flush=True)
     return rows
 
 
@@ -282,7 +302,7 @@ def survive(out, tools, trials):
     return rows
 
 
-def forward(out, tools, roles):
+def forward(out, tools, roles, claims):
     print("III  Send the answer to device 8", flush=True)
     run = relay.install(roles)
     chips, = simulate(out, tools, "relay", [run])
@@ -298,8 +318,7 @@ def forward(out, tools, roles):
     print(f"     Agreement {roles.agrees}. Agreement and handoff {roles.publishes}.")
     if not roles.publishes or roles.words > 18:
         print(f"     Try --relay {relay.repair(roles).pulse:07b} 0000000 for a nearest 18-word solution.")
-    (out / "Check.lean").write_text(relay.claim(run, result))
-    print("     Edit check written to Check.lean. Run Lean separately.")
+    claims.add(relay.claim(run, result))
     return result
 
 
@@ -318,19 +337,23 @@ def main():
                 tools={str(x): digest(x) for x in (compiler, vvp)})
     save(out / "inputs.json", info)
     reports = {}
-    if a.speak or a.sensor or a.all:
+    claims = Checks()
+    if a.speak or a.sensor or a.clock or a.all:
         sensor = ("B32", 4) if a.all else ((a.sensor, a.low or 4) if a.sensor else None)
-        reports.update(speak(out, tools, a.speak or a.all, sensor))
+        reports.update(speak(out, tools, claims, a.speak or a.all, sensor, "tour" if a.all else a.clock))
     if a.quiet or a.quiet_grid or a.all:
-        reports["quiet"] = autonomous(out, tools, a)
+        reports["quiet"] = autonomous(out, tools, a, claims)
     elif a.identify:
-        reports["identify"] = identify(out, tools, a)
+        reports["identify"] = identify(out, tools, a, claims)
     elif a.repair:
-        reports["repair"] = cooperate(out, tools, [a.repair], a.book, a.public)
+        reports["repair"] = cooperate(out, tools, [a.repair], a.book, a.public, claims)
     if a.relay:
-        reports["relay"] = forward(out, tools, a.relay)
+        reports["relay"] = forward(out, tools, a.relay, claims)
     if a.vote or a.all:
         reports["vote"] = survive(out, tools, showcase.ballots() if a.all else [(a.vote, None)])
+    if claims.cases:
+        claims.write(out)
+        print("     Optional Lean checks in Check.lean", flush=True)
     require(files == inputs(None, None)["rtl"] and
             all(digest(Path(path)) == value for path, value in info["tools"].items()), "Inputs changed")
     elapsed = round(time.monotonic()-start, 3)
