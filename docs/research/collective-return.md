@@ -188,3 +188,37 @@ A clock stuck low can leave the guard waiting.
 Local `flow-proof-318..321`, standard axioms.
 Check both the digital installation and
 counterexamples independently.
+
+## A repeated connection to test
+
+Give each deadline B one listener mask. A site
+listens in that slot precisely if its bit in the
+corresponding table row is zero. On the selected
+vote this loads a register whose ready sites are
+the ones of that row. Keep both renewal markers.
+After the row window each ready site can retire
+on its own A vote at the time of its index. Keep a
+last, always eligible site for the empty row. Have
+a third program look for the first **occupied**
+date starting immediately after the row window.
+All sites that heard the earlier B should be out
+of range. Try this to assign an available standby
+crew to the first uncovered job. Include the
+all-covered row, without an unnecessary repair.
+
+This would compose a query for absence with one
+for presence. Unlike forwarding a measured edge,
+both connections should put the next signal at a
+new strobe time. Try the most unfavorable allowed
+delays at each stage together. Test the opposite
+predictions of omitting the skip, renewing the
+wrong side and processing every vacancy.
+
+Use [the same limits](#comparison). Verify every
+program separately against the addition of a
+fresh always-ready sender **only** in the
+reference calculation. The physical connection
+must have no such sender. Account for the
+different wire waveforms during drain. No
+numerical answers, private dates, phantom voter
+or data-dependent script length in the installer.

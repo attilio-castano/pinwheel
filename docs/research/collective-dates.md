@@ -471,3 +471,17 @@ spare-pad limits and instruction depth. Compare
 word, service, wiring, latency and chip counts
 to the separate-copy placement. Retain the
 original timing tests. Same limits as above.
+
+### Can the host go completely quiet?
+
+Compare scheduled STARTs to simultaneous ones.
+Try one or more silent pulse rows before the
+stream, to pay the entire alignment cost before
+waiting. Can every START frame end before the
+first input pulse, with all host ports deselected
+until the last possible output? Include adapters
+and the RX arm time where possible. Use the same
+timing checks, and charge idle alignment, joined
+upload padding and maximum program length.
+Distinguish from both preplanned service and
+host interpretation of intermediate results.
