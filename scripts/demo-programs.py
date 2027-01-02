@@ -4,7 +4,6 @@ Uses the existing Python host and a local copy of Icarus Verilog. No board,
 netlist, proof assistant, web server or network connection is required.
 """
 import argparse
-from dataclasses import asdict
 import time
 
 from streaming_8x4_jane_street_behavior import succession
@@ -144,8 +143,7 @@ def speak(out, tools, checks, sequence, sensor, clock):
         reports["speak"] = evidence
         checks.add("speak", personalities(evidence["cases"]))
         scripts = (protocols.uart(), protocols.i2c(), protocols.spi(), protocols.jtag())
-        calendar = script_pins.series((out / "speak.bin").read_bytes(), scripts)
-        save(out / "speak-calendar.json", [asdict(r) for r in calendar])
+        calendar = script_pins.check_recording(out / "speak.bin", scripts)
         checks.add("speak", source_check.uploads(scripts, (c["image"] for c in evidence["cases"])))
         print("I    One chip, one cold reset", flush=True)
         for c, run in zip(evidence["cases"], calendar, strict=True):

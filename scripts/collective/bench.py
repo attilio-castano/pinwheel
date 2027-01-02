@@ -94,8 +94,13 @@ def certify(*scripts):
 
 
 @contextmanager
-def device():
-    """Keep the same powered chip, queue and host through all the loads."""
+def device(*scripts):
+    """Keep one powered chip, queue and host through all the loads.
+
+    Optionally give the expected scripts in upload order. On normal exit
+    check one successful START per image on the ordinary quad schedule.
+    Keep the raw trace even if replay fails. Omit scripts for other sessions.
+    """
     out, tools = local()
     exe = compile_chip(out, tools)
     trace = EdgeTrace(out / "pins.bin")
@@ -107,6 +112,9 @@ def device():
     finally:
         record = trace.close()
         save(out / "trace.json", record)
+    if scripts:
+        from .script_pins import check_recording
+        check_recording(out / "pins.bin", scripts)
     print(record["edges"], "edges", record["sha256"])
 
 

@@ -230,3 +230,60 @@ include the important negative observations.
 | `run-01..05`, `run-09..11`, `run-13` | Fixed the warm boundary and the historical SNI report reader. Matched the four-program RTL recording. On each backend matched 64 sensor and listener recordings and 14 completed SNI runs. Changes to a sample, enables, BUSY, a source or the script count were caught. 93 targeted tests passed. |
 | `compat-01..05` | Recalculated the migration constants independently from the earlier clean checkout. An earlier tally of 626 omitted 288 images in four joined networks. All 18 comparisons included them. |
 | `guide-01..04` | Executed the guide through the first-low sample at +26 and checked the quoted connected run. |
+
+### Checking a serviced program
+
+The [same replay](../../scripts/collective/script_pins.py) now checks
+both Speak and the [user's own serial session](../programmability/flow.md#change-protocols-without-a-reset).
+In `collective-clean-03/flow-switch-01..03`, a UART quarter-bit time of
+five followed by SPI produced 6,608 RTL edges. Running with and without
+the optional check gave the same trace,
+`89e4f658a6453d27a1a70c4caad9df70440cb07471204ef0e2aca7a61536c9ab`.
+`04` rejected a different upload, a missing script and an extra script.
+Each kept the raw pins. None produced a checked calendar. `05` checked
+the timeline and contact regressions. `07` checked all six guide blocks.
+
+`06` crossed the 32-bit queue boundaries in both directions, including
+the first bit after a full two-entry queue. For each of six modes it
+loaded 14 programs without a reset. It varied the earlier idle drive,
+zero count, last-bit override, open drain, inversion, capture and
+unconditional wait. Use the same RTL setup as the guide. No external
+peer drives the two pulled-up inputs here.
+
+```python
+from collective.flow import Every, Hold, Script, Wait
+from collective.bench import device
+
+modes = (
+    Every(3, at=1),
+    Every(3, at=1, sample=0, drive=("0", "-1"), last=("00", "-10")),
+    Every(3, at=1, send=1, drive=("", "1"), last=("00", "110"), invert=True, drain=True),
+    Every(3, at=1, sample=1, send=2, drive=("11", ""), last=("110", "010")),
+    Every(4, at=2, sample=0, send=0, drive=("0", "0-1"), until="11", within=1, drain=True),
+    Every(5, at=2, sample=1, drive=("-1", "0"), until="", within=1),
+)
+counts = (0, 1, 2, 31, 32, 33, 63, 64, 65, 96, 97, 127, 128, 129)
+
+def program(mode, i):
+    before = ((Wait("1", within=2), Hold(4, "-0", change=(2, "0"))), (Wait(""),), ())
+    after = ((), (Wait("11", drive="0", within=1),), (Hold(5, "0"),))
+    return Script(*before[i], mode, *after[i], idle=("", "1-0", "-00")[i])
+
+for i, mode in enumerate(modes):
+    scripts = [program(mode, j % 3) for j in range(len(counts))]
+    with device(*scripts) as (host, chip):
+        for script, n in zip(scripts, counts, strict=True):
+            bits = () if mode.send is None else tuple((7*j+i) % 13 < 6 for j in range(n))
+            image = host.load(script.compile())
+            transfer = image.submit(bits, bit_count=n).finish()
+            assert transfer.release is not None
+            assert len(transfer.rx_bits) == (0 if mode.sample is None else n)
+```
+
+Expect 31,150, 34,873, 35,611, 38,094, 38,093 and 34,873 chip edges.
+Concatenating the six `pins.bin` files in program order gives SHA-256
+`8b4e2e8ddec4943132aa9784a8b55fa9d3a3a8063328147be133407b63293286`.
+`flow-switch-08` ran the block above from this page and reproduced
+that digest. This checks the measured service times. It imposes no
+limit on the time a different host may spend servicing the same
+transfers.

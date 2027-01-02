@@ -208,6 +208,57 @@ SNI transmit only**. Five clocks per bit assumes a locked 50 MHz core
 and timely refills. Six requires 60 MHz, above the physical design
 target. Neither is a measured link or a complete Ethernet interface.
 
+## Change protocols without a reset
+
+This example needs the [RTL tools and Lean](README.md). Choose a
+UART quarter-bit time `q` in both the program and the simulated peer.
+Receive a byte and load a duplex SPI program into the same chip.
+
+```python
+from collective.bench import certify, connect, device, send_byte
+from collective.protocols import spi, uart
+from streaming_uart_compile import project
+
+q = 5
+serial, shift = uart(quarter=q), spi()
+certify(serial, shift)
+
+with device(serial, shift) as (host, chip):
+    armed = host.load(serial.compile()).submit(bit_count=8)
+    send_byte(host, chip, 0x96, quarter=q)
+    first = armed.finish()
+    byte = project(first.rx_bits, fault=first.terminal.fault)
+    assert byte.payload_valid and byte.value == 0x96
+    print(hex(byte.value))
+
+    chip.device = None
+    bus = host.load(shift.compile())
+    bits = connect(chip, "spi", 64)
+    second = bus.submit(bits, bit_count=64).finish()
+    assert second.release is not None
+    chip.device.check(second.rx_bits)
+    print(len(second.rx_bits))
+```
+
+The arguments to `device` declare what you expect to observe. The
+host still sends the actual words via `load`. `finish()` services
+the queues, drains the reply and releases a successful transfer.
+The serial peer detaches before the SPI peer takes over.
+
+Check the printed directories. `certify` compares each script with
+the decoded words in Lean. `device` records `pins.bin`. On normal
+exit it reconstructs the uploads and credit times from the serial
+frames and checks the observed execution against the scripts before
+writing `pins-calendar.json`. For this example the first UART data
+sample is at +200. SPI waits 235 ticks for service and retains at
++834. Each time is relative to that program's own accepted START.
+
+Try changing **only** the expected first argument of `device` to
+`uart(quarter=4)`. The byte can still be right. The upload check
+catches the wrong claim. The automatic check expects a cold reset
+followed by one successful transfer per upload on the standard quad
+port. For a different session use `device()` and inspect the raw trace.
+
 ## What the tools check
 
 1. `compile()` emits the existing checked image. `inspect(count)`

@@ -4,11 +4,14 @@ A common zero of time works for a cold start and for a change of program.
 For serviced transfers the observed, admitted bulk exchanges give the
 credit calendar. This checks the effects of service, not its feasibility.
 """
+from dataclasses import asdict
+
 from streaming_transport import Opcode, command, decode_request, decode_response, require_accepted
 
 from .bank import FIELDS, Trace
 from .checks import match, require
 from .slots import ACCEPT
+from .toolchain import save
 
 
 def compare(name, run, trace, rx):
@@ -65,17 +68,23 @@ def series(records, scripts):
     """One WRITE sequence, COMMIT, START, service and RELEASE per script."""
     events = iter(frames(records))
     results, before = [], ""
+
+    def take(i, operation):
+        frame = next(events, None)
+        require(frame is not None, f"Missing {operation} for script {i}")
+        return frame
+
     for i, script in enumerate(scripts):
         image = script.compile()
         for j, word in enumerate(image.words):
-            _, req, _ = next(events)
+            _, req, _ = take(i, f"WRITE {j}")
             require(req == command(req.sequence, Opcode.WRITE, address=j, word=word),
                     f"Bad upload for script {i}, word {j}")
-        _, req, _ = next(events)
+        _, req, _ = take(i, "COMMIT")
         require(req == command(req.sequence, Opcode.COMMIT, count=len(image.words),
                                idle_levels=image.idle_levels, idle_enabled=image.idle_enabled),
                 f"Different COMMIT for script {i}")
-        start, req, owner = next(events)
+        start, req, owner = take(i, "START")
         require(req.opcode == Opcode.START and owner.busy, "Expected START")
         count = req.payload >> 96 & 65535
         ready, tx, rx = {}, "", ""
@@ -116,3 +125,10 @@ def series(records, scripts):
         before = script.idle
     require(results and next(events, None) is None, "Different number of scripts")
     return results
+
+
+def check_recording(path, scripts):
+    """Write the actual service and timing only after the entire sequence agrees."""
+    runs = series(path.read_bytes(), scripts)
+    save(path.with_name(path.stem+"-calendar.json"), [asdict(run) for run in runs])
+    return runs

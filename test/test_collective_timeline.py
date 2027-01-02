@@ -2,6 +2,7 @@
 from itertools import product
 from pathlib import Path
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
@@ -10,7 +11,7 @@ from collective import protocols, seven
 from collective.bank import FIELDS, Trace
 from collective.calendar import execute
 from collective.flow import Every, Hold, Script, Wait
-from collective.script_pins import compare
+from collective.script_pins import check_recording, compare
 
 
 class Timeline(unittest.TestCase):
@@ -96,6 +97,15 @@ class Timeline(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 compare("source", run, tr, "0")
             records[FIELDS+index] ^= 1
+
+    def test_missing_program(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "pins.bin"
+            path.write_bytes(b"")
+            with self.assertRaisesRegex(RuntimeError, "Missing WRITE 0 for script 0"):
+                check_recording(path, [protocols.uart()])
+            self.assertFalse((path.parent / "pins-calendar.json").exists())
+            self.assertEqual(path.read_bytes(), b"")
 
     def test_invalid(self):
         p = Script(Every(3, at=1, sample=0))
