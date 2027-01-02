@@ -10,11 +10,11 @@ data-dependent completion. Use reference() only for checking a finished run.
 """
 from dataclasses import dataclass, replace
 
-from streaming_ready_compile import lower
 from streaming_wire_cases import require
 
 from . import bank, duplex_install, duplex_raw
 from .bank import Tap
+from .contacts import Script
 from .duplex_install import ORIGIN
 from .feedback_pins import START
 from .flow import Program, natural
@@ -23,7 +23,7 @@ from .flow_date_emit import emit
 from .flow_date_install import Prefix
 from .flow_dates import Date
 from .lanes import TAG
-from .programs import HALT
+from .contacts import Script
 
 
 @dataclass(frozen=True)
@@ -94,9 +94,9 @@ class Exit:
         provided = []
         for i, j in found.items():
             k = base+q+i
-            start, halt = images[k].source.instructions
-            require(halt == HALT, "Unexpected detector tail")
-            images[k] = lower([start, *emit(s.clock, s.units[j].offsets, 1), HALT])
+            hold = duplex_install.detector()
+            require(images[k] == Script(hold).compile(), "Expected the original detector")
+            images[k] = Script(hold, *emit(s.clock, s.units[j].offsets, 1)).compile()
             provided.append((j, Tap(k, 1)))
 
         plans = bank.plans(images)

@@ -24,6 +24,9 @@ class Author(unittest.TestCase):
         self.assertEqual(s.bounds(), (0, 0, 1, 2))
         self.assertEqual((s.layout.ports, s.layout.nets, s.layout.depth), ({"a": 3, "b": 3}, 3, 2))
         self.assertEqual([len(im.words) for im in program.images], [6, 6, 4, 4, 3])
+        self.assertEqual(tuple(p.compile() for p in program.scripts), program.images)
+        probe, = program.scripts[-1].inspect(1).questions
+        self.assertEqual((probe.first.earliest, probe.last.latest), (s.sample-90,)*2)
         for a, b in product(range(4), repeat=2):
             values = {"a": a, "b": b}
             unused = sorted(set(range(4)) - {a, b})
@@ -41,7 +44,8 @@ class Author(unittest.TestCase):
     def test_same_calendar_one_count(self):
         with patch.object(Layout, "evaluate", side_effect=AssertionError("Host evaluated the result")):
             program = radio()
-            with patch("collective.flow_date_install.lower", side_effect=AssertionError("Recompiled")):
+            with patch("collective.contacts.Script.compile", side_effect=AssertionError("Recompiled")), \
+                    patch("collective.contacts.lower", side_effect=AssertionError("Reassembled")):
                 old, new = (program.load({"a": 2, "b": b}) for b in (2, 0))
         self.assertEqual(old.wires, new.wires)
         self.assertEqual(old.budget(), new.budget())

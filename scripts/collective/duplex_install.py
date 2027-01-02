@@ -6,18 +6,16 @@ port families advance at different rates. See collective-language.md.
 
 from dataclasses import dataclass
 
-from streaming_ready_compile import Cell, Guard
 from streaming_wire_cases import require
 
 from . import bank
-from .arbitration_pins import OPEN, stream, tx
-from .bank import Tap
-from .cadence_pins import ACCEPT, receiver
+from .contacts import Every, Script
 from .duplex import Tape
 from .feedback_pins import START
-from .lanes import TAG
+from .slots import ACCEPT, TAG, Tap
 
 ORIGIN = 350
+OPEN = ((), ())
 
 
 @dataclass(frozen=True)
@@ -67,20 +65,35 @@ class Installation:
                     edges=sum(736+self.length//k for k in self.periods))
 
 
+def detector():
+    """A private hold ends at its first double sink. The next step
+    may hold here again, or use the resulting date on a different pad.
+    """
+    return Every(12, at=10, drive=("0", ""), until="00")
+
+
+def scripts(teams):
+    """A TX port for each site and three strobes, followed by the listeners."""
+    data = Every(4, at=1, send=0, drain=True)
+    gate = Every(4, at=1, send=0, drain=True, drive=("0", "-0"))
+    send = Script(data, idle="0")
+    answer = Script(Every(4, at=2, drive=("0", ""), until="11"))
+    measure = Script(Every(4, at=2, drive=("", "0"), until="11"), idle="-0")
+    read = Script(Every(4, at=2, until="-0", sample=0))
+    return ((send,)*teams + (Script(gate), send, Script(gate)) +
+            (answer,)*teams + (Script(detector()),)*teams + (measure, Script(data), read))
+
+
 def install(c, *, y_delay=0, x_delay=0, marker_lag=0, table_lag=0):
     """Compile a split tape to images, taps, fixed requests and the common end tick."""
     q, n, t = c.teams, c.active, c.period
     # Port order matters for checking a single edited data bit.
     words = [c.private(i) for i in range(q)]+[c.strobe, c.marker, c.measure]
-    gates = {q, q+2}
-    images = [tx(1, 2, 1, 2) if i in gates else tx(idle=1) for i in range(q+3)]
+    images = tuple(s.compile() for s in scripts(q))
     times = [2*ORIGIN+2*(i == q+1) for i in range(q+3)]
     lengths = list(map(len, words))
-    base = len(images)
-    images += [stream(Cell(low_enabled=1), Guard(3, 3))]*q
-    images += [stream(Cell(low_cycles=9, low_enabled=1), Guard(3, 0))]*q
-    meter = len(images)
-    images += [stream(Cell(high_enabled=1), Guard(3, 3), idle=2), tx(), receiver()]
+    base = len(words)
+    meter = base+2*q
     lengths += [n+1]*(2*q+1)+[len(c.table), 1]
     periods = (1,)*base+(2,)*(2*q+3)
     bus = (Tap(q+1, 0),)+tuple(Tap(base+i, 0) for i in range(q))
@@ -100,5 +113,5 @@ def install(c, *, y_delay=0, x_delay=0, marker_lag=0, table_lag=0):
         bank.close(plan, TAG, 2*release//periods[i], int(i == len(plans)-1))
     length = max(p.end*k for p, k in zip(plans, periods, strict=True))
     length += length % 2
-    return Installation(c, tuple(images), tuple(wires), tuple(plans), periods, length,
+    return Installation(c, images, tuple(wires), tuple(plans), periods, length,
                         tuple(words), tuple(times))

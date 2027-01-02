@@ -5,17 +5,16 @@ absent from the host plan. All ports have fixed times from reset.
 """
 from dataclasses import dataclass, replace
 
-from streaming_ready_compile import Cell, Guard, Instruction, Pins, lower
 from streaming_wire_cases import require
 
 from . import bank, duplex_install
 from .bank import Tap
 from .checks import natural
+from .contacts import Every, Script, Wait
 from .duplex_install import ORIGIN
 from .flow import Program
 from .flow_date_install import Prefix
 from .flow_return import Handoff
-from .programs import HALT
 from .slots import ACCEPT, TAG, price
 
 
@@ -37,9 +36,9 @@ class Delays:
 
 
 def adapter(hit):
-    trigger = Instruction("stream", Cell(), Guard(3, 2 if hit else 3))
-    mark = Instruction("drive_wait", guard=Guard(), pins=Pins(enabled=1))
-    return lower([trigger, mark, HALT])
+    # After the trigger, mark for the two ticks of an unconditional wait.
+    return Script(Every(4, at=2, until="01" if hit else "11"),
+                  Wait("", drive="0")).compile()
 
 
 @dataclass(frozen=True)

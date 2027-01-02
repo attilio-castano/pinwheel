@@ -174,6 +174,13 @@ class Script:
         object.__setattr__(self, "idle", idle)
         object.__setattr__(self, "fault", fault)
 
+    def delayed(self, ticks):
+        """Spend a fixed interval with outputs released before starting."""
+        integer(ticks, 0, 62*514, "Initial delay")
+        if ticks == 0:
+            return self
+        return Script(Hold(ticks), *self.steps, idle=self.idle, fault=self.fault)
+
     def compile(self):
         """Lower to an ordinary checked upload. No host I/O."""
         idle, enabled = _bits(self.idle, 3)

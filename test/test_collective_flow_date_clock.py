@@ -10,7 +10,7 @@ from collective.flow import Program, Slot, Vote
 from collective.flow_date_attach import Exit
 from collective.flow_date_clock import Schedule, Timing, replay
 from collective.flow_date_emit import emit, segments
-from collective.flow_date_install import counts, install, wait
+from collective.flow_date_install import compile_dates, counts, install
 from collective.flow_date_pins import wave_at
 from collective.flow_dates import Date, Gap, arrange, first_free
 
@@ -95,12 +95,14 @@ class Clocks(unittest.TestCase):
         for plan in b.plans:
             self.assertEqual(plan.frames[0][0], 0)
             self.assertEqual(set(bank.encode(plan, b.length)[245:b.release]), {"P"})
+        source = compile_dates(s).scripts[0]
+        self.assertEqual(source.compile(), a.images[0])
         for n in (4, 5, 513, 514, 515, 1031):
-            x = wait(a.images[0], n)
+            x = source.delayed(n).compile()
             self.assertEqual(sum(row.cell.low_cycles+row.cell.high_cycles+2
                                  for row in x.source.instructions[:-3]), n)
-        with self.assertRaisesRegex(RuntimeError, "No room"):
-            wait(a.images[0], 62*514)
+        with self.assertRaisesRegex(ValueError, "64 available rows"):
+            source.delayed(62*514).compile()
 
     def test_emit(self):
         for c in (Timing(), Timing(12, 2, 1), Timing(18, 8, 1)):
@@ -111,7 +113,7 @@ class Clocks(unittest.TestCase):
                 length = c.width+c.step*max(offsets)
                 trace = bytes(sum(1 << k for k, t in enumerate(offsets)
                                   if t*c.step <= x < t*c.step+c.width) for x in range(length))
-                rows = emit(c, offsets)
+                rows = (row for hold in emit(c, offsets) for row in hold.rows())
                 self.assertEqual(b"".join(bytes([r.cell.low_enabled])*(r.cell.low_cycles+1)+
                                           bytes([r.cell.high_enabled])*r.cell.high_cycles+
                                           bytes([r.cell.low_enabled]) for r in rows), trace)
