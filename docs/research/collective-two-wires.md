@@ -83,3 +83,48 @@ change images mid-run. Distinguish installed
 program theorems from evidence for the warm
 host sequence. No claim about actual pin
 timing. No change to the competition candidate.
+
+## The six necessary paths
+
+A WAIT for the first low consumes the samples
+from arming through contact. A receive consumes
+one sample. The seven programs together require
+
+    0 → 1    1 → 2    2 → 3    3 → 5    4 → 6    5 → 6
+
+on the receivers' first inputs. In each of
+these windows only the indicated sender can
+possibly be active. For any set of connections
+the observed high bit is therefore
+
+    (sender omitted) OR (original high bit).
+
+This formula includes the case of delays through
+three on the marker-to-reader path. To see why
+each connection matters, use the low at contact,
+or use the all-zero table for the final read.
+
+[Support](../../Pinwheel/Collective/SingleBusSupport.lean)
+proves `essential` in both directions. The
+converse concerns these observations of the
+specified transmissions for all rules. It
+does not exclude computing some answers with
+fewer connections or a different schedule.
+
+[Roles](../../Pinwheel/Collective/SingleBusRoles.lean)
+now uses just this contract. [Pins](../../Pinwheel/Collective/SingleBusPins.lean)
+uses the ordinary bank sampler. Each driver may
+reach at most one lane per receiver, keeping
+the spare lane high at the final contact.
+[Closed](../../Pinwheel/Collective/SingleBusClosed.lean)
+proves the full result for every such wiring
+that keeps the six paths on input zero.
+On other clocks even a high input can become
+low. The proof permits a different history
+on both samplers.
+
+Local `two-proof-01..04` and `show-check-two-01`.
+The first joint import at 01 ran before the
+object was ready. 01a checked both results
+after the build. Standard axioms. The old
+seven-case tour proof passed unchanged.

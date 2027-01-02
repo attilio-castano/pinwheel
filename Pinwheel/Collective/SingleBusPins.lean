@@ -2,32 +2,47 @@ import Pinwheel.Collective.SingleBusRoles
 import Pinwheel.Collective.ReplayCircuit
 import Pinwheel.Collective.BankPins
 
-/-! Wire the ordinary Ready steps with the replay sampler. Input 1
-floats high. The only connections on input 0 are from the six
-drivers' first outputs, including the local one where present. -/
+/-! Wire the ordinary Ready steps with the replay sampler. Check
+connections at the instructions that consume them. A given output
+can be visible on at most one input of the same receiver. -/
 namespace Pinwheel.Collective.SingleBus
 
 open Program.StreamingReady
 
-def links (b : Board) (j : Port) : Bank.Pair Port :=
-  ⟨(List.finRange 6).map fun i => ⟨i.castSucc,0,b.lag i.castSucc j⟩,[]⟩
+structure Wiring where
+  front : Reach
+  back : Reach
+  keep : Keeps front
+  single : ∀ i j, front i j → back i j = false
+
+def one : Wiring where
+  front i _ := decide (i.val < 6)
+  back _ _ := false
+  keep _ h := decide_eq_true (Nat.lt_succ_of_le h)
+  single _ _ _ := rfl
+
+def taps (b : Board) (j : Port) (path : Reach) : Bank.Line Port :=
+  ((List.finRange 7).filter (fun i => path i j)).map (fun i => ⟨i,0,b.lag i j⟩)
+
+def links (b : Board) (j : Port) (w : Wiring := one) : Bank.Pair Port :=
+  ⟨taps b j w.front,taps b j w.back⟩
 
 def past (pads : Replay.Timeline Port Pins) (t d : Nat) (i : Port) :=
   if d ≤ t then pads i (t-d) else {}
 
-def resolve (b : Board) (pads : Replay.Timeline Port Pins) (j : Port) (t : Nat) :=
-  Bank.sample (links b j) (past pads t)
+def resolve (b : Board) (w : Wiring) (pads : Replay.Timeline Port Pins) (j : Port) (t : Nat) :=
+  Bank.sample (links b j w) (past pads t)
 
 def levels (v : Bool) := BitVec.ofNat 2 (v.toNat + 2)
 
 def pins (f : Table) (x : Address) (b : Board) (q : Pitch) : Replay.Timeline Port Pins :=
   fun i t => output (intent f x b q i t)
 
-variable (f : Table) (x : Address) (b : Board) (q : Pitch) (i j : Port) (t d : Nat)
+variable (f : Table) (x : Address) (b : Board) (q : Pitch) (w : Wiring) (i j : Port) (t d : Nat)
 
 theorem causal (a c : Replay.Timeline Port Pins) (t : Nat) (eq : Replay.Through t a c)
-    (j : Port) : resolve b a j t = resolve b c j t := by
-  apply congrArg (Bank.sample (links b j))
+    (j : Port) : resolve b w a j t = resolve b w c j t := by
+  apply congrArg (Bank.sample (links b j w))
   funext d i
   simp only [past,eq i (t-d) (Nat.sub_le t d)]
 
@@ -48,11 +63,23 @@ theorem lagged :
   rw [past,if_neg e,show t-d = 0 by omega,unplugged]
   rfl
 
-theorem sampled : resolve b (pins f x b q) j t = levels (line b (intent f x b q) j t) := by
-  have e : Bank.high (past (pins f x b q) t) (links b j).x = line b (intent f x b q) j t := by
-    apply Bool.eq_iff_iff.mpr
-    simp [Bank.high,links,line,List.all_eq_true,sinking,lagged]
-  rw [resolve,Bank.sample,e]
-  rfl
+theorem sampled (path : Reach) :
+    Bank.high (past (pins f x b q) t) (taps b j path) =
+      observe path b (intent f x b q) j t := by
+  apply Bool.eq_iff_iff.mpr
+  simp [Bank.high,taps,observe,List.all_eq_true,sinking,lagged]
+  grind
+
+theorem primary :
+    (resolve b w (pins f x b q) j t)[0] = observe w.front b (intent f x b q) j t := by
+  rw [resolve,Bank.sample,links]
+  simp only [sampled]
+  exact (by decide +kernel : ∀ v u : Bool, (BitVec.ofNat 2 (v.toNat + 2*u.toNat))[0] = v) _ _
+
+theorem delivered :
+    resolve b w (pins f x b q) 6 (sample x b q) = levels (f (boardBit b x q)) := by
+  have used : w.front 5 6 = true := w.keep 5 (by decide)
+  have clear := w.single 5 6 used
+  simp [resolve,Bank.sample,links,sampled,onData,used,clear,levels]
 
 end Pinwheel.Collective.SingleBus

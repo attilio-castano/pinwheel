@@ -1,4 +1,5 @@
 import Pinwheel.Collective.SingleBusPages
+import Pinwheel.Collective.SingleBusSupport
 
 /-! The five short pulses, the table and the sampler. Establish exactly
 what they consume and produce under the proposed bus history. -/
@@ -15,7 +16,7 @@ def saved (f : Table) (x : Address) (b : Board) (i : Port) (q : Pitch) : Sensor.
 
 structure Given (h : Sensor.Device a p) (f : Table) (x : Address) (b : Board) (i : Port) (q : Pitch) : Prop
     extends Loaded h (source f i q) (count x i) where
-  raw : ∀ u, Sensor.raw h u = line b (intent f x b q) i u
+  reads : Reads f x b q i (Sensor.raw h)
 
 variable {a : Nat} {p : Program} {h : Sensor.Device a p}
   {q : Pitch} {f : Table} {x : Address} {b : Board} {i : Port} {j : BitVec 7}
@@ -24,12 +25,12 @@ theorem wings (q : Pitch) : ∀ k : Port, k.val < 5 → endAt k q ≤ arm k q + 
   cases q <;> decide +kernel
 
 theorem Given.listen (z : Given h f x b i q) (k : Port) (src : k.val < 5)
-    (ok : Silent h (arm k q+1) j (count x i)) (op : p.fetch j.toNat = some waitLow) :
+    (dst : receiver k = i) (ok : Silent h (arm k q+1) j (count x i)) (op : p.fetch j.toNat = some waitLow) :
     Silent h (contact x b k i q+3) (j+1) (count x i) := by
   have sep := separate x b k i q (by omega)
   have room := wings q k src
   have lo : arm k q ≤ contact x b k i q := Nat.le_trans sep.1 (Nat.le_add_right _ _)
-  exact ok.wait op lo (by omega) (fun u l r => (z.raw u).trans (first f x b k i q src l r))
+  exact ok.wait op lo (by omega) (z.reads.waitFor k src dst)
 
 theorem sent {t : Nat} (src : i.val < 5) (sentAt : t = lead x b i q)
     (run : Report h.state (pulse t) (t+4) (.collecting [])) :
@@ -49,7 +50,7 @@ theorem Given.event0 (z : Given h f x b 0 q) :
 theorem Given.event1 (z : Given h f x b 1 q) :
     Report h.state (intent f x b q 1) (stop x b 1 q) (saved f x b 1 q) := by
   have pause := z.silent.pause (w:=166) (z.atRow rfl) (by decide) (by decide)
-  have heard := z.listen 0 (by decide) pause (z.atRow rfl)
+  have heard := z.listen 0 (by decide) rfl pause (z.atRow rfl)
   have moved := heard.delay 1 q (by decide) (z.atRow rfl)
   have out := moved.fire (d:=19) (by decide) (by decide) (z.atRow rfl) (z.atRow rfl) z.idle
   refine sent (h:=h) (by decide) ?_ out
@@ -60,7 +61,7 @@ theorem Given.event1 (z : Given h f x b 1 q) :
 theorem Given.event2 (z : Given h f x b 2 q) :
     Report h.state (intent f x b q 2) (stop x b 2 q) (saved f x b 2 q) := by
   have pause := z.silent.pause (w:=190) (z.atRow rfl) (by decide) (by decide)
-  have heard := z.listen 1 (by decide) pause (z.atRow rfl)
+  have heard := z.listen 1 (by decide) rfl pause (z.atRow rfl)
   have moved := heard.delay 2 q (by decide) (z.atRow rfl)
   have out := moved.fire (d:=51) (by decide) (by decide) (z.atRow rfl) (z.atRow rfl) z.idle
   refine sent (h:=h) (by decide) ?_ out
@@ -71,7 +72,7 @@ theorem Given.event2 (z : Given h f x b 2 q) :
 theorem Given.event3 (z : Given h f x b 3 q) :
     Report h.state (intent f x b q 3) (stop x b 3 q) (saved f x b 3 q) := by
   have pause := z.silent.pause (w:=246) (z.atRow rfl) (by decide) (by decide)
-  have heard := z.listen 2 (by decide) pause (z.atRow rfl)
+  have heard := z.listen 2 (by decide) rfl pause (z.atRow rfl)
   have moved := heard.delay 3 q (by decide) (z.atRow rfl)
   have out := moved.fire (d:=107) (by decide) (by decide) (z.atRow rfl) (z.atRow rfl) z.idle
   refine sent (h:=h) (by decide) ?_ out
@@ -92,7 +93,7 @@ theorem Given.event4 (z : Given h f x b 4 q) :
 theorem Given.table (z : Given h f x b 5 q) :
     Report h.state (intent f x b q 5) (stop x b 5 q) (saved f x b 5 q) := by
   have pause := z.silent.pause (w:=358) (z.atRow rfl) (by decide) (by decide)
-  have heard := z.listen 3 (by decide) pause (z.atRow rfl)
+  have heard := z.listen 3 (by decide) rfl pause (z.atRow rfl)
   have moved := heard.delay 5 q (by decide) (z.atRow rfl)
   have out := z.playAll (moved.pause (w:=q.beginAt-453) (z.atRow rfl) (by cases q <;> decide) (by cases q <;> decide))
   have e : contact x b 3 5 q+3+1+q.move (5 : Port).val * count x 5+(q.beginAt-453)+1 = origin x b q := by
@@ -111,12 +112,12 @@ theorem Given.reader (z : Given h f x b 6 q) :
   have start := z.silent.pause (w:=q.before) (z.atRow rfl) (by cases q <;> decide) (by cases q <;> decide)
   have pause := start.pause (w:=q.before) (z.atRow rfl) (by cases q <;> decide) (by cases q <;> decide)
   rw [show 91+q.before+q.before = arm 4 q+1 by cases q <;> rfl] at pause
-  have heard := z.listen 4 (by decide) pause (z.atRow rfl)
+  have heard := z.listen 4 (by decide) rfl pause (z.atRow rfl)
   have a1 := heard.pause (w:=q.early) (z.atRow rfl) (by cases q <;> decide) (by cases q <;> decide)
   have a2 := a1.pause (w:=q.late) (z.atRow rfl) (by cases q <;> decide) (by cases q <;> decide)
   have out := Silent.read a2 (z.atRow rfl) (z.atRow rfl) z.idle
   rw [show contact x b 4 6 q+3+q.early+q.late+1 = sample x b q by
-    cases q <;> rfl,z.raw,lookup] at out
+    cases q <;> rfl,z.reads.value rfl] at out
   exact out
 
 theorem Given.result (z : Given h f x b i q) :
