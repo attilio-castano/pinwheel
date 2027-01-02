@@ -132,3 +132,75 @@ chip's field bounds still to check.
 Local `record-proof-26..27`, `27/joint.log`.
 This is a different assumption from the
 per-tap delay bound of the held ballot.
+
+## The actual shortest program
+
+```python
+from streaming_ready_compile import Cell, Guard, Instruction, Pins, WaitLimit, lower
+
+pulse = Instruction("stream", Cell(high_enabled=1))
+test = Guard(3, 0, WaitLimit.misses(4))
+listen = Instruction("drive_wait", guard=test, pins=Pins())
+image = lower([pulse, listen, Instruction("halt")])
+count = int(proposal)  # use in START
+```
+
+One image for everybody, no queue bits. The
+words are `0000000010000001`, `010c000000000004`,
+`0000000000000002`. Quiet host after START.
+No other device or logic between a bank and
+its receivers. At LOW length L and HIGH length H
+the pulse starts at s = L+3. Here L = H = 1.
+
+| Pre-edge clock from accepted START | Count 0 | Count 1 |
+| ---: | --- | --- |
+| 2 | Fetch WAIT | Boundary |
+| 3 | Test raw 1 | LOW |
+| 4 | Test raw 2 | Sink in HIGH |
+| 5 | Test raw 3 | Release and fetch WAIT |
+| 6 | **Test raw 4** last | **Test raw 4** first |
+| 7 on miss | FAULT | Test raw 5 |
+| 8 on hit | COMPLETED | COMPLETED |
+| 10 on miss | FAULT | FAULT |
+
+Every other clock has only the fault as a
+possible source, on at most one bank.
+`WaitLimit.unbounded()` instead gives the word
+`000c000000000004`. On no, **all honest chips
+stay BUSY**, phase WAIT, pins released. This
+answer is stable under every later admissible
+waveform. The chip cannot accept RELEASE in that
+state. Reset would discard the decision.
+On yes it still reaches COMPLETED. A stable
+answer is cheaper than a reusable slot here.
+
+[The reference states](../../Pinwheel/Collective/SevenFlash.lean)
+are kernel checks on the Ready functions for
+both word choices, both START counts, both
+answers and nine retimed states. [The reduction](../../Pinwheel/Collective/SevenStick.lean)
+proves any two input histories with the required
+contact pattern have the same relevant effect,
+and extends it through every later tick.
+[The network](../../Pinwheel/Collective/SevenStagger.lean)
+proves the pattern from the fault model itself.
+`works` proves agreement and validity in the very
+same model as [the lower bound](collective-record.md#the-obstruction-on-readystep).
+`record` adds persistence on all extensions,
+including the nonterminal no.
+
+```sh
+LEAN_NUM_THREADS=1 lake --no-cache build Pinwheel.Collective.SevenStagger Pinwheel.Collective.SevenExtremes
+```
+
+Local `record-proof-28..30`, `30/joint.log`.
+`aperture-vote-pins-01` at `ba0f94c4` reproduced
+all 22 RTL votes and 11 common-wiring votes at
+guard-03, 118,846 gate chip edges, in 322.627 s
+total. Both common `batch/pins.hex` files have
+SHA-256 `6c91d11800c6942b6e955f133b647b5e3779b9e08815c9189b74734dcb6f30c6`.
+These include the failed agreements for three
+polls and for a wider pulse. Changing just the
+arrival at device 7 broke the protected interval
+in an RTL control. A claim of physical tolerance
+would require evidence of a common delivered
+fault action and measured arrival constraints.
