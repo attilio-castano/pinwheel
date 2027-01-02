@@ -485,3 +485,45 @@ timing checks, and charge idle alignment, joined
 upload padding and maximum program length.
 Distinguish from both preplanned service and
 host interpretation of intermediate results.
+
+## Comparison to finish the first-free tests
+
+Use [the same small-test limits](collective-language.md#comparison-contract).
+Check all 3^9 tables with two ternary arguments in
+three parts. Check the pin-sharing interface on its
+121 realizable profiles and the two-provider test
+on every ordered pair of three-job graphs and masks,
+one partition per first request mask. Retain failed
+controls and previous receipts in place.
+
+Price the cold [date cases](../../scripts/collective/flow_date_cases.py)
+and run the five [network suites](../../scripts/collective/flow_date_demos.py)
+on the simultaneous source bank. Use fresh
+`language-dates*` tags. Limit this pilot to three
+million edges and fifteen minutes per attempt. On
+failure reproduce the smallest failing comparison,
+record the cause and rerun the affected checks.
+Compare every wire, release, packet outcome, stop
+and RX bit to the raw model and separately to the
+logical prediction. Require a real changed answer
+in every designated timing failure. Use placement
+and clock budgets to decide on RTL and gates.
+
+Include the [six-job repair](collective-return.md).
+Look for one local TX edit that changes a grant
+cascade, an address, the next address and the
+final RX bit. Hold the equipment, instructions,
+clock assumptions and command times fixed. Compare
+to preserving the original grant lists, direct host
+calculation and scheduling the same responses on
+one bus. Compare the 64-way permutation test and
+48-vertex path to direct reporting and fixed slots.
+Preload all START frames on those two, separately
+from the experiment with continued fixed service.
+
+After these checks close the current experiment.
+Keep the research intact and take the smallest
+useful examples to a [three-part demonstration](collective-showcase.md)
+on the same digital chip. The calendar replay in
+progress has its own [decision](collective-silence.md#connected-decision).
+Let it finish before changing its runners.
