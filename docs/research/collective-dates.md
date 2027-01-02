@@ -418,3 +418,56 @@ all inputs. Try reducing the number of gates,
 ports and host transactions within the same
 observation contract. A packet replay will have
 its own decision.
+
+## Put the inputs in START and the answer in RX
+
+[Signal.source](../../Pinwheel/Collective/FlowDateSource.lean)
+uses an always-matching stream with LOW P−3 and
+HIGH one. Its guarded cell takes P clocks. From
+accepted START at f with k+1 credits, the pulse
+begins at
+
+    f + P + 3 + Pk
+
+for any representable count and period (4 through
+259 here). The extra three ticks include the
+transition to the pulse row. This puts the input
+in a **command field**. Its bit budget depends
+on the allowed range even when there is no TX
+payload. A gate uses one credit and starts
+looking at raw inputs at f+2.
+
+[Signal.probe](../../Pinwheel/Collective/FlowDateProbe.lean)
+reads a pulse on the last wire. Send one RX START
+so f+2 is the last tick of the target date, at
+origin + P(k+1) − 1. This returns zero for exactly
+k and one otherwise. For width P+D and total
+displacement u, including the last wire, require
+u+D < P. The bit reaches the RX event two clocks
+after sampling, is in the FIFO one clock later
+and the engine is completed by the fifth clock.
+This proves the receive action up to the FIFO.
+Delivering the bit to the host is a separate check.
+The source and probe results use the Ready execution
+semantics, valid rows and acceptance of START.
+Local `flow-proof-315..317`, standard axioms.
+
+## Can a result be used twice at different times?
+
+First use copies, one producer for each different
+date origin. This will fail for a detector of
+an earlier program when there is only one such
+detector. Then try spending **instructions** in
+place of copies. With P=12 and D=5, two pulses
+with origins one stage apart have width 17 and
+start ten ticks apart. Can we drive the first
+pad for ten, both for seven and the second for
+ten, after the same wait? Use the
+[general pulse theorem](../../Pinwheel/Collective/Pulse.lean)
+for the actual masks. Try more than one detector,
+a gate and a source. Challenge the construction
+with very short intervals, unequal input times,
+spare-pad limits and instruction depth. Compare
+word, service, wiring, latency and chip counts
+to the separate-copy placement. Retain the
+original timing tests. Same limits as above.
