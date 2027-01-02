@@ -619,3 +619,45 @@ the extra clocks of the gain selection. The
 digital peer uses 4,096 ticks as an artificial
 delay before the second read. Do not infer a
 conversion rate or analog value from these tests.
+
+### Can we afford to remove a lookup?
+
+Keep the independent requests private. Compare
+two different assumptions on the fixed directory
+and final question. When they are public and
+known together, specialize the final question
+to each job at compile time. Keep the *same*
+vacancy wire. No access to proposals or votes
+during compilation. Compare the result for
+every job, the final timing, provider payloads,
+devices, host service and wiring. The compiler
+does not have this information if each crew can
+change its own eligibility at launch. In that
+case keep the two stage-to-stage replies.
+
+Try to prove this reduction for any seven
+rows and any four-bit acceptance mask, under
+the separate allocation and wiring contracts.
+Use the short path limits. Test the two edits
+in direct RTL with the same maximum delays,
+including the return to the receiving network.
+Enumerate the finite cases by independent
+questions on each reachable row. Check each
+join against the grant, eligibility and final
+membership oracle. Keep the measurement as a
+comparison, with a route through the full
+program for the demonstration.
+
+The first uniform request check at `682a40d8`,
+`show-masks-01`, compared all 4,096 pairs at
+fixed membership 0010. The greedy oracle,
+Flow and the timed model agree. Every edit
+has the same images, wires, budget and times.
+Each left bit changed acts on bit 61 of its own
+port's first EXCHANGE64, each right on bit 60.
+For job indices 0 through 6 the first vacancy
+counts are 1,024, 1,280, 576, 464, 480, 156 and
+116 respectively. The last count has no vacancy.
+4,308 site ticks per instance, 94.66 CPU seconds.
+Save the raw comparison file and log. This is
+a finite software calculation.

@@ -589,3 +589,116 @@ passed [pin replay](collective-dates.md#first-free-replay).
 The two failures at the first join have different
 diagnoses. Inspect the contact time **and** the
 next votes. Only the data failure moves the match.
+
+## Editing a program without losing the theorem
+
+[Parallel.joint](../../Pinwheel/Collective/FlowReturnParallel.lean)
+covers **arbitrary** provider conflict graphs,
+requests and common job count, including zero.
+At the start each request gets its own state.
+A full renewal marker keeps an inhibited state
+inhibited. Within a job only the two current
+sites can offer on their respective sides.
+One early pulse can disable later left sites,
+one late pulse can disable later right sites.
+`Parallel.sweep` keeps the invariant for all
+prefixes, using the greedy admission equation.
+A blank is exactly a job with neither grant.
+
+[Edit.agrees](../../Pinwheel/Collective/FlowReturnEdit.lean)
+identifies the six-job graph actions of the
+original proof. [Search](../../Pinwheel/Collective/FlowReturnSearch.lean)
+computes first indices with sentinels. With the
+same signal and guard hypotheses as before,
+`Edit.vacancy` gives a seven-date **output**,
+even while a or b varies. Plug that output
+into either continuation in
+[Specialize](../../Pinwheel/Collective/FlowReturnSpecialize.lean).
+
+* `Edit.directory` sends it into the roster,
+  whose four outgoing dates meet the input
+  contract of `Edit.readCrew`. Terminal
+  edge 878 + 4·v.
+* `Edit.readJob` tests an already specialized
+  seven-bit mask directly. Terminal edge
+  615 + 4·v.
+
+In both formulas v is `Edit.answer a b table mask`.
+The table can have **any seven entries**.
+A row names eligible crews by its low three bits.
+Crew 3 is always eligible. Each physical sample
+may follow the terminal edge by one or two ticks.
+The two scripts take the first tick. The abstract
+terminal difference is exactly 263. Compare
+sample windows if tolerances differ.
+
+To calculate a new outcome in Lean, build
+`Pinwheel.Collective.FlowReturnSpecialize`.
+Try a small file with `lake env lean FILE.lean`.
+
+```lean
+import Pinwheel.Collective.FlowReturnSpecialize
+open Pinwheel.Collective.Flow.Return.Edit
+
+example : outcome 0b110101 0b111110 0b0010 = (4,2,false) := by
+  decide +kernel
+```
+
+The tuple uses zero-based job and crew numbers
+and a Boolean result. A false prediction fails
+to elaborate. This checks the calculation. The
+separate `Offers` theorems connect that answer
+to an execution satisfying their hypotheses.
+They do not derive the digital interface or
+the contacts from an analog device. Local
+`show-proof-15..18`, standard axioms.
+
+### Specialization measurement
+
+[Decision](collective-showcase.md#can-we-afford-to-remove-a-lookup).
+`show-fold-01` replayed both public specializations
+against connected RTL in 8.2 seconds. Equal TX
+packets on all 38 provider chips. The last
+RELEASE can now occur sooner. The default query
+asks about crew 1. That crew takes jobs 2 and 5
+when they are the first vacancy. So the new
+question is just `0b0100100`. The selected
+address still comes only from the wires.
+
+| Per cold trial | Separate directory | Public specialization |
+| --- | ---: | ---: |
+| Devices, fast + slow | 24 + 39 | 18 + 30 |
+| Signal nets | 28 | 21 |
+| Uploaded words | 144 | 109 |
+| TX data bits | 1,675 | 1,186 |
+| Commands including boot | 379 | 289 |
+| Active port clocks | 92,993 | 70,913 |
+| RX sample time, no / yes | 879 / 883 | 616 / 620 |
+| Final release origin | 960 | 745 |
+| Wall in slow clocks with boot | 2,690 | 2,467 |
+
+Both prices allow independent host ports
+and charge 981 slow clocks for common boot.
+The simulation orders clock edges. It has
+no calibrated wall time. A changed directory
+or duty list needs a **new** specialization.
+The uncombined version lets different crews
+supply eligibility columns while keeping the
+question at the reader. The specialization
+saves one sequential lookup when those owners
+can cooperate before launch. The same tradeoff
+applies to privacy of inputs. This construction
+provides no confidentiality against an observer.
+
+### Which directory differences can survive?
+
+Ask when we can change the table again without
+changing the function, for a fixed mask and
+then for every possible mask. Test reachability
+of every job, including the sentinel. Try to
+characterize the least information a static
+summary of the directory must carry for these
+two interfaces. Charge physical realization
+separately. Use kernel proofs under the existing
+one-thread limit and short finite checks under
+the [interface budget](collective-showcase.md#short-path-to-test).

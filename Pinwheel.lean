@@ -768,6 +768,10 @@ import Pinwheel.Collective.FlowReturnChain
 import Pinwheel.Collective.FlowReturnMeasure
 import Pinwheel.Collective.FlowReturnQuestion
 import Pinwheel.Collective.FlowReturnSix
+import Pinwheel.Collective.FlowReturnParallel
+import Pinwheel.Collective.FlowReturnSearch
+import Pinwheel.Collective.FlowReturnEdit
+import Pinwheel.Collective.FlowReturnSpecialize
 import Pinwheel.Collective.SevenWord
 import Pinwheel.Collective.SevenRecord
 import Pinwheel.Collective.SevenSplit
