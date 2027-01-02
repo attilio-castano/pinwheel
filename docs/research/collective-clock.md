@@ -164,3 +164,83 @@ the original host drains RX. This effect
 depends on the implementation and digital
 return timing. It is not a proposed converter
 specification or a measurement on hardware.
+
+## What a clock can say
+
+[Chain.capacity](../../Pinwheel/Collective/SensorChain.lean)
+works for any nested sequence of subsets and
+any list of fixed binary membership tests.
+The Hamming weight of a reply increases by
+at least one at each distinguished step.
+So n queries buy at most n + 1 distinct
+replies along a chain, although an unconstrained
+binary word could encode 2ⁿ. Our example
+achieves this bound.
+
+Two adaptive chronological tests also fail
+here. Query before tick 5 and three classes
+are still high, with only one test to go.
+Query any later and even and odd have already
+become indistinguishable. `ordered` proves
+this with an arbitrary choice of second
+time depending on the first answer. In an
+offline recording ask first about tick 6,
+then about 4 or 17. `rewind` checks that this
+works. A memory of the trace changes the
+available questions.
+
+[Schedule](../../Pinwheel/Collective/SensorSchedule.lean)
+reduces correct readout to touching each of
+three adjacent set differences. For example,
+the first is [3,5). There is no limit on how
+late one may start or how long one may wait.
+The following classifications are exact for
+the four signals in the table.
+
+| Uncertainty | Equally spaced level tests | All possible (first, pitch) |
+|---|---:|---|
+| None | 3 | (3,11), (4,10) |
+| Whole selection 0 or 1 tick late | 3 | None |
+| Whole selection 0 or 1 tick late | 4 | (4,4), (4,5) |
+| Each observation 0 or 1 tick late at the wire | 4 | (4,5) |
+
+In [Delay](../../Pinwheel/Collective/SensorDelay.lean)
+an extra delay i means observing the source
+at t − i, with low before rise 25. Even a
+decoder accepting multiple words per class
+cannot improve these bounds. Pitch 4 gives
+B32 either 1010 or 1100 when the whole
+selection moves. Delay only the observation
+at tick 12. It becomes 1000, the signature
+of even. Pitch 5 has **one stable word per
+class** in either case. With no regularity
+constraint, the three reads 4, 7, 17 also
+work. With two ticks of high pulse stretching
+an odd selection can reproduce an even one
+at *every* sample. The receiver cannot fix
+that by changing its schedule.
+
+These are theorems about level tests, not
+general lower bounds on an event-driven
+Pinwheel. They do not infer any of the
+waveforms from sampled gate runs. Rebuild
+with `lake --no-cache build Pinwheel.Collective.SensorDelay`.
+Local receipts `show-clock-proof-01..03`
+include the standard axiom checks in
+`03/joint.log`.
+
+### Paying for a new origin
+
+What if the delay is two or more ticks,
+but *all* of the selection moves together?
+Look for a bound for any periodic sampler,
+regardless of how many samples it can afford.
+Compare this with one additional WAIT to
+reset the local origin at rise 25. Can
+three samples, with the same decoder, now
+suffice? Try the extremes of the read window
+and include the cost of keeping another word
+resident. Use the same replay bounds and
+new attempt names. Check an independent
+derivation of the signals and programs at
+the Ready step boundary.
