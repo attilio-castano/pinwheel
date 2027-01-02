@@ -518,3 +518,54 @@ Next connect this to the existing [bank sampler](../../Pinwheel/Collective/Bank.
 and discharge the remaining execution premises
 at the runtime boundary. Keep a separate
 account of what follows for serial host frames.
+
+### A closed runtime proof
+
+[Machine.solve](../../Pinwheel/Collective/FlowQuietClosed.lean)
+takes just a desk and the tap lags. The desk
+holds two request masks, roster rows and a
+four-bit question. Each delay is any fixed
+integer in 0..2. Begin with free generation-one
+machines and installed programs. Idle up to
+simultaneous START on edge 90. Issue no other
+commands. For **every** such choice there is a
+unique network execution. All 22 are completed
+with pins released by state 580. The reader
+queues the correct one-bit chunk by state 552
+and keeps it until service.
+
+The step equation only uses installed images,
+the START schedule, earlier chip states and the
+[bank sampler](../../Pinwheel/Collective/FlowQuietSample.lean).
+In particular no oracle supplies a raw input,
+grant, job or crew. A zero-delay path consults
+the state before the edge. To prove existence,
+run the chips separately with the predicted
+signals, prove that their outputs reproduce
+those signals at every tick, then close the
+wiring. Strong induction gives uniqueness.
+[Run](../../Pinwheel/Collective/FlowQuietRun.lean)
+handles the actual `StreamingReady.step` boundary,
+including admission, both sampler stages via
+the local rules and retention. The reader
+needs no service to reach its result.
+
+[Result.contacts and Result.interpret](../../Pinwheel/Collective/FlowQuietTrace.lean)
+identify both first matches on the actual raw
+pins and connect the answer to the *same*
+`Least` and `Return.ask` as the general program.
+A seven-row roster gives job j and crew k.
+The first low on RX input 0 from tick 302
+occurs at t ≤ 549. The pair is
+`((t−302)/36, ((t−302)/9)%4)` with integer
+division. The simultaneous level on input 1
+is the answer. The reported time is observable
+to a trace probe. Only the bit enters the queue.
+
+`RunToService.export` needs the runtime
+contract only through edge 579. Later
+service can proceed. `quiet-proof-27..30`
+include audits of these theorems using only
+standard axioms. The proof does not establish
+how the serial host realizes the contract,
+boot, RTL equivalence or physical timing.
