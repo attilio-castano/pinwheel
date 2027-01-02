@@ -672,3 +672,37 @@ concrete failing board to every entry. Rank
 the three schedules for a known input, then
 for all inputs, keeping the original default.
 Use the same small budgets.
+
+### Which inputs can my program get wrong?
+
+[Select](../../Pinwheel/Collective/SingleBusSelect.lean)
+gives a decision procedure. For each allowed
+x compare f(x) with f(x XOR 1), f(x OR 1)
+or f(x), according to the width. No timing
+search. The list of differences is **exact**.
+The same board with marker lag 3 and all
+other lags 0 witnesses all the failures.
+
+`choose` uses the first empty list, once
+before uploading the images. `fastest` and
+`safe` prove that among these three programs
+it minimizes table time, both worst-case
+deadlines and the host reservation subject
+to correctness on the chosen domain. For
+the comparison of two three-bit integers,
+17, 19 and 18 considered separately need
+27, 28 and 29 respectively. One fixed
+program for all inputs needs 29.
+
+In fact **28 never wins on all 64**. If
+forcing bit zero high preserves the answer
+for every input, both members of each pair
+have the same answer, so flipping bit zero
+also works. The 28-clock choice matters
+for restricted domains, or if minimizing
+the number of exposed inputs at a fixed
+budget. Local `fold-six-proof-23`, standard
+axioms. This choice ranks the three programs
+only. A compiler allowed to specialize the
+entire algorithm to a restricted domain might
+even emit a constant.

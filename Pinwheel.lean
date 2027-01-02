@@ -923,6 +923,7 @@ import Pinwheel.Collective.SingleBusIntervals
 import Pinwheel.Collective.SingleBusCapacity
 import Pinwheel.Collective.SingleBusStorage
 import Pinwheel.Collective.SingleBusPacking
+import Pinwheel.Collective.SingleBusSelect
 import Pinwheel.Collective.SensorFast
 import Pinwheel.Collective.ReplayCircuit
 import Pinwheel.Collective.ReplayVote
