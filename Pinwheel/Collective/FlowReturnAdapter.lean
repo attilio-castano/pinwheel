@@ -1,4 +1,6 @@
+import Pinwheel.Collective.FlowDateProbe
 import Pinwheel.Collective.FlowReturnPick
+import Pinwheel.Collective.SelfClockByte
 
 /-! The selected slot is followed by a two-tick low on the output pin. -/
 namespace Pinwheel.Collective.Flow.Return

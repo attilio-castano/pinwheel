@@ -4,7 +4,7 @@ import Std
 zero-minimum hold margin and internal setup cost, in 10⁻⁸ ps.
 See scripts/check-sni-timing.py for provenance and the exact path
 selection. This table treats all fixed arc observations as inputs. -/
-namespace Pinwheel.Collective.Five.Serial
+namespace Pinwheel.Collective.SNI.Serial
 
 structure Path where
   hold : Nat
@@ -73,4 +73,4 @@ theorem limits (p : Paths) (member : p ∈ paths) :
   simp only [covered, within, Bool.and_eq_true, decide_eq_true_eq] at ok ⊢
   omega
 
-end Pinwheel.Collective.Five.Serial
+end Pinwheel.Collective.SNI.Serial

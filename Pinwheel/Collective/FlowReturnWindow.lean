@@ -1,4 +1,4 @@
-import Pinwheel.Collective.FlowDateProbe
+import Pinwheel.Collective.FlowDateFirst
 
 /-! A sharp timing budget for reading a pulse at both native strobe times. -/
 namespace Pinwheel.Collective.Flow.Return

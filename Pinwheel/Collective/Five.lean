@@ -5,7 +5,7 @@ import Pinwheel.Program.StreamingEthernetFrame
 /-! A new SNI transmit image at five core clocks per bit. The PHY
 period is a premise of this script. The engine listens to TX_CLK
 during alignment and then free-runs through the whole payload. -/
-namespace Pinwheel.Collective.Five
+namespace Pinwheel.Collective.SNI
 
 open Pinwheel.Program.StreamingReady
 open Pinwheel.Program.StreamingEthernetCore (txPins idlePins highGuard lowGuard goGuard)
@@ -129,4 +129,4 @@ theorem aperture (startup : Package.State 1) {width : Nat} (v : check width)
   rw [List.length_replicate, show 23 + 5*i.val + j.val - 22 = 1 + 5*i.val + j.val by omega]
   exact bitAt _ _ (by rw [Program.StreamingEthernetFrame.frame_bits_count]; exact i.isLt) j _
 
-end Pinwheel.Collective.Five
+end Pinwheel.Collective.SNI

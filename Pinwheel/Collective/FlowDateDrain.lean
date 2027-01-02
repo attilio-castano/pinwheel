@@ -1,4 +1,5 @@
 import Pinwheel.Collective.FlowDateSend
+import Pinwheel.Collective.SinkFinal
 
 /-! A ready detector can publish its remaining credits on a second wire. -/
 namespace Pinwheel.Collective.Flow.Signal
@@ -9,7 +10,6 @@ open Rank (Fetch Rest)
 variable {a t s i j b n u f : Nat} {p : Program} {h : Execution a p}
   {r : Fin 256} {z : BitVec 3}
 open Cycle Sink
-open Inhibit (detector relay)
 variable {x : Profile} {y : Cursor}
 
 def Dark (h : Execution a p) (s t : Nat) :=

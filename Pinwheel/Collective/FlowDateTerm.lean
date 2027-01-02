@@ -1,4 +1,4 @@
-import Pinwheel.Collective.FlowDateBridge
+import Pinwheel.Collective.FlowDateMex
 
 /-! Finite networks of a single operation. Both the supply and the admission rule can vary. -/
 namespace Pinwheel.Collective.Flow.Date

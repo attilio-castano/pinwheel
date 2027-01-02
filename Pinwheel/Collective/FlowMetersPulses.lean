@@ -1,4 +1,4 @@
-import Pinwheel.Collective.FlowMetersDates
+import Init
 
 /-! A set of equal pulses with bounded, independent start offsets. -/
 namespace Pinwheel.Collective.Flow.Line

@@ -1,7 +1,7 @@
 import Pinwheel.Collective.SerialFrame
 
 /-! Cold-to-release witnesses for both sampled SNI clock widths. -/
-namespace Pinwheel.Collective.Five
+namespace Pinwheel.Collective.SNI
 open Pinwheel.Hardware.StreamingReady
 open Pinwheel.Program.StreamingEthernetCore (txPins)
 open Pinwheel.Program.StreamingEthernetFrame (frameBits)
@@ -37,4 +37,4 @@ theorem serial (startup : Package.State 1) (raw : Nat → BitVec 2)
   apply Serial.deliver startup raw checked.1 (flexible startup raw) _ p io c o j d time
   decide +kernel
 
-end Pinwheel.Collective.Five
+end Pinwheel.Collective.SNI

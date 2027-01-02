@@ -1,4 +1,6 @@
+import Pinwheel.Collective.DuplexPacket
 import Pinwheel.Collective.FlowDateDrain
+import Pinwheel.Collective.InhibitClear
 
 /-! Any split program may publish the final detector date without a host read. -/
 namespace Pinwheel.Collective.Flow.Signal

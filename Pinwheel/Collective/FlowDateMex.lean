@@ -1,4 +1,4 @@
-import Pinwheel.Collective.FlowDateDelay
+import Init
 
 /-! A single gate computes the first date with no appointment. -/
 namespace Pinwheel.Collective.Flow.Date

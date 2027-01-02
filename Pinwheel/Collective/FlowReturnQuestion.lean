@@ -1,3 +1,4 @@
+import Pinwheel.Collective.DuplexPolicy
 import Pinwheel.Collective.FlowReturnMeasure
 
 /-! Ask whether the incoming address belongs to an arbitrary fixed set. -/

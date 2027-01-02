@@ -85,18 +85,18 @@ noncomputable def Ready.frame : Frame k b n w where
 
 /-- No restriction on how the program depends on the rule.
 The only interface condition is the common start and output alignment. -/
-def Complete (k b : Int) (n : Nat) (w : Map) :=
+def FrameComplete (k b : Int) (n : Nat) (w : Map) :=
   ∀ f, Rule k f → ∃ ds, ds.length = n ∧ (∀ d ∈ ds, Date k w d) ∧
     ∀ i, 0 ≤ i → i < k → run ds (b+i) = b+n+f i
 
-theorem Ready.complete (a : Ready k b n w) : Complete k b n w := by
+theorem Ready.complete (a : Ready k b n w) : FrameComplete k b n w := by
   intro h rule
   exact ⟨a.frame.word h,by simp [Frame.word],a.frame.valid _,fun _ => a.frame.run rule⟩
 
 theorem rampRule (lo : 0 ≤ s) : Rule k (fun x => max 0 (x-s)) := by
   constructor <;> intros <;> omega
 
-theorem Complete.ramp (pos : 0 < k) (all : Complete k b n w) (lo : 0 ≤ s) :
+theorem FrameComplete.ramp (pos : 0 < k) (all : FrameComplete k b n w) (lo : 0 ≤ s) :
     Realizes k w (ramp k b n s) n := by
   obtain ⟨ds,len,valid,runAll⟩ := all _ (rampRule lo)
   refine ⟨ds,len,valid,?_⟩
@@ -113,7 +113,7 @@ theorem Complete.ramp (pos : 0 < k) (all : Complete k b n w) (lo : 0 ≤ s) :
   rw [show j = b+i+v*k by unfold i; omega,(run.period valid).translate,
     (ramp.lift pos b n s).turn.translate,val,ini]
 
-theorem criterion {m : Int} (p : Waits k m w) : Complete k b n w ↔ Ready k b n w := by
+theorem criterion {m : Int} (p : Waits k m w) : FrameComplete k b n w ↔ Ready k b n w := by
   refine ⟨?_,Ready.complete⟩
   intro all
   refine ⟨p.positive,p.unit,⟨_,p.waits⟩,?_⟩

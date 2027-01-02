@@ -47,7 +47,7 @@ theorem full (f : Nat → Mask) (t : Nat) (pins : List Session.Pins) (ms : List 
   rw [show t + (n + 1) = t + 1 + n by omega]
 
 end Playback
-namespace Five
+namespace SNI
 open Playback
 
 def obligations : List Read :=
@@ -235,5 +235,5 @@ theorem realizable (p : Start) : Observed p (digital p) := by
   rfl
 
 end Serial
-end Five
+end SNI
 end Pinwheel.Collective

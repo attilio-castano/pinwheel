@@ -4,7 +4,7 @@ import Pinwheel.Collective.Five
 /-! Separate what the transmitter needs to observe from what the PHY
 must receive. Seven individual TX_CLK levels and an ARM condition are
 sufficient for the full fixed quad script. -/
-namespace Pinwheel.Collective.Five
+namespace Pinwheel.Collective.SNI
 open Pinwheel.Hardware.StreamingReady
 open Pinwheel.Program.StreamingReady
 open Playback
@@ -35,4 +35,4 @@ theorem vary_inputs (startup : Package.State 1) (run : check 1)
   obtain ⟨x,y,changed⟩ := changed
   exact same _ _ x y changed run
 
-end Pinwheel.Collective.Five
+end Pinwheel.Collective.SNI

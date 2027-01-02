@@ -4,7 +4,7 @@ import Pinwheel.Collective.SerialPaths
 TX_CLK leads the nominal sampling edge by 'lead' ps on the raw pin.
 The PHY itself is earlier by 'clock' ps. Negative error is early.
 Only relative time enters the calculation. -/
-namespace Pinwheel.Collective.Five.Serial
+namespace Pinwheel.Collective.SNI.Serial
 
 /-- Raw input low at the preceding tick, high here and low two ticks
 later. The tick immediately following the high is deliberately free. -/
@@ -123,4 +123,4 @@ theorem boundary :
   simp only [choices]
   decide +kernel
 
-end Pinwheel.Collective.Five.Serial
+end Pinwheel.Collective.SNI.Serial

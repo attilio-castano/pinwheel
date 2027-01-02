@@ -12,7 +12,7 @@ def credit (k b : Int) := if b%k ≤ 1 then b%k+1 else 0
 inductive Series (k : Int) : Int → Nat → Nat → Prop
   | nil (b : Int) : Series k b 0 0
   | cons {b : Int} {n d t : Nat} :
-      Complete k b n (even k) → Series k (b+n) d t → Series k b (d+1) (n+t)
+      FrameComplete k b n (even k) → Series k (b+n) d t → Series k b (d+1) (n+t)
 
 variable {d : Nat}
 
@@ -20,7 +20,7 @@ theorem credit.range (pos : 0 < k) (b) : 0 ≤ credit k b ∧ credit k b ≤ 2 :
   have := Int.emod_nonneg b (by omega : k ≠ 0)
   unfold credit; split <;> omega
 
-theorem credit.step (size : 3 ≤ k) (odd : k%2 = 1) (ok : Complete k b n (even k)) :
+theorem credit.step (size : 3 ≤ k) (odd : k%2 = 1) (ok : FrameComplete k b n (even k)) :
     k + credit k (b+n) ≤ n + credit k b := by
   have pos : 0 < k := by omega
   have := range pos b
@@ -70,7 +70,7 @@ theorem Series.attain (size : 3 ≤ k) (odd : k%2 = 1) (d : Nat) :
     ∃ t : Nat, Series k (1-k) d t ∧ ↑t = (d : Int)*k-min 2 (d : Int) := by
   let n := (k-1).toNat
   have short : (n : Int) = k-1 := by unfold n; omega
-  have first : Complete k (1-k) n (even k) := by
+  have first : FrameComplete k (1-k) n (even k) := by
     apply (alignment size odd).mpr
     exact Or.inr ⟨short,Or.inr (by rw [Int.sub_emod_right, Int.emod_eq_of_lt (by omega) (by omega)])⟩
   cases d
@@ -79,7 +79,7 @@ theorem Series.attain (size : 3 ≤ k) (odd : k%2 = 1) (d : Nat) :
   cases d
   · exact ⟨n,.cons first (.nil _),by simp; omega⟩
   rename_i d
-  have second : Complete k (1-k+n) n (even k) := by
+  have second : FrameComplete k (1-k+n) n (even k) := by
     apply (alignment size odd).mpr
     exact Or.inr ⟨short,Or.inl (by rw [show 1-k+↑n = 0 by omega,Int.zero_emod])⟩
   obtain ⟨t,tail,eq⟩ := flat size d (1-k+n+n)

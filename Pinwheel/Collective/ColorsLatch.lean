@@ -21,7 +21,7 @@ def outcome (b : Bool) (i : Nat) := if b && i == 0 then 1 else i
 
 def queries (n : Nat) : Word n := (List.finRange n).map literal
 
-theorem ends (hi : i < 3) (b : Bool) :
+theorem boundaryCost (hi : i < 3) (b : Bool) :
     run 4 i enter < 4 ∧ cost 4 i enter = 3 ∧
     run 4 (choice b (run 4 i enter)) leave = outcome b i ∧
     cost 4 (choice b (run 4 i enter)) leave = 8 := by
@@ -31,7 +31,7 @@ theorem ends (hi : i < 3) (b : Bool) :
 theorem balanced (hi : i < 3) (xs : Word n) (x : SetOf n) :
     run 4 i (read (commit xs) x) = outcome (accepted xs x) i ∧
       cost 4 i (read (commit xs) x) = 4*xs.length+11 := by
-  obtain ⟨lt,p,q,r⟩ := ends hi (accepted xs x)
+  obtain ⟨lt,p,q,r⟩ := boundaryCost hi (accepted xs x)
   obtain ⟨a,b⟩ := watched (by decide : 3 ≤ 4) lt xs x
   rw [commit,seq,seq,fixed_read,fixed_read,Retry.sum,Retry.sum,join,join,a,b,q,r,p]
   exact ⟨rfl,by omega⟩

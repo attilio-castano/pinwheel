@@ -1,4 +1,5 @@
-import Pinwheel.Collective.FlowDateBridge
+import Pinwheel.Collective.FlowDateSend
+import Pinwheel.Collective.GuardClock
 
 /-! Produce a date with the initial stream length and no data transaction. -/
 namespace Pinwheel.Collective.Flow.Signal

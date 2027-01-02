@@ -15,6 +15,11 @@ name = "Pinwheel"
 [[lean_lib]]
 name = "PinwheelHardwareLibrary"
 
+# The complete interaction studies. The small date calculus can also be
+# built by itself with `lake build Pinwheel.Collective`.
+[[lean_lib]]
+name = "PinwheelCollective"
+
 # Expensive witness proofs; checked by scripts/check-witness.py.
 [[lean_lib]]
 name = "PinwheelWitness"

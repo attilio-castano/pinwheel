@@ -59,11 +59,11 @@ private def emitAdder (x y : BitVec 8) : IO Unit :=
     (fun s host => Quad.next b s (Quad.coupled b s host))
 
 private def emitFive (width : Nat) : IO Unit := do
-  let inputs := Playback.upload Five.image
+  let inputs := Playback.upload SNI.image
   let mut bytes := loadTrace inputs
   let mut pre := Loader.seed inputs
-  for pin in Five.script width do
-    let post := pre.step Five.image.program false pin
+  for pin in SNI.script width do
+    let post := pre.step SNI.image.program false pin
     let data := pre.host.miso (pre.hostInput false pin)
     bytes := row bytes pin data post.host.ready post.core
     pre := post

@@ -70,7 +70,7 @@ theorem Ready.length (size : 3 ≤ k) (a : Ready k b n (even k)) :
   rwa [Int.neg_mul,show b+-(b/k*k) = b%k by omega] at h
 
 theorem alignment (size : 3 ≤ k) (odd : k%2 = 1) :
-    Complete k b n (even k) ↔ k ≤ n ∨ ((n : Int) = k-1 ∧ (b%k = 0 ∨ b%k = 1)) := by
+    FrameComplete k b n (even k) ↔ k ≤ n ∨ ((n : Int) = k-1 ∧ (b%k = 0 ∨ b%k = 1)) := by
   rw [criterion (even.calendar (by omega : 0 < k))]
   refine ⟨Ready.length size,?_⟩
   rintro (long|⟨short,base⟩)

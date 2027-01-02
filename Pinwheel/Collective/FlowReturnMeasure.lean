@@ -1,3 +1,4 @@
+import Pinwheel.Collective.DuplexAddress
 import Pinwheel.Collective.FlowReturnChain
 
 /-! Connect an arbitrary address-dependent vote to the existing meter. -/

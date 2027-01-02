@@ -1,3 +1,4 @@
+import Pinwheel.Collective.DuplexPulse
 import Pinwheel.Collective.FlowReturnAdapter
 
 /-! Exactly when the imported pulse has the waveform of a genuine B vote. -/
