@@ -578,3 +578,41 @@ do
 done
 python3.12 -B -m unittest test.test_collective_flow_dates test.test_collective_flow_date_clock
 ```
+
+## Connected verification decision
+
+`language-dates-source-02` at `5ddf3c4c` passed
+in 156.167 seconds. 24 sessions, 2,676,693
+chip edges, trace digest
+`2875cefd79ca0b9eb6b59cdf9925b9ac00c6924bc35efa17d386341d32285fc5`.
+All 16 cases from the three completed suites in
+attempt 01 match after removing the [new reader
+index](collective-return.md#a-reader-need-not-be-last).
+Keep both attempts. In the 63-device comparison
+the two matches shift from (537,824) to
+(561,836). Final samples at 883 and 879 produce
+1 and 0. The job change is one logical data bit
+at port two. Frames and replies have their own
+check bits.
+
+```sh
+python3.12 -B scripts/check-collective.py --tag FRESH --source-only \
+  --suite date_sources --suite date_exits --suite date_controls \
+  --suite return_jobs --suite return_controls
+```
+
+Run the same suites as `language-dates-01`
+replacing `--source-only` with the verified
+guard-03 inputs as [before](collective-protocols.md#simultaneous-pin-experiments).
+Limit one attempt to 2.70 million edges in
+each of regeneration, RTL and zero-delay gates,
+at most four simulator processes. One concurrent
+proof thread to finish the directory argument.
+Preserve all receipts and failures locally.
+Require exact equality of RTL and gates, and
+equality to the pilot up to mode and partitions,
+including five wrong answers. Stop on disagreement
+or resource pressure. The independent raw traces
+also check active contacts, transients and the
+deadlines. A good packet by itself would miss
+these timing errors.
