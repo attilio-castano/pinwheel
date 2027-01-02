@@ -740,3 +740,118 @@ fallback and all eight single rows against
 the 16 possible masks. The [specialization](../../scripts/collective/flow_return.py)
 needs no dynamic input or change of physical
 instruction set.
+
+### Is the reply time observable?
+
+The information comparison counts fixed bits sent
+by an observer of the **entire table**, before
+learning either request. The decoder is free,
+has both requests and may receive a question
+later. No bound on time, physical wires, host
+transactions, or separately held columns is
+implied. Compare a fixed question with a choice
+between two later questions and with all questions.
+Also expose one tick of the adapter drive, then
+its full address. Can an otherwise invisible
+single edit change a wire? Ask the second default
+job case about crew 1, and change its job 4 row
+from 4 to 5. Replay the two arrangements and
+a question that distinguishes the crews. Use
+the same [short comparison limits](collective-showcase.md#short-path-to-test).
+Preserve any differences on the pins as well
+as equalities.
+
+### What survives composition
+
+A program can safely discard distinctions only
+at a specified interface. Here is an exact rule.
+Group two rows together when every allowed later
+observation agrees. Suppose there are m groups,
+n independently chosen rows, and every row can
+be addressed. An exact fixed b-bit summary exists
+**if and only if** mⁿ ≤ 2ᵇ.
+
+For necessity, put any representative of each
+group in each row. Distinct arrays differ
+somewhere. Choose a request for that row and
+an observation separating the two groups.
+The same summary could not produce both answers.
+For sufficiency, pack the entire array of group
+numbers as one base-m integer. Decode a
+representative at the selected address.
+[Observe.capacity](../../Pinwheel/Collective/FlowReturnObserve.lean)
+gives both directions for arbitrary input, row,
+question and result types, including functions.
+
+For repair, A requests the odd jobs in a prefix
+and B the even ones. Neither has an internal
+conflict. Prefix lengths 0 through 6 reach all
+seven rows. [Edit.sufficient and Edit.uniform](../../Pinwheel/Collective/FlowReturnReach.lean)
+give exact equivalences on the allowed six-bit
+requests and seven three-bit rows. For a fixed
+mask, compare the seven projected bits. For
+all masks, compare the seven winning crew
+indices. A fixed nonconstant mask realizes
+every seven-bit function of this address.
+Use an accepting row or a rejecting row at
+each position. Every resulting predicate also
+has an actual request on which to test each bit.
+
+| Observation the summary must reproduce | Row groups | Minimum bits |
+| --- | ---: | ---: |
+| Constant yes or constant no | 1 | 0 |
+| One other fixed duty question | 2 | 7 |
+| Later choice of asking about crew 0 or 1 | 3 | 12 |
+| Ask about 1 and observe output enable at 817 | 3 | 12 |
+| Any later mask | 4 | 14 |
+| Any one fixed mask and the winning date | 4 | 14 |
+
+[Edit.twoQuestions](../../Pinwheel/Collective/FlowReturnWidth.lean)
+uses 2¹¹ < 3⁷ ≤ 2¹². Joint packing saves two
+bits over giving every ternary row two bits.
+[Edit.heard](../../Pinwheel/Collective/FlowReturnHear.lean)
+connects the timing observation to actual Ready
+state under the directory contract. Inspect
+the outgoing adapter at 817 + 12i. Its enable
+is exactly the indicator that crew i was
+selected. This is five clocks after the raw
+match, one before the receiving wire sees the
+reply. The result already follows from
+`Delivers`, by asking how a silent program with
+both markers would see each slot at offset 6.
+So an interface that really can feed another
+stage exposes information a terminal bit can
+hide. None of these counts claims a matching
+number of physical clocks or a lower bound on
+interactive protocols.
+
+### See the bit that disappears
+
+Use `--repair 110101 111110 0010` with
+`--book 3067420`, then `--book 3067520`.
+With vacancy 4 the second roster also lets
+crew 0 volunteer there. Only bit 36 in the
+EXCHANGE64 on port 38 at local tick 933 and
+the corresponding CRC change. The reply moves
+from crew 2 to crew 0. Match 836 becomes 812.
+The terminal bit stays 0 at 879. In fact for
+**every** pair of requests the final answer
+is unchanged, by `Edit.invisible`. A later
+reader free to ask 0001 can distinguish the
+programs at this same vacancy. Now it gets
+0 at 879 versus 1 at 883.
+
+Use `--public` with the original question.
+The two summaries are both 0100100. The two
+complete 48-chip stimuli and pin files matched
+byte for byte. Both returned 0 at 616.
+
+Lean builds and standard axiom checks in
+`show-proof-19..22`. The local connected
+RTL comparisons use `show-path-03`,
+`show-fold-02`, `show-heard-01..05`.
+`show-display-04` also checked the plotted
+traces. The proof of indistinguishability is
+about the stated observations. Equality of
+whole files was measured for the two shorter
+runs only.

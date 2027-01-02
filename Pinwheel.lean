@@ -772,6 +772,10 @@ import Pinwheel.Collective.FlowReturnParallel
 import Pinwheel.Collective.FlowReturnSearch
 import Pinwheel.Collective.FlowReturnEdit
 import Pinwheel.Collective.FlowReturnSpecialize
+import Pinwheel.Collective.FlowReturnObserve
+import Pinwheel.Collective.FlowReturnReach
+import Pinwheel.Collective.FlowReturnWidth
+import Pinwheel.Collective.FlowReturnHear
 import Pinwheel.Collective.SevenWord
 import Pinwheel.Collective.SevenRecord
 import Pinwheel.Collective.SevenSplit
