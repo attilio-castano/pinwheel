@@ -845,6 +845,8 @@ import Pinwheel.Collective.SevenPort
 import Pinwheel.Collective.SevenControl
 import Pinwheel.Collective.SevenReturn
 import Pinwheel.Collective.SevenRelease
+import Pinwheel.Collective.SevenAperture
+import Pinwheel.Collective.SevenExtremes
 import Pinwheel.Collective.SevenEcho
 import Pinwheel.Collective.SevenEchoTest
 import Pinwheel.Collective.SevenEchoTail

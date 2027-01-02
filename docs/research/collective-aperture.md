@@ -92,3 +92,43 @@ python3.12 -B scripts/check-seven.py --aperture --tag fresh-pulse
 Compare the common topology with guard-03 using
 the same optional arguments as the [echo](collective-echo.md).
 Keep the six other tap configurations in RTL.
+
+[The interval theorem](../../Pinwheel/Collective/SevenExtremes.lean)
+confirms all three inequalities exactly. Encode
+H−1 as `extra` and use 0 for an unbounded
+budget, dropping just the last inequality.
+In the abstract model s can be any integer
+starting at 2. On the program below s is at
+least 4. Two tests suffice to reconstruct
+this entire timing rule.
+
+* Let device 1 be the only honest yes. Let
+  device 4 help for just one raw clock during
+  its pulse. Agreement requires both kinds of
+  listener to include that tick or both to miss
+  it. This holds in the whole range of possible
+  pulses.
+* With all honest votes yes, put A at the
+  earliest delay and B at the latest, with a
+  silent fault. There must be an overlap seen
+  by the late listener, hence by both. Walking
+  back to the earliest pulse start, the early
+  listener is already listening. Walking past
+  its final poll, the late listener would still
+  be listening. Therefore the entire pulse
+  range must fit inside both windows.
+
+Conversely, any low on both banks needs an
+honest pulse. Inside the limits, everyone
+will see that pair. Unanimous yes has a
+common tick at s+E. This covers **all**
+clock-by-clock adversarial actions in this
+[interval model](../../Pinwheel/Collective/SevenAperture.lean).
+A width exists for an ample budget exactly
+when **E ≤ 2D**. The shortest width is E−D+1
+and its minimum finite budget is s+2E−D.
+That is a direct synthesis rule, with the
+chip's field bounds still to check.
+Local `record-proof-26..27`, `27/joint.log`.
+This is a different assumption from the
+per-tap delay bound of the held ballot.
