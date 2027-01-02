@@ -4,7 +4,7 @@ Run all 1,024 networks on RTL. If supplied, run guard-03 on eight
 representatives. For every chip of every case check the full local
 history against a representative. A per-chip match does not count
 as another execution of the gate network. Use --echo for the
-resident echo or --aperture for the staggered single pulse.
+resident echo, --roles to price forwarding, or --aperture for the staggered single pulse.
 """
 import argparse
 from collections import Counter
@@ -117,7 +117,7 @@ def check(out, netlist=None, models=None):
     print("PASS", report["rtl_trace_sha256"], out)
 
 
-def check_resident(suite, out, netlist=None, models=None):
+def check_resident(suite, out, netlist=None, models=None, *, roles=False):
     """Compare one common assembly, then vary the propagation in RTL."""
     start, files, compiler, vvp, info = setup(out, netlist, models)
 
@@ -137,12 +137,13 @@ def check_resident(suite, out, netlist=None, models=None):
         save(folder / "results.json", results)
         return results
 
-    shared = replay("rtl", files["rtl"], suite.examples())
+    cases = echo.costs if roles else suite.examples
+    shared = replay("rtl", files["rtl"], cases())
     extras = {}
-    for case in suite.disturbances():
+    for case in (() if roles else suite.disturbances()):
         extras.update(replay(case[0], files["rtl"], [case]))
     if netlist:
-        gates = replay("gates", files["gates"], suite.examples())
+        gates = replay("gates", files["gates"], cases())
         require(gates == shared, "Different gate results")
         for path in ("network.sv", "batch/stimulus.hex", "batch/pins.hex"):
             require((out/"gates"/path).read_bytes() == (out/"rtl"/path).read_bytes(),
@@ -162,6 +163,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--aperture", action="store_true", help="check the single pulse and timing controls")
+    mode.add_argument("--roles", action="store_true", help="price agreement and forwarding separately")
     mode.add_argument("--echo", action="store_true", help="check the resident ballot and controls instead")
     parser.add_argument("--tag", required=True, help="fresh name under build/collective/")
     parser.add_argument("--netlist", type=Path, help="guard-03 logical netlist")
@@ -172,9 +174,10 @@ def main():
     if args.netlist:
         args.netlist, args.models = args.netlist.absolute(), args.models.absolute()
     out = fresh(args.tag)
-    if args.echo or args.aperture:
+    if args.echo or args.aperture or args.roles:
         from collective import aperture
-        check_resident(echo if args.echo else aperture, out, args.netlist, args.models)
+        check_resident(aperture if args.aperture else echo, out, args.netlist, args.models,
+                       roles=args.roles)
     else:
         check(out, args.netlist, args.models)
 

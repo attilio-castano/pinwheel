@@ -204,3 +204,66 @@ arrival at device 7 broke the protected interval
 in an RTL control. A claim of physical tolerance
 would require evidence of a common delivered
 fault action and measured arrival constraints.
+
+## Trade a word for a wire
+
+Keep the echo's shared stream and HALT with
+L = 8. Remove the pulse. Set `idle_enabled=1`
+on COMMIT. From the terminal state each device
+keeps sinking its bank, including between votes.
+This can help the later voters finish after a
+yes. Unfortunately it also advertises **yes after
+no**. In `aperture-park-01`, four consecutive
+RTL votes on seven devices and one passive
+listener took 37,440 chip edges. Every active
+honest voter recorded yes, no, no, yes. The
+listener recorded four yeses. The full
+`--echo` check with this extra case took
+185,072 RTL edges. This is a dedicated-bus
+experiment. It gives no electrical assurance
+that permanent drive is appropriate.
+
+### Which devices actually have to reply?
+
+Keep each device's assignment fixed across
+votes, independent of its proposal. Give
+it the two-word stream and HALT with idle
+released or idle low, or the three-word
+echo with idle released. Require the common
+first result as before. Then separately
+require a later listener to recover it from
+the second pair alone. Try to minimize
+**installed words across the seven voters**
+for each requirement. Compare the number of
+commands with elapsed upload time. Keep all
+other costs fixed. Test the assignments in
+the two-contact model, then compare cases
+on the public pins. Use the same edge limits
+above. For the finite assignment comparison
+use the [standard search budget](collective-language.md#comparison-contract)
+per part and retain fresh `echo-cost-*`
+receipts. Keep low-idle results apart from
+the released program's claim.
+
+The [finite check](../../test/test_collective_forward.py)
+visits 2,187 assignments. Each gets 7 × 64 × 4
+possible fault locations, honest proposal vectors
+and pairs of fault actions. In three parts of
+1,306,368 histories, compare the seven decisions
+and ask if **any** decoder of the second pair
+can recover the first answer. The first
+`echo-cost-test-01` rejected my aggregate count
+of 1,360. For n members in one bank, discard
+all-release and the 2n ways to leave just one
+helper. Hence (27−7)(81−9) = **1,440** valid
+for voting. Only **44** assignments also
+support the listener. `echo-cost-test-02`
+and `echo-cost-existing-01` passed.
+
+`aperture-roles-01` checks the new mixed
+assignments on public pins. In four assignments
+with the same wiring, compare the same ten
+votes with guard-03 under a fresh `echo-cost-*`
+tag. Include the passive listener in all
+eight-device replays. Use up to 120,000 chip
+edges per model and retain the negative controls.

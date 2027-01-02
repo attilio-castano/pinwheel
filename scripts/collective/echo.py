@@ -6,18 +6,45 @@ from streaming_transport import Opcode
 from streaming_wire_cases import require
 
 from . import bank, parallel
-from .seven import Election, PEERS, program
+from .seven import BANKS, Election, PEERS, program
 from .seven_pins import ACCEPT, TAG, contacts, decision, links, response
 
 
-def resident(low=8, *, tail=True):
+def resident(low=8, *, tail=True, park=False):
     """Program 0x404c900000000039, 0x10400038, 2 at L = 8."""
+    require(type(park) is bool and not (park and tail), "Compare idle-low with the tail on its own")
     vote = Cell(low_cycles=low, last_low_enabled=1, last_high_enabled=1)
     keep = Cell(low_cycles=low, low_enabled=1, high_enabled=1)
     steps = [Instruction("stream", vote, Guard(3, 0, WaitLimit.misses(1)))]
     if tail:
         steps.append(Instruction("pulse", keep))
-    return lower([*steps, Instruction("halt")])
+    return lower([*steps, Instruction("halt")], idle_enabled=int(park))
+
+
+@dataclass(frozen=True)
+class Roles:
+    """Bit i selects the fixed action of chip i between its last cell and the next START."""
+    pulse: int = 127
+    idle: int = 0
+
+    def __post_init__(self):
+        require(all(type(v) is int and 0 <= v <= 127 for v in (self.pulse, self.idle))
+                and not self.pulse & self.idle, "Choose at most one role per voter")
+
+    def image(self, i, low):
+        return resident(low, tail=bool(self.pulse & (1 << i)), park=bool(self.idle & (1 << i)))
+
+    @property
+    def agrees(self):
+        return all(((self.pulse | self.idle) & bank).bit_count() >= 2 for bank in BANKS)
+
+    @property
+    def publishes(self):
+        return self.agrees and not self.idle
+
+    @property
+    def words(self):
+        return 14+self.pulse.bit_count()
 
 
 @dataclass(frozen=True)
@@ -28,7 +55,7 @@ class Series:
     plans: tuple
     periods: tuple
     stride: int
-    tail: bool
+    roles: Roles
     lag: int
     late: int | None
 
@@ -37,14 +64,18 @@ class Series:
         return self.stride*len(self.rounds)
 
 
-def install(*rounds, tail=True, lag=0, late=None, listen=False):
+def install(*rounds, tail=True, lag=0, late=None, listen=False, roles=None):
     """No reload or reset between rounds. Device 8, if present, is only a listener."""
     require(0 < len(rounds) <= 64, "Choose a short series")
     low, fault = rounds[0].low, rounds[0].fault
     require(low <= 12 and all(e.low == low and e.fault == fault and not e.probe for e in rounds),
             "Keep one fault location and one program with L <= 12 and no probe")
     require(type(tail) is type(listen) is bool, "Bad configuration")
-    images = (resident(low, tail=tail),)*7
+    if roles is None:
+        roles = Roles(127 if tail else 0)
+    else:
+        require(tail and isinstance(roles, Roles), "Choose either a uniform tail or explicit roles")
+    images = tuple(roles.image(i, low) for i in PEERS)
     if listen:
         images += (program(False, 2*low+3),)
     wires = links(len(images), fault, lag, late)
@@ -62,7 +93,7 @@ def install(*rounds, tail=True, lag=0, late=None, listen=False):
         start += stride
         if fault is not None:
             wave.extend(e.act(t-ACCEPT) for t in range(stride))
-    job = Series(rounds, images, wires, plans, (1,)*len(images), stride, tail, lag, late)
+    job = Series(rounds, images, wires, plans, (1,)*len(images), stride, roles, lag, late)
     return parallel.Run(job, fault, bytes(wave))
 
 
@@ -93,7 +124,7 @@ def inspect(run, traces):
         start = j*job.stride
         launch = start+ACCEPT
         low = e.low
-        safe = (job.tail and job.lag+2 <= low and
+        safe = (job.roles.publishes and job.lag+2 <= low and
                 (job.late is None or e.act(low) == e.act(low+1)))
         end = 3*low+12
         decisions, recorded, samples = [], [], []
@@ -104,17 +135,26 @@ def inspect(run, traces):
                         for k, v in [(5, 1), (6, 0), (7, 0)]), "Host active during vote")
             raw = tr.column(19)
             a, b = raw[launch+low+1], raw[launch+2*low+4]
-            expected, done, on = forecast(low, e.vote(i) if i in PEERS else None, a == 0, b == 0, job.tail)
+            tail = bool((job.roles.pulse >> i) & 1)
+            expected, done, on = forecast(low, e.vote(i) if i in PEERS else None, a == 0, b == 0, tail)
             require(yes == expected, f"Incorrect record on {i}")
             busy = bytearray(job.stride)
             busy[ACCEPT:ACCEPT+done-1] = b"\1"*(done-1)
             held = bytearray(job.stride)
             if on is not None:
                 held[ACCEPT+on:ACCEPT+done] = b"\1"*(done-on)
+            idle = job.images[i].idle_enabled
+            if idle:
+                # First START takes the image's idle value. RELEASE restores
+                # that same value between every two subsequent STARTs.
+                held[ACCEPT+done:] = b"\1"*(job.stride-ACCEPT-done)
+                held[:ACCEPT+2] = b"\1"*(ACCEPT+2)
+                if j == 0:
+                    held[:ACCEPT+1] = bytes(ACCEPT+1)
             part = slice(start, start+job.stride)
             require(tr.column(14)[part] == busy and not any(tr.column(15)[part]),
                     f"Wrong deadline or levels on {i}")
-            require(tr.column(16, True)[part] == held and not tr.column(16)[part][-1],
+            require(tr.column(16, True)[part] == held and tr.column(16)[part][-1] == idle,
                     f"Wrong drive interval on {i}")
             if safe and i != e.fault:
                 require((a == 0) == (b == 0) == yes == e.check(), f"Lost the collective answer on {i}")
@@ -155,6 +195,25 @@ def disturbances():
     vote = ballot(wave=pulse(8, 9, 19))
     veto = ballot(wave=pulse(19))
     yield "second", install(vote, veto, late=6, listen=True), ["111-1111", "000-0000"]
+
+
+def costs():
+    """Same eight chips and listener, different roles. Four pulses cost four words."""
+    yes, no = "111-1111", "000-0000"
+    helped = ballot()
+    silent = ballot(wave="0")
+    # After a terminal vote all seven keep pulling low. The passive reader always sees yes.
+    yield "park", install(helped, silent, ballot(0), ballot(1),
+                          roles=Roles(0, 127), listen=True), [yes, "000-0001", "000-0001", yes]
+    # Two witnesses per bank. Fault 4 can be one of them.
+    yield "four", install(helped, silent, ballot(17), ballot(127),
+                          roles=Roles(27), listen=True), [yes, no, yes, yes]
+    # Only 4 remains in B. Withdraw on the second sample when 5, 6 and 7 were yes.
+    yield "three", install(ballot(113, wave="0"),
+                           roles=Roles(11), listen=True), ["100-1110"]
+    # Leave just 1 low after a unanimous no. Fault 4 rescues the later observation.
+    yield "one-idle", install(ballot(0, wave=pulse(20)),
+                              roles=Roles(26, 1), listen=True), ["000-0001"]
 
 
 def decisions(row):
