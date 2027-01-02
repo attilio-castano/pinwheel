@@ -1,0 +1,124 @@
+"""Check all canonical seven-chip ballots and measure exact trace reuse.
+
+Run all 1,024 networks on RTL. If supplied, run guard-03 on eight
+representatives. For every chip of every case check the full local
+history against a representative. A per-chip match does not count
+as another execution of the gate network.
+"""
+import argparse
+from collections import Counter
+from dataclasses import asdict
+from hashlib import sha256
+from itertools import islice
+from pathlib import Path
+import time
+
+from collective import parallel
+from collective.seven import Election, trials
+from collective.seven_pins import inspect, install
+from collective.toolchain import fresh, git, inputs, save, tool
+from streaming_8x4_tt_rehearsal import digest, require
+from submission_precheck import GUARD
+
+
+# Physical trajectories with no clamp, clamp on A or clamp on B.
+# The nonempty banks need a no and a yes image in each representative.
+COVER = (Election(0), Election(1), Election(8), Election(9),
+         Election(2, 0, "1"), Election(8, 0, "1"),
+         Election(16, 3, "1"), Election(1, 3, "1"))
+
+
+def batch(machine, folder, elections):
+    runs = [install(e) for e in elections]
+    traces = machine.run(folder, runs)
+    rows = [dict(case=asdict(e), **inspect(run, group))
+            for e, run, group in zip(elections, runs, traces, strict=True)]
+    save(folder / "results.json", rows)
+    return traces, rows
+
+
+def check(out, netlist=None, models=None):
+    start = time.monotonic()
+    files = inputs(netlist, models)
+    compiler, vvp = tool("iverilog"), tool("vvp")
+    info = dict(head=git("rev-parse", "HEAD"), changes=git("status", "--short"),
+                board_exercised=False, gate_design=GUARD if netlist else None,
+                files={str(f): h for sources in files.values() for f, h in sources.items()},
+                tools={str(x): digest(x) for x in (compiler, vvp)})
+    save(out / "inputs.json", info)
+    wires = install(COVER[0]).job.wires
+
+    # These are actual bytes, not hashes, masked records or per-port statistics.
+    index = {}
+    counts = Counter()
+    outcomes = Counter()
+    seen = set()
+    stream = sha256()
+    edges = 0
+
+    def collect(path, machine, cases):
+        nonlocal edges
+        groups, rows = batch(machine, path, cases)
+        for e, chips, row in zip(cases, groups, rows, strict=True):
+            require(e not in seen, "Repeated election")
+            seen.add(e)
+            edges += row["edges"]
+            stream.update(bytes.fromhex(row["trace"]))
+            outcomes["yes" if e.check() else "no"] += 1
+            for i, chip in enumerate(chips):
+                record = bytes(chip.records)
+                if e in COVER:
+                    index.setdefault(record, (COVER.index(e), i))
+                require(record in index, f"Uncovered record in {e}, chip {i}")
+                counts[index[record]] += 1
+
+    machine, log = parallel.compile_network(compiler, vvp, files["rtl"], out / "rtl", wires)
+    save(out / "rtl/build.json", log)
+    collect(out / "rtl/representatives", machine, COVER)
+    rest = (q for q in trials() if q not in COVER)
+    while cases := tuple(islice(rest, 32)):
+        collect(out / f"rtl/from-{len(seen):04}", machine, cases)
+        print(f"RTL: {len(seen)} cases, {len(index)} local records", flush=True)
+    require(len(seen) == 1024 and seen == set(trials()) and sum(counts.values()) == 7*len(seen),
+            "Missing case or incomplete trace cover")
+    require(outcomes == {"yes": 840, "no": 184}, "Unexpected outcomes")
+    rows = [dict(representative=r, port=i, trace_sha256=sha256(record).hexdigest(), uses=counts[r, i])
+            for record, (r, i) in index.items()]
+    report = dict(rtl_cases=len(seen), rtl_edges=edges, outcomes=dict(outcomes),
+                  local_records=len(index), ports=sum(counts.values()), cover=rows,
+                  rtl_trace_sha256=stream.hexdigest(), gate_cases=0, gate_edges=0)
+    save(out / "rtl/cover.json", report)
+    if netlist:
+        print(f"Gates: {len(COVER)} connected representatives", flush=True)
+        gates, log = parallel.compile_network(compiler, vvp, files["gates"], out / "gates", wires)
+        save(out / "gates/build.json", log)
+        groups, rows = batch(gates, out / "gates/representatives", COVER)
+        for file in ("network.sv", "representatives/stimulus.hex",
+                     "representatives/pins.hex", "representatives/results.json"):
+            require((out/"gates"/file).read_bytes() == (out/"rtl"/file).read_bytes(),
+                    f"RTL and gate files differ for {file}")
+        for record, (r, i) in index.items():
+            require(groups[r][i].records == record, "Uncovered local history at gates")
+        report.update(gate_cases=len(COVER), gate_edges=sum(r["edges"] for r in rows))
+
+    require(inputs(netlist, models) == files and all(digest(Path(f)) == h for f, h in info["tools"].items()),
+            "Inputs changed")
+    save(out / "passed.json", dict(provenance=info, **report, elapsed_seconds=round(time.monotonic()-start, 3)))
+    print("PASS", report["rtl_trace_sha256"], out)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--tag", required=True, help="fresh name under build/collective/")
+    parser.add_argument("--netlist", type=Path, help="guard-03 logical netlist")
+    parser.add_argument("--models", type=Path, help="both IHP functional models")
+    args = parser.parse_args()
+    if bool(args.netlist) != bool(args.models):
+        parser.error("Provide --netlist and --models together")
+    if args.netlist:
+        args.netlist, args.models = args.netlist.absolute(), args.models.absolute()
+    check(fresh(args.tag), args.netlist, args.models)
+
+
+if __name__ == "__main__":
+    main()

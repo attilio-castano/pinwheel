@@ -381,3 +381,31 @@ record, mismatch, undriven model or memory
 pressure. Keep the [previous limits](#direct-digital-check)
 for new pilots. Do not touch running inputs.
 No need for a gate model on the short route.
+
+### A second question while those checks run
+
+Can we use **one identical image on all seven
+devices** and change only each START count?
+Try one cell for yes and two for no. Sink in
+the last cell only. If the first guard passes,
+a participant with two cells will test again.
+The fault might now withdraw the vote that
+made the first test succeed. Try to sustain a
+common answer with a short tail program.
+Also test whether a new listener can recover
+that decision on the original two wires,
+without learning any proposals or trusting one
+voter. Include a failing short LOW, an abrupt
+withdrawal by the only initial sink in one bank,
+a missing tail and late honest drives.
+
+Keep this separate from the two-word proof and
+coverage study. Use one concurrent Lean thread.
+Apply the pilot limits to a small set of direct
+checks afterwards. Preserve all prior programs.
+If this works, compare storage, uploads,
+duration, decisions and delay tolerance at the
+two different contacts. Include a control that
+reuses a resident image with no intervening
+COMMIT. A pulse on a voting bus has to be
+accounted for even if it is only for one tick.
