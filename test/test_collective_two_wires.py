@@ -6,8 +6,8 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-from streaming_transport import Opcode
-from collective import two_pins as pins, two_wires as w
+from streaming_transport import Opcode, command
+from collective import demo_board, two_pins as pins, two_wires as w
 
 
 class Wires(unittest.TestCase):
@@ -36,6 +36,38 @@ class Wires(unittest.TestCase):
         self.assertEqual(primary.action[96], 1)
         self.assertEqual(w.TABLE.exposed(), list(range(8, 64, 8)))
         self.assertEqual(w.TABLE.fastest().pitch, 29)
+
+    def test_installed_programs(self):
+        for x in (0, 8, 63):
+            job = w.install(x).job
+            loads = demo_board.loads(job)
+            self.assertEqual(len(loads), 6)
+            for i, (phase, cards) in enumerate(zip(job.phases, loads, strict=True)):
+                op = phase.program
+                images = op.images() if i < 2 else (w.BALLOT,) * 7
+                counts = ([x >> j & 1 for j in range(6)]+[1] if i < 2 else
+                          [1 if op.vote(j) else 2 for j in range(7)])
+                self.assertEqual(cards, [[0, 0, n, *im.words]
+                                         for im, n in zip(images, counts, strict=True)])
+
+    def test_warm_upload_observed(self):
+        job = w.install().job
+        frames = job.plans[0].frames
+        before = demo_board.loads(job)
+        i = next(i for i, (_, r, _) in enumerate(frames) if r.opcode == Opcode.WRITE)
+        t, r, size = frames[i]
+        word = before[1][0][3] ^ 1
+        frames[i] = (t, command(r.sequence, Opcode.WRITE, address=0, word=word), size)
+        before[1][0][3] = word
+        self.assertEqual(demo_board.loads(job), before)
+        frames[i] = (t, command(r.sequence, Opcode.WRITE, address=1, word=word), size)
+        with self.assertRaisesRegex(RuntimeError, "address"):
+            demo_board.loads(job)
+        frames[i] = (t, r, size)
+        t, r, size = frames[0]
+        frames[0] = (t, command(r.sequence, Opcode.START, expected_generation=2), size)
+        with self.assertRaisesRegex(RuntimeError, "installed image"):
+            demo_board.loads(job)
 
     def test_independence(self):
         def fixed(p):

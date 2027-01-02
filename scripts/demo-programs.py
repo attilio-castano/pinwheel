@@ -4,19 +4,16 @@ Uses the existing Python host and a local copy of Icarus Verilog. No board,
 netlist, proof assistant, web server or network connection is required.
 """
 import argparse
-from pathlib import Path
-import shutil
 import time
 
 from streaming_8x4_jane_street_behavior import succession
-from streaming_8x4_tt_rehearsal import digest, require
+from streaming_8x4_tt_rehearsal import require
 from streaming_ready_hx711 import NEXT_CONVERSION, try_program
-from collective import (demo_clock, demo_fold, demo_vote, dial, dial_trials, echo, flow_layout, parallel,
-                        quiet, quiet_images, quiet_pins, quiet_trials, relay, showcase)
-from collective.bank import summary
+from collective import (bank, demo_board, demo_clock, demo_fold, demo_vote, dial, dial_trials, echo,
+                        flow_layout, parallel, quiet, quiet_images, quiet_pins, quiet_trials, relay, showcase)
 from collective.demo_checks import Checks, personalities, prove, sensor_images
 from collective.bench import compile_chip, simulate
-from collective.toolchain import fresh, git, inputs, save, tool
+from collective.toolchain import fresh, save, setup, unchanged
 
 
 SUCCESSION = "a4cacb076ff79221228d60c5ccda0a867a902944a64121c33a3a1c036ecd151c"
@@ -44,6 +41,8 @@ def options():
     p.add_argument("--value", type=int, help="signed 24-bit reading (default -123456)")
     p.add_argument("--extra", type=int, help="extend the gap before rise 25 by 0–64 clocks")
     p.add_argument("--ready", type=int, help="assert DOUT ready at tick 256–840 (default 600)")
+    opt.add_argument("--board", metavar="BITS",
+                     help="lookup, repair and four ballots on seven powered chips, e.g. 001000")
     opt.add_argument("--fold", nargs="?", const="tour", metavar="BITS",
                      help="six local bits on one wire, e.g. 010010, or omit BITS for edits and timing repair")
     p.add_argument("--truth", metavar="RULE", help="for --fold BITS, greater, equal, parity, carry, majority,"
@@ -96,7 +95,7 @@ def options():
         p.error("Use --low with --sensor or --vote")
     if a.sensor and a.low is not None and not 1 <= a.low <= 256:
         p.error("Choose 1–256 low clocks")
-    a.all = not (a.speak or a.sensor or a.clock or a.fold is not None or a.repair or a.quiet_grid
+    a.all = not (a.speak or a.sensor or a.clock or a.board is not None or a.fold is not None or a.repair or a.quiet_grid
                  or a.identify or a.relay or a.vote is not None)
     try:
         if a.clock in NEXT_CONVERSION:
@@ -105,6 +104,8 @@ def options():
             ready = 600 if a.ready is None else a.ready
             trial = demo_clock.Trial(a.clock, reading, demo_clock.parse_reader(reader), a.extra or 0, a.lag or 0, ready)
             a.clock = [(reader, trial)]
+        if a.board is not None:
+            a.board, = masks([a.board], [6])
         if custom:
             x, = masks([a.fold], [6])
             lag = 2 if a.lag is None else a.lag
@@ -203,7 +204,7 @@ def autonomous(out, tools, options, claims):
             if label != "custom":
                 quiet_trials.check(label, row)
             row.update(name=label, directory=directory, masks=m, table=book.eligible,
-                       wires=quiet_images.wires(run.job))
+                       wires=bank.wires(run.job))
             rows.append(row)
             checks.append(quiet_images.claim(len(rows), run.job, row))
             job, crew = row["observed"]
@@ -214,7 +215,7 @@ def autonomous(out, tools, options, claims):
                 timed = f"   predicted timeout at port {row['faults'][0]}" if row["faults"] else ""
                 print(f"       Outside 0–2 clocks. Intended job {j}, crew {k}, RX {row['expected']}.{timed}")
     if options.quiet_grid:
-        history = summary([dict(name="quiet-"+r["name"], edges=r["cost"]["edges"],
+        history = bank.summary([dict(name="quiet-"+r["name"], edges=r["cost"]["edges"],
                                          reference_sha256=r["trace"]) for r in rows])
         require(history["trace_sha256"] == QUIET_SUITE, "Different pin records")
         print(f"     {history['chip_edges']:,} chip edges   {QUIET_SUITE}")
@@ -257,7 +258,7 @@ def identify(out, tools, options, claims):
                           f"   RX {r['answer']} @ {r['sample']}")
             reports.append(dict(name=dial_trials.label(group, name), edges=row["cost"]["edges"],
                                 reference_sha256=row["trace"]))
-    history = summary(reports)
+    history = bank.summary(reports)
     if options.identify == "all":
         require(history["trace_sha256"] == DIAL_SUITE, "Different three-round histories")
         print("     Each erased rule matches every output of free. B2’s raw input differs at six ticks.")
@@ -348,23 +349,17 @@ def forward(out, tools, roles, claims):
 
 def main():
     a = options()
-    start = time.monotonic()
     out = fresh(a.tag if a.tag is not None else f"demo-{time.time_ns()}")
     print(f"Local RTL replay in {out}", flush=True)
-    files = inputs(None, None)["rtl"]
-    compiler, vvp = tool("iverilog"), tool("vvp")
-    tools = compiler, vvp, files
-    git_info = None
-    if shutil.which("git") and (Path(__file__).resolve().parents[1] / ".git").exists():
-        git_info = dict(head=git("rev-parse", "HEAD"), changes=git("status", "--short"))
-    info = dict(git=git_info, board_exercised=False, files={str(f): h for f, h in files.items()},
-                tools={str(x): digest(x) for x in (compiler, vvp)})
-    save(out / "inputs.json", info)
+    start, files, compiler, vvp, info = setup(out)
+    tools = compiler, vvp, files["rtl"]
     reports = {}
     claims = Checks()
     if a.speak or a.sensor or a.clock or a.all:
         sensor = ("B32", 4) if a.all else ((a.sensor, a.low or 4) if a.sensor else None)
         reports.update(speak(out, tools, claims, a.speak or a.all, sensor, "tour" if a.all else a.clock))
+    if a.board is not None:
+        reports["board"] = demo_board.perform(out, tools, a.board, claims)
     if a.fold:
         reports["fold"] = demo_fold.perform(out, tools, a.fold, claims)
     if a.quiet or a.quiet_grid or a.all:
@@ -378,8 +373,7 @@ def main():
     if a.vote or a.all:
         reports["vote"] = survive(out, tools, showcase.ballots() if a.all else [(a.vote, None)], claims)
     proof = claims.write(out, reports)
-    require(files == inputs(None, None)["rtl"] and
-            all(digest(Path(path)) == value for path, value in info["tools"].items()), "Inputs changed")
+    unchanged(None, None, files, info)
     elapsed = round(time.monotonic()-start, 3)
     rtl = dict(seconds=elapsed, provenance=info, **reports)
     if a.prove:
