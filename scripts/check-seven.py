@@ -5,7 +5,8 @@ representatives. For every chip of every case check the full local
 history against a representative. A per-chip match does not count
 as another execution of the gate network. Use --echo for the
 resident echo, --roles to price forwarding, --relay for two consecutive
-votes or --aperture for the staggered single pulse.
+votes or --aperture for the staggered single pulse. Use --restart
+for the one-chip control on repeated STARTs.
 """
 import argparse
 from collections import Counter
@@ -164,6 +165,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--aperture", action="store_true", help="check the single pulse and timing controls")
+    mode.add_argument("--restart", action="store_true", help="exercise one-chip feedback across RELEASE")
     mode.add_argument("--relay", action="store_true", help="check five installed handoff designs twice each")
     mode.add_argument("--roles", action="store_true", help="price agreement and forwarding separately")
     mode.add_argument("--echo", action="store_true", help="check the resident ballot and controls instead")
@@ -176,7 +178,10 @@ def main():
     if args.netlist:
         args.netlist, args.models = args.netlist.absolute(), args.models.absolute()
     out = fresh(args.tag)
-    if args.relay:
+    if args.restart:
+        from collective import once
+        check_resident(once, out, args.netlist, args.models)
+    elif args.relay:
         from collective import relay
         check_resident(relay, out, args.netlist, args.models)
     elif args.echo or args.aperture or args.roles:

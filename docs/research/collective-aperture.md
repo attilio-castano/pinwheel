@@ -530,3 +530,46 @@ In RTL also try one tick of propagation after
 the swap. Allow at most 25,000 chip edges per
 model and ten minutes per simulation. Keep
 all attempts under the existing limits.
+
+The [one-chip replay](../../scripts/collective/once.py)
+uses three STARTs. Each takes 986 clocks with
+the two inspections and RELEASE. Boot takes
+981 clocks including reset. Four setup commands,
+twelve runtime commands, one output, one input
+plus a second high input and no payload bits.
+The tag increments on each accepted START.
+Read each entry below as the retained decision
+and its tick from START. F means FAULT and
+C means COMPLETED.
+
+| Row zero | Idle | Wire lag | First | Second | Third |
+|---|---|---:|---|---|---|
+| Wait | low | 0 | F3 | C5 | C5 |
+| Skip | low | 0 | C5 | C5 | C5 |
+| Wait | release | 0 | F3 | F3 | F3 |
+| Skip | release | 0 | F4 | F4 | F4 |
+| Skip | low | 1 | F4 | C5 | C5 |
+
+The delayed input revives the counterexample
+after the swap. Its tick 1 still carries the
+initial high on a cold launch. This last row
+is RTL only. The other rows agree with the
+guard-03 logical netlist on all 15,756 edges,
+including boot. This is digital evidence.
+There is no measured timing margin for this
+loop on a physical assembly.
+
+```sh
+python3.12 -B scripts/check-seven.py --restart --tag FRESH
+```
+
+Add the [gate inputs](collective-showcase.md#direct-digital-check)
+for the netlist comparison. Local
+`restart-rtl-01` indexed the empty schedule
+before the first START. Set that frame at
+zero. `restart-rtl-02` and `restart-pins-01`
+agree on all five runs including the control,
+19,695 chip edges. The second also checked
+the exact START frame, and took 19.767 s.
+Both instantaneous pin files have SHA-256
+`03b6e836ec57203065956102d6f6b17dbc0d83c5dfc0dc2df74837aeff9318c2`.
