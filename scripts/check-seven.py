@@ -6,7 +6,8 @@ history against a representative. A per-chip match does not count
 as another execution of the gate network. Use --echo for the
 resident echo, --roles to price forwarding, --relay for two consecutive
 votes or --aperture for the staggered single pulse. Use --restart
-for the one-chip control on repeated STARTs.
+for the one-chip control on repeated STARTs. Use --board for two
+reprogramming steps and a wiring control.
 """
 import argparse
 from collections import Counter
@@ -161,9 +162,40 @@ def check_resident(suite, out, netlist=None, models=None, *, roles=False):
     print("PASS", report, out)
 
 
+def check_board(out, netlist, models):
+    """The exact same host trajectory can conceal a lost trigger."""
+    from collective import two_pins, two_wires
+    from collective.bench import simulate
+
+    start, files, compiler, vvp, info = setup(out, netlist, models)
+    calls = (("shared", two_pins.NORMAL, (8, 9, 63)), ("lost", two_pins.BROKEN, (8,)))
+    report = {}
+    for name, board, xs in calls:
+        jobs = [two_wires.install(x, board=board) for x in xs]
+        for kind, sources in files.items():
+            key = kind+"-"+name
+            print(key, xs, flush=True)
+            traces = simulate(out, (compiler, vvp, sources), key, jobs)
+            rows = [two_pins.inspect(run, group, board) for run, group in zip(jobs, traces, strict=True)]
+            save(out / key / "results.json", rows)
+            report[key] = dict(edges=sum(r["cost"]["edges"] for r in rows),
+                               results=digest(out / key / "results.json"))
+            if kind == "gates":
+                for path in ("network.sv", "replay/stimulus.hex", "replay/pins.hex", "results.json"):
+                    require(digest(out / ("rtl-"+name) / path) == digest(out / key / path),
+                            f"Different gate history for {path}")
+    with (out / "rtl-shared/replay/stimulus.hex").open("rb") as shared:
+        different = (out / "rtl-lost/replay/stimulus.hex").read_bytes()
+        require(shared.read(len(different)) == different, "Wiring control changed the host")
+    unchanged(netlist, models, files, info)
+    save(out / "passed.json", dict(provenance=info, results=report, elapsed_seconds=round(time.monotonic()-start, 3)))
+    print("PASS", report, out)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--board", action="store_true", help="one board, multiple installed programs")
     mode.add_argument("--aperture", action="store_true", help="check the single pulse and timing controls")
     mode.add_argument("--restart", action="store_true", help="exercise one-chip feedback across RELEASE")
     mode.add_argument("--relay", action="store_true", help="check five installed handoff designs twice each")
@@ -178,7 +210,9 @@ def main():
     if args.netlist:
         args.netlist, args.models = args.netlist.absolute(), args.models.absolute()
     out = fresh(args.tag)
-    if args.restart:
+    if args.board:
+        check_board(out, args.netlist, args.models)
+    elif args.restart:
         from collective import once
         check_resident(once, out, args.netlist, args.models)
     elif args.relay:

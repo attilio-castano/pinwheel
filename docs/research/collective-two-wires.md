@@ -128,3 +128,77 @@ The first joint import at 01 ran before the
 object was ready. 01a checked both results
 after the build. Standard axioms. The old
 seven-case tour proof passed unchanged.
+
+## One reset and two changes of program
+
+[Install](../../scripts/collective/two_wires.py)
+builds the entire session before the simulator
+starts. [Inspect](../../scripts/collective/two_pins.py)
+checks frames, enables, busy periods, contacts
+and receipts. The optional switch on port 0
+is disconnected until transfer 4. It substitutes
+for one output, including between trials.
+All other chips and ports continue running.
+Global clocks count from zero and intervals
+are half open.
+
+| Transfer | Generation | START frame begins | RELEASEs all over | Request | Result at x = 8 |
+| ---: | ---: | ---: | ---: | --- | --- |
+| 1 | 1 | 9,311 | 12,532 | 28 clocks per pair | row 9, wrong yes |
+| 2 | 2 | 21,842 | 25,127 | 29 clocks per pair | row 8, no |
+| 3 | 3 | 26,107 | 27,093 | ballot with seventh proposal no | seven no |
+| 4 | 3 | 27,093 | 28,079 | same with sink only at +6 | six honest yes |
+| 5 | 3 | 28,079 | 29,065 | all no with permanent sink | six honest no |
+| 6 | 3 | 29,065 | 30,051 | all yes with permanent release | six honest yes |
+
+Times +6 and +14 on the ballot count from
+acceptance, 90 clocks into START. At +6
+one short intervention can turn a split vote.
+At +14 it is long gone and the honest drivers
+sustain yes by themselves. For **every** x
+the late 28-clock lookup and the short
+intervention have the same effect on the
+answer, as though x were `x | 1`. The first
+violates the lookup specification on 8, 16,
+24, 32, 40, 48 and 56. The second is legal
+in a split vote. Consensus with honest
+unanimity gives no majority guarantee.
+
+**A pin swap that gets through.** Swap the
+two inputs only at 5. Now 5 cannot hear 3.
+All the A pulses are over before tick 448.
+After 255 misses BUSY falls at 704. No table
+pulses follow. Port 6 reads a perfectly formed
+one in both trials. Nothing in that RX bit,
+its CRC or the table owner's RELEASE receipt
+reveals the loss. Inspect the owner's retained
+state *before* RELEASE, alongside RX. This
+costs 248 active port clocks per lookup and
+zero extra wall clocks with this host. Both
+inspections now show FAULT. Discard both
+answers. The vote is unaffected.
+
+Local `two-rtl-01..02` are the first pair,
+before the extra frame. The pilot printout
+shifted single-bit RX by 63 as if left
+aligned. Use the right-aligned data in the
+retained histories. `03..04` repeat the lost
+and working wirings with the diagnostic.
+`two-inspect-01..02` independently checked
+those two runs, then flipped bits in copies
+of the raw input, BUSY during reload, enable,
+reset and MISO records. The first MISO edit
+at script time 3,118 on port 3 was outside a
+transaction and went undetected as expected
+for an unused pin observation. A sampled
+response edit at 2,621 was rejected by the
+CRC. The other four were caught on both
+runs. `two-unit-01` checked all addresses
+and 4,480 layouts.
+
+Next run `scripts/check-seven.py --board`
+on RTL and the verified functional guard-03
+netlist. Compare the complete histories on
+8, 9, 63 and the miswired 8. Require the
+same stimulus on both wirings for 8. Total
+841,428 chip edges per backend.

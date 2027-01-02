@@ -145,6 +145,7 @@ class Run:
     job: object
     fault: int | None = None
     action: bytes = b""
+    fault_from: int = 0  # number of honest ticks after the cold upload
 
     @property
     def cold(self):
@@ -154,18 +155,20 @@ class Run:
         n = len(self.job.images)
         require(n == len(self.job.periods) == len(self.job.plans) == len(self.job.wires),
                 "Need one image, period, host script and tap pair per chip")
+        require(type(self.fault_from) is int and 0 <= self.fault_from < self.job.length,
+                "Invalid start of fault")
         if self.fault is not None:
             require(type(self.fault) is int and self.fault in range(n) and
-                    len(self.action) == self.job.length and set(self.action) <= {0, 1},
-                    "Expected binary fault action on every active tick")
+                    len(self.action) == self.job.length-self.fault_from and set(self.action) <= {0, 1},
+                    "Expected binary fault action on every substituted tick")
         else:
-            require(not self.action, "Unexpected fault actions")
+            require(not self.action and not self.fault_from, "Unexpected fault actions")
         cold = self.cold
         ports = [controls(self.job, i, cold) for i in range(n)]
         for t, values in enumerate(zip(*ports, strict=True)):
             word = sum(v << (12*i) for i, v in enumerate(values))
-            if self.fault is not None and t >= cold:
-                v = SUBSTITUTE | (SINK if self.action[t-cold] else 0)
+            if self.fault is not None and t >= cold+self.fault_from:
+                v = SUBSTITUTE | (SINK if self.action[t-cold-self.fault_from] else 0)
                 word |= v << (12*self.fault)
             yield word
 
