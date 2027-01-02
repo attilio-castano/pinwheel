@@ -913,6 +913,9 @@ import Pinwheel.Collective.SensorCertificate
 import Pinwheel.Collective.SingleBusTime
 import Pinwheel.Collective.SingleBusCalendar
 import Pinwheel.Collective.SingleBusProgram
+import Pinwheel.Collective.SingleBusCut
+import Pinwheel.Collective.SingleBusFinish
+import Pinwheel.Collective.SingleBusPages
 import Pinwheel.Collective.SensorFast
 import Pinwheel.Collective.ReplayCircuit
 import Pinwheel.Collective.ReplayVote

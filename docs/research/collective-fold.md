@@ -275,3 +275,26 @@ include functional gates. The receipt binds
 its own source identities and untracked
 digital outputs. No physical measurement
 is inferred.
+
+### One rule for a shared boundary
+
+Start with no bits received. The proof of
+the repair asks for a zero in the unused
+part of the receive word. The sensor proof
+tracks only valid bits. [Cut](../../Pinwheel/Collective/SingleBusCut.lean)
+shows these accounts agree at an empty
+fetch, using an invariant of the Ready
+step. This lets a reader combine a sensor
+wait and receive with the repair's silent
+stream or a series of pulses.
+
+[Finish](../../Pinwheel/Collective/SingleBusFinish.lean)
+checks the last busy edge and retained
+contents. [Pages](../../Pinwheel/Collective/SingleBusPages.lean)
+runs all 32 table rows by induction,
+including the exceptional return to the
+first value. These are local rules for
+installed programs. Local `fold-six-proof-04..06`,
+standard axioms. It remains to connect
+the seven runs and discharge their
+assumptions about inputs.
