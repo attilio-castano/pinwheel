@@ -545,3 +545,46 @@ waits and stream. Retiming, correlations,
 unbounded waits and extra samples can change
 the problem. Local `fold-six-proof-10..11`,
 standard axioms.
+
+### Thirty-two pulses force a lost clock in each word
+
+[Storage](../../Pinwheel/Collective/SingleBusStorage.lean)
+lets each possible sample time use a
+programmed level bit or a fixed idle high.
+Each address needs its own bit. Otherwise
+a rule that distinguishes those addresses
+could never be programmed. For 64 answers
+there must therefore be at least 32 pulses
+with two independent levels each. At equality
+those first choices exhaust the bits.
+Every sample in one input's window must
+use the **same** bit, since all the others
+are already committed to other inputs.
+
+In each pulse both levels need 13 consecutive
+ticks. The copy of the first level at the
+very end is isolated by the second level
+and the next word. It cannot contribute to
+either group of 13. So every word costs at
+least 27, even with arbitrary permutations,
+unused portions and independent choices of
+durations at design time. Total ≥ 864.
+Local `fold-six-proof-12`, standard axioms.
+
+Keep this distinction visible in the editor.
+Try 27, 28 and 29 clocks per word. With 14
+usable clocks in **both** phases, 29 should
+tolerate the marker slip even if every
+other tap is still allowed to vary over
+0–2. That would be sharp for the extended
+contract. Count any extra delay before the
+marker and host service and check release.
+Use the same seven chips for all three.
+Require all original trials and the generated
+checks to replay at the original settings.
+Screen every setting against independent
+predictions. Allow the same short proof and
+replay budgets per setting, and up to ten
+minutes per backend for a joint RTL/gate
+comparison of at most one million chip
+clocks.
