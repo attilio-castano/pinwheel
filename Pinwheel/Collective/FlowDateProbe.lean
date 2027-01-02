@@ -12,11 +12,6 @@ variable {a t s i j b n u f : Nat} {p : Program} {h : Execution a p}
 open Cycle
 variable {l : Fin 256} {q d e k : Nat}
 
-structure Accepted (h : Execution a p) (f n : Nat) : Prop where
-  cmd : (h.input f).command = 3
-  ok : (h.state f).canStart (h.input f)
-  size : (h.input f).startCount.toNat = n
-
 def receiver : Sensor := {guard := compare 0 0, receive := true}
 
 structure Captured (h : Execution a p) (t : Nat) (bit : Bool) : Prop where

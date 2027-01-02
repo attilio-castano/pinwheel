@@ -25,8 +25,6 @@ def gapAt (bit : Bool) := idle owners (requests bit) jobs
 def gapIndex (bit : Bool) := if bit then 4 else 2
 def crewIndex (bit : Bool) := if bit then 2 else 1
 
-def crews := [0,1,2,3]
-def names (n : Nat) : Nat → Bool := fun i => i == 3 || n.testBit i
 def roster := [3,0,6,7,4,2,0].map names
 def chosen (bit : Bool) := ask (gapAt bit) crews roster
 

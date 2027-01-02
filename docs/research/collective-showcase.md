@@ -1230,3 +1230,68 @@ under 200 modules and measure a fresh build.
 Allow up to three Lean build threads for
 library checks as before. Use one for the
 judge path. Keep fresh `show-*` logs.
+
+Compare the default `--prove` from two
+empty build trees, before (`ab8beca4`) and
+after factoring. Same pinned tools, one
+Lean thread, one run per version. Stage
+read-only inputs from local Git blobs in a
+fresh test directory, excluding history,
+other worktrees, databases and build
+outputs. Copy ordinary tracked script and
+proof sources and the four RTL files.
+Compare the generated Lean checks and the
+RTL result rows, allowing for output paths.
+Record dependency counts and wall times
+as local observations. No timing claim
+about other machines. Allow another
+attempt after setup trouble. Keep each
+source fixture and log in a separate
+`show-portable-*` until review. Budget
+up to 2 GiB for these two fixtures.
+
+The new boundary is the
+[problem](../../Pinwheel/Collective/FlowReturnProblem.lean)
+on the mathematical side and
+[transfer endpoints](../../Pinwheel/Collective/FlowTransfer.lean)
+on the machine side. The original appointment
+and directory proofs use exactly the same
+definitions as the simultaneous layout. Read
+[the two paths](collective-return.md#editing-a-program-without-losing-the-theorem)
+from there. The scheduled demo only requests
+the problem theorem for an edit. Building
+`Pinwheel.Collective.FlowReturnSpecialize`
+still checks the earlier conditional timing
+and wiring theorems.
+
+Import study under `build/collective/show-import-*`.
+
+* 01 and 02 found that Lake's import
+  minimizer requires the new module system.
+  04 tried an unavailable method on a
+  constant. 05 inspected the constants in
+  the types and bodies of the compiled
+  `Flow.Quiet` declarations directly.
+  For instance the 554-file dependency
+  from `FlowQuietCell` supplied just
+  `Signal.Accepted` and `Signal.silent`
+  beyond the local detector rules.
+* 06–10 rebuilt both users. 03, 11 and
+  12 compared visible names and expression
+  hashes under `Flow` and `Admit` reachable
+  from both targets together. Restored
+  the old order of two implicit Nat
+  arguments of `Signal.silent`. 13
+  rebuilt the targets with two further
+  clients. 14–15 found the same 5,294
+  names with matching type hashes for the
+  authored declarations. Four generated
+  types varied, two match auxiliaries in
+  `Machine.blockA/B` and two equations
+  of the proof-bearing `Route.left/right`
+  definitions. Body hashes varied for
+  those two definitions and the match
+  auxiliaries. The comparison omits
+  internal names and theorem bodies.
+  It is a regression diagnostic. Lean
+  independently checked the declarations.

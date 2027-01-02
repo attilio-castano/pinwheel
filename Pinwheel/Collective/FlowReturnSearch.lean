@@ -1,4 +1,4 @@
-import Pinwheel.Collective.FlowReturnParallel
+import Pinwheel.Collective.FlowReturnQuery
 
 /-! Executable first contacts. A sentinel at the last date makes the search total. -/
 namespace Pinwheel.Collective.Flow.Return

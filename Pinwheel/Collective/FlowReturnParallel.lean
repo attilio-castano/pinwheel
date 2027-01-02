@@ -98,9 +98,6 @@ theorem sweep (bound : k ≤ n) :
   simp only [concat,chain,play,List.range_succ,List.map_append,List.map_singleton,words]
   exact ⟨advance ready h,by rw [choice h,(ready k h).1,(ready k h).2]; rfl⟩
 
-def vacant (n : Nat) (e f : Graph) (x y : Request) (j : Nat) :=
-  j ∉ greedy e x n ∧ j ∉ greedy f y n
-
 /-- Every job appears at both providers. Silence means two independent refusals.
 The default vacancy is n when every job found a provider. -/
 theorem joint :

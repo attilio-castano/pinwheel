@@ -1,3 +1,4 @@
+import Pinwheel.Collective.FlowReturnQuery
 import Pinwheel.Collective.FlowReturnLink
 
 /-! Read a privately supplied column from each crew at a common address. Only the specification adds an extra voter. -/
@@ -110,10 +111,6 @@ theorem address (key : i ∈ g) (ne : i ≠ n) (live : p i = .live) (arm : p n =
   split <;> omega
 
 variable {delay : Nat → Nat}
-
-/-- Priority order is the order of g. A final always-eligible crew can close the list. -/
-def eligible (g : List Nat) (x : Nat → Bool) (j : Nat) :=
-  ∃ i ∈ g, x i = true ∧ g.idxOf i = j
 
 def rows (l r : List (Nat → Bool)) := l.length+1+r.length
 

@@ -255,7 +255,7 @@ def cooperate(out, tools, masks, book, public, claims):
     runs = [parallel.Run(flow_layout.install(*flow_layout.source(*m, book), layout)) for m in masks]
     budget = runs[0].job.budget()
     print(f"II   {budget['devices']} chips in one simulator, {budget['nets']} signal nets", flush=True)
-    lean = ["import Pinwheel.Collective.FlowReturnSpecialize", "open Pinwheel.Collective.Flow.Return.Edit", ""]
+    lean = ["import Pinwheel.Collective.FlowReturnProblem", "open Pinwheel.Collective.Flow.Return.Edit", ""]
     traces = simulate(out, tools, "repair", runs)
     rows = []
     for m, q, tr in zip(masks, runs, traces, strict=True):

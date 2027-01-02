@@ -1,5 +1,5 @@
 import Pinwheel.Collective.FlowQuietDial
-import Pinwheel.Collective.FlowReturnEdit
+import Pinwheel.Collective.FlowReturnProblem
 
 /-! A silent interval between START and export. One seven-tick
 pulse per job carries a decision in its time. A copy on a private

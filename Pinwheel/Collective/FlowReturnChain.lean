@@ -13,10 +13,6 @@ variable {a f c t n k j δ : Nat} {lag delay : Nat → Nat}
 def Offers (ext : Nat → Nat → Bool) (size : Nat) (P : Nat → Prop) :=
   ∃ k < size, Least P k ∧ Delivers ext k
 
-/-- A table after P. The first true row of P supplies the requested set. -/
-def ask (P : Nat → Prop) (g : List Nat) (table : List (Nat → Bool)) (j : Nat) :=
-  ∃ k x, Least P k ∧ table[k]? = some x ∧ eligible g x j
-
 def opening (t n : Nat) (g : List Nat) (table : List (Nat → Bool)) :=
   Signal.origin t (book n g table).length 0
 

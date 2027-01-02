@@ -1,9 +1,7 @@
-import Pinwheel.Collective.InhibitClear
+import Init
 
 /-! Sequential specification. Only the later endpoint needs the edge. -/
 namespace Pinwheel.Collective.Admit
-
-open Inhibit
 
 variable {i j k m n t b : Nat}
 

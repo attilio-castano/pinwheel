@@ -592,6 +592,15 @@ next votes. Only the data failure moves the match.
 
 ## Editing a program without losing the theorem
 
+Start with [the problem](../../Pinwheel/Collective/FlowReturnProblem.lean).
+It imports four other local files. None has a
+hardware dependency. The job and crew use the same
+[least witness](../../Pinwheel/Collective/FlowLeast.lean)
+on the two [predicates](../../Pinwheel/Collective/FlowReturnQuery.lean).
+The scheduled implementation below and the
+[simultaneous implementation](../../Pinwheel/Collective/FlowQuietBaseline.lean)
+now share these definitions directly.
+
 [Parallel.joint](../../Pinwheel/Collective/FlowReturnParallel.lean)
 covers **arbitrary** provider conflict graphs,
 requests and common job count, including zero.

@@ -1,33 +1,17 @@
 import Pinwheel.Collective.FlowMetersWidths
+import Pinwheel.Collective.FlowLeast
 
 /-! The first open tick carries the first missing label with a bounded offset. -/
 namespace Pinwheel.Collective.Flow.Line
 
 variable {p w d k t n : Nat} {f g : Nat → Nat → Prop}
 
-def Least (P : Nat → Prop) (k : Nat) := P k ∧ ∀ j < k, ¬P j
 def Gap (d : Nat) (f : Nat → Nat → Prop) (k : Nat) :=
   ¬Present d f k ∧ ∀ j < k, Present d f j
 def OpenAt (p d : Nat) (f : Nat → Nat → Prop) (t : Nat) :=
   d ≤ t ∧ ¬On p d (p+d) f t
 
 def First (p d : Nat) (f : Nat → Nat → Prop) := Least (OpenAt p d f)
-
-variable {P : Nat → Prop} {a b : Nat}
-
-theorem least (h : P a) : ∃ k, Least P k := by
-  induction a using Nat.strongRecOn
-  rename_i n ih
-  by_cases earlier : ∃ m < n, P m
-  · obtain ⟨m,t,p⟩ := earlier
-    exact ih m t p
-  exact ⟨n,h,fun m t p => earlier ⟨m,t,p⟩⟩
-
-theorem Least.first (h : Least P a) (b0 : P b) : a ≤ b := by
-  exact Nat.le_of_not_lt (fun e => h.2 b e b0)
-
-theorem Least.unique (h : Least P a) (v : Least P b) : a = b := by
-  exact Nat.le_antisymm (h.first v.1) (v.first h.1)
 
 theorem late (u : 2*d < p) (g : Gap d f k) :
     OpenAt p d f (p*k+2*d) := by

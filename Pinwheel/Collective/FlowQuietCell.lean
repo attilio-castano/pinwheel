@@ -1,4 +1,5 @@
-import Pinwheel.Collective.FlowDateProbe
+import Pinwheel.Collective.Detectors
+import Pinwheel.Collective.FlowTransfer
 
 /-! Shared phase rules for pulse rows, finite guards and repeated
 streams. Drive only lows, send no TX and omit last-cell overrides.

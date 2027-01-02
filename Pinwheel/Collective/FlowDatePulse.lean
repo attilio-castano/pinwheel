@@ -1,5 +1,5 @@
 import Pinwheel.Collective.FlowDateWire
-import Pinwheel.Collective.RankClock
+import Pinwheel.Collective.FlowTransfer
 
 /-! The whole of the pulse cell can be used, including its two fetch boundaries. -/
 namespace Pinwheel.Collective.Flow.Signal
@@ -88,10 +88,5 @@ theorem signal (cut : Fetch (h.state t) 1) (row : p.fetch 1 = some (emit z r))
   by_cases b : i < t+3
   · exact e _ lo b
   exact y _ (by omega) hi
-
-theorem silent (r : Rest (h.state t)) (idle : p.idle = {})
-    (no : ∀ j ≥ t, (h.input j).command ≠ 3) (lo : t ≤ i) : (h.state i).pins = {} := by
-  have u := (Rank.parked r idle no (i-t)).2
-  rwa [Nat.add_sub_of_le lo] at u
 
 end Pinwheel.Collective.Flow.Signal

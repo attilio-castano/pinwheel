@@ -1,4 +1,5 @@
 import Pinwheel.Collective.AdmitGreedy
+import Pinwheel.Collective.InhibitClear
 
 /-! Lowering one ordered request to a strobe and the privately held conflict rows. -/
 namespace Pinwheel.Collective.Admit

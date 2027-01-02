@@ -1,4 +1,5 @@
 import Pinwheel.Collective.AdmitGreedy
+import Pinwheel.Collective.InhibitClear
 
 /-! Only a parity answer on two requests is needed to query any one edge. -/
 namespace Pinwheel.Collective.Admit
