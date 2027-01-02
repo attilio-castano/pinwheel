@@ -509,3 +509,113 @@ the [language bounds](collective-language.md#comparison-contract).
 Decide larger final replays separately. Preserve
 failed and out-of-contract examples. No board,
 public site, hosted CI or submission.
+
+### Interface pilot
+
+`show-speak-01` verified the fixed sequence in
+one RTL process. The trace digest is the one
+in the [entry driver](../../scripts/demo-entry.py).
+Its 22,323 edges include 9, 7, 4 and 13 word
+programs. `show-extract-01..02` identifies
+short windows around the UART start, stretched
+stop of I²C, start of SPI data and end of the
+JTAG shift. For edge k use the raw inputs at k
+and the outputs and enables **after k−1**.
+The sensor comparison also passed B32 at 4,
+A64 at 1 and 256, and A128 at 8 clocks low.
+The stream's five programmed first-phase ticks
+give six observed high clocks. The suffix alone
+has high widths [5], [8,3] or [8,8,3]. The latter
+two use gaps of four within the suffix.
+
+`show-costs-01` printed the two matches,
+then tried to read a decoded data field from
+an unparsed request. `02` checked the logical
+packets instead. For the six-job edit the
+first EXCHANGE64 of port 2 at local fast tick
+607 changes from `9cf3e73cf3cfffff` to
+`bcf3e73cf3cfffff`. This includes 64 logical
+data bits only. Test complete packets with
+their different CRCs. In all seven probes
+the jobs, question and result can change on
+the fixed wiring, clock plan and images.
+
+### Short path to test
+
+Use real programs, the verifier for uploaded
+images, the [direct connected simulator](../../scripts/collective/parallel.py)
+and the existing independent per-device
+checks. Keep a default path with the four
+peripherals, an edited sensor, the repair pair
+and a few elections. Allow an individual edit
+to be replayed without that suite or any
+commercial tools or physical data. Retain
+the eight-clock pulse experiment. Also fix
+the adversary at clocks 2 and 3 in both of
+the shortest shared programs. Allow L from
+1 through 12, a missing tail, delaying honest
+taps and a one-clock displacement at one
+receiver. Let the pulses show exactly where
+the proof stops applying. Use the original
+one-vote comparison in its own mode.
+
+Budget each short local run as up to 1M chip
+edges and ten minutes of Icarus at a time,
+one workload and fresh tags. Use the same
+bound for a small grid of sensor programs.
+Keep any 63-way gate comparisons in the
+prior partitioned verifier. Check all request
+masks against greedy admission, and exercise
+each final question. Seek a theorem uniform
+in the editable requests and policy. Check the
+browser computations against the installer,
+guard calculations and selected RTL pins,
+retaining distinctions among these. Use
+[the existing finite limits](collective-language.md#comparison-contract)
+on each independent check. Test both wide and
+narrow screens without internet. One proof
+thread can proceed alongside. Checkpoint the
+judge's path separately from the full branch.
+
+### One command
+
+With Icarus on PATH run
+`python3.12 -B scripts/demo-programs.py`.
+See [the programs](../../scripts/collective/showcase.py)
+and [the driver](../../scripts/demo-programs.py).
+Default output is a fresh `build/collective/demo-*`.
+Use `--tag` for a chosen new name. The first
+`show-path-01` pilot took 17.4 s, about 45 MiB.
+One fixed sequence, two pairs of sensor reads,
+two connected 63-chip runs with both earlier
+trace identities and six ballot trials. No gate
+files needed. For instance, isolate the split
+in `show-edit-01` with
+
+```sh
+python3.12 -B scripts/demo-programs.py --vote 0000111 --fault 4 --wave 0011 --low 1 --listen
+```
+
+Only 5–7 and the listener use the second
+contact, although every device has inputs
+at that edge. Their (0,1) on edge 6 leads to
+the no record. 1–3 keep yes. With `--low 2`
+the same fault leaves B before the second
+test. This time the honest no voters take over
+in time. The result also holds in the primary
+seven-chip example with no listener present.
+`show-unit-03` passed five portable comparisons,
+including correspondence to the prior installers
+and checks against retimed frames.
+`show-costs-03` compared six mask triples.
+
+`show-sensor-01` loaded all 24 combinations of
+three suffixes and gaps 1 through 8, each
+followed by a fresh copy of A128. A single
+RTL instance saw 48 generations over 178,532
+clocks. Each recorded width, ready delay,
+first value and second label matched, including
+the extra clocks of the gain selection. The
+digital peer uses 4,096 ticks as an artificial
+delay before the second read. Do not infer a
+conversion rate or analog value from these tests.
