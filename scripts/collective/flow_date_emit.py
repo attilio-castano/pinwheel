@@ -8,7 +8,7 @@ are known at program construction time.
 from streaming_ready_compile import Cell, Instruction
 from streaming_wire_cases import require
 
-from .flow import natural
+from .checks import natural
 
 MAX_ROWS = 64-2  # stream and HALT
 
@@ -35,6 +35,11 @@ def segments(clock, offsets):
             result.append((mask, part))
             duration -= part
     return tuple(result)
+
+
+def high(mask, delay, width):
+    """One pulse row. Idle through the boundary, active only in HIGH."""
+    return Instruction("pulse", Cell(low_cycles=delay-1, high_cycles=width, high_enabled=mask))
 
 
 def pulse(mask, width):

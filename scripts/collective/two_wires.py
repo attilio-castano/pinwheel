@@ -7,9 +7,9 @@ from streaming_transport import Opcode
 from streaming_wire_cases import require
 
 from . import bank, echo, fold, parallel
-from .flow import natural
+from .checks import natural
 from .seven import Election, PEERS
-from .seven_pins import ACCEPT
+from .slots import ACCEPT
 
 
 @dataclass(frozen=True)

@@ -5,6 +5,7 @@ from streaming_wire_cases import require
 
 from . import bank
 from .bank import Tap
+from .checks import match
 from .compatibility import Roles
 from .final_veto import (BOOT, DRAIN, cold, deadline, decision, images, offers, predict,
                          ticks, word)
@@ -32,12 +33,6 @@ def script(plans, c, base, tag, period, deadline, phases):
     end = max(p.end for p in plans)
     require(end == base+max(phases)+deadline(k)+DRAIN, "TX service changes completion")
     return end
-
-
-def match(i, field, actual, expected):
-    if actual != expected:
-        t = next(j for j, (x, y) in enumerate(zip(actual, expected, strict=True)) if x != y)
-        raise RuntimeError(f"Chip {i} at pre-edge {t}: {field} {actual[t]}, expected {expected[t]}")
 
 
 def inspect(traces, logs, c, base, stop, tag, w, bits):

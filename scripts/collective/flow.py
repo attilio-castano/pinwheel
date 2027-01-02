@@ -17,13 +17,10 @@ from dataclasses import dataclass, field, replace
 from streaming_wire_cases import require
 
 from . import duplex, inhibition
+from .checks import natural
 
 A, B = 1, 2
 BOTH = A | B
-
-
-def natural(i):
-    return type(i) is int and i >= 0
 
 
 @dataclass(frozen=True)

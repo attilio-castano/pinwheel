@@ -1,69 +1,11 @@
-"""Four independent quad host ports with a fixed clock-by-clock schedule.
-
-Each pin frame starts with one deselected sample. These are exactly the
-245/248-clock transaction lengths used for the Lean schedules. Every
-response is read in full and checked for framing, sequence and CRC.
-"""
-from dataclasses import dataclass
-
-from pad_io import PadDrive
-from streaming_transport import Opcode, bits_left, command, decode_response, require_accepted
+"""The four-port comparison experiment. Framing lives in slots."""
+from streaming_transport import Opcode, bits_left
 from streaming_wire_cases import require
+
 from .equality import compare_bus, reference
 from .programs import binary, bits, compare_latch, compare_reader, compare_source
+from .slots import Port, boot, receive, transaction
 from .wires import IDLE, Network
-
-
-def transaction(request):
-    """Ordinary WRITEs, COMMIT, START and RELEASE cost 245. Allow 3 extra bulk clocks."""
-    packet = request.packet
-    frames = [IDLE]
-    for k in reversed(range(44)):
-        frames.extend(dict(csn=0, sck=i, mosi=(packet >> (4*k)) & 15) for i in (0, 1))
-    gap = 53 if request.opcode in (Opcode.EXCHANGE0, Opcode.EXCHANGE32, Opcode.EXCHANGE64) else 50
-    frames.extend([IDLE] * (1 + gap))
-    frames.extend(dict(csn=0, sck=i, mosi=0) for _ in range(52) for i in (0, 1))
-    frames.append(IDLE)
-    return frames
-
-
-def receive(request, samples):
-    """Check READY at the cut before shifting out the first response nibble."""
-    require(samples[-106]["ready"] and not samples[-1]["ready"], "Bad READY handshake")
-    packet = 0
-    for sample in samples[-104:-1:2]:
-        packet = (packet << 4) | sample["miso"]
-    result = require_accepted(decode_response(packet, request.sequence))
-    require(not result.fault, "Unexpected engine fault")
-    return result
-
-
-def boot(chip, image, *, gap=0):
-    """Install after reset and gap deselected clocks. The default inputs are low."""
-    require(type(gap) is int and gap >= 0, "Bad boot gap")
-    drive = PadDrive(levels=0, enabled=3)
-    chip.tick(**IDLE, initialize=1, drive=drive)
-    for _ in range(gap):
-        chip.tick(**IDLE, drive=drive)
-    upload = [command(i, Opcode.WRITE, address=i, word=w) for i, w in enumerate(image.words)]
-    n = len(upload)
-    upload.append(command(n, Opcode.COMMIT, count=n, idle_levels=image.idle_levels,
-                          idle_enabled=image.idle_enabled))
-    for request in upload:
-        samples = [chip.tick(**p, drive=drive) for p in transaction(request)]
-        result = receive(request, samples)
-    require(result.generation == 1 and result.valid and result.transfer == 0, "Wrong cold image")
-    return len(upload)
-
-
-@dataclass
-class Port:
-    sequence: int
-
-    def issue(self, opcode, **fields):
-        request = command(self.sequence, opcode, **fields)
-        self.sequence += 1
-        return request
 
 
 def parallel(network, *requests):

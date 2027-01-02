@@ -8,15 +8,13 @@ from streaming_transport import Opcode, bits_left
 from streaming_wire_cases import require
 
 from . import sni
-from .clocked import Port, boot
 from .programs import HALT, binary
-from .slots import Schedule, together
+from .slots import TAG, Port, Schedule, boot, together
 from .wires import Network
 
 START = -sni.PRELUDE
 WORDS = 9
 HALF = 32 * WORDS
-TAG = sni.TAG
 
 
 def receiver(lane):

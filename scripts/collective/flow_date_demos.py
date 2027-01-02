@@ -1,42 +1,15 @@
 """Compare date programs through real packet scripts, including wrong answers."""
-from dataclasses import replace
-
-from streaming_transport import Opcode, decode_request, decode_response
+from streaming_transport import Opcode
 from streaming_wire_cases import require
 
 from . import flow_date_cases as demos
+from .checks import paired
 from .flow_date_clock import Schedule
 from .flow_date_pins import trial
 from .flow_dates import Date, arrange, first_free
 from .flow_return import Window, query
 from .flow_return_install import Delays
 from .flow_return_pins import trial as chain
-
-
-def paired(a, b, field, mask, owner=None):
-    """Check constant equipment, service, host timing and all except one request bit."""
-    for key in ("programs", "boot", "commands", "service", "wall", "nets", "release",
-                "tx_bits", "rx_bits", "rx_port", "periods", "shifts"):
-        require(a[key] == b[key], f"Different {key}")
-    changes = []
-    for i, (u, v) in enumerate(zip(a["frames"], b["frames"], strict=True)):
-        for (t, x), (s, y) in zip(u, v, strict=True):
-            require(t == s, "Data-dependent service")
-            if x != y:
-                left, right = map(decode_request, (x, y))
-                require(left.opcode == right.opcode == field and left.logical ^ right.logical == mask,
-                        f"Unexpected change on {i}")
-                changes.append(i)
-    require(len(changes) == 1 and (owner is None or changes == [owner]), f"Changed chips {changes}")
-    replies = []
-    for i, (u, v) in enumerate(zip(a["packets"], b["packets"], strict=True)):
-        for j, (x, y) in enumerate(zip(u, v, strict=True)):
-            if x != y:
-                left, right = (decode_response(int(k, 16)) for k in (x, y))
-                require(left.rx_valid == 1 and replace(left, data=1-left.data) == right,
-                        "Unexpected returned information")
-                replies.append((i, j))
-    require(replies == [(a["rx_port"], 1)], f"Unexpected changed RX positions {replies}")
 
 
 def date_sources(runner):

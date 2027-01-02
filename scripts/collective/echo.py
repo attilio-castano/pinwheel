@@ -7,7 +7,8 @@ from streaming_wire_cases import require
 
 from . import bank, parallel
 from .seven import BANKS, Election, PEERS, program
-from .seven_pins import ACCEPT, TAG, contacts, decision, links, response
+from .seven_pins import contacts, decision, links, response
+from .slots import ACCEPT, TAG
 
 
 def resident(low=8, *, tail=True, park=False):

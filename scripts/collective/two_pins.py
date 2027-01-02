@@ -3,10 +3,10 @@ from streaming_transport import Flags, Opcode, command
 from streaming_wire_cases import require
 
 from . import bank, echo, fold, fold_pins, parallel, two_wires as w
-from .final_pins import match
-from .quiet_pins import interval, levels
+from .checks import interval, levels, match
 from .seven import Election
-from .seven_pins import ACCEPT, decision, response
+from .seven_pins import decision, response
+from .slots import ACCEPT
 
 
 NORMAL = w.Board()

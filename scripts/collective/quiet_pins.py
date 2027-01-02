@@ -7,16 +7,12 @@ from dataclasses import dataclass
 from functools import lru_cache
 
 from streaming_ready_compile import decode
-from streaming_transport import Opcode, command
 from streaming_wire_cases import require
 
 from . import bank, dial, parallel, quiet as q, showcase
-from .final_pins import match
-from .lanes import TAG
-
-
-def interval(t, n):
-    return ((1 << n)-1) << t
+from .bank import start
+from .checks import interval, levels, match
+from .slots import FRAME, TAG
 
 
 @lru_cache(256)
@@ -94,14 +90,6 @@ def resolve(drives, pair):
     return tuple(high(bus) for bus in pair)
 
 
-def start(plan):
-    t, request, span = plan.frames[0]
-    count = request.payload >> 96 & 65535
-    require(t == 0 and span == 245 and request == command(request.sequence, Opcode.START,
-            expected_generation=1, bit_count=count), "Wrong count or launch time")
-    return count
-
-
 def evaluate(net):
     """Make a candidate in port order, then require exact closure on every input.
     In particular the priority buses include the listener's own output.
@@ -164,10 +152,6 @@ def forecast(net, a, b, mask, book, *, program=dial.DEFAULT):
                              certified=safe, faults=faults)
 
 
-def levels(bus, length):
-    return bytes(sum(((x >> t) & 1) << b for b, x in enumerate(bus)) for t in range(length))
-
-
 def inspect_port(i, tr, result, raw, responses, tag):
     require(not any(r.fault for r in responses), f"Unexpected fault flag at port {i}")
     rx = bank.receipt(responses, tag, rx=int(i == q.RX))
@@ -176,9 +160,8 @@ def inspect_port(i, tr, result, raw, responses, tag):
     match(i, "drive", tr.column(16, True), levels(result.drive, tr.length))
     match(i, "busy", tr.column(14), levels((interval(q.ACCEPT, result.stop-q.ACCEPT),), tr.length))
     require(not any(tr.column(15)) and not tr.column(16)[-1], "Unexpected pin levels")
-    for k, v in ((5, 1), (6, 0), (7, 0)):
-        require(tr.column(k)[245:q.CLOSE] == bytes([v])*(q.CLOSE-245), "Host activity")
-    require(not any(tr.column(16, True)[:245]), "Action during START upload")
+    tr.quiet(q.CLOSE)
+    require(not any(tr.column(16, True)[:FRAME]), "Action during START upload")
     return rx
 
 

@@ -38,45 +38,12 @@ private def link (n : Nat) (d : Lead) : Except String (Tap Nat) := do
   if h : d.pin < 3 then return ⟨d.chip, ⟨d.pin, h⟩, d.delay⟩
   throw "No such output pin"
 
-private def unpack (n : Nat) : Except String Instruction := do
-  if n ≥ 2^64 then throw "Out of range word"
-  let w := BitVec.ofNat 64 n
-  let field := fun (i b : Nat) => BitVec.extractLsb' i b w
-  let budget : Fin 256 := (field 54 8).toFin
-  let limit : WaitLimit := if h : budget = 0 then .unbounded else .misses (budget.pred h)
-  let g : Guard := {mask := field 50 2, expected := field 52 2, limit}
-  -- Recompile and compare every bit, including the encoded guard budget.
-  let c : Cell :=
-    { lowDuration := (field 3 8).toFin
-      highDuration := (field 11 8).toFin
-      lowPins := ⟨field 19 3, field 22 3⟩
-      highPins := ⟨field 25 3, field 28 3⟩
-      txOutput := Fin.ofNat 3 (field 31 2).toNat
-      rxInput := (field 33 1).toFin
-      transmit := w.getLsbD 34
-      receive := w.getLsbD 35
-      lastLowLevels := field 36 3
-      lastHighLevels := field 39 3
-      txInvert := w.getLsbD 42
-      txEnableMode := w.getLsbD 43
-      lastLowEnabled := field 44 3
-      lastHighEnabled := field 47 3 }
-  match (field 0 3).toNat with
-  | 0 => return .pulse c
-  | 1 => return .stream c (if w.getLsbD 62 then some g else none)
-  | 2 => return .halt
-  | 3 => return .fault
-  | 4 => return .driveWait c.lowPins g
-  | _ => throw "Unknown opcode"
-
 private def prepare (n width : Nat) (s : Spec) : Except String UnitSpec := do
   if s.idle ≥ 8 then throw "Invalid idle mask"
   let period := s.period?.getD 1
   unless period > 0 do throw "Clock divider must be positive"
-  let source ← s.words.mapM unpack
   let idle : Pins := {enabled := BitVec.ofNat 3 s.idle}
-  let image ← compile source idle
-  unless image.words.map BitVec.toNat == s.words do throw "Different encoded words"
+  let ⟨_, image⟩ ← readImage s.words idle
   -- Deselected clocks go after reset and before WRITE 0. Check the
   -- whole padded stream, keeping sequence numbers and COMMIT aligned.
   let gap := 245 * (width - s.words.length)

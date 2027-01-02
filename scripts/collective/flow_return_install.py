@@ -10,13 +10,13 @@ from streaming_wire_cases import require
 
 from . import bank, duplex_install
 from .bank import Tap
-from .cadence_pins import ACCEPT
+from .checks import natural
 from .duplex_install import ORIGIN
-from .flow import Program, natural
-from .flow_date_install import Prefix, price
+from .flow import Program
+from .flow_date_install import Prefix
 from .flow_return import Handoff
-from .lanes import TAG
 from .programs import HALT
+from .slots import ACCEPT, TAG
 
 
 @dataclass(frozen=True)
@@ -92,7 +92,7 @@ class Installation:
         active = [b.program.sites for b in self.blocks]
         tx = sum(b.body.data for b in self.blocks[:-1])+self.blocks[-1].body.price()["tx_bits"]
         nets = sum(n+2 for n in active)+3+len(self.delays)
-        base = price(self.images, self.plans, self.periods, 2, self.length, self.release, tx, nets)
+        base = bank.price(self.images, self.plans, self.periods, 2, self.length, self.release, tx, nets)
         return dict(base, origins=[b.origin for b in self.blocks], sites=active,
                     slots=[len(b.program.slots) for b in self.blocks],
                     adapters=len(self.delays), image_depth=max(len(i.words) for i in self.images),

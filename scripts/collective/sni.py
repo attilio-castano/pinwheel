@@ -12,8 +12,8 @@ from streaming_ready_ethernet import WIRE_BITS, serial_bits
 from streaming_transport import Code, Opcode, StreamRejected, bits_left
 from streaming_wire_cases import require
 
-from .clocked import Port, boot, receive, transaction
 from .programs import HALT
+from .slots import TAG, Port, boot, receive, transaction
 from .wires import IDLE
 
 BIT = 5
@@ -22,7 +22,6 @@ PER_WORD = BIT * 64
 PRELUDE = 245 + 248
 LAST = FIRST + (WIRE_BITS-1)*BIT
 STOP = LAST + 2
-TAG = 65537
 
 
 def image(shift=0):

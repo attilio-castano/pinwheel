@@ -4,11 +4,11 @@ from dataclasses import asdict
 from streaming_wire_cases import require
 
 from . import bank, duplex_pins, flow_return_raw
-from .final_pins import match
+from .checks import match
 from .flow_date_pins import prefix_checks
 from .flow_return import virtual
 from .flow_return_install import install
-from .lanes import TAG
+from .slots import TAG
 
 
 def inspect(fixed, actual, contacts, traces, replies):

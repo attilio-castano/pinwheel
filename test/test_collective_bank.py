@@ -23,7 +23,7 @@ class Bank(unittest.TestCase):
     def test_reference_binding(self):
         self.addCleanup(bank.build.cache_clear)
         with patch.object(bank.subprocess, "run") as run:
-            for name in ("LIBRARY", "SAMPLER"):
+            for name in ("LIBRARY", "SAMPLER", "DECODER"):
                 with self.subTest(name=name), patch.object(bank, name) as source:
                     bank.build.cache_clear()
                     source.read_bytes.side_effect = [b"a", b"b"]

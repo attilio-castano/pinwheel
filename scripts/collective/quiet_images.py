@@ -12,19 +12,11 @@ import subprocess
 from streaming_wire_cases import require
 
 from . import quiet, quiet_pins
+from .bank import cards, wires
 from .showcase import Directory
 
 
 ROOT = Path(__file__).resolve().parents[2]
-
-
-def cards(net):
-    return [[image.idle_levels, image.idle_enabled, quiet_pins.start(plan), *image.words]
-            for image, plan in zip(net.images, net.plans, strict=True)]
-
-
-def wires(net):
-    return [[[[t.chip, t.pin, t.delay] for t in line] for line in pair] for pair in net.wires]
 
 
 def rule(name):

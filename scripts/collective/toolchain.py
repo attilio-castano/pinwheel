@@ -5,9 +5,10 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import time
 
 from streaming_8x4_jane_street_behavior import PDK_MODELS, RTL, TOP
-from streaming_8x4_tt_rehearsal import file_record, require
+from streaming_8x4_tt_rehearsal import digest, file_record, require
 from submission_precheck import GUARD, ROOT, view_hashes
 
 
@@ -46,3 +47,22 @@ def fresh(tag):
     require(out.resolve() == out and not out.exists(), "Need a fresh path under build/collective")
     out.mkdir(parents=True)
     return out
+
+
+def setup(out, netlist=None, models=None):
+    """Pin simulation inputs. The editable lab also runs from an unpacked source tree."""
+    start = time.monotonic()
+    files = inputs(netlist, models)
+    compiler, vvp = tool("iverilog"), tool("vvp")
+    info = dict(board_exercised=False, gate_design=GUARD if netlist else None,
+                files={str(f): h for sources in files.values() for f, h in sources.items()},
+                tools={str(x): digest(x) for x in (compiler, vvp)})
+    if (ROOT / ".git").exists() and shutil.which("git"):
+        info.update(head=git("rev-parse", "HEAD"), changes=git("status", "--short"))
+    save(out / "inputs.json", info)
+    return start, files, compiler, vvp, info
+
+
+def unchanged(netlist, models, files, info):
+    require(inputs(netlist, models) == files and all(digest(Path(f)) == h for f, h in info["tools"].items()),
+            "Inputs changed")

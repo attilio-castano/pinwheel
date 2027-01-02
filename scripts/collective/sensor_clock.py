@@ -13,10 +13,8 @@ from streaming_ready_compile import Cell, Guard, Instruction, Pins, lower
 from streaming_ready_hx711 import Sensor, hx711_image
 from streaming_wire_cases import require
 
-from . import bank, clocked
-from .cadence_pins import ACCEPT
-from .lanes import TAG
-from .slots import together
+from . import bank
+from .slots import ACCEPT, TAG, boot, together
 
 
 # Leave room for the largest upload, then use the same active host times.
@@ -254,7 +252,7 @@ def run(runner, name, trial):
     with runner(name, 2, scripted=True) as (chips, _, report):
         folder = Path(chips[0].record_sink.stream.name).parent
         for chip, image in zip(chips, images, strict=True):
-            clocked.boot(chip, image, gap=COLD-bank.cold_size(image.words))
+            boot(chip, image, gap=COLD-bank.cold_size(image.words))
         link = Link(trial, chips)
         logs = together(link, plans)
         data = bank.receipt(logs[0], TAG, rx=24)

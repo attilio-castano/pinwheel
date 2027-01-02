@@ -10,13 +10,11 @@ from streaming_ready_compile import Cell, Guard, Instruction, WaitLimit, lower
 from streaming_wire_cases import require
 
 from . import bank
-from .cadence_pins import ACCEPT
+from .checks import natural
 from .dial import DEFAULT, Program
-from .flow import natural
-from .flow_date_emit import pulse
-from .flow_date_install import price
-from .lanes import TAG
+from .flow_date_emit import high, pulse
 from .programs import HALT
+from .slots import ACCEPT, TAG
 
 
 # Pre-edge clocks since the beginning of START framing. Acceptance is 90.
@@ -31,11 +29,6 @@ CLOSE = CHOOSE + 7*SLOT + 2 + (5+2*STEP) + 4 + 2
 
 # Ports 0..5 for A, 6..11 for B. Then shared services.
 CLOCK, GAP, ROM, CREW, QUESTION, RX = 12, 13, 14, 17, 20, 21
-
-
-def high(mask, delay, width):
-    """One pulse row. Idle through the boundary, active only in HIGH."""
-    return Instruction("pulse", Cell(low_cycles=delay-1, high_cycles=width, high_enabled=mask))
 
 
 def wait(t, guard, cell=Cell()):
@@ -157,8 +150,8 @@ class Network:
         nets = {tuple((tap.chip, tap.pin) for tap in line) for p in self.wires for line in p if line}
         rounds = len(self.plans[RX].frames)//4
         last = self.length - self.length//rounds + CLOSE
-        cost = price(self.images, self.plans, self.periods, 1, self.length, last, 0, len(nets))
-        return dict(cost, rx_bits=rounds)
+        return bank.price(self.images, self.plans, self.periods, 1, self.length, last, 0,
+                          len(nets), rx=rounds)
 
 
 def install(a, b, mask, book, *, lag=2, program=DEFAULT):

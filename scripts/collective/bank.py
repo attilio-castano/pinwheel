@@ -16,17 +16,17 @@ import subprocess
 
 from pad_io import PadDrive
 from streaming_ready_compile import validate_image
-from streaming_transport import Code, Opcode, StreamRejected, bits_left
+from streaming_transport import Code, Opcode, StreamRejected, bits_left, command
 from streaming_wire_cases import require
 
-from .clocked import Port, boot, receive, transaction
 from .correspondence import FIELDS as COLUMNS, ROOT, compare
 from .programs import binary, bits
-from .slots import Schedule
+from .slots import FRAME, Port, Schedule, boot, receive, transaction
 
 SCRIPT = ROOT / "scripts/CollectiveBank.lean"
 LIBRARY = ROOT / "Pinwheel/Collective/Bank.lean"
 SAMPLER = ROOT / "Pinwheel/Collective/BankPins.lean"
+DECODER = ROOT / "Pinwheel/Collective/BankUnpack.lean"
 FIELDS = len(COLUMNS)
 ENV = dict(os.environ, LEAN_NUM_THREADS="1")
 
@@ -44,6 +44,23 @@ class Tap:
 
 def plans(images):
     return [Schedule(Port(1+len(image.words))) for image in images]
+
+
+def start(plan):
+    t, request, span = plan.frames[0]
+    count = request.payload >> 96 & 65535
+    require(t == 0 and span == FRAME and request == command(request.sequence, Opcode.START,
+            expected_generation=1, bit_count=count), "Wrong count or launch time")
+    return count
+
+
+def cards(net):
+    return [[image.idle_levels, image.idle_enabled, start(plan), *image.words]
+            for image, plan in zip(net.images, net.plans, strict=True)]
+
+
+def wires(net):
+    return [[[[t.chip, t.pin, t.delay] for t in line] for line in pair] for pair in net.wires]
 
 
 def launch(plans, counts, start):
@@ -113,7 +130,7 @@ def specification(image, pair, plan, length):
 
 
 def source_digests():
-    return tuple(sha256(path.read_bytes()).hexdigest() for path in (LIBRARY, SAMPLER))
+    return tuple(sha256(path.read_bytes()).hexdigest() for path in (LIBRARY, SAMPLER, DECODER))
 
 
 @lru_cache
@@ -137,6 +154,21 @@ def reference(specs):
 
 def cold_size(words):
     return 1 + 245*(1+len(words))
+
+
+def price(images, plans, periods, slow, length, release, tx, nets, *, rx=1):
+    """Charge boot up to the longest image, excluding idle from active service."""
+    cold = max(cold_size(im.words) for im in images)
+    words = sum(len(im.words) for im in images)
+    boot = words+len(images)
+    frames = [size for plan in plans for _, _, size in plan.frames]
+    return dict(devices=len(images), words=words, boot_commands=boot,
+                boot_service=FRAME*boot, service=FRAME*boot+sum(frames),
+                commands=boot+len(frames), wall=cold+length//slow,
+                wall_fast=cold*slow+length, release=release,
+                fast_ports=sum(k < slow for k in periods), slow_ports=periods.count(slow),
+                tx_bits=tx, rx_bits=rx, nets=nets,
+                edges=sum(cold+length//k for k in periods))
 
 
 def split(specs, length, result, periods=None):
@@ -199,6 +231,12 @@ class Trace:
         require({i for i, q in enumerate(rows) if q.code == Code.REJECTED} == set(refused),
                 "Expected rejection missing")
         return rows
+
+    def quiet(self, until):
+        """Check all host inputs after simultaneous START and before readout."""
+        require(FRAME < until <= self.length, "Empty or invalid host idle interval")
+        for k, v in ((5, 1), (6, 0), (7, 0)):
+            require(self.column(k)[FRAME:until] == bytes([v])*(until-FRAME), "Host activity")
 
     def stops(self):
         busy = self.column(14)
@@ -320,12 +358,12 @@ def execute(runner, name, images, wires, scripts, length, *, refused=(), joined=
     require(all(0 <= i < len(traces) for i, _ in refused), "Unknown reject port")
     replies = [tr.responses(p, [k for i, k in refused if i == j])
                for j, (tr, p) in enumerate(zip(traces, scripts, strict=True))]
-    library, sampler = build()
+    library, sampler, decoder = build()
     report = dict(name=name, partitions=parts, source_only=runner is None, clocks=length,
                   programs=[im.words for im in images], boot=offsets,
                   stimulus_sha256=inputs, reference_sha256=sha256(result).hexdigest(),
                   script_sha256=before, bank_sha256=library, sampler_sha256=sampler,
-                  edges=len(result)//FIELDS,
+                  decoder_sha256=decoder, edges=len(result)//FIELDS,
                   packets=[[f"{r.packet:052x}" for r in log] for log in replies])
     return traces, replies, report
 

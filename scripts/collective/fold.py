@@ -13,12 +13,10 @@ from streaming_ready_compile import Cell, Guard, Instruction, Pins, WaitLimit, l
 from streaming_wire_cases import require
 
 from . import bank
-from .flow import natural
-from .flow_date_emit import pulse
-from .flow_date_install import price
-from .lanes import TAG
+from .checks import natural
+from .flow_date_emit import high, pulse
 from .programs import HALT
-from .quiet import high
+from .slots import TAG
 
 
 RX = 6
@@ -109,7 +107,7 @@ class Network:
     periods: tuple = (1,)*7
 
     def budget(self):
-        return price(self.images, self.plans, self.periods, 1, self.length, self.release, 0, 1)
+        return bank.price(self.images, self.plans, self.periods, 1, self.length, self.release, 0, 1)
 
 
 @dataclass(frozen=True)

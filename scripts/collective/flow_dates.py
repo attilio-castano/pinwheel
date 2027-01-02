@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 
 from streaming_wire_cases import require
 
-from .flow import natural
+from .checks import natural
 
 
 @dataclass(frozen=True)
@@ -62,6 +62,7 @@ class Gap:
 
 
 def first_free(*terms):
+    """Return the first date absent from the inputs. Repetition has no effect."""
     for t in terms:
         upper(t)
     return Gap(tuple(dict.fromkeys(terms)))

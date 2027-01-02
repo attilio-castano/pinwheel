@@ -15,6 +15,9 @@ SCOPE = {
     "speak": "UART, I2C, SPI and JTAG instruction words",
     "sensor": "Sensor instruction words for both reads in each trial",
     "clock": "Sensor and listener programs, closed Ready execution, RX, delay margin and first collision if any",
+    "board": "Uploaded words, launches, wiring, two separate Ready lookups and four ballot decisions. "
+             "Warm reloads and the missing-trigger timeout are checked in RTL.",
+    "dates": "Date equations, installed words, counts, taps and unique Ready run through the read deadline",
     "fold": "Seven images, six START bits, 42 taps, exact queued bit, exposed inputs and choice of timing",
     "repair": "Greedy job, crew and answer specification for the scheduled network",
     "quiet": "Images and selection, plus Ready RX for supported paths and the B1 → B2 slip",
@@ -22,6 +25,11 @@ SCOPE = {
     "vote": "Installed words, closed Ready execution, contacts and local decisions through the deadline",
     "relay": "Installed words and two Ready elections through RELEASE and relaunch",
 }
+
+
+def packed(samples, width):
+    require(all(0 <= x < 1 << width for x in samples), "Pin group out of range")
+    return sum(x << (width*t) for t, x in enumerate(samples))
 
 
 def words(values):

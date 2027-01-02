@@ -20,9 +20,8 @@ import time
 from collective import echo, parallel
 from collective.seven import Election, trials
 from collective.seven_pins import inspect, install
-from collective.toolchain import fresh, git, inputs, save, tool
+from collective.toolchain import fresh, save, setup, unchanged
 from streaming_8x4_tt_rehearsal import digest, require
-from submission_precheck import GUARD
 
 
 # Physical trajectories with no clamp, clamp on A or clamp on B.
@@ -39,23 +38,6 @@ def batch(machine, folder, elections):
             for e, run, group in zip(elections, runs, traces, strict=True)]
     save(folder / "results.json", rows)
     return traces, rows
-
-
-def setup(out, netlist, models):
-    start = time.monotonic()
-    files = inputs(netlist, models)
-    compiler, vvp = tool("iverilog"), tool("vvp")
-    info = dict(head=git("rev-parse", "HEAD"), changes=git("status", "--short"),
-                board_exercised=False, gate_design=GUARD if netlist else None,
-                files={str(f): h for sources in files.values() for f, h in sources.items()},
-                tools={str(x): digest(x) for x in (compiler, vvp)})
-    save(out / "inputs.json", info)
-    return start, files, compiler, vvp, info
-
-
-def unchanged(netlist, models, files, info):
-    require(inputs(netlist, models) == files and all(digest(Path(f)) == h for f, h in info["tools"].items()),
-            "Inputs changed")
 
 
 def check(out, netlist=None, models=None):

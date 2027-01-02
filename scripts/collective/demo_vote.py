@@ -2,13 +2,9 @@
 
 from streaming_wire_cases import require
 
-from .cadence_pins import ACCEPT
-from .quiet_pins import start
-
-
-def packed(samples, width):
-    require(all(0 <= x < 1 << width for x in samples), "Pin group out of range")
-    return sum(x << (width*t) for t, x in enumerate(samples))
+from .bank import start
+from .demo_checks import packed
+from .slots import ACCEPT
 
 
 def claim(run, traces, row):

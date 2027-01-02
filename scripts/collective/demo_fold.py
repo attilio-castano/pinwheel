@@ -4,7 +4,7 @@ import re
 
 from streaming_wire_cases import require
 
-from . import fold, fold_pins, parallel, quiet_images
+from . import bank, fold, fold_pins, parallel
 from .bench import simulate
 
 
@@ -89,13 +89,13 @@ example : ports.map (fun i =>
     let c := image rule i timing
     [c.program.idle.levels.toNat,c.program.idle.enabled.toNat,count address0 i] ++
     c.words.map BitVec.toNat) =
-    {quiet_images.cards(job)} := by decide +kernel
+    {bank.cards(job)} := by decide +kernel
 
 -- Every source port, output and delay on each of the two inputs.
 example : ports.map (fun i =>
     let p := links board i
     [p.x,p.y].map fun line => line.map fun tap => [tap.chip.val,tap.pin.val,tap.delay]) =
-    {quiet_images.wires(job)} := by decide +kernel
+    {bank.wires(job)} := by decide +kernel
 
 example : (ports.take 5).map (fun i => lead address0 board i timing) = {row["pulses"]} ∧
     ports.map (fun i => stop address0 board i timing) = {row["stops"]} ∧
@@ -135,7 +135,7 @@ def perform(out, tools, trials, claims):
             job = run.job
             row = fold_pins.inspect(traces, job, trial.table, trial.x)
             row.update(name=trial.name, directory=name, lag=trial.lag, marker=trial.marker,
-                       trace=parallel.identity(traces, job.periods), wires=quiet_images.wires(job),
+                       trace=parallel.identity(traces, job.periods), wires=bank.wires(job),
                        images=[[f"{x:016x}" for x in image.words] for image in job.images])
             rows.append(row)
             checks.append(claim(len(rows), job, row))

@@ -3,9 +3,9 @@ from streaming_transport import Opcode
 from streaming_wire_cases import require
 
 from . import bank, fold, parallel
-from .final_pins import match
-from .flow_date_demos import paired
-from .quiet_pins import interval, levels, start
+from .bank import start
+from .checks import interval, levels, match, paired
+from .slots import ACCEPT
 
 
 def forecast(x, delays, pitch=28):
@@ -62,11 +62,10 @@ def inspect(traces, job, table, x):
             joins |= predicted[k] << delta
         match(i, "raw", tr.column(19), levels((~joins, -1), tr.length))
         match(i, "drive", tr.column(16, True), levels((predicted[i],), tr.length))
-        busy = interval(90, plan["stops"][i]-90)
+        busy = interval(ACCEPT, plan["stops"][i]-ACCEPT)
         match(i, "busy", tr.column(14), levels((busy,), tr.length))
         require(not any(tr.column(15)) and not tr.column(16)[-1], "Passive outputs")
-        for k, v in ((5, 1), (6, 0), (7, 0)):
-            require(tr.column(k)[245:job.release] == bytes([v])*(job.release-245), "Host activity")
+        tr.quiet(job.release)
     actual = fold.read(traces, job)
     require(actual == table[expected] == (traces[-1].column(19)[plan["sample"]] & 1), "Wrong sample")
     return dict(x=x, word=f"{table.word:016x}", certified=safe, counts=counts, lags=lags,

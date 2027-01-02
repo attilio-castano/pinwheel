@@ -10,7 +10,7 @@ from itertools import combinations
 
 from streaming_wire_cases import require
 
-from .flow import natural
+from .checks import natural
 from .flow_dates import Date, Gap, arrange, first_free
 
 

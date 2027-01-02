@@ -7,15 +7,13 @@ from streaming_transport import Opcode, decode_request, decode_response
 from streaming_wire_cases import require
 
 from . import bank, cadence, repair, sample_line
+from .checks import match
 from .feedback_pins import START
-from .final_pins import match
-from .lanes import TAG
 from .programs import HALT
 from .sample_line_pins import sender
+from .slots import ACCEPT, TAG
 from .stages import resolve
 from .stages_pins import distribute
-
-ACCEPT = 90
 
 
 def observer(meter):

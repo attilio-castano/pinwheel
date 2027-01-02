@@ -5,9 +5,8 @@ from streaming_transport import Code, Flags, Opcode, decode_response, require_ac
 from streaming_wire_cases import require
 
 from . import bank, parallel
-from .cadence_pins import ACCEPT
-from .lanes import TAG
 from .seven import BANKS, PEERS, Election, program
+from .slots import ACCEPT, TAG
 
 
 @dataclass(frozen=True)

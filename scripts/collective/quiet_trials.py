@@ -7,7 +7,7 @@ from streaming_transport import Opcode
 from streaming_wire_cases import require
 
 from . import bank, quiet as q, quiet_pins as pins
-from .flow_date_demos import paired
+from .checks import paired
 from .showcase import BOOK, Directory
 
 

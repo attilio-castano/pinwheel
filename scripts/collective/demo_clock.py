@@ -4,8 +4,8 @@ import re
 
 from streaming_wire_cases import require
 
+from .bank import start
 from .bench import pair
-from .quiet_pins import start
 from .sensor_clock import ACCEPT, READERS, Reader, Trial, check_code
 
 

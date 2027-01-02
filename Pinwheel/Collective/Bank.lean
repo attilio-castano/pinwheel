@@ -1,5 +1,6 @@
 import Pinwheel.Program.StreamingReadyLoader
 import Pinwheel.Collective.BankPins
+import Pinwheel.Collective.BankUnpack
 
 /-! A composition rule for clocked public-port replays. Drivers
 can have different integral delays. Every input is resolved before

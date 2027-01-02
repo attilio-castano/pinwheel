@@ -19,7 +19,7 @@ from streaming_transport import Opcode, command
 from streaming_wire_cases import require
 
 from . import bank
-from .clocked import receive, transaction
+from .slots import receive, transaction
 
 HOST_IDLE = 32
 RESET = 64

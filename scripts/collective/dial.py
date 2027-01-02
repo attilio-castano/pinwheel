@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from streaming_wire_cases import require
 
 from .admissions import Jobs
-from .flow import natural
+from .checks import natural
 
 
 @dataclass(frozen=True)
