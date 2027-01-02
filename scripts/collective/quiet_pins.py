@@ -9,7 +9,7 @@ from functools import lru_cache
 from streaming_ready_compile import decode
 from streaming_wire_cases import require
 
-from . import bank, dial, parallel, quiet as q, showcase
+from . import bank, dial, parallel, quiet as q, script_pins, showcase
 from .bank import start
 from .checks import interval, levels, match
 from .slots import FRAME, TAG
@@ -167,8 +167,11 @@ def inspect_port(i, tr, result, raw, responses, tag):
 
 def inspect(net, traces, a, b, mask, book, *, program=dial.DEFAULT):
     out, inputs, report = forecast(net, a, b, mask, book, program=program)
-    for i, (tr, result, raw, plan) in enumerate(zip(traces, out, inputs, net.plans, strict=True)):
+    scripts, _ = q.scripts(mask, book, program)
+    rows = zip(traces, out, inputs, net.plans, scripts, strict=True)
+    for i, (tr, result, raw, plan, script) in enumerate(rows):
         responses = tr.responses(plan)
-        inspect_port(i, tr, result, raw, responses, TAG)
+        rx = inspect_port(i, tr, result, raw, responses, TAG)
+        script_pins.unserviced(i, script, tr, start(plan), rx)
     return dict(trace=parallel.identity(traces, net.periods), cost=net.budget(),
                 masks=(a, b, mask), table=book.eligible, **report)

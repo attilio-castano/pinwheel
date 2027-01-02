@@ -8,7 +8,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "scripts"), str(ROOT)]
 
-from collective.fabric_pins import follow
+from collective.calendar import execute
 from collective.flow import Every, Hold, Script, Site, Wait, fabric, nets
 from collective.protocols import hx711, i2c, spi
 from collective.slots import Tap
@@ -26,11 +26,11 @@ class Spread(unittest.TestCase):
             for t in starts:
                 raw[t:t+21] = bytes([2])*21
             for k, reader in enumerate(readers):
-                hits, samples, bits, done = follow(reader, 1, raw)
-                self.assertEqual(hits, [min(starts)])
-                self.assertEqual(samples, [min(starts)+22+3*k])
-                self.assertEqual(bits, str(int(max(values)-min(values) <= k)))
-                self.assertLessEqual(done, 52+3*k)
+                run = execute(reader, 1, raw)
+                self.assertEqual(run.hits, (min(starts),))
+                self.assertEqual(run.samples, (min(starts)+22+3*k,))
+                self.assertEqual(run.rx, str(int(max(values)-min(values) <= k)))
+                self.assertLessEqual(run.retained, 52+3*k)
 
     def test_one_tick_too_far(self):
         # Equal readings with delays 0,1,0 and unequal 0,1,0 with
@@ -38,8 +38,8 @@ class Spread(unittest.TestCase):
         reader = spread().scripts[-1]
         for t in (3, 5):
             raw = [3]*t + [2]*22 + [3]*30
-            hits, samples, bits, done = follow(reader, 1, raw)
-            self.assertEqual((hits, samples, bits, done), ([t], [t+22], "1", t+27))
+            run = reader.trace(1, raw)
+            self.assertEqual((run.hits, run.samples, run.rx, run.retained), ((t,), (t+22,), "1", t+27))
 
     def test_price_and_edit(self):
         program = spread()
@@ -96,9 +96,13 @@ class Fabric(unittest.TestCase):
         script = Script(Wait("1", drive="0", within=1), Every(3, at=1, sample=0))
         job = fabric(one=Site(script, inputs=("loop",), outputs=("loop",))).load({"one": 3})
         self.assertEqual(job.wires, (((Tap(0, 0),), ()),))
-        self.assertEqual(follow(script, 3, [3, 3, 2, 2]+[3]*10), ([0], [3, 6, 9], "011", 14))
-        self.assertEqual(follow(script, 0, [3, 3, 2, 2]), ([0], [], "", 5))
-        with self.assertRaisesRegex(RuntimeError, "No match"):
-            follow(script, 1, [2, 3, 3])
+
+        def observed(run):
+            return run.hits, run.samples, run.rx, run.retained
+
+        self.assertEqual(observed(script.trace(3, [3, 3, 2, 2]+[3]*10)), ((0,), (3, 6, 9), "011", 14))
+        self.assertEqual(observed(script.trace(0, [3, 3, 2, 2])), ((0,), (), "", 5))
+        self.assertEqual(script.trace(1, [2, 3, 3]).outcome, "timeout")
         guarded = Script(Every(4, at=2, sample=1, until="0", within=3))
-        self.assertEqual(follow(guarded, 2, [3]*4+[0]+[3]*4+[2]), ([4, 9], [4, 9], "01", 14))
+        run = guarded.trace(2, [3]*4+[0]+[3]*4+[2])
+        self.assertEqual(observed(run), ((4, 9), (4, 9), "01", 14))

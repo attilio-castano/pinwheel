@@ -4,6 +4,7 @@ Uses the existing Python host and a local copy of Icarus Verilog. No board,
 netlist, proof assistant, web server or network connection is required.
 """
 import argparse
+from dataclasses import asdict
 import time
 
 from streaming_8x4_jane_street_behavior import succession
@@ -11,7 +12,7 @@ from streaming_8x4_tt_rehearsal import require
 from streaming_ready_hx711 import NEXT_CONVERSION, try_program
 from collective import (bank, demo_board, demo_clock, demo_fold, demo_vote, dial, dial_trials, echo,
                         flow_layout, parallel, protocols, quiet, quiet_images, quiet_pins, quiet_trials,
-                        relay, showcase, source_check)
+                        relay, script_pins, showcase, source_check)
 from collective.demo_checks import Checks, personalities, prove, sensor_images
 from collective.bench import compile_chip, simulate
 from collective.toolchain import fresh, save, setup, unchanged
@@ -143,10 +144,14 @@ def speak(out, tools, checks, sequence, sensor, clock):
         reports["speak"] = evidence
         checks.add("speak", personalities(evidence["cases"]))
         scripts = (protocols.uart(), protocols.i2c(), protocols.spi(), protocols.jtag())
+        calendar = script_pins.series((out / "speak.bin").read_bytes(), scripts)
+        save(out / "speak-calendar.json", [asdict(r) for r in calendar])
         checks.add("speak", source_check.uploads(scripts, (c["image"] for c in evidence["cases"])))
         print("I    One chip, one cold reset", flush=True)
-        for c in evidence["cases"]:
-            print(f"     {c['generation']}  {c['case']:9s}   {len(c['image']):2d} words   ends at {c['end_edge']:5d}")
+        for c, run in zip(evidence["cases"], calendar, strict=True):
+            wait = sum(t for _, t in run.stalls)
+            print(f"     {c['generation']}  {c['case']:9s}   {len(c['image']):2d} words   ends at {c['end_edge']:5d}"
+                  f"   queue wait {wait:3d}   retained at +{run.retained}")
     if sensor:
         pair = try_program(vvp, exe, *sensor)
         reports["sensor"] = pair

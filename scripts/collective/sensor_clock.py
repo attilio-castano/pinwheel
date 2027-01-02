@@ -12,7 +12,7 @@ from pad_io import PadDrive
 from streaming_ready_hx711 import Sensor
 from streaming_wire_cases import require
 
-from . import bank
+from . import bank, script_pins
 from .contacts import Every, Hold, Script, Wait
 from .protocols import hx711
 from .slots import ACCEPT, TAG, boot, together
@@ -266,6 +266,8 @@ def run(runner, name, trial):
         measurements = link.sensor.check(trial.setting)
     records = traces(folder)
     times, finish, deadline = inspect(trial, records, bits)
+    for source, tr in zip(trial.scripts(), records, strict=True):
+        script_pins.series(tr.records, [source])
     host = b"".join(tr.records[k::bank.FIELDS] for tr in records for k in range(4, 8))
     setup = sum(len(im.words)+1 for im in images)
     view = vars(trial.reader).copy()

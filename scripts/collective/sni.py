@@ -4,6 +4,7 @@ Use the unmodified package. Align once to the PHY, add a fixed delay
 and emit periodically. All offered data uses the sampled quad port.
 """
 from dataclasses import dataclass
+from pathlib import Path
 
 from pad_io import PadDrive
 from streaming_8x4_ethernet import fixture_frame, phy_accepts
@@ -11,7 +12,7 @@ from streaming_ready_ethernet import WIRE_BITS, serial_bits
 from streaming_transport import Code, Opcode, StreamRejected, bits_left
 from streaming_wire_cases import require
 
-from . import protocols
+from . import protocols, script_pins
 from .slots import TAG, Port, boot, receive, transaction
 from .wires import IDLE
 
@@ -176,6 +177,7 @@ def run(runner, case):
     bits = serial_bits(frame)
     with runner("sni-" + case.label, 1, scripted=True) as (chips, _, report):
         chip = chips[0]
+        ledger = Path(chip.record_sink.stream.name)
         port = Port(boot(chip, program))
         loaded = chip.cycle
         wire, replies = [], []
@@ -231,6 +233,10 @@ def run(runner, case):
             report.update(phy=check_wire(case, bits, wire), owner_busy=False)
         report.update(program=program.words, boot=loaded, active=chip.cycle-loaded,
                       case=vars(case), replies=replies)
+    if not report["owner_busy"]:
+        actual, = script_pins.series(ledger.read_bytes(), [protocols.sni(5, shift=case.shift)])
+        expected = ((64, case.stall),) if case.stall else ()
+        require(actual.stalls == expected, "Different refill delay")
     return report
 
 

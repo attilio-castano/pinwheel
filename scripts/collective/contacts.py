@@ -196,3 +196,16 @@ class Script:
         """Compute raw times and costs, conditional on each guard passing."""
         from .calendar import calendar
         return calendar(self, count, len(self.compile().words))
+
+    def trace(self, count, raw=(), *, tx="", ready=None, before=""):
+        """Run against raw two-bit input levels from START acceptance.
+
+        At +0 the pads still show 'before' (released on cold start).
+        At +1 the new idle setting takes effect.
+        Supply TX bits in time order. Use ready={i: t} to make a bit
+        wait for queue credit until pre-edge t. Service is ideal by
+        default. The actual host and peer need independent checks.
+        """
+        from .calendar import execute
+        self.compile()
+        return execute(self, count, raw, tx, ready, before)

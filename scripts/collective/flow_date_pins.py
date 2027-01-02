@@ -5,7 +5,7 @@ intermediate pulse edges and stop dates are observations for verification.
 """
 from streaming_wire_cases import require
 
-from . import bank, parallel
+from . import bank, parallel, script_pins
 from .checks import match
 from .flow_date_clock import replay
 from .flow_date_install import install
@@ -143,6 +143,12 @@ def inspect(fixed, traces, *, source=None, wrong=False, evidence=None):
     match(-1, "output", out.column(19), wire)
     require(not any(out.column(16, True)) and out.stops() == [s.sample+4] and
             rx == r.result == wire[s.sample] & 1, f"Unexpected RX bit or stop {rx}, {out.stops()}")
+    offset = len(fixed.prefix.images)
+    tail = zip(fixed.scripts, traces[offset:], fixed.plans[offset:], strict=True)
+    for j, (script, tr, plan) in enumerate(tail, offset):
+        launch, request, _ = plan.frames[0]
+        script_pins.unserviced(j, script, tr, request.payload >> 96 & 65535,
+                               str(rx) if j == len(traces)-1 else "", origin=launch+ACCEPT)
     logical = s.layout.evaluate(inputs)
     expected = int(logical[-1] != s.target)
     certified = s.certified(lag)

@@ -4,8 +4,8 @@ from dataclasses import dataclass
 from streaming_transport import Code, Flags, Opcode, decode_response, require_accepted
 from streaming_wire_cases import require
 
-from . import bank, parallel
-from .seven import BANKS, PEERS, Election, program
+from . import bank, parallel, script_pins
+from .seven import BANKS, PEERS, Election, ballot, program
 from .slots import ACCEPT, TAG
 
 
@@ -126,6 +126,8 @@ def inspect(run, traces):
             mark = e.probe and (t <= first+1 or (yes and t == stop))
             expected[t] = int(e.vote(i)) + 2*mark
         require(tr.column(16, True) == expected and not tr.column(16)[-1], f"Unexpected drive on {i}")
+        script_pins.unserviced(i, ballot(e.vote(i), e.low, e.probe, job.tries), tr, 1,
+                               outcome="completed" if yes else "timeout")
         decisions.append(yes if i != e.fault else None)
         stops.append(stop+1-start)
         samples.append(raw[first])

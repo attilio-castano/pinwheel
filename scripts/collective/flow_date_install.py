@@ -61,6 +61,7 @@ class Installation:
     length: int
     inputs: tuple
     delays: tuple
+    scripts: tuple[Script, ...]  # one per port after the optional prefix
 
     def budget(self):
         base = slots.price(self, slow=self.prefix.ratio, release=self.release, tx=self.prefix.data)
@@ -142,7 +143,7 @@ class Program:
         length = max(plan.end*k for plan, k in zip(plans, periods, strict=True))
         length += -length % ratio
         return Installation(s, self.images, tuple(wires), plans, periods, self.outputs,
-                            sizes, p, release, length, tuple(values.items()), tuple(lag.items()))
+                            sizes, p, release, length, tuple(values.items()), tuple(lag.items()), self.scripts)
 
 
 def compile_dates(s: Schedule, *, source=None):

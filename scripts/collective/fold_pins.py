@@ -2,7 +2,7 @@
 from streaming_transport import Opcode
 from streaming_wire_cases import require
 
-from . import bank, fold, parallel
+from . import bank, fold, parallel, script_pins
 from .bank import start
 from .checks import interval, levels, match, paired
 from .slots import ACCEPT
@@ -67,6 +67,8 @@ def inspect(traces, job, table, x):
         require(not any(tr.column(15)) and not tr.column(16)[-1], "Passive outputs")
         tr.quiet(job.release)
     actual = fold.read(traces, job)
+    for i, (script, trace, count) in enumerate(zip(table.scripts(), traces, counts, strict=True)):
+        script_pins.unserviced(i, script, trace, count, str(actual) if i == fold.RX else "")
     require(actual == table[expected] == (traces[-1].column(19)[plan["sample"]] & 1), "Wrong sample")
     return dict(x=x, word=f"{table.word:016x}", certified=safe, counts=counts, lags=lags,
                 expected=table[x], answer=actual, cost=job.budget(), pitch=table.pitch,
