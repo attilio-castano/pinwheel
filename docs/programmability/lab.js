@@ -106,28 +106,28 @@ function notes(heading, body, wordsTitle, words, price, evidence, command, recei
 
 const personalities = {
   uart: {
-    call: ["image = <b>uart_image</b>(4)", "loaded = host.load(image)", "pending = loaded.submit(bit_count=8)", "send_byte(host, chip, 0x96)"],
+    call: ["image = <b>uart</b>(4).compile()", "loaded = host.load(image)", "pending = loaded.submit(bit_count=8)", "send_byte(host, chip, 0x96)"],
     resultLine:'print("UART", hex(decode(pending.rx_bits, fault=terminal.fault).value))',
     peer:"Serial TX", pins:["RX"], kind:"i", result:"0x96", unit:"16 clocks per bit", cost:"14 commands",
     blurb:"Start at the falling edge. The low start bit and low bit 0 touch. Bits 1 and 2 hold RX high across the next two cells.",
     label:"Receiving a byte", edge:"start", marker:2713,
   },
   i2c: {
-    call:["image = <b>i2c_image</b>()", "loaded = host.load(image)", "p = pack_read(0x52, 64)", "chip.device = i2c_target(p)", "pending = loaded.submit(", "    p.tx_bits, bit_count=p.bit_count", ")"],
+    call:["image = <b>i2c</b>().compile()", "loaded = host.load(image)", "p = pack_read(0x52, 64)", "chip.device = i2c_target(p)", "pending = loaded.submit(", "    p.tx_bits, bit_count=p.bit_count", ")"],
     resultLine:'print("I2C", project(p, pending.rx_bits, fault=terminal.fault).data.hex())',
     peer:"Target 0x52", pins:["SCL","SDA"], kind:"bb", result:"64 bytes", unit:"Read with stretching", cost:"42 commands",
     blurb:"At edge 12,980 the chip has released SCL. The target still holds the line low. The input rises at 12,993. The bus can now finish the stop.",
     label:"Who holds the clock?", edge:"release", marker:12980,
   },
   spi: {
-    call:['image = <b>ready_image</b>("spi")', "loaded = host.load(image)", 'tx_bits = connect(chip, "spi", 64)', "pending = loaded.submit(", "    tx_bits, bit_count=64", ")"],
+    call:['image = <b>spi</b>().compile()', "loaded = host.load(image)", 'tx_bits = connect(chip, "spi", 64)', "pending = loaded.submit(", "    tx_bits, bit_count=64", ")"],
     resultLine:'print("SPI", packed_bits(pending.rx_bits, msb_first=True).hex())',
     peer:"SPI target", pins:["SCK","MOSI","MISO","CS"], kind:"ooio", result:"64 bits", unit:"Full duplex", cost:"12 commands",
     blurb:"One clock carries data in both directions. Chip select stays low in this excerpt. The peer checks what the chip sent while the host checks what came back.",
     label:"Two messages at once", edge:"clock", marker:15567,
   },
   jtag: {
-    call:['image = <b>ready_image</b>("jtag")', "loaded = host.load(image)", 'tx_bits = connect(chip, "jtag", 65)', "pending = loaded.submit(", "    tx_bits, bit_count=65", ")"],
+    call:['image = <b>jtag</b>().compile()', "loaded = host.load(image)", 'tx_bits = connect(chip, "jtag", 65)', "pending = loaded.submit(", "    tx_bits, bit_count=65", ")"],
     resultLine:'print("JTAG", packed_bits(pending.rx_bits, msb_first=False).hex())',
     peer:"JTAG target", pins:["TCK","TMS","TDI","TDO"], kind:"oooi", result:"65 bits", unit:"Scan and update", cost:"22 commands",
     blurb:"On the final shift the program raises TMS for the exit. The scan spans a 64-bit transfer boundary. The target checks its state and the data shifted in.",
@@ -358,10 +358,10 @@ function speak() {
     return
   }
   const i = m.rises.length-25, extra = Number(s.low >= 7)
-  code([comment("Select the next conversion"),`p = ${fn("hx711_image")}(`,
+  code([comment("Select the next conversion"),`p = ${fn("hx711")}(`,
         `    "${choose("setting","Next channel and gain",["A128","B32","A64"])}",`,
-        `    data_low_ticks=${choose("low","Clocks low after each bit",span(8,1))}`,")","",
-        comment("Read the current 24 bits"),"loaded = host.load(p)","sensor(chip)","read = loaded.submit(bit_count=24)"])
+        `    low=${choose("low","Clocks low after each bit",span(8,1))}`,")","",
+        comment("Read the current 24 bits"),"loaded = host.load(p.compile())","sensor(chip)","read = loaded.submit(bit_count=24)"])
   html("help", `Change the gain or the gap between pulses. The follow-up read always runs A128.`)
   html("actions", action("setting", "Try "+(s.setting === "B32" ? "A64" : "B32")+" →")+action("clock","Tap the clock"))
   readout(["First read","−123,456","24 data pulses"],["Clock rises",m.rises.length,`${i+1} to select ${s.setting}`],
@@ -1249,11 +1249,12 @@ function python() {
   const indent = body => body.map(v => v ? "    "+v : "")
   if (s.id === "hx711") return [
     "from collective.bench import device, sensor",
-    "from streaming_ready_hx711 import collect, hx711_image", "",
+    "from collective.protocols import hx711",
+    "from streaming_ready_hx711 import collect", "",
     "with device() as (host, chip):", ...indent(lines),
     '    print("First", collect(read))', "",
     "    # Read the same way after any edit",
-    "    again = host.load(hx711_image())",
+    "    again = host.load(hx711().compile())",
     '    print("Next", collect(again.submit(bit_count=24)))',
   ]
   const all = names.slice(1).flatMap(id => {
@@ -1265,10 +1266,9 @@ function python() {
   })
   return [
     "from collective.bench import connect, device, i2c_target, send_byte",
-    "from streaming_ready_compile import i2c_image",
+    "from collective.protocols import i2c, jtag, spi, uart",
     "from streaming_ready_transport import pack_read, project",
-    "from streaming_uart_compile import project as decode, uart_image",
-    "from streaming_uart_legacy_cases import ready_image",
+    "from streaming_uart_compile import project as decode",
     "from streaming_wire_cases import packed_bits", "",
     "with device() as (host, chip):", ...indent(all),
   ]

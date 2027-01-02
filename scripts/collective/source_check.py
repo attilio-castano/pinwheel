@@ -3,6 +3,7 @@ import json
 
 from streaming_ready_compile import validate_image
 
+from .checks import require
 from .contacts import Hold, Wait
 from .demo_checks import words
 
@@ -45,3 +46,13 @@ def source{i} : Script := {quote(script)}
 
 example : (source{i}.read {words(image.words)} {pins}).isSome = true := by decide +kernel""")
     return "\n".join(lines)
+
+
+def uploads(scripts, observed):
+    """Bind a peripheral driver's word lists to the editable recipes."""
+    programs = []
+    for script, actual in zip(scripts, observed, strict=True):
+        image = script.compile()
+        require(image.words == tuple(actual), "Uploaded words differ from the Flow program")
+        programs.append((script, image))
+    return claim(programs)

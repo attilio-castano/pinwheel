@@ -14,8 +14,8 @@ from .toolchain import ROOT
 SCOPE = {
     "source": "Flow declarations, decoded timing fields, pin effects, idle and exact image words",
     "fabric": "Flow readback, taps, unique Ready execution, poll and capture edges, completion and queued RX",
-    "speak": "UART, I2C, SPI and JTAG instruction words",
-    "sensor": "Sensor instruction words for both reads in each trial",
+    "speak": "UART, I²C, SPI and JTAG words against Flow and the protocol compilers",
+    "sensor": "Both sensor uploads per trial against Flow and the sensor compiler",
     "clock": "Sensor and listener programs, closed Ready execution, RX, delay margin and first collision if any",
     "board": "Uploaded words, launches, wiring, two separate Ready lookups and four ballot decisions. "
              "Warm reloads and the missing-trigger timeout are checked in RTL.",

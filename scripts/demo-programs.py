@@ -10,7 +10,8 @@ from streaming_8x4_jane_street_behavior import succession
 from streaming_8x4_tt_rehearsal import require
 from streaming_ready_hx711 import NEXT_CONVERSION, try_program
 from collective import (bank, demo_board, demo_clock, demo_fold, demo_vote, dial, dial_trials, echo,
-                        flow_layout, parallel, quiet, quiet_images, quiet_pins, quiet_trials, relay, showcase)
+                        flow_layout, parallel, protocols, quiet, quiet_images, quiet_pins, quiet_trials,
+                        relay, showcase, source_check)
 from collective.demo_checks import Checks, personalities, prove, sensor_images
 from collective.bench import compile_chip, simulate
 from collective.toolchain import fresh, save, setup, unchanged
@@ -141,6 +142,8 @@ def speak(out, tools, checks, sequence, sensor, clock):
                 and evidence["exit_code"] == 0, "The succession trace changed")
         reports["speak"] = evidence
         checks.add("speak", personalities(evidence["cases"]))
+        scripts = (protocols.uart(), protocols.i2c(), protocols.spi(), protocols.jtag())
+        checks.add("speak", source_check.uploads(scripts, (c["image"] for c in evidence["cases"])))
         print("I    One chip, one cold reset", flush=True)
         for c in evidence["cases"]:
             print(f"     {c['generation']}  {c['case']:9s}   {len(c['image']):2d} words   ends at {c['end_edge']:5d}")
@@ -148,6 +151,11 @@ def speak(out, tools, checks, sequence, sensor, clock):
         pair = try_program(vvp, exe, *sensor)
         reports["sensor"] = pair
         checks.add("sensor", sensor_images(pair))
+        for name, first in (("baseline", protocols.hx711()),
+                            ("trial", protocols.hx711(sensor[0], low=sensor[1]))):
+            row = pair[name]
+            checks.add("sensor", source_check.uploads((first, protocols.hx711()),
+                       (row["words"], row["following"]["words"])))
         print("I    Two reads per program with a digital HX711 peer")
         for r in pair.values():
             print(f"     {r['next_conversion']:4s}   low {r['low_cycles'][0]:3d}   {r['pulses']} rises"
