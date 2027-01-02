@@ -867,6 +867,9 @@ import Pinwheel.Collective.SevenFeedback
 import Pinwheel.Collective.SevenReuse
 import Pinwheel.Collective.SevenOnce
 import Pinwheel.Collective.SevenRepeat
+import Pinwheel.Collective.SevenReplay
+import Pinwheel.Collective.SevenDrain
+import Pinwheel.Collective.SevenPair
 import Pinwheel.Collective.SevenEcho
 import Pinwheel.Collective.SevenEchoTest
 import Pinwheel.Collective.SevenEchoTail

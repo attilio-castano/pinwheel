@@ -556,10 +556,10 @@ function relayView() {
      `${price} words across eight chips. ${uploads} setup commands, ${r.cold} clocks for parallel boot. Two votes add 64 commands, 986 clocks per vote. Total service ${fmt(245*uploads+2*986*8)} port clocks with simultaneous launches.`,
      "Each port sends START, waits through the decision, checks status twice and sends RELEASE. No TX or RX data. The retained timeout is a meaningful no only for this program."],
     [`For <strong>all</strong> proposals and one faulty driver, agreement ${r.agrees?"holds":"can fail"}. ${can?"The listener always gets the answer.":r.agrees?"No decoder of the second pair can always recover the answer.":"The second vote shows a split."} Assume a common clock, simultaneous launch and ideal wires.`,
-     `The <a href="../../Pinwheel/Collective/SevenHandoff.lean">machine proof</a> covers a fresh installed transfer. It also proves the 18-word minimum for these roles. The two votes on this page run on a timing model. Check loading, reuse and status on RTL below.`,
+     `The <a href="../../Pinwheel/Collective/SevenHandoff.lean">machine proof</a> gives the 18-word minimum for these roles. A <a href="../../Pinwheel/Collective/SevenPair.lean">second proof</a> covers both votes across RELEASE for installed programs. The page runs a timing model. Check the serial commands, status and wiring on RTL below.`,
      `<a href="../research/collective-aperture.md#the-price-of-a-second-use">Why two helpers per bank?</a>`],
     `--relay ${bits(s.pulse,7)} ${bits(s.idle,7)}`,
-    "The command checks both votes on RTL and writes <code>Check.lean</code>. Build <code>Pinwheel.Collective.SevenCheck</code> with Lake and run <code>lake env lean PATH/Check.lean</code> to check your allocation and both predictions.")
+    "The command checks both votes on RTL and writes <code>Check.lean</code>. Build <code>Pinwheel.Collective.SevenPair</code> with Lake and run <code>lake env lean PATH/Check.lean</code> to check your allocation and both predictions.")
 }
 
 function survive(preserve) {

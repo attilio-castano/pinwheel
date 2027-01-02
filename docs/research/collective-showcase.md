@@ -882,17 +882,18 @@ The circuit has no central voter. The search
 for a revealing test happens *before* launch.
 
 The replay writes `Check.lean` to the printed
-directory. Build `Pinwheel.Collective.SevenCheck`
+directory. Build `Pinwheel.Collective.SevenPair`
 and run `lake --no-cache env lean PATH/Check.lean`.
 [SevenCheck](../../Pinwheel/Collective/SevenCheck.lean)
 relates the quoted observations, status and
 times to [the machine](collective-aperture.md#close-the-gap-to-the-machine).
-The generic proof covers a fresh installed
-transfer. Lean checks each set of words, idle
-pins, counts, contact pairs and honest results
-separately under that assumption. The public
-pin replay checks actual loading, wiring,
-receipts and uninterrupted reuse on RTL.
+[SevenPair](../../Pinwheel/Collective/SevenPair.lean)
+now checks the two votes on the same installed
+programs across RELEASE. The [restart
+rule](collective-aperture.md#a-rule-for-restarting-a-circuit)
+explains why that step requires a proof. The
+public pin replay checks actual loading, wiring,
+serial receipts and uninterrupted reuse on RTL.
 
 * `record-proof-44..46`, joint axiom check in
   `46`. Pilot `show-relay-01..02`, then
@@ -970,3 +971,13 @@ disagree. The masks are editable throughout.
   page. The arbitrary-waveform proof and the
   selected RTL and gate replays above give
   different kinds of evidence.
+
+* After [the restart proof](collective-aperture.md#two-votes-on-one-installation),
+  `show-relay-08..12` reproduced all five earlier
+  RTL results exactly. `show-check-relay-08` and
+  `handoff-edit-02` checked the quoted hexadecimal
+  words, counts and both votes **together** in
+  Lean. `handoff-negative-02` changed the first
+  pair, a retention time, the second pair and a
+  voter decision separately. All four altered
+  claims failed as false.

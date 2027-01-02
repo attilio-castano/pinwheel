@@ -93,9 +93,9 @@ def inspect(run, traces):
 
 
 def claim(run, report):
-    """Quote both replays as independent edit checks for the installed-program model."""
+    """Check two votes across RELEASE on one installation at the Ready.step boundary."""
     roles = run.job.roles
-    checks = [f"""import Pinwheel.Collective.SevenCheck
+    checks = [f"""import Pinwheel.Collective.SevenPair
 
 open Pinwheel.Collective.Seven.Forward
 
@@ -114,10 +114,12 @@ example : {"" if roles.publishes else "¬"}(Ballots plan ∧ Handoff plan) := by
 
 example : words plan = {sum(len(w) for w in report["words"][:7])} := by decide +kernel
 """]
+    reports = []
     for j, (e, row) in enumerate(zip(run.job.rounds, report["rounds"], strict=True)):
         trial = "beforeEdit" if j == 0 else "afterEdit"
-        loads = ",\n    ".join(str([im.idle_levels, im.idle_enabled, n, *im.words])
-                               for im, n in zip(run.job.images, row["counts"], strict=True))
+        loads = ",\n    ".join(
+            f"[{im.idle_levels}, {im.idle_enabled}, {n}, " + ", ".join(f"0x{w}" for w in words) + "]"
+            for im, n, words in zip(run.job.images, row["counts"], report["words"], strict=True))
         a, b = row["raw"][7]
         results = ", ".join(f"({str(v).lower()}, {t})" for v, t in
                             zip(row["decisions"], row["retained"], strict=True) if v is not None)
@@ -127,8 +129,14 @@ def {trial} := ballot {e.fault} {e.proposals} {str(e.act(9)).lower()} {str(e.act
 -- Each row gives idle levels, idle enables, START count and the image words.
 example : loads plan {trial} =
     [{loads}] := by decide +kernel
-example : window plan {trial} = ({a}, {b}) := by decide +kernel
-example : predicted plan {trial} = [{results}] := by decide +kernel
+""")
+        reports.append(f"    ({a}, {b}) [{results}]")
+    checks.append(f"""-- The samples at ticks 9 and 20, then each retained decision and its first tick.
+-- Any release time from tick 36, any idle gap, sufficient transfer tags.
+example : Consecutive plan beforeEdit afterEdit
+{reports[0]}
+{reports[1]} := by
+  apply consecutive <;> decide +kernel
 """)
     return "\n".join(checks)
 

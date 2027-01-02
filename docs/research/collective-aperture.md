@@ -573,3 +573,46 @@ agree on all five runs including the control,
 the exact START frame, and took 19.767 s.
 Both instantaneous pin files have SHA-256
 `03b6e836ec57203065956102d6f6b17dbc0d83c5dfc0dc2df74837aeff9318c2`.
+
+### Two votes on one installation
+
+[SevenReplay](../../Pinwheel/Collective/SevenReplay.lean)
+instantiates the circuit rule. All eight programs
+start with a stream, even the listener. The two
+launches can disagree on the physical inputs at
+tick zero without changing any poll. The program
+is independent of the proposal. Only the START
+count changes. The faulty slot drives the wire
+with its arbitrary waveform. Its internal engine
+is a bookkeeping copy. Its responses are never
+needed for an honest decision.
+
+[SevenDrain](../../Pinwheel/Collective/SevenDrain.lean)
+checks the queues and shift counts are empty by
+tick 36 and stay empty until RELEASE. This also
+covers the deliberate timeout. A release with
+the right generation and transfer works, and an
+arbitrary idle gap is allowed. There must be room
+for the second transfer. Generation is unchanged.
+
+[SevenPair](../../Pinwheel/Collective/SevenPair.lean)
+uses this in the edit checker. `Consecutive`
+compares the two contact pairs and all honest
+busy and retained phases, from tick 1 onward,
+including the listener. Both ballots use one
+installation. At the core boundary, quantify
+over each off-contact waveform, the initial free
+states, inspection time from tick 36 onwards and
+the idle inputs between ballots. This establishes
+the result after decoding host actions. Framing,
+correct delivery of those actions, valid images
+at launch and the mapping to the pins remain
+separate obligations.
+
+```sh
+LEAN_NUM_THREADS=1 lake --no-cache build Pinwheel.Collective.SevenPair
+```
+
+Local `record-proof-53..55`, with joint axiom
+checks in `55`. [Run an edit](collective-showcase.md#try-the-edit-offline)
+to instantiate the theorem.
