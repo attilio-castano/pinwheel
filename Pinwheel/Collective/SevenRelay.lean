@@ -57,15 +57,9 @@ theorem previous (r) : ∀ x a, (Part.voter r x).pull a false 20 = true ↔
     if a then r ≠ .release ∨ x = false else r = .idle := by
   cases r <;> decide +kernel
 
-theorem inputs (f q other t) :
-    Part.Seen (first q) (second f q) (run f q other t) := by
-  induction t
-  · exact True.intro
-  rename_i t ih
-  rw [run]
-  refine ⟨ih,?_⟩
-  unfold Part.Matches
-  rw [size]
+theorem sources (ih : Part.Seen (first q) (second f q) (run f q other t)) :
+    (t = 9 → drive f q (run f q other t) = q.vote) ∧
+    (t = 20 → drive f q (run f q other t) = echo f q) := by
   have on (enough : 2 ≤ t) (i) : drive f q (run f q other t) i =
       (pins f q i).pull (first q) (second f q) t := by
     have eq := (ih.prediction (pins f q i) (by rw [size]; exact enough)).1
@@ -75,19 +69,30 @@ theorem inputs (f q other t) :
   constructor
   · intro h
     subst t
-    have left : drive f q (run f q other 9) = q.vote := by
-      funext i
-      rw [on (by decide)]
-      exact first_drive ..
-    rw [left]
-    rfl
-  intro h
-  subst t
-  have right : drive f q (run f q other 20) = echo f q := by
     funext i
     rw [on (by decide)]
-    exact second_drive ..
-  rw [right]
+    exact first_drive ..
+  intro h
+  subst t
+  funext i
+  rw [on (by decide)]
+  exact second_drive ..
+
+theorem inputs (f q other t) :
+    Part.Seen (first q) (second f q) (run f q other t) := by
+  induction t
+  · exact True.intro
+  rename_i t ih
+  rw [run]
+  refine ⟨ih,?_⟩
+  unfold Part.Matches
+  rw [size]
+  constructor
+  · intro eq
+    rw [(sources ih).1 eq,eq]
+    rfl
+  intro eq
+  rw [(sources ih).2 eq,eq]
   rfl
 
 theorem wires (j w honest test') (ok : ∀ i, honest i = true ↔ test' i) :

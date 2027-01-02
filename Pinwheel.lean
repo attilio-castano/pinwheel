@@ -860,6 +860,7 @@ import Pinwheel.Collective.SevenBoard
 import Pinwheel.Collective.SevenTwo
 import Pinwheel.Collective.SevenRelay
 import Pinwheel.Collective.SevenHandoff
+import Pinwheel.Collective.SevenCheck
 import Pinwheel.Collective.SevenEcho
 import Pinwheel.Collective.SevenEchoTest
 import Pinwheel.Collective.SevenEchoTail

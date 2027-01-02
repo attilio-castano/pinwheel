@@ -847,3 +847,75 @@ limit per run. Start from the mixed-role
 gate trials already in `echo-cost-pins-01`.
 Use the browser on local files only. Keep
 negative controls and any disagreements.
+
+### One proposal makes the difference
+
+```sh
+python3.12 -B scripts/demo-programs.py --relay 0011011 0000000
+python3.12 -B scripts/demo-programs.py --relay 0011010 0000001
+python3.12 -B scripts/demo-programs.py --relay 0001011 0000000
+```
+
+Pulse and idle-low masks in that order, voter 1
+on the right. A zero in both means release.
+The [challenge](../../scripts/collective/relay.py)
+chooses one fault, one constant action and two
+sets of START counts differing at one voter.
+The upload and the scheduled command times
+stay fixed. Sequence fields, transfer tags and
+checksums also reflect reuse. Read each device
+twice, RELEASE, launch the second vote without
+reset. Both runs include a passive listener.
+Treat its report as separate from honest votes.
+
+| Pulse, idle | Voter words | Voters on second vote | Listener before, after |
+|---|---:|---|---|
+| 27, 0 | 18 | 111−111 | 0, 1 |
+| 26, 1 | 17 | 111−111 | 1, 1 |
+| 11, 0 | 17 | 100−111 | 0, 0 |
+
+In the middle row a unanimous no still
+records **yes at the listener**. Turn the
+idle sink into a pulse to fix this. On the
+last row restore a second helper on bank B.
+The circuit has no central voter. The search
+for a revealing test happens *before* launch.
+
+The replay writes `Check.lean` to the printed
+directory. Build `Pinwheel.Collective.SevenCheck`
+and run `lake --no-cache env lean PATH/Check.lean`.
+[SevenCheck](../../Pinwheel/Collective/SevenCheck.lean)
+relates the quoted observations, status and
+times to [the machine](collective-aperture.md#close-the-gap-to-the-machine).
+The generic proof covers a fresh installed
+transfer. Lean checks each set of words, idle
+pins, counts, contact pairs and honest results
+separately under that assumption. The public
+pin replay checks actual loading, wiring,
+receipts and uninterrupted reuse on RTL.
+
+* `record-proof-44..46`, joint axiom check in
+  `46`. Pilot `show-relay-01..02`, then
+  `handoff-edit-01` with `show-relay-03..07`.
+  All five final replays and edit checks passed.
+  `handoff-negative-01` deliberately changed the
+  handoff guarantee, cost, idle enable, second
+  pair and listener decision. Lean rejected all
+  five claims as false.
+* [Three portable tests](../../test/test_collective_forward.py)
+  in `handoff-find-01` include all 2,187 role
+  allocations, checking the two-vote witness
+  against the exhaustive classification and
+  the suggested repair against all 18 solutions
+  with minimum total words. Minimize the number
+  of **voters whose role changes** among those
+  18. This objective differs from time or a
+  charge for rewriting individual words.
+* `handoff-rtl-01` used 116,160 chip edges in
+  ten votes for the three rows above, the
+  other weak bank and all idle. Repeat this set
+  with `scripts/check-seven.py --relay --tag FRESH`
+  and the [verified gate inputs](#direct-digital-check).
+  Compare every public record. Allow at most
+  120,000 chip edges per model and ten minutes
+  in the existing runner. Keep all failures.

@@ -7,6 +7,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
+from collective import relay
 from collective.echo import Roles, costs
 from collective.seven import PEERS
 
@@ -65,6 +66,28 @@ class Forward(unittest.TestCase):
         # Each bank of n has 3**n assignments except the all-release one
         # and the 2*n with a single echo or idle drive.
         self.assertEqual(sum(votes.values()), (27-1-6)*(81-1-8))
+
+    def test_challenges(self):
+        solutions = [Roles(p) for p in range(128) if Roles(p).publishes and Roles(p).words == 18]
+        self.assertEqual(len(solutions), 18)
+        for mode in product(range(3), repeat=7):
+            roles = Roles(*(sum(1 << i for i in PEERS if mode[i] == v) for v in (1, 2)))
+            a, b = relay.challenge(roles)
+            self.assertFalse(a.check())
+            self.assertTrue(b.check())
+            self.assertEqual((a.fault, a.wave), (b.fault, b.wave))
+            self.assertEqual(((a.proposals ^ b.proposals) & a.good).bit_count(), 1)
+            cases = [(e.good, e.proposals, e.decision(), int(e.act(20)) << e.fault) for e in (a, b)]
+            agree, recover = compare(roles, cases)
+            self.assertEqual(agree, roles.agrees)
+            self.assertEqual(agree and recover, roles.publishes)
+            nearest = relay.repair(roles)
+            self.assertIn(nearest, solutions)
+
+            def edits(solution):
+                return ((roles.pulse ^ solution.pulse) | roles.idle).bit_count()
+
+            self.assertEqual(edits(nearest), min(map(edits, solutions)))
 
     def test_programs(self):
         for _, run, _ in costs():

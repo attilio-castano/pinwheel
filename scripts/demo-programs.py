@@ -12,7 +12,7 @@ from streaming_8x4_jane_street_behavior import succession
 from streaming_8x4_tt_rehearsal import digest, require
 from streaming_ready_hx711 import NEXT_CONVERSION, try_program
 from collective import (dial, dial_trials, echo, flow_layout, networks, parallel,
-                        quiet, quiet_images, quiet_pins, quiet_trials, showcase)
+                        quiet, quiet_images, quiet_pins, quiet_trials, relay, showcase)
 from collective.bench import compile_chip, simulate
 from collective.toolchain import fresh, git, inputs, save, tool
 
@@ -37,6 +37,8 @@ def options():
     opt.add_argument("--sensor", choices=NEXT_CONVERSION, help="select the next conversion")
     opt.add_argument("--repair", nargs=3, metavar=("LEFT", "RIGHT", "ACCEPT"),
                      help="two 6-bit requests and one 4-bit mask, e.g. 110001 111110 0010")
+    opt.add_argument("--relay", nargs=2, metavar=("PULSE", "IDLE"),
+                     help="test two disjoint 7-bit masks for agreement and handoff, e.g. 0011011 0000000")
     opt.add_argument("--vote", help="7-bit proposals, device 1 on the right, e.g. 0000111")
     opt.add_argument("--identify", nargs="?", const="all", choices=("all", *ADVANCES),
                      help="read B2's rule in three trials, optionally choose its advance in clocks")
@@ -69,10 +71,12 @@ def options():
         p.error("Use --low with --sensor or --vote")
     if a.sensor and a.low is not None and not 1 <= a.low <= 256:
         p.error("Choose 1–256 low clocks")
-    a.all = not (a.speak or a.sensor or a.repair or a.quiet_grid or a.identify or a.vote is not None)
+    a.all = not (a.speak or a.sensor or a.repair or a.quiet_grid or a.identify or a.relay or a.vote is not None)
     try:
         if a.repair:
             a.repair = masks(a.repair, (6, 6, 4))
+        if a.relay:
+            a.relay = echo.Roles(*masks(a.relay, (7, 7)))
         if a.vote is not None:
             mask, = masks([a.vote], [7])
             fault = a.fault or 0
@@ -277,6 +281,27 @@ def survive(out, tools, trials):
     return rows
 
 
+def forward(out, tools, roles):
+    print("III  Send the answer to device 8", flush=True)
+    run = relay.install(roles)
+    chips, = simulate(out, tools, "relay", [run])
+    result = relay.inspect(run, chips)
+    print(f"     Voters use {roles.words} words. Listener adds 2. Boot {run.cold} clocks.")
+    print(f"     Fault {run.fault+1} holds {'low' if run.job.rounds[0].act(9) else 'released'}. One START count changes.")
+    for r in result["rounds"]:
+        a, b = r["raw"][7]
+        raw = f"{a & 1},{a >> 1} → {b & 1},{b >> 1}"
+        record = echo.decisions(r)
+        print(f"     {r['proposals']:07b}    A,B  {raw}    voters {record[:7]}    listener {record[7]}")
+    print("     1 completed, 0 deliberate timeout, - fault ignored")
+    print(f"     Agreement {roles.agrees}. Agreement and handoff {roles.publishes}.")
+    if not roles.publishes or roles.words > 18:
+        print(f"     Try --relay {relay.repair(roles).pulse:07b} 0000000 for a nearest 18-word solution.")
+    (out / "Check.lean").write_text(relay.claim(run, result))
+    print("     Edit check written to Check.lean. Run Lean separately.")
+    return result
+
+
 def main():
     a = options()
     start = time.monotonic()
@@ -301,6 +326,8 @@ def main():
         reports["identify"] = identify(out, tools, a)
     elif a.repair:
         reports["repair"] = cooperate(out, tools, [a.repair], a.book, a.public)
+    if a.relay:
+        reports["relay"] = forward(out, tools, a.relay)
     if a.vote or a.all:
         reports["vote"] = survive(out, tools, showcase.ballots() if a.all else [(a.vote, None)])
     require(files == inputs(None, None)["rtl"] and
