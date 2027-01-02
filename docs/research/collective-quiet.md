@@ -498,3 +498,23 @@ a unique runtime execution with a retained decision,
 for every permitted setting of the individual taps.
 Compare the encoded per-role images and START counts
 to the installer, retaining the preceding limits.
+
+[Install](../../Pinwheel/Collective/FlowQuietInstall.lean)
+constructs 22 valid images with a total of 91
+words and at most five per role. Each role
+has at most 15 START credits. [Links](../../Pinwheel/Collective/FlowQuietLinks.lean)
+counts ten nets on 30 driving pads with 56
+individual source-to-receiver delays.
+[Plan](../../Pinwheel/Collective/FlowQuietPlan.lean)
+predicts the output enables from the choices.
+[Feedback](../../Pinwheel/Collective/FlowQuietFeedback.lean)
+checks every required guard input on that
+wiring. [Match](../../Pinwheel/Collective/FlowQuietMatch.lean)
+proves the local outputs and reader record
+given those inputs. `quiet-proof-22..26`
+include an audit at this cut.
+
+Next connect this to the existing [bank sampler](../../Pinwheel/Collective/Bank.lean)
+and discharge the remaining execution premises
+at the runtime boundary. Keep a separate
+account of what follows for serial host frames.
