@@ -1,0 +1,89 @@
+"""Read an unknown B2 rule with three one-bit answers.
+
+Every transition in the probe changes just one local request. The reader
+never sees a timing value, grant, status decision, or program image.
+"""
+from collections import Counter
+from dataclasses import replace
+from random import Random
+
+from streaming_wire_cases import require
+
+from . import bank, dial, parallel, quiet as q, quiet_pins as pins
+from .dial import DEFAULT, avoid, needs
+from .showcase import BOOK, Directory
+
+
+PROBES = ((3, 4), (3, 6), (3, 7))
+NAMES = {"avoid(1)": avoid(1), "needs(1)": needs(1), "free": None,
+         "avoid(0)": avoid(0), "needs(0)": needs(0)}
+
+
+def identify(bits):
+    return {"010": "avoid(1)", "100": "needs(1)", "000": "free",
+            "001": "avoid(0)", "110": "needs(0)"}.get(bits)
+
+
+def make(name, lag=2):
+    require(name in NAMES, "Choose a B2 rule")
+    program = DEFAULT.edit("B", 2, NAMES[name])
+    return parallel.Run(q.series(PROBES, 2, BOOK, lag=lag, program=program))
+
+
+def read(traces, net):
+    """Only accepted tagged exports from the reader enter the decoder."""
+    receipts = traces[q.RX].responses(net.plans[q.RX])
+    require(len(receipts) == 12 and not any(r.fault for r in receipts), "Bad reader response")
+    return "".join(bank.receipt(receipts[4*j:4*j+4], q.TAG+j, rx=1) for j in range(3))
+
+
+def inspect(run, traces, name):
+    net = run.job
+    bits = read(traces, net)
+    actual = identify(bits)
+    program = DEFAULT.edit("B", 2, NAMES[name])
+    effective = program.effective(net.wires)
+    require(actual is not None and NAMES[actual] == effective.b[2], "Wrong rule")
+    # Inspect the private decisions, too, including after each RELEASE.
+    logs = [tr.responses(p) for tr, p in zip(traces, net.plans, strict=True)]
+    rows = []
+    for j, (a, b) in enumerate(PROBES):
+        one = q.install(a, b, 2, BOOK, program=program)
+        require(one.images == net.images and one.length*3 == net.length, "Reload or pacing")
+        out, inputs, row = pins.forecast(replace(one, wires=net.wires), a, b, 2, BOOK,
+                                         program=program)
+        rows.append(row)
+        for i, tr in enumerate(traces):
+            size = len(one.plans[i].frames)
+            log = logs[i][j*size:(j+1)*size]
+            head = tr.start + j*one.length
+            part = bank.Trace(tr.records[(head-1)*bank.FIELDS:(head+one.length)*bank.FIELDS], 1)
+            pins.inspect_port(i, part, out[i], inputs[i], log, q.TAG+j)
+    return dict(name=name, bits=bits, identified=actual, rounds=rows, cost=net.budget(),
+                trace=parallel.identity(traces, net.periods))
+
+
+def sweep():
+    """Vary inputs, both rule sets, all columns, question and every tap."""
+    rng = Random(1305)
+    results = Counter()
+
+    def rules(bus):
+        return tuple(rng.choice([None] + [f(i) for f in (needs, avoid)
+                                          for i in dial.readable(bus, j)]) for j in range(6))
+
+    for a in range(64):
+        for b in range(64):
+            program = dial.Program(rules(dial.A), rules(dial.B))
+            args = a, b, rng.randrange(16), Directory(3, tuple(rng.randrange(8) for _ in range(7)))
+            net = q.install(*args, program=program,
+                            lag=lambda i, k, j: rng.randrange(5 if j < 12 and a%2 else 3))
+            _, _, row = pins.forecast(net, *args, program=program)
+            require(not row["faults"], "Unexpected timeout")
+            results.update(checked=1, changed=row["grants"] != row["expected_grants"],
+                           decision=row["answer"] != row["expected"])
+    print(dict(results))
+
+
+if __name__ == "__main__":
+    sweep()

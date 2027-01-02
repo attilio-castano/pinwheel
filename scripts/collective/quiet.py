@@ -11,6 +11,7 @@ from streaming_wire_cases import require
 
 from . import bank
 from .cadence_pins import ACCEPT
+from .dial import DEFAULT, Program
 from .flow import natural
 from .flow_date_emit import pulse
 from .flow_date_install import price
@@ -42,13 +43,14 @@ def wait(t, guard, cell=Cell()):
     return pulse(0, t-ACCEPT-cell.low_cycles-1), Instruction("stream", cell, guard)
 
 
-def request(i):
+def request(i, program=DEFAULT):
     # Zero skips the stream. One gives a single guarded match.
     # This puts the skipped pulse nine ticks before a grant.
-    at = FIRST + SLOT*(i % 6)
+    advance = program.timing(i)
+    at = FIRST + SLOT*(i % 6) - advance
     body = wait(at, Guard(1, 1, WaitLimit.misses(8)), Cell(low_cycles=6))
     mask = 3 if i == 4 or 6 <= i < 11 else 1
-    grant = high(mask, SLOT-2-5, 7)
+    grant = high(mask, SLOT-2-5+advance, 7)
     # A's job 2 blocks job 4. Its first pulse only uses the grant wire.
     copy = [high(2, SLOT-7-1, 7)] if i == 2 else []
     return lower([*body, grant, *copy, HALT])
@@ -153,19 +155,32 @@ class Network:
 
     def budget(self):
         nets = {tuple((tap.chip, tap.pin) for tap in line) for p in self.wires for line in p if line}
-        return price(self.images, self.plans, self.periods, 1, self.length, CLOSE, 0, len(nets))
+        rounds = len(self.plans[RX].frames)//4
+        last = self.length - self.length//rounds + CLOSE
+        cost = price(self.images, self.plans, self.periods, 1, self.length, last, 0, len(nets))
+        return dict(cost, rx_bits=rounds)
 
 
-def install(a, b, mask, book, *, lag=2):
-    require(all(natural(i) and i < 64 for i in (a, b)), "Need two six-bit requests")
+def install(a, b, mask, book, *, lag=2, program=DEFAULT):
+    return series(((a, b),), mask, book, lag=lag, program=program)
+
+
+def series(pairs, mask, book, *, lag=2, program=DEFAULT):
+    """Upload once. Each pair starts a new transfer after the last release."""
+    require(1 <= len(pairs) <= 64, "Expected a short sequence")
+    require(isinstance(program, Program), "Expected local timing choices")
     require(book.crews == 3 and len(book.eligible) == 7, "Need a 7 by 3 directory")
     table, repeat = question(mask)
-    images = (*(request(i) for i in range(12)), clock(), vacancy(),
+    images = (*(request(i, program) for i in range(12)), clock(), vacancy(),
               *(column(tuple(row >> i & 1 for row in book.eligible)) for i in range(3)),
               *(responder(i) for i in range(3)), table, reader())
     plans = bank.plans(images)
-    counts = [x >> j & 1 for x in (a, b) for j in range(6)]
-    bank.launch(plans, counts+[7, 1]+[1]*6+[repeat, 1], 0)
-    for i, p in enumerate(plans):
-        bank.close(p, TAG, CLOSE, int(i == RX))
+    start = 0
+    for r, (a, b) in enumerate(pairs):
+        require(all(natural(i) and i < 64 for i in (a, b)), "Need two six-bit requests")
+        counts = [x >> j & 1 for x in (a, b) for j in range(6)]
+        bank.launch(plans, counts+[7, 1]+[1]*6+[repeat, 1], start)
+        for i, p in enumerate(plans):
+            bank.close(p, TAG+r, start+CLOSE, int(i == RX))
+        start = plans[RX].end
     return Network(images, tuple(plans), wiring(lag), (1,)*len(images), plans[RX].end)

@@ -96,3 +96,122 @@ The [overlap](../../Pinwheel/Collective/FlowQuietVote.lean)
 example with two would break the waiting rule.
 Local `quiet-proof-31..32`. This step alone
 does not cover instruction timing or feedback.
+
+## A language with two tests
+
+```python
+from collective.dial import DEFAULT, avoid, needs
+from collective.quiet import install
+from collective.showcase import BOOK
+
+p = DEFAULT.edit("B", 2, needs(0))
+network = install(49, 62, 2, BOOK, program=p)
+```
+
+[`avoid(i)`](../../scripts/collective/dial.py)
+asks that job i did not win.
+`needs(i)` asks that job i was requested,
+**even if turned down**. `None` removes
+the condition. The local request must still
+be set. The first test implements a greedy
+conflict. The second is equivalent to
+prefiltering the destination request by
+another party's bit. The [installer](../../scripts/collective/quiet.py)
+sees only the rule when compiling a listener.
+Each actual request stays in its own START.
+
+B publishes entries 0 through 4 one date
+after each local test, A publishes only
+2 at date 4 and 4 at date 5. The compiler
+checks the available addresses. For B2
+the five advances are 0, 9, 18, 36 and 45.
+Only two durations change. Shorten the
+prefix and add the same amount to the delay
+after the guard. The 91 installed words,
+22 chips, ten nets, host clocks and runtime
+schedule have the same **cost** for all
+these choices. Reprogramming a rule does
+require changing the image.
+
+### Identify a hidden rule
+
+Ask for jobs 0 and 1 at A. At B, ask for
+2, then 1 and 2, then 0, 1 and 2.
+One new request per step. Job 2 is the
+first vacancy if B2 loses. Otherwise it
+is job 3. With the original roster and
+question 0010 this becomes 1 or 0 in RX.
+Read the three returned bits in order.
+
+| Advance | B2's rule | Three replies |
+| ---: | --- | --- |
+| 0 | avoid(1) | 010 |
+| 9 | needs(1) | 100 |
+| 18 | free | 000 |
+| 36 | avoid(0) | 001 |
+| 45 | needs(0) | 110 |
+
+This is optimal among tests that observe
+just **one bit per trial** and must identify
+five possible behaviors. Even two adaptive
+tests have only four leaves. Do not use
+this to identify a unique physical cause.
+Delay B1 → B2 by one extra clock and the
+first two programs also return 000.
+
+[`quiet-probe-01`](../../scripts/collective/dial_trials.py)
+ran all seven cases on directly connected RTL.
+Per case, one upload, three rounds through
+RELEASE, no reset between them. 5,434 clocks
+from reset, 251 commands, 61,513 active
+port clocks, 119,548 chip edges. The decoder
+gets only the three accepted RX bits.
+The checker also compared each chip's drives,
+inputs, BUSY and responses. The three 000
+signatures have different raw pin histories.
+See `build/collective/quiet-probe-01/passed.json`.
+The evidence about reuse across RELEASE here
+is digital.
+
+### Distinguish the programs
+
+```sh
+PYTHONPATH=scripts python3.12 -B -m collective.dial_trials
+PYTHONPATH=scripts python3.12 -B -m collective.dial_count
+python3.12 -B -m unittest test.test_collective_dial test.test_collective_quiet
+```
+
+`quiet-dial-01` and `dial-finite-01` used
+seed 1305. One random program, book and
+question per request pair. All 4,096 passed
+the [interval check](../../scripts/collective/quiet_pins.py).
+For odd A allow lags through four on all
+blocker paths. 883 changes of grants, 86
+changes of answer. All agreed with dropping
+exactly the rules with a late source tap.
+`dial-unit-01` passed ten tests.
+
+B has 3 × 5 × 7 × 9 × 11 choices. A has
+3 × 5. [Count](../../scripts/collective/dial_count.py)
+the functions by comparing packed truth tables
+over all 4,096 inputs. `dial-counts-01..02`
+match. The second also compared the individual
+provider tables with all scalar schedules and
+counted parity.
+
+| Observation over all inputs | Distinct functions | Largest class |
+| --- | ---: | ---: |
+| All grants | 155,925 | 1 |
+| First vacancy | 149,981 | 4 |
+| Crew on roster 3067420 | 149,981 | 4 |
+| Final bit on that roster with question 0010 | 147,463 | 9 |
+| Parity of vacancy | 149,981 | 4 |
+
+These are finite counts for the specified
+program family. The last row suggests a
+general test. If two first vacancies ever
+differ, silence every input strictly after
+the earlier one. The two new vacancies should
+now be consecutive. Check whether a single
+well chosen yes/no question is as discriminating
+as reading the full address across repeated runs.

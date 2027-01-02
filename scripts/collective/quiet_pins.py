@@ -10,7 +10,7 @@ from streaming_ready_compile import decode
 from streaming_transport import Opcode, command
 from streaming_wire_cases import require
 
-from . import bank, parallel, quiet as q, showcase
+from . import bank, dial, parallel, quiet as q, showcase
 from .final_pins import match
 from .lanes import TAG
 
@@ -118,10 +118,12 @@ def evaluate(net):
     return out, inputs
 
 
-def forecast(net, a, b, mask, book):
+def forecast(net, a, b, mask, book, *, program=dial.DEFAULT):
     out, inputs = evaluate(net)
-    expected_grants, choices, answer = showcase.reference(a, b, mask, book)
-    job, crew = choices
+    reference = program.reference(a, b, mask, book)
+    if program == dial.DEFAULT:
+        require(reference == showcase.reference(a, b, mask, book), "Wrong baseline")
+    expected_grants, choices, answer = reference
     # Read the real on-time votes independently of the final sample.
     grants = tuple(sum(1 << j for j in range(6)
                        if out[base+j].drive[0] >> (q.VOTE+q.SLOT*j) & 1) for base in (0, 6))
@@ -131,8 +133,13 @@ def forecast(net, a, b, mask, book):
     safe = all(t.delay <= 2 for pair in net.wires for net_input in pair for t in net_input)
     ask = tuple(r.hits[0] if r.hits else None for r in out[q.CREW:q.CREW+3])
     faults = tuple(i for i, r in enumerate(out) if r.fault)
-    if safe:
-        require(grants == expected_grants, "Different grants")
+    effective = None
+    if dial.bounded(net.wires):
+        active = program.effective(net.wires)
+        actual, effective, value_at = active.reference(a, b, mask, book)
+        job, crew = effective
+        require(not safe or active == program, "An in-range tap erased a rule")
+        require(grants == actual, "Different grants")
         require(not faults, "Timeout inside timing contract")
         for i in range(12):
             j = i % 6
@@ -148,9 +155,9 @@ def forecast(net, a, b, mask, book):
             target = gap+5 if use else q.CHOOSE+7*q.SLOT
             require(0 <= hit-target <= 2, "Wrong responders")
         lead = gap+10+q.STEP*crew
-        require(0 <= sample-lead <= (4 if crew < 3 else 2) and value == answer, "Bad selection")
+        require(0 <= sample-lead <= (4 if crew < 3 else 2) and value == value_at, "Bad selection")
     observed = divmod((sample-q.SAMPLE)//q.STEP, 4)
-    require(not safe or observed == choices, "Cannot read both addresses from time")
+    require(effective is None or observed == effective, "Cannot read both addresses from time")
     return out, inputs, dict(grants=grants, expected_grants=expected_grants,
                              choices=choices, expected=answer, observed=observed,
                              vacancy=gap, contacts=ask, sample=sample, answer=value,
@@ -161,19 +168,24 @@ def levels(bus, length):
     return bytes(sum(((x >> t) & 1) << b for b, x in enumerate(bus)) for t in range(length))
 
 
-def inspect(net, traces, a, b, mask, book):
-    out, inputs, report = forecast(net, a, b, mask, book)
+def inspect_port(i, tr, result, raw, responses, tag):
+    require(not any(r.fault for r in responses), f"Unexpected fault flag at port {i}")
+    rx = bank.receipt(responses, tag, rx=int(i == q.RX))
+    require(tuple(map(int, rx)) == result.rx, f"Wrong RX at port {i}")
+    match(i, "raw", tr.column(19), levels(raw, tr.length))
+    match(i, "drive", tr.column(16, True), levels(result.drive, tr.length))
+    match(i, "busy", tr.column(14), levels((interval(q.ACCEPT, result.stop-q.ACCEPT),), tr.length))
+    require(not any(tr.column(15)) and not tr.column(16)[-1], "Unexpected pin levels")
+    for k, v in ((5, 1), (6, 0), (7, 0)):
+        require(tr.column(k)[245:q.CLOSE] == bytes([v])*(q.CLOSE-245), "Host activity")
+    require(not any(tr.column(16, True)[:245]), "Action during START upload")
+    return rx
+
+
+def inspect(net, traces, a, b, mask, book, *, program=dial.DEFAULT):
+    out, inputs, report = forecast(net, a, b, mask, book, program=program)
     for i, (tr, result, raw, plan) in enumerate(zip(traces, out, inputs, net.plans, strict=True)):
         responses = tr.responses(plan)
-        require(not any(r.fault for r in responses), f"Unexpected fault flag at port {i}")
-        rx = bank.receipt(responses, TAG, rx=int(i == q.RX))
-        require(tuple(map(int, rx)) == result.rx, f"Wrong RX at port {i}")
-        match(i, "raw", tr.column(19), levels(raw, tr.length))
-        match(i, "drive", tr.column(16, True), levels(result.drive, tr.length))
-        match(i, "busy", tr.column(14), levels((interval(q.ACCEPT, result.stop-q.ACCEPT),), tr.length))
-        require(not any(tr.column(15)) and not tr.column(16)[-1], "Unexpected pin levels")
-        for k, v in ((5, 1), (6, 0), (7, 0)):
-            require(tr.column(k)[245:q.CLOSE] == bytes([v])*(q.CLOSE-245), "Host activity")
-        require(not any(tr.column(16, True)[:245]), "Action during START upload")
+        inspect_port(i, tr, result, raw, responses, TAG)
     return dict(trace=parallel.identity(traces, net.periods), cost=net.budget(),
                 masks=(a, b, mask), table=book.eligible, **report)
