@@ -500,3 +500,58 @@ Try no timeout with nonterminal status first,
 then require retention. Neither variant may
 be described as an ordinary return on both
 outcomes.
+
+## The only one-bit observation
+
+Keep the original direct yes drives, two
+banks and one common contact. Permit each
+honest voter to choose **any observation and
+decoder** using its own identity and proposal.
+Demand validity only under unanimity, agreement
+always. Does this leave any freedom on split
+votes?
+
+[One.forced](../../Pinwheel/Collective/SevenOne.lean)
+shows it leaves none. Write 1 for low. At 11
+there must be an honest yes. This person sees
+exactly what they see at unanimous yes. At 10
+an honest no on the right sees exactly what
+they see at unanimous no if one faulty device
+on the left pulls low. Exchange left and
+right for 01. At 00 everyone honest said no.
+Agreement carries each of these decisions to
+everyone else. The proof constructs a pair of
+compatible elections for every reachable local
+view, including when the chosen voter is the
+sole dissenter.
+
+`One.isolate` gives the converse. Whatever the
+observation type, each receiver must distinguish
+11 from every *other reachable pair*. That single
+test suffices. A yes voter already knows its
+own bank is low. A no voter must handle all
+four pairs. For binary observations this fixes
+the measurement up to complementation on
+reachable inputs. For one common sensor, only
+**two of the sixteen** functions work. These
+are the existing `test.matches` and its inverse
+(`One.bit`, `One.unique`, `One.comparator`).
+This answers a question about the wiring and
+the information, independent of the host and
+whether a given machine can keep such a record.
+
+```sh
+LEAN_NUM_THREADS=1 lake --no-cache build Pinwheel.Collective.SevenOne
+```
+
+Local `record-proof-33`, including joint axiom
+check. Next test a counterfactual change that
+routes the existing comparison into the receive
+path of an unguarded stream. Check the sampler,
+pins, normal completion, actual queued bit and
+agreement at a deadline in Lean. Leave the
+current implementation untouched. Compare to
+a separate, explicitly labeled input adapter
+in a digital fixture if useful. Limit any such
+comparison to the same edge and attempt limits
+as [the ballot](collective-showcase.md).
