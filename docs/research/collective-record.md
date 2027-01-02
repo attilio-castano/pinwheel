@@ -555,3 +555,107 @@ a separate, explicitly labeled input adapter
 in a digital fixture if useful. Limit any such
 comparison to the same edge and attempt limits
 as [the ballot](collective-showcase.md).
+
+## Route the comparison into RX
+
+**Design experiment only.** In the
+[existing core](../../Pinwheel/Hardware/StreamingReady/Core.lean),
+`waitReady` computes the predicate we need. It
+controls WAIT. `inputBit` sees just one lane.
+A guarded receive that tests both wires can
+only capture **after a hit**, when both values
+are already fixed. The missing operation is
+*keep the result of the test even when it fails*.
+
+[SevenSelector](../../Pinwheel/Collective/SevenSelector.lean)
+defines an expression in the project's hardware
+language. At the input to the receive shift,
+select the existing comparison when this is a
+stream, high guard is off and the mask is nonzero.
+Use the existing lane selector otherwise. Mask 3
+and expected 0 record the coincidence.
+
+* `Route.old` proves the candidate expression is
+  identical to `inputBit` on **every instruction**
+  the old encoder can produce, on arbitrary inputs
+  and register contents with that word loaded.
+* `Route.separate` proves a nonzero mask with
+  these other fields is outside the current
+  encoding. The [assembler](../../scripts/streaming_ready_compile.py)
+  rejects nonzero unused guard fields. A future
+  assembler could lift that restriction for this
+  operation with budget zero. No wider words or
+  new storage would be needed for the proposal.
+* `Route.compare` covers arbitrary nonempty masks.
+  `Route.routed` connects the specific new input
+  bit to the semantics below, either lane.
+  No whole-machine hardware refinement,
+  synthesis, area or critical path claim follows.
+
+### A strict change in what fits
+
+[SevenRoute](../../Pinwheel/Collective/SevenRoute.lean)
+defines the experimental machine by supplying
+the comparison as both candidate data bits
+on an unguarded LOW receive. It calls `step`
+on that state. The old second sampler stage
+is about to shift out. Control sees no WAIT and
+the next sampler stages still hold the real
+inputs. `advance` and `state` track arbitrary
+histories against a reference with one useful
+bit. No other observation is needed. The first
+version enabled LOW only. It released in HIGH
+and reasserted in FETCH. `rebound` checks the
+unexpected output enable trace `00111010`
+on the original machine. Hold through HIGH
+to make this one interval.
+
+Preload a receive stream and HALT in each
+device. Choose the enables from the local
+proposal and use START count 1. As in the
+short [status ballot](collective-showcase.md#seven-device-comparison),
+that is 14 words and 21 setup commands overall,
+one parallel launch, seven copies, two voting
+nets and no intervening service. An ordinary
+data reader now has to drain **one RX bit per
+voter** before reuse. Changing a proposal can
+cost another upload. These are logical charges,
+not executed host transfers for the extension.
+
+| LOW length | Honest yes drives | Raw contact | Compare and enqueue on edge | COMPLETED from | Honest delay |
+|---:|---|---:|---:|---:|---:|
+| 2 | 2 through 6 | 2 | 4 | 7 | 0 |
+| 9 | 2 through 13 | 9 | 11 | 14 | 0–7 |
+
+Edges are relative to accepted START at 0. LOW
+length 9 aligns the raw observation with the
+8-clock guarded version, whose WAIT takes one
+more edge. The original may finish early on no.
+Here either decision has the same timing.
+
+[SevenRouted](../../Pinwheel/Collective/SevenRouted.lean)
+proves `Route.success` with the same
+`Record.Net.Works` and fault histories as the
+normal-return obstruction. Every honest device
+is also COMPLETED, released, with one valid bit
+in its own queue. `two_schedules` instantiates
+the two deadlines. `settled` permits independent
+honest path delays as in the table, still with a
+common effective fault action at the contact.
+It gives one decision that survives every later
+clock with idle hosts. `lost` shows the first
+larger delay sees a released voter even on yes.
+There is no analog timing evidence here.
+
+```sh
+LEAN_NUM_THREADS=1 lake --no-cache build Pinwheel.Collective.SevenSelector
+```
+
+Local `record-proof-34..37`, joint axiom checks
+in `36` and `37`. Stop at the expression and
+machine proofs. An external fixture computing
+a new input would change the challenge. For a
+demonstration on the actual chip, keep both the
+deliberate timeout and the
+[price of forwarding](collective-aperture.md#the-price-of-a-second-use)
+visible.

@@ -853,6 +853,9 @@ import Pinwheel.Collective.SevenStagger
 import Pinwheel.Collective.SevenRoles
 import Pinwheel.Collective.SevenForward
 import Pinwheel.Collective.SevenOne
+import Pinwheel.Collective.SevenRoute
+import Pinwheel.Collective.SevenRouted
+import Pinwheel.Collective.SevenSelector
 import Pinwheel.Collective.SevenEcho
 import Pinwheel.Collective.SevenEchoTest
 import Pinwheel.Collective.SevenEchoTail
