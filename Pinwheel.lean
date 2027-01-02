@@ -840,6 +840,10 @@ import Pinwheel.Collective.SevenLane
 import Pinwheel.Collective.SevenPoll
 import Pinwheel.Collective.SevenSuccess
 import Pinwheel.Collective.SevenAgree
+import Pinwheel.Collective.SevenMask
+import Pinwheel.Collective.SevenPort
+import Pinwheel.Collective.SevenControl
+import Pinwheel.Collective.SevenReturn
 import Pinwheel.Collective.SevenEcho
 import Pinwheel.Collective.SevenEchoTest
 import Pinwheel.Collective.SevenEchoTail

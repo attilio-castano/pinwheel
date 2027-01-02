@@ -408,3 +408,71 @@ See [Machine.ordinary](../../Pinwheel/Collective/SevenAgree.lean).
 Local `record-proof-16..20`, `20/joint.log`.
 It remains to connect this to the two-wire view
 of each participant and check the guard mask rule.
+
+## The obstruction on Ready.step
+
+[Setup.impossible](../../Pinwheel/Collective/SevenReturn.lean)
+connects the results. For any installed programs,
+counts, two fixed input taps per voter, output
+wiring, queue depth and deadline, seven voters
+cannot guarantee **both** of the following under
+the challenge's digital faults.
+
+* Every honest execution is in COMPLETED by
+  the deadline.
+* Every honest participant has a decision
+  satisfying agreement and validity, even
+  permitting arbitrary inspection of the
+  stable local state.
+
+The initial state is free, generation 1 with
+transfer 0. Each program can depend on the
+local proposal and identity. Accept START at
+edge 0 and use only idle host clocks afterwards.
+Every low must come from an allowed sink.
+A faulty device can sink or release separately
+on each connected net at each clock. Honest
+output pins can even be mapped to enables by
+an arbitrary local function of pins, identity
+and proposal. There are no extra participants.
+
+[The mask](../../Pinwheel/Collective/SevenMask.lean)
+fixes a tested capture level or permits isolated
+storage. [Port.compare](../../Pinwheel/Collective/SevenPort.lean)
+relates raw taps to received data, reversing order
+and complementing the active-low encoding.
+[Port.Same.pins](../../Pinwheel/Collective/SevenControl.lean)
+checks that the hidden sample cannot influence
+future outputs. Putting the two live input stages
+aside permits a stronger observer than the actual
+status interface. A deadline-specific sample of
+the live pads would be a **new** observation,
+not part of the retained state.
+
+```sh
+LEAN_NUM_THREADS=1 lake --no-cache build Pinwheel.Collective.SevenReturn
+```
+
+44 jobs including setup, local
+`record-proof-21..24`, `24/joint.log`. The
+terminal-status ballot still works. The theorem
+covers the Ready program model with a particular
+launch and host discipline. It neither proves an
+RTL translation nor covers clocks on a board.
+It does not require synchronized copies between
+transfers or restrict a program to two words.
+
+### A small change to test
+
+Before changing the architecture on paper, try
+two ways around the conclusion. Can a decision
+that persists after idle release live in the two
+sampler stages? Can a group avoid FAULT and still
+provide a useful, though possibly busy, record?
+For a hypothetical **ordinary one-bit result**,
+characterize exactly which scalar functions of
+the two taps can serve as a single observation
+for the original yes-sinks topology. Then look
+for the cheapest one in the existing circuit.
+Keep the entry unchanged. Treat the observation as
+hypothetical even if a pin fixture can emulate it.
