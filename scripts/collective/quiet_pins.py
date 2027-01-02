@@ -164,7 +164,9 @@ def levels(bus, length):
 def inspect(net, traces, a, b, mask, book):
     out, inputs, report = forecast(net, a, b, mask, book)
     for i, (tr, result, raw, plan) in enumerate(zip(traces, out, inputs, net.plans, strict=True)):
-        rx = bank.receipt(tr.responses(plan), TAG, rx=int(i == q.RX))
+        responses = tr.responses(plan)
+        require(not any(r.fault for r in responses), f"Unexpected fault flag at port {i}")
+        rx = bank.receipt(responses, TAG, rx=int(i == q.RX))
         require(tuple(map(int, rx)) == result.rx, f"Wrong RX at port {i}")
         match(i, "raw", tr.column(19), levels(raw, tr.length))
         match(i, "drive", tr.column(16, True), levels(result.drive, tr.length))

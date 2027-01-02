@@ -644,3 +644,56 @@ Flow evaluator. `quiet-layout-04` checked
 for default, mixed taps and late blocker,
 including literal images and START operands.
 Only the first two apply the closed theorem.
+
+At `07c32130`, with the layout tests pending,
+`quiet-erase-01` compared all 4,096 inputs with
+the fixed example roster and question to the
+same greedy jobs with just B1 → B2 omitted.
+Only the tap from port 7 output 1 to port 8
+input 0 takes three clocks, the rest take two.
+No timeout. **All** computed grant masks and
+both addresses and answers agree with the
+modified graph. Of these 4,096 runs, 512 change
+B's grants, 176 change the job, 144 change the
+crew and 104 change the returned bit. This
+is a finite interval check. Seek the general
+explanation after integrating the example.
+
+For the demonstration replay the first two
+edits and that one late wire by default. Keep
+the fixed-service routes as explicit choices.
+Also offer the 12-case direct comparison under
+the same one-million-edge limit and compare
+its digest to `quiet-pins-01`. Check negative
+outcomes even if the run stops normally.
+A host can still be shifting out its START
+receipt after command acceptance. No new
+command, data transfer or intermediate decision
+is needed from the host to get to the answer.
+
+[demo-programs.py](../../scripts/demo-programs.py)
+now uses 22 chips by default in Act II.
+`show-quiet-01` ran all three acts in 9.5 s
+here. `02` ran the twelve quiet networks with
+`--quiet-grid` in 18.2 s. Their 737,088 chip
+edges have the earlier `7be1f2…` digest.
+`03-1..5` exercised the extra tick, swapped
+directory, 63 and 48 chip layouts and a new
+sentinel row. `show-check-quiet-01..03` checked
+all the emitted Lean files. `quiet-reject-01`
+rejected five invalid option combinations
+before simulation. For a single edit use
+
+```sh
+python3.12 -B scripts/demo-programs.py --repair 110001 111110 0010 --quiet
+```
+
+Append `--late-blocker` for the fault, drop
+`--quiet` for the general installer or replace
+it with `--public` for the public table.
+The directory printed by the command contains
+`Check.lean`. With the proof modules built,
+check it with `lake env lean PATH/Check.lean`.
+Changing layouts changes installation and wiring.
+Inside the quiet layout, changing requests alone
+affects only START counts and frame checksums.

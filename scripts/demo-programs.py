@@ -11,7 +11,7 @@ import time
 from streaming_8x4_jane_street_behavior import succession
 from streaming_8x4_tt_rehearsal import digest, require
 from streaming_ready_hx711 import NEXT_CONVERSION, try_program
-from collective import echo, parallel, showcase
+from collective import echo, flow_layout, networks, parallel, quiet, quiet_images, quiet_pins, quiet_trials, showcase
 from collective.bench import compile_chip, simulate
 from collective.toolchain import fresh, git, inputs, save, tool
 
@@ -33,8 +33,12 @@ def options():
     opt.add_argument("--repair", nargs=3, metavar=("LEFT", "RIGHT", "ACCEPT"),
                      help="two 6-bit requests and one 4-bit mask, e.g. 110001 111110 0010")
     opt.add_argument("--vote", help="7-bit proposals, device 1 on the right, e.g. 0000111")
+    opt.add_argument("--quiet-grid", action="store_true", help="12 autonomous replays including four bad timings")
     p.add_argument("--book", metavar="ROWS", help="7 octal crew masks, job 0 first, e.g. 3067420")
-    p.add_argument("--public", action="store_true", help="specialize --repair when the whole table is known")
+    layout = p.add_mutually_exclusive_group()
+    layout.add_argument("--quiet", action="store_true", help="compile --repair for simultaneous launch")
+    p.add_argument("--late-blocker", action="store_true", help="delay B1 → B2 by an extra tick with --quiet")
+    layout.add_argument("--public", action="store_true", help="specialize --repair when the whole table is known")
     p.add_argument("--low", type=int, help="sensor gap (1–256) or ballot LOW clocks (1–12)")
     p.add_argument("--style", choices=("simple", "resident", "shortened"), help="ballot program")
     p.add_argument("--fault", type=int, help="faulty voter 1–7, 0 for none")
@@ -47,8 +51,10 @@ def options():
     vote_options = (a.style, a.fault, a.wave, a.lag, a.late)
     if a.vote is None and (a.listen or any(x is not None for x in vote_options)):
         p.error("Use ballot options with --vote")
-    if not a.repair and (a.book is not None or a.public):
-        p.error("Use --book or --public with --repair")
+    if not a.repair and (a.book is not None or a.public or a.quiet):
+        p.error("Use --book, --quiet or --public with --repair")
+    if a.late_blocker and not a.quiet:
+        p.error("Use --late-blocker with --quiet and --repair")
     if a.book is not None and (len(a.book) != 7 or set(a.book)-set("01234567")):
         p.error("Use one octal digit per job, followed by the all-covered row")
     a.book = showcase.Directory(3, tuple(map(int, a.book))) if a.book else showcase.BOOK
@@ -56,7 +62,7 @@ def options():
         p.error("Use --low with --sensor or --vote")
     if a.sensor and a.low is not None and not 1 <= a.low <= 256:
         p.error("Choose 1–256 low clocks")
-    a.all = not (a.speak or a.sensor or a.repair or a.vote is not None)
+    a.all = not (a.speak or a.sensor or a.repair or a.quiet_grid or a.vote is not None)
     try:
         if a.repair:
             a.repair = masks(a.repair, (6, 6, 4))
@@ -96,8 +102,76 @@ def speak(out, tools, sequence=True, sensor=None):
     return reports
 
 
+QUIET_SUITE = "7be1f20ab630def9379793ab45a528c7ae4cf813fa3ec04fb39bb6da6a9b6c1d"
+
+
+def quiet_cases(a):
+    if a.repair:
+        yield "custom", a.repair, a.book, quiet.late_blocker if a.late_blocker else 2
+    else:
+        for case in quiet_trials.cases():
+            if a.quiet_grid or case[0] in ("before", "after", "late-blocker"):
+                yield case
+
+
+def single_edit(left, right):
+    require(left.images == right.images and left.wires == right.wires and
+            left.periods == right.periods and left.budget() == right.budget(), "New installation")
+    changes = []
+    for i, (u, v) in enumerate(zip(left.plans, right.plans, strict=True)):
+        for (t, a, n), (y, b, k) in zip(u.frames, v.frames, strict=True):
+            require((t, n) == (y, k), "Changed schedule")
+            if a != b:
+                changes.append((i, t, a.logical ^ b.logical))
+    require(changes == [(2, 0, 1 << 96)], "Expected one changed START bit")
+
+
+def autonomous(out, tools, options):
+    plans, groups, rows = {}, {}, []
+    for label, m, book, lag in quiet_cases(options):
+        net = flow_layout.install(*flow_layout.source(*m, book), lag=lag)
+        plans[label] = net
+        groups.setdefault(net.wires, []).append((label, m, book, parallel.Run(net)))
+    c = next(iter(plans.values())).budget()
+    print(f"II   {c['devices']} chips on {c['nets']} nets, {c['words']} words, 22 simultaneous STARTs",
+          flush=True)
+    if "after" in plans:
+        single_edit(plans["before"], plans["after"])
+        print("     Before → after changes only A2’s START count, 0 → 1, and the frame CRC.")
+    checks = ["import Pinwheel.Collective.FlowQuietTrace\n"]
+    for index, group in enumerate(groups.values()):
+        directory = f"quiet-{index}"
+        traces = simulate(out, tools, directory, [r for _, _, _, r in group])
+        for (label, m, book, run), tr in zip(group, traces, strict=True):
+            row = quiet_pins.inspect(run.job, tr, *m, book)
+            if label != "custom":
+                quiet_trials.check(label, row)
+            row.update(name=label, directory=directory, masks=m, table=book.eligible,
+                       wires=quiet_images.wires(run.job))
+            rows.append(row)
+            checks.append(quiet_images.claim(len(rows), run.job, row))
+            job, crew = row["observed"]
+            print(f"     {label:13s} A {m[0]:06b}   B {m[1]:06b}   q {m[2]:04b}"
+                  f"   job {job} @ {row['vacancy']}   crew {crew}   RX {row['answer']} @ {row['sample']}")
+            if not row["certified"]:
+                j, k = row["choices"]
+                timed = f"   predicted timeout at port {row['faults'][0]}" if row["faults"] else ""
+                print(f"       Outside 0–2 clocks. Intended job {j}, crew {k}, RX {row['expected']}.{timed}")
+    if options.quiet_grid:
+        history = networks.summary([dict(name="quiet-"+r["name"], edges=r["cost"]["edges"],
+                                         reference_sha256=r["trace"]) for r in rows])
+        require(history["trace_sha256"] == QUIET_SUITE, "Different pin records")
+        print(f"     {history['chip_edges']:,} chip edges   {QUIET_SUITE}")
+    (out / "Check.lean").write_text("".join(checks), encoding="utf-8")
+    print(f"     {c['commands']} commands including boot. No TX or host decisions. Read after tick 580.")
+    print(f"     {c['service']:,} active port clocks. {c['wall']:,} clocks through release from cold.")
+    print("     Optional kernel checks in Check.lean. Timing faults are marked separately.", flush=True)
+    return rows
+
+
 def cooperate(out, tools, masks, book, public):
-    runs = [parallel.Run(showcase.repair(*m, book, public=public)) for m in masks]
+    layout = "public" if public else "flow"
+    runs = [parallel.Run(flow_layout.install(*flow_layout.source(*m, book), layout)) for m in masks]
     budget = runs[0].job.budget()
     print(f"II   {budget['devices']} chips in one simulator, {budget['nets']} signal nets", flush=True)
     lean = ["import Pinwheel.Collective.FlowReturnSpecialize", "open Pinwheel.Collective.Flow.Return.Edit", ""]
@@ -115,10 +189,6 @@ def cooperate(out, tools, masks, book, public):
                      "  decide +kernel", ""])
         rows.append(r)
     (out / "Check.lean").write_text("\n".join(lean), encoding="utf-8")
-    if len(rows) == 2:
-        edit, = rows[1]["changes"]
-        require(not rows[0]["changes"] and edit["port"] == 2 and edit["at"] == 607 and
-                edit["payload_xor"] == "2000000000000000", "Lost the single-bit comparison")
     c = rows[0]["cost"]
     print(f"     {c['commands']} commands on a fixed schedule, no intermediate address read")
     print("     Optional Lean calculation written to Check.lean", flush=True)
@@ -173,8 +243,10 @@ def main():
     if a.speak or a.sensor or a.all:
         sensor = ("B32", 4) if a.all else ((a.sensor, a.low or 4) if a.sensor else None)
         reports.update(speak(out, tools, a.speak or a.all, sensor))
-    if a.repair or a.all:
-        reports["repair"] = cooperate(out, tools, tuple(showcase.REPAIRS) if a.all else [a.repair], a.book, a.public)
+    if a.quiet or a.quiet_grid or a.all:
+        reports["quiet"] = autonomous(out, tools, a)
+    elif a.repair:
+        reports["repair"] = cooperate(out, tools, [a.repair], a.book, a.public)
     if a.vote or a.all:
         reports["vote"] = survive(out, tools, showcase.ballots() if a.all else [(a.vote, None)])
     require(files == inputs(None, None)["rtl"] and
