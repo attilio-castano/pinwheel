@@ -7,12 +7,11 @@ from dataclasses import dataclass
 
 from pad_io import PadDrive
 from streaming_8x4_ethernet import fixture_frame, phy_accepts
-from streaming_ready_compile import Cell, Guard, Instruction, Pins, lower
 from streaming_ready_ethernet import WIRE_BITS, serial_bits
 from streaming_transport import Code, Opcode, StreamRejected, bits_left
 from streaming_wire_cases import require
 
-from .programs import HALT
+from . import protocols
 from .slots import TAG, Port, boot, receive, transaction
 from .wires import IDLE
 
@@ -26,13 +25,7 @@ STOP = LAST + 2
 
 def image(shift=0):
     require(-2 <= shift <= 1, "Unsupported phase experiment")
-    idle = Pins(enabled=3)
-    sync = [Instruction("drive_wait", pins=idle, guard=g)
-            for g in (Guard(2, 2), Guard(1, 1), Guard(1, 0), Guard(1, 1))]
-    delay = Instruction("pulse", Cell(low_cycles=3, high_cycles=3+shift, low_enabled=3, high_enabled=3))
-    data = Instruction("stream", Cell(low_cycles=2, high_cycles=2, low_levels=2, high_levels=2,
-                                      low_enabled=3, high_enabled=3, transmit=True))
-    return lower([*sync, delay, data, HALT], idle_enabled=3)
+    return protocols.sni(5, shift=shift).compile()
 
 
 @dataclass(frozen=True)

@@ -9,11 +9,12 @@ from hashlib import sha256
 from pathlib import Path
 
 from pad_io import PadDrive
-from streaming_ready_compile import Cell, Guard, Instruction, Pins, lower
-from streaming_ready_hx711 import Sensor, hx711_image
+from streaming_ready_hx711 import Sensor
 from streaming_wire_cases import require
 
 from . import bank
+from .contacts import Every, Hold, Script, Wait
+from .protocols import hx711
 from .slots import ACCEPT, TAG, boot, together
 
 
@@ -97,18 +98,19 @@ class Reader:
         return dict(margin=margin, key=key, answer=CODES.get(key), boundary=c,
                     covered=c is None or extra < c["j"])
 
-    def program(self):
-        wait = Instruction("drive_wait", pins=Pins(), guard=Guard(1, 1))
-        # A pulse with all enables clear costs LOW + HIGH + 2 clocks.
-        delay = []
+    def script(self):
+        # Count from the first raw rise. A successful wait costs two
+        # ticks. Re-arm inside the low gap to follow a late suffix.
+        delay = ()
         if not self.prefix:
-            # To wait again, aim the second poll inside the final low gap.
             spend = WINDOW-4 if self.align else WINDOW
-            delay.append(Instruction("pulse", Cell(low_cycles=spend-3)))
+            delay = (Hold(spend, change=(spend-2, "")),)
             if self.align:
-                delay.append(wait)
-        cell = Cell(receive=True, low_cycles=self.first-2, high_cycles=self.stride-self.first+1)
-        return lower([wait, *delay, Instruction("stream", cell), Instruction("halt")])
+                delay += (Wait("1"),)
+        return Script(Wait("1"), *delay, Every(self.stride, at=self.first-2, sample=0))
+
+    def program(self):
+        return self.script().compile()
 
     def decode(self, bits):
         """Decode using nominal signatures only. Some errors give another legal code."""
@@ -164,8 +166,11 @@ class Trial:
             return self.setting
         return "odd" if self.value & 1 else "even"
 
+    def scripts(self):
+        return hx711(self.setting), self.reader.script()
+
     def images(self):
-        return hx711_image(self.setting), self.reader.program()
+        return tuple(s.compile() for s in self.scripts())
 
     def plans(self, images):
         plans = bank.plans(images)
