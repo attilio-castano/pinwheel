@@ -458,3 +458,25 @@ continue with idle inputs after the experiment.
 `quiet-proof-08..13` built the modules.
 These local facts do not by themselves prove
 that the 22 executions are connected.
+
+The role proofs at `quiet-proof-14..19`
+instantiate the local rules. [Sends](../../Pinwheel/Collective/FlowQuietPads.lean)
+checks levels and all three enables for every
+tick and requires successful HALT before
+service resumes. See the
+[three consumers](../../Pinwheel/Collective/FlowQuietActors.lean),
+[strobe and wake-up](../../Pinwheel/Collective/FlowQuietStrobe.lean),
+[seven-bit columns](../../Pinwheel/Collective/FlowQuietRoster.lean)
+and [question source](../../Pinwheel/Collective/FlowQuietDuty.lean).
+
+One small mismatch is instructive. The abstract
+table waveform repeats for exactly the needed
+cycles. For mask 0000 the steady state is a
+sink throughout. The chip returns to LOW for
+one more tick before HALT. Thus it also sinks
+at 552. The physical pin specification
+`Machine.driven` includes this tick. The
+reader has hit by 549, and the weaker guard
+bound alone is enough to exclude 552.
+`Machine.sample` proves that the extra tick
+does not change any answer.
