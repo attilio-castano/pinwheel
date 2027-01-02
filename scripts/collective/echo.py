@@ -1,25 +1,28 @@
 """Two uses of the same wires. The first result becomes seven new votes."""
 from dataclasses import dataclass
 
-from streaming_ready_compile import Cell, Guard, Instruction, WaitLimit, lower
+from streaming_compile import integer
 from streaming_transport import Opcode
 from streaming_wire_cases import require
 
 from . import bank, parallel
+from .contacts import Every, Hold, Script
 from .seven import BANKS, Election, PEERS, program
 from .seven_pins import contacts, decision, links, response
 from .slots import ACCEPT, TAG
 
 
-def resident(low=8, *, tail=True, park=False):
+def resident_script(low=8, *, tail=True, park=False):
     """Program 0x404c900000000039, 0x10400038, 2 at L = 8."""
     require(type(park) is bool and not (park and tail), "Compare idle-low with the tail on its own")
-    vote = Cell(low_cycles=low, last_low_enabled=1, last_high_enabled=1)
-    keep = Cell(low_cycles=low, low_enabled=1, high_enabled=1)
-    steps = [Instruction("stream", vote, Guard(3, 0, WaitLimit.misses(1)))]
-    if tail:
-        steps.append(Instruction("pulse", keep))
-    return lower([*steps, Instruction("halt")], idle_enabled=int(park))
+    integer(low, 1, 256, "Ballot delay")
+    vote = Every(low+3, at=low+1, until="00", within=1, last=("0", "0"))
+    keep = (Hold(low+3, "0", change=(low+1, "0")),) if tail else ()
+    return Script(vote, *keep, idle="0" if park else "")
+
+
+def resident(low=8, *, tail=True, park=False):
+    return resident_script(low, tail=tail, park=park).compile()
 
 
 @dataclass(frozen=True)

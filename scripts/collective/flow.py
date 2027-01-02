@@ -19,7 +19,7 @@ The extra phase is local to it. Blocks and ordinary schedules compose with +.
 from dataclasses import dataclass, field, replace
 
 from .checks import natural, require
-from .contacts import Every, Hold, Script, Wait, place, sinks
+from .contacts import Every, Hold, Script, Wait, place, pulse, sinks
 from .dates import Date, Specification, Timing, first_free, nets, probe
 
 A, B = 1, 2

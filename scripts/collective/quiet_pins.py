@@ -18,7 +18,7 @@ from .slots import FRAME, TAG
 @lru_cache(256)
 def rows(words):
     ops = tuple(map(decode, words))
-    require(ops[-1] == q.HALT and sum(o.operation == "stream" for o in ops) == 1, "Bad program")
+    require(ops[-1].operation == "halt" and sum(o.operation == "stream" for o in ops) == 1, "Bad program")
     for o in ops[:-1]:
         c = o.cell
         require(c and not (c.transmit or c.low_levels or c.high_levels or

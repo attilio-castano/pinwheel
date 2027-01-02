@@ -72,6 +72,13 @@ class Hold:
             yield Instruction("pulse", Cell(after-1, self.ticks-after-1, *first, *_bits(drive, 3)))
 
 
+def pulse(after, ticks, drive="0"):
+    """One excursion from release, then a final tick of release."""
+    integer(after, 2, 257, "Pulse offset")
+    integer(ticks, 1, 256, "Pulse width")
+    return Hold(after+ticks+1, change=(after, drive))
+
+
 @dataclass(frozen=True)
 class Wait:
     """Poll from raw tick zero. A match on tick m advances time by m+2.

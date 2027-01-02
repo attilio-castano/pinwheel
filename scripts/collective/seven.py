@@ -6,24 +6,30 @@ samples both inputs. Python indices and mask bits start at 0.
 from dataclasses import dataclass
 from functools import lru_cache
 
-from streaming_ready_compile import Cell, Guard, Instruction, WaitLimit, lower
+from streaming_compile import integer
 from streaming_wire_cases import require
 
-from .flow import BOTH, Holds, Program, Slot, Vote
+from .flow import BOTH, Every, Holds, Program, Script, Slot, Vote, sinks
 
 PEERS = range(7)
 BANKS = (0b0000111, 0b1111000)
 PREDICATE = Program(7, (Slot(a=Vote(BANKS[0]), b=Vote(BANKS[1]), sample=BOTH),))
 
 
-@lru_cache(maxsize=128, typed=True)
-def program(yes: bool, low: int = 8, probe: bool = False, tries: int = 1):
+def ballot(yes: bool, low: int = 8, probe: bool = False, tries: int = 1):
     """Sink output 0 for yes. The optional probe on output 1 is private."""
     if type(yes) is not bool or type(probe) is not bool:
         raise ValueError("Expected a proposal and a probe switch")
-    cell = Cell(low_cycles=low, low_enabled=int(yes)+2*probe, high_enabled=int(yes))
-    guard = Guard(3, 0, WaitLimit.misses(tries))
-    return lower((Instruction("stream", cell, guard), Instruction("halt")))
+    integer(low, 1, 256, "Ballot delay")
+    integer(tries, 1, 255, "Ballot tests")
+    vote = sinks(int(yes))
+    initial = sinks(int(yes)+2*probe)
+    return Script(Every(low+3, at=low+1, drive=(initial, vote), until="00", within=tries))
+
+
+@lru_cache(maxsize=128, typed=True)
+def program(yes: bool, low: int = 8, probe: bool = False, tries: int = 1):
+    return ballot(yes, low, probe, tries).compile()
 
 
 @dataclass(frozen=True)

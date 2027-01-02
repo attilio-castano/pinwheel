@@ -9,14 +9,12 @@ address enters port i. Each image, even the reader, has exactly one stream.
 from dataclasses import dataclass, replace
 from functools import lru_cache
 
-from streaming_ready_compile import Cell, Guard, Instruction, Pins, WaitLimit, lower
 from streaming_wire_cases import require
 
 from . import bank
 from .checks import natural
-from .flow_date_emit import high, pulse
-from .programs import HALT
-from .slots import TAG, price
+from .contacts import Every, Hold, Script, Wait, place, pulse, sinks
+from .slots import ACCEPT, TAG, price
 
 
 RX = 6
@@ -51,37 +49,30 @@ CLOSE = TIMINGS[28].close
 def offset(i, timing):
     """A count of one shifts by the weight of bit i. Zero skips."""
     ticks = timing.pos(1 << i)
-    half = ticks//2
-    return Instruction("stream", Cell(low_cycles=half-1, high_cycles=ticks-half))
+    return Every(ticks, at=ticks//2-1)
 
 
 def hear():
-    return Instruction("drive_wait", pins=Pins(), guard=Guard(1, 0, WaitLimit.misses(255)))
-
-
-def listen(t):
-    """Search for the first low from t. START accepted at 90."""
-    return pulse(0, t-90), hear()
+    return Wait("0", within=255)
 
 
 def event(i, timing):
     dates = (256, 280, 336, 448, timing.marker)
     if i in (0, 4):
-        prefix = [pulse(0, dates[4]-dates[0])] if i == 4 else []
-        delay = dates[0]-93
+        prefix = [Hold(dates[4]-dates[0])] if i == 4 else []
+        delay = dates[0]-ACCEPT-3
     else:
-        prefix = listen(dates[i-1])
+        prefix = place(dates[i-1]-ACCEPT, hear())
         delay = dates[i]-dates[i-1]-5
-    return lower([*prefix, offset(i, timing), high(1, delay, 4), HALT])
+    return Script(*prefix, offset(i, timing), pulse(delay, 4))
 
 
 def reader(timing):
     # Arm at the earliest marker, then sample relative to its actual arrival.
-    take = Instruction("stream", Cell(low_cycles=2, receive=True))
-    before = (timing.marker-90)//2
+    before = (timing.marker-ACCEPT)//2
     early = timing.listen//2-2
-    return lower([pulse(0, before), pulse(0, before), hear(),
-                  pulse(0, early), pulse(0, timing.listen-4-early), take, HALT])
+    return Script(Hold(before), Hold(before), hear(),
+                  Hold(early), Hold(timing.listen-4-early), Every(4, at=2, sample=0))
 
 
 def wiring(lag):
@@ -141,17 +132,19 @@ class Table:
         candidates = (replace(self, pitch=w) for w in sorted(TIMINGS))
         return next(t for t in candidates if not t.exposed(domain))
 
-    @lru_cache(64)
-    def images(self):
+    def scripts(self):
         # Bit 4 moves the marker later. Every other bit moves the table later.
         # Store the answers in that relative order. A zero sinks the wire.
         q = TIMINGS[self.pitch]
         low = [1-self[k ^ 47] for k in range(64)]
-        cells = [Instruction("pulse", Cell(low_cycles=q.first-1, high_cycles=q.pitch-q.first-1,
-                                           low_enabled=low[k], high_enabled=low[k+1]))
+        cells = [Hold(q.pitch, sinks(low[k]), change=(q.first, sinks(low[k+1])))
                  for k in range(0, 64, 2)]
-        table = lower([*listen(448), offset(5, q), pulse(0, q.begin-453), *cells, HALT])
+        table = Script(*place(448-ACCEPT, hear()), offset(5, q), Hold(q.begin-453), *cells)
         return (*(event(i, q) for i in range(5)), table, reader(q))
+
+    @lru_cache(64)
+    def images(self):
+        return tuple(s.compile() for s in self.scripts())
 
     def install(self, x, *, lag=2):
         require(natural(x) and x < 64, "Expected six local bits")
