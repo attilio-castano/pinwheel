@@ -850,6 +850,8 @@ import Pinwheel.Collective.SevenExtremes
 import Pinwheel.Collective.SevenFlash
 import Pinwheel.Collective.SevenStick
 import Pinwheel.Collective.SevenStagger
+import Pinwheel.Collective.SevenRoles
+import Pinwheel.Collective.SevenForward
 import Pinwheel.Collective.SevenEcho
 import Pinwheel.Collective.SevenEchoTest
 import Pinwheel.Collective.SevenEchoTail

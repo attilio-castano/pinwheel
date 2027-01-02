@@ -225,3 +225,8 @@ device what happened. A trusted host with all
 proposals could just compute a bit, outside the
 challenge model. Neither construction gives a
 reliable result through arbitrary analog skew.
+
+[Which voters need a pulse?](collective-aperture.md#the-price-of-a-second-use)
+Separating agreement from reusing the answer
+saves three of the seven pulses. Keeping all
+seven gives one program and the same wall time.

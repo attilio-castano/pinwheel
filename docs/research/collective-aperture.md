@@ -267,3 +267,85 @@ votes with guard-03 under a fresh `echo-cost-*`
 tag. Include the passive listener in all
 eight-device replays. Use up to 120,000 chip
 edges per model and retain the negative controls.
+
+### The price of a second use
+
+Call a voter a helper if it pulses on success
+or holds low in idle. At raw tick 9 each yes
+sinks its bank. If the answer is yes, the no
+voters have another cell at tick 20. They now
+sink, along with the helpers. A no answer at
+tick 9 instead leaves only the idle-low voters
+driving at 20. Exempt the faulty driver from
+each rule. It can act independently at both
+contacts.
+
+[Forward.local_iff](../../Pinwheel/Collective/SevenRoles.lean)
+proves agreement exactly when each bank has **at
+least two helpers**. If all its helpers can be
+removed by one fault, choose one honest no in the
+other bank and otherwise honest yeses. Both banks
+have votes at tick 9. The fault withdraws, the
+sole dissenter sees an empty bank at tick 20 and
+returns no after the other devices decided yes.
+With two helpers per bank, a first yes always
+makes it through. A first no ends the vote for
+everyone. Validity of the first answer follows
+from [the split](../../Pinwheel/Collective/SevenSplit.lean).
+
+`Forward.publish` excludes **every** idle-low
+voter if the later answer has to be recoverable.
+Put the fault on the other bank. After a unanimous
+honest no it can help that idle voter make both
+wires low. The same fault location can give the
+same second pair after a yes. Even a listener
+told that location cannot distinguish them.
+With no idle drive the later listener just tests
+the same predicate. The message is already in the
+form of the next question.
+
+[Forward.price and upper](../../Pinwheel/Collective/SevenForward.lean)
+give exact costs **within these three roles**.
+Lean covers the two-contact model. The guard,
+timing and machine proofs for the uniform echo
+are [separate](collective-echo.md). Here are
+charges for seven voters at L = 8, with the
+same four commands per port per subsequent vote.
+
+| Installation | Words | WRITE + COMMIT | Cold clocks in parallel | Forward? |
+|---|---:|---:|---:|---|
+| Idle low everywhere | 14 | 21 | 736 | No |
+| Pulse on 1, 2, 4, 5 | 18 | 25 | 981 | Yes |
+| Same pulse program everywhere | 21 | 28 | 981 | Yes |
+
+Fewer writes save aggregate service. The slowest
+port still takes 981 clocks if **any** chip pulses.
+The passive eighth listener adds two words, three
+setup commands and another port. No TX or RX bits
+are needed. The 986 clocks per active port include
+the scheduled post-decision reads and RELEASE. No
+read at tick 9 is needed to generate tick 20.
+With idle released, only the 18-word and 21-word
+rows above work. Of the 44 forwarding assignments,
+18 attain the minimum.
+
+```sh
+LEAN_NUM_THREADS=1 lake --no-cache build Pinwheel.Collective.SevenForward
+python3.12 -B -m unittest discover -s test -p test_collective_forward.py
+python3.12 -B scripts/check-seven.py --roles --tag FRESH
+```
+
+Local `record-proof-31..32`, `32/joint.log`.
+`echo-cost-pins-01` at `97344ff0` with both optional
+gate inputs passed in 301.454 s. In each model
+the ten eight-device votes used **108,312** chip
+edges. RTL and guard-03 `batch/pins.hex` SHA-256
+`517918705f80a61ba0a7632164cf0727ecdbc29ce7661f093bd6835450d7b6c8`.
+The `three` case with only 1, 2, 4 pulsing gives
+`100-1110` (fault 4, listener last). Replacing
+the pulse at 1 in the four-helper case by idle
+low gives `000-0001` on an all-no vote with
+fault 4 sinking only at tick 20. These histories
+check the timing for those inputs on ideal
+digital nets. They leave the general refinement
+of mixed roles to the machine open.
