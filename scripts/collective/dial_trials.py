@@ -30,6 +30,37 @@ def make(name, lag=2):
     return parallel.Run(q.series(PROBES, 2, BOOK, lag=lag, program=program))
 
 
+def groups():
+    yield "steady", 2, tuple(NAMES)
+    yield "late", q.late_blocker, ("avoid(1)", "needs(1)")
+
+
+def label(group, name):
+    return f"dial-{group}-{DEFAULT.edit('B', 2, NAMES[name]).timing(8)}"
+
+
+def transfers(net, name):
+    """Relate the single-installation proofs to the actual STARTs in a series."""
+    program = DEFAULT.edit("B", 2, NAMES[name])
+    for j, (a, b) in enumerate(PROBES):
+        one = q.install(a, b, 2, BOOK, program=program)
+        require(one.images == net.images and one.length*3 == net.length and
+                one.periods == net.periods, "Reload or pacing")
+        for p, full in zip(one.plans, net.plans, strict=True):
+            size = len(p.frames)
+            require(len(full.frames) == size*3, "Changed command count")
+            for (t, u, k), (x, v, m) in zip(p.frames, full.frames[j*size:(j+1)*size], strict=True):
+                require((t+j*one.length, u.opcode, k) == (x, v.opcode, m), "Changed schedule")
+                if not t:
+                    require(u.payload == v.payload, "Different START operands")
+        yield replace(one, wires=net.wires)
+
+
+def segment(tr, j, length):
+    head = tr.start + j*length
+    return bank.Trace(tr.records[(head-1)*bank.FIELDS:(head+length)*bank.FIELDS], 1)
+
+
 def read(traces, net):
     """Only accepted tagged exports from the reader enter the decoder."""
     receipts = traces[q.RX].responses(net.plans[q.RX])
@@ -47,20 +78,32 @@ def inspect(run, traces, name):
     # Inspect the private decisions, too, including after each RELEASE.
     logs = [tr.responses(p) for tr, p in zip(traces, net.plans, strict=True)]
     rows = []
-    for j, (a, b) in enumerate(PROBES):
-        one = q.install(a, b, 2, BOOK, program=program)
-        require(one.images == net.images and one.length*3 == net.length, "Reload or pacing")
-        out, inputs, row = pins.forecast(replace(one, wires=net.wires), a, b, 2, BOOK,
-                                         program=program)
+    for j, one in enumerate(transfers(net, name)):
+        out, inputs, row = pins.forecast(one, *PROBES[j], 2, BOOK, program=program)
         rows.append(row)
         for i, tr in enumerate(traces):
             size = len(one.plans[i].frames)
             log = logs[i][j*size:(j+1)*size]
-            head = tr.start + j*one.length
-            part = bank.Trace(tr.records[(head-1)*bank.FIELDS:(head+one.length)*bank.FIELDS], 1)
+            part = segment(tr, j, one.length)
             pins.inspect_port(i, part, out[i], inputs[i], log, q.TAG+j)
     return dict(name=name, bits=bits, identified=actual, rounds=rows, cost=net.budget(),
                 trace=parallel.identity(traces, net.periods))
+
+
+def identify_rules(runner):
+    reports = []
+    for group, lag, names in groups():
+        for name in names:
+            run = make(name, lag)
+            net = run.job
+            traces, _, report = bank.execute(runner, label(group, name), net.images, net.wires,
+                                              net.plans, net.length, joined=True)
+            row = inspect(run, traces, name)
+            require(report["edges"] == row["cost"]["edges"] and
+                    report["reference_sha256"] == row["trace"], "Changed trace ordering")
+            report.update(series=row, rx_port=q.RX)
+            reports.append(report)
+    return reports
 
 
 def sweep():

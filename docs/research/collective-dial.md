@@ -373,3 +373,27 @@ last proof was restored and checked including
 the joint axiom report in `57`. The adaptive
 readout is a mathematical result. The three
 non-adaptive probes above are the pin test.
+
+## Put the three questions on the bench
+
+Replay the five ordinary and two slipped
+series above. Per target **seven** three-round
+histories, 836,836 chip edges. Compare the
+connected RTL traces with the simultaneous
+Lean driver and require the same public bytes
+on partitioned RTL and guard-03. Use the
+[short limits](collective-showcase.md#short-path-to-test)
+per target, up to four replay workers and
+20 minutes in all for the partition run.
+Check the actual command sequence, rule edit
+and visible samples separately. Preserve
+the observations even on disagreement.
+
+Aim for one editable example. Try a different
+guard time and see two compensating word
+changes. A reader should be able to form a
+hypothesis from three bits before seeing
+the answer. Keep the broken link as a
+negative control for **which program was
+uploaded**. Even a correct identification
+of the effective program can get this wrong.

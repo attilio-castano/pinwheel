@@ -10,7 +10,7 @@ from streaming_wire_cases import require
 from . import (address_pins, admission_pins, alignment_pins, allocation_pins, arbitration_pins,
                barrier_pins, booking_panel, booking_pins, cadence_pins, catalan_pins,
                checkpoint_pins, compatibility_pins, context_pins, count_pins, coverage_pins, crossings,
-               deadline_pins, duplex_pins,
+               deadline_pins, dial_trials, duplex_pins,
                final_pins, flow_date_demos, flow_example_pins, flow_pins, front_pins, hall_pins,
                handoff_pins, matrix_pins, opportunity_pins, option_pins,
                overlap_pins, ownership_pins, priority_pins, quiet_trials, rank_pins, relation_pins,
@@ -137,7 +137,7 @@ ALL = (SHORT + LARGE + TIMESTAMPS + BOOKING + CATALAN + FRONTS + ALIGNMENTS
        + VETO + RELATIONS + TURNS + CONTEXTS + OPTIONS + SKEW + STATISTICS + ALLOCATION + HALL
        + TIMED + TEAM + ADDRESS + OVERLAP + TALLY + STAGES + CADENCE + ARBITRATION + ADMISSIONS
        + REVIVAL + HANDOFF + SWITCH + PRIORITY + DUPLEX + DEADLINES + STANDING + PANEL + OPPORTUNITY + FLOW
-       + INTERACTIONS + DATES + (quiet_trials.quiet_repair,))
+       + INTERACTIONS + DATES + (quiet_trials.quiet_repair, dial_trials.identify_rules))
 SUITES = {f.__name__: f for f in ALL}
 require(len(SUITES) == len(ALL), "Repeated network suite")
 

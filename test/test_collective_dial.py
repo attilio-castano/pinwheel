@@ -45,6 +45,23 @@ class Addresses(unittest.TestCase):
             self.assertEqual(trials.identify(bits), name)
         self.assertIsNone(trials.identify("111"))
 
+    def test_schedule(self):
+        labels = set()
+        for group, lag, names in trials.groups():
+            for name in names:
+                labels.add(trials.label(group, name))
+                series = trials.make(name, lag).job
+                parts = list(trials.transfers(series, name))
+                self.assertEqual([[pins.start(p) for p in one.plans[6:9]] for one in parts],
+                                 [[0, 0, 1], [0, 1, 1], [1, 1, 1]])
+                # Replay the wrong START operand in round two.
+                plan = series.plans[7].frames
+                t, u, k = plan[2]
+                plan[2] = (t, plan[0][1], k)
+                with self.assertRaisesRegex(RuntimeError, "START operands"):
+                    list(trials.transfers(series, name))
+        self.assertEqual(len(labels), 7)
+
     def test_erase(self):
         for rule in (avoid(1), needs(1)):
             program = DEFAULT.edit("B", 2, rule)
