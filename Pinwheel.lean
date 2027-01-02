@@ -257,6 +257,7 @@ import Pinwheel.Collective.ColorsLatch
 import Pinwheel.Collective.FiveMasked
 import Pinwheel.Collective.FiveFour
 import Pinwheel.Collective.RankBound
+import Pinwheel.Collective.BankPins
 import Pinwheel.Collective.Bank
 import Pinwheel.Collective.BankIdle
 import Pinwheel.Collective.CoverProtocol

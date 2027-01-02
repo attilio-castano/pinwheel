@@ -1,5 +1,5 @@
 import Pinwheel.Collective.FlowQuietMatch
-import Pinwheel.Collective.Bank
+import Pinwheel.Collective.BankPins
 
 /-! Use the same input sampler as the connected replay.
 Its enabled-bit rule is justified on the solution by the pin proof,

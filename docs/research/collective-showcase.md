@@ -1367,3 +1367,26 @@ Naming them takes a later host lookup.
   images, timing, costs and pre-edge public
   levels in the displayed intervals. This
   is separate from executing Lean and RTL.
+
+## Share just the input rule
+
+The cold log still charges the job proof
+for serial loader lemmas. Check whether
+`Bank.sample` can be shared on its own.
+Keep the original session theorem using
+that definition. Require both builds, the
+public replay client and a fresh fixture
+compared to 01 by the same criteria and
+limits as above. Allow another 512 MiB
+for the fixture. Leave the existing loader
+imports available to replay clients.
+
+[BankPins](../../Pinwheel/Collective/BankPins.lean)
+now needs only the types for sampled-ready
+execution. The sampler is unchanged. Its
+low-drive condition is proved at the
+[application](../../Pinwheel/Collective/FlowQuietSample.lean).
+`show-import-16` rebuilt both
+`Bank` and `FlowQuietSlip`. 17 checked
+`scripts/CollectiveBank.lean` with warnings
+as errors.
