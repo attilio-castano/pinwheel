@@ -11,7 +11,7 @@ import time
 from streaming_8x4_jane_street_behavior import succession
 from streaming_8x4_tt_rehearsal import digest, require
 from streaming_ready_hx711 import NEXT_CONVERSION, try_program
-from collective import (demo_clock, dial, dial_trials, echo, flow_layout, parallel,
+from collective import (demo_clock, demo_vote, dial, dial_trials, echo, flow_layout, parallel,
                         quiet, quiet_images, quiet_pins, quiet_trials, relay, showcase)
 from collective.bank import summary
 from collective.demo_checks import Checks
@@ -272,7 +272,7 @@ def cooperate(out, tools, masks, book, public, claims):
     return rows
 
 
-def survive(out, tools, trials):
+def survive(out, tools, trials, claims):
     print("III  Seven voters, two banks, host idle from acceptance through decision", flush=True)
     groups = {}
     for trial, expected in trials:
@@ -283,6 +283,7 @@ def survive(out, tools, trials):
         traces = simulate(out, tools, f"vote-{j}", [r for _, r, _ in cases])
         for (trial, run, expected), tr in zip(cases, traces, strict=True):
             row = trial.check(run, tr)
+            claims.add(demo_vote.claim(run, tr, row))
             actual = echo.decisions(row)
             require(expected is None or expected == actual, "Different honest outcomes")
             votes = actual[:7]
@@ -350,7 +351,7 @@ def main():
     if a.relay:
         reports["relay"] = forward(out, tools, a.relay, claims)
     if a.vote or a.all:
-        reports["vote"] = survive(out, tools, showcase.ballots() if a.all else [(a.vote, None)])
+        reports["vote"] = survive(out, tools, showcase.ballots() if a.all else [(a.vote, None)], claims)
     if claims.cases:
         claims.write(out)
         print("     Optional Lean checks in Check.lean", flush=True)

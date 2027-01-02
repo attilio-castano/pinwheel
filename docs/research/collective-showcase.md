@@ -1047,3 +1047,110 @@ distinguished four situations on RTL. Pursue
 this as a short programming example. The
 listener must learn the result using only
 one input and the original chip.
+
+[Clock programs](collective-clock.md#check-your-edit)
+now have a joint proof and an editable replay.
+Make the optional check just as easy to run
+on the vote editor, even when a visitor asks
+for a broken ballot. Keep the on-ramp small.
+Try one local calculation per participant from
+a nominated input trace, then a separate
+check of the feedback connections. Require
+that no other closed execution is possible
+from the indicated installed state through
+the check horizon. A delayed faulty path to
+one receiver may give it different observations.
+Keep these checks distinct from theorems
+for arbitrary fault histories. Decide whether
+the gain in coverage and explanation warrants
+the cost after measuring it on actual edits.
+Use the same short simulation and proof limits,
+new `show-*` directories, one proof thread,
+up to a million public edges per comparison
+and no new runtime dependency for normal RTL
+use. For a local proof of one edit try to
+stay within a few seconds once built. Test
+mutations in claims as well as programs.
+
+## Why trust a broken run?
+
+The ballot editor can demonstrate a *failure*
+of agreement. A theorem assuming the timing
+bounds would say nothing about this edit.
+Run from the repository root, with Icarus
+available.
+
+```sh
+python3.12 -B scripts/demo-programs.py --vote 0000111 --fault 4 --wave 0011 --low 1 --listen
+```
+
+The emitted `Check.lean` contains one row per
+chip. Here is the check in three parts.
+
+1. [Summary](../../Pinwheel/Collective/ReplayVote.lean)
+   matches each idle setting, START count and
+   instruction word to the source. It binds
+   the printed contact values to the recorded
+   inputs and bounds each decision time.
+2. **Isolated** runs Ready on those inputs. At
+   *every* tick check all drive pins and check
+   that each honest chip goes from FREE through
+   BUSY into the claimed local state exactly
+   when advertised. The extra listener has no
+   outgoing connections. A reference chip runs
+   at the fault site, but its output is entirely
+   replaced and its vote is never used.
+3. **Wired** computes every input again from
+   these outputs, connections, delays and the
+   faulty sink script. In particular a perfect
+   calculation on impossible inputs cannot pass.
+   [Board.certify](../../Pinwheel/Collective/ReplayCircuit.lean)
+   proves these local checks compose into an
+   existing, unique run up to the chosen horizon.
+   Any first disagreement would require earlier
+   different states. Even a zero-delay loop
+   reads the registered outputs *before* the edge.
+
+The installed state in the proof is free with
+generation one, released pins and the two
+pre-launch bus samples. Tick zero accepts
+START. All subsequent commands through tick
+`L+6` (simple) or `3L+12` (others) are idle.
+This covers the first retained state on every
+chip. The proof is for that edit. The
+[universal arguments](collective-echo.md)
+also quantify over unobserved fault actions.
+RTL independently exercises loading, host
+transport, repeated readout and RELEASE.
+The proof does not establish physical delays
+or that a Verilog simulator produced the
+numbers quoted to Lean.
+
+With just one LOW tick the two contacts
+are at 2 and 6. The buses go from both low
+to B released. Devices 1–3 retain yes at
+11. Devices 5–7 and the listener retain
+no at 9. Set `--low 2` and repeat with
+the same fault. The ballots now agree.
+Both are checked predictions of Ready.
+
+Local `show-replay-proof-01..02` built the
+two modules. `show-judge-vote-01` exposed
+a dependent index mismatch in the generated
+check (`show-check-judge-vote-01`). Binding
+each index to its election fixed elaboration.
+`show-judge-vote-02` checked a 48-tick case
+(`show-check-judge-vote-02a`, 0.67 s warm
+including Lake). `show-judge-vote-03` covered
+12 elections on 166,243 digital chip edges,
+including delayed taps, all three programs,
+no fault, a stuck fault, pulses and splits.
+`show-check-judge-vote-03` checked all 12.
+`show-vote-negative-01` changed one item
+at a time in the example above. Lean rejected
+the word, count, contact and fault label at
+Summary, the script, off-contact input, lag
+and late receiver at Wired, and the output,
+phase, deadline and listener decision at
+Isolated. The off-contact change leaves the
+answer alone. A final-answer test would miss it.
