@@ -244,3 +244,78 @@ resident. Use the same replay bounds and
 new attempt names. Check an independent
 derivation of the signals and programs at
 the Ready step boundary.
+
+## One more WAIT
+
+A fixed periodic sampler is surprisingly
+expensive here. Suppose that **the entire
+selection** may start 0, 1 or 2 ticks late.
+It then plays at its original speed. Times
+are measured from the earliest possible
+selection, after the common prefix. Even a
+decoder accepting many codes for each answer
+faces the following prices.
+
+| Question | Exact answer for these signals |
+|---|---|
+| Fewest arbitrary fixed level tests | Five, for instance 1, 4, 5, 7, 17 |
+| Fewest consecutive tests | Seventeen, from tick 1 through tick 17 |
+| Other fixed pitches | None, even with unlimited tests |
+| After acquiring rise 25 | Three, at 4, 14 and 24 from the new origin |
+
+[Period](../../Pinwheel/Collective/SensorPeriod.lean)
+proves the first bound. The pair odd +2
+versus even +0 forces a read before tick 2.
+Four more pairs require hits in disjoint
+later windows. The five proposed reads
+suffice. The proof of `pitch` goes further.
+To distinguish odd +1 from even +0 requires
+a read at 0 or 4. To distinguish odd +2 from
+even +1 requires a read at 1 or 5. Combine
+these with the early hit and the ordinary
+even versus odd tests. The required gaps
+have no common divisor greater than one.
+[Regular.clock](../../Pinwheel/Collective/SensorRegular.lean)
+classifies **all** periodic solutions. A
+single unguarded, unstalled STREAM reads
+every LOW + HIGH + 1 ≥ 3 clocks. Even
+an arbitrarily large RX queue cannot fix
+its pitch. These bounds apply to a level
+decoder with a fixed origin. A multi-chip
+bank, edge counter or data-dependent
+schedule asks a different question.
+
+Instead, aim for the low interval immediately
+before rise 25 and WAIT for high again.
+Change the disabled pulse from 237 to 233
+LOW cycles and insert the same WAIT after
+it. Each copy now spends five listener
+words including HALT and receives three
+bits. `aligned` proves that the same decoder
+works for arbitrary **finite** common shifts
+once this first high has been acquired.
+The additional wait costs time. If the
+selection never arrives an unbounded guard
+never finishes. Stretching a high pulse is
+still a different fault.
+
+`--suite sensor_wait` passed 16 cases on RTL
+in `show-clock-06`, then RTL and guard-03
+gates in `07` (133.182 s). All 32 ledgers
+were byte equal, 118,304 chip edges per
+model. Digest
+`b9a06a293ba5d00f51c41f53506edc26d63974bfb84fade14fd942fc8c8aac97`.
+Include both signed 24-bit extrema, both
+other modes and 0, 1, 2 or 64 ticks extra.
+At the last point ready is 840, common lag
+32. The observed bits are unchanged. The
+listener finishes at 1,215. For A128 this
+costs 19 commands and 4,667 occupied port
+clocks. The 1,716 + 1,981 wall clocks
+stay the same. `08` repeated the original
+fixed-clock suite. Its 64 traces reproduced
+`05` byte for byte. See `show-clock-tests-01`
+for [four independent Python checks](../../test/test_collective_sensor_clock.py)
+and `show-clock-proof-04..05` for the Lean
+builds through `SensorRegular`. These stages
+still treat the waveforms as input data.

@@ -31,12 +31,14 @@ class Reader:
     stride: int = 10
     samples: int = 3
     prefix: int = 0
+    align: bool = False
 
     def __post_init__(self):
-        require(all(type(k) is int for k in vars(self).values()) and
+        require(type(self.align) is bool and
+                all(type(k) is int for k in (self.first, self.stride, self.samples, self.prefix)) and
                 3 <= self.first <= self.stride and self.stride <= 16 and
                 1 <= self.samples <= 4 and self.prefix in (0, 24) and
-                (not self.prefix or self.stride == 10), "Choose a realizable clock reader")
+                (not self.prefix or self.stride == 10 and not self.align), "Choose a realizable clock reader")
 
     @property
     def count(self):
@@ -49,7 +51,13 @@ class Reader:
     def program(self):
         wait = Instruction("drive_wait", pins=Pins(), guard=Guard(1, 1))
         # A pulse with all enables clear costs LOW + HIGH + 2 clocks.
-        delay = [] if self.prefix else [Instruction("pulse", Cell(low_cycles=WINDOW-3))]
+        delay = []
+        if not self.prefix:
+            # To wait again, aim the second poll inside the final low gap.
+            spend = WINDOW-4 if self.align else WINDOW
+            delay.append(Instruction("pulse", Cell(low_cycles=spend-3)))
+            if self.align:
+                delay.append(wait)
         cell = Cell(receive=True, low_cycles=self.first-2, high_cycles=self.stride-self.first+1)
         return lower([wait, *delay, Instruction("stream", cell), Instruction("halt")])
 
@@ -75,6 +83,7 @@ READERS = {
     "four": Reader(4, 5, 4),
     "early": Reader(3, 11, 3),
     "full": Reader(prefix=24),
+    "wait": Reader(align=True),
 }
 
 
@@ -91,7 +100,13 @@ class Trial:
         require(self.setting in ("A128", "B32", "A64") and isinstance(self.reader, Reader) and
                 all(type(k) is int for k in (self.value, self.extra, self.lag, self.ready)) and
                 -(1 << 23) <= self.value < 1 << 23 and 0 <= self.lag <= 32 and
-                0 <= self.extra <= 2 and 256 <= self.ready <= 840, "Outside the fixed host schedule")
+                0 <= self.extra <= 64 and 256 <= self.ready <= 840, "Outside the fixed host schedule")
+        end = self.origin + self.reader.samples*self.reader.stride + 5
+        require(end <= READ, "Listener would finish after the read deadline")
+
+    @property
+    def origin(self):
+        return self.ready+4+WINDOW+self.lag+(self.extra if self.reader.align else 0)
 
     @property
     def label(self):
@@ -132,7 +147,8 @@ class Link:
             self.changed = t+self.trial.lag+2
         delay = self.trial.lag
         if self.changed is not None and t >= self.changed:
-            delay += self.trial.extra
+            # Hold low for the added interval, then continue playing the input.
+            delay += min(t-self.changed+1, self.trial.extra)
         received = self.history[t-delay] if t >= delay else 0
         return [self.source.tick(**parallel[0], drive=drive),
                 self.tap.tick(**parallel[1], drive=PadDrive(levels=received, enabled=1))]
@@ -147,7 +163,6 @@ def inspect(trial, records, bits):
     sender, listener = records
     first = trial.ready+4
     begin = first+WINDOW
-    local = begin+trial.lag
     n = sender.length
     require(listener.length == n == READ+741, "Wrong host horizon")
     clock = sender.column(15, True)
@@ -169,7 +184,7 @@ def inspect(trial, records, bits):
     # A suffix delay lengthens only the gap preceding rise 25.
     at_tap = (bytes(trial.lag) + clock[:begin] + bytes(trial.extra) + clock[begin:])[:n]
     require(listener.column(19) == bytes(x+2 for x in at_tap), "Incorrect tap connection")
-    times = [local+t for t in trial.reader.positions]
+    times = [trial.origin+t for t in trial.reader.positions]
     require("".join(str(at_tap[t]) for t in times) == bits, "Wrong RX samples")
     deadline = times[-1]+trial.reader.stride-trial.reader.first+5
     finish = begin+tail[-1][1]
@@ -198,7 +213,10 @@ def run(runner, name, trial):
     times, finish, deadline = inspect(trial, records, bits)
     host = b"".join(tr.records[k::bank.FIELDS] for tr in records for k in range(4, 8))
     setup = sum(len(im.words)+1 for im in images)
-    report.update(host=sha256(host).hexdigest(), setting=trial.setting, value=trial.value, reader=vars(trial.reader),
+    view = vars(trial.reader).copy()
+    if not trial.reader.align:
+        view.pop("align")  # Preserve the original fixed-reader receipts.
+    report.update(host=sha256(host).hexdigest(), setting=trial.setting, value=trial.value, reader=view,
                   ready=trial.ready, lag=trial.lag, extra=trial.extra, expected=trial.label,
                   images=[[f"{w:016x}" for w in im.words] for im in images],
                   bits=bits, observed=trial.reader.decode(bits), times=times, sender=finish, listener=deadline,
@@ -225,9 +243,26 @@ def sensor_clock(runner):
             if reader == "four" and extra == 2:
                 expected = "ambiguous" if expected in ("A64", "B32") else "even"
             require(row["observed"] == expected and
-                    row["bits"].startswith("1"*trial.reader.prefix), f"{reader}, {trial.label}, +{extra}: {row['bits']} decoded as {row['observed']}")
+                    row["bits"].startswith("1"*trial.reader.prefix),
+                    f"{reader}, {trial.label}, +{extra}: {row['bits']} decoded as {row['observed']}")
             rows.append(row)
         odd, even = rows[-4:-2]
         require(odd["host"] == even["host"] and odd["images"] == even["images"],
                 "Commands changed with the reading")
+    return rows
+
+
+def sensor_wait(runner):
+    """Use one more word to acquire a new local origin at rise 25."""
+    rows = []
+    for setting, value in (("A128", -8388608), ("A128", 8388607), ("B32", 0), ("A64", 1)):
+        prior = None
+        for extra, lag, ready in ((0, 0, 600), (1, 0, 600), (2, 0, 600), (64, 32, 840)):
+            trial = Trial(setting, value, READERS["wait"], extra, lag, ready)
+            row = run(runner, f"align-{len(rows):02d}", trial)
+            key = row["bits"], row["host"]
+            require(row["observed"] == trial.label and (prior is None or prior == key),
+                    "Unexpected realignment or changed commands")
+            rows.append(row)
+            prior = key
     return rows

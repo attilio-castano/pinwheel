@@ -873,6 +873,8 @@ import Pinwheel.Collective.SevenPair
 import Pinwheel.Collective.SensorChain
 import Pinwheel.Collective.SensorSchedule
 import Pinwheel.Collective.SensorDelay
+import Pinwheel.Collective.SensorPeriod
+import Pinwheel.Collective.SensorRegular
 import Pinwheel.Collective.SevenEcho
 import Pinwheel.Collective.SevenEchoTest
 import Pinwheel.Collective.SevenEchoTail

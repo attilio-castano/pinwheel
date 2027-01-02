@@ -6,7 +6,7 @@ import re
 import time
 
 from collective import experiments as exp
-from collective.sensor_clock import sensor_clock
+from collective.sensor_clock import sensor_clock, sensor_wait
 from collective import (carry, clocked, correspondence, cycle, dynamic, equality, feedback_pins,
                         lanes, line, logic, networks, order, parity, receipts, resident, sni, solo, table)
 from collective.toolchain import fresh, git, inputs, save, tool
@@ -38,6 +38,7 @@ SUITES.update(networks.SUITES)
 # About 20 million edges per model. Request this traversal explicitly.
 SUITES["feedback_full"] = feedback_pins.feedback_full
 SUITES["sensor_clock"] = sensor_clock
+SUITES["sensor_wait"] = sensor_wait
 
 
 def network_summary(suites, results):
