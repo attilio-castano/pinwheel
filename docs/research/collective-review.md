@@ -50,6 +50,10 @@ summarizes what survived.
    the entire range, then the [recovery check](#recovery-check).
    The competition design and release candidate have separate owners.
 
+The [source language comparison](collective-interfaces.md) tests the
+same timing operations against individual peripherals and connected
+programs, using the old firmware as a reference.
+
 ## Where the code lives
 
 | Layer | Use this first | Contract |
