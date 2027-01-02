@@ -783,6 +783,9 @@ import Pinwheel.Collective.FlowQuietCapacity
 import Pinwheel.Collective.FlowQuietTrain
 import Pinwheel.Collective.FlowQuietQuestion
 import Pinwheel.Collective.FlowQuietAlternate
+import Pinwheel.Collective.FlowQuietCell
+import Pinwheel.Collective.FlowQuietRepeat
+import Pinwheel.Collective.FlowQuietTrainRun
 import Pinwheel.Collective.SevenWord
 import Pinwheel.Collective.SevenRecord
 import Pinwheel.Collective.SevenSplit
