@@ -476,3 +476,27 @@ for the original yes-sinks topology. Then look
 for the cheapest one in the existing circuit.
 Keep the entry unchanged. Treat the observation as
 hypothetical even if a pin fixture can emulate it.
+
+[Setup.unstable](../../Pinwheel/Collective/SevenRelease.lean)
+also covers live pad reads given one extra
+condition. Suppose **every honest chip releases**
+at normal return. Let the fault release too.
+Two clocks later all live stages have been
+filled with highs. A reliable reader even of
+those two registers would then work with those
+two values fixed, contradicting the result above.
+This does not rule out a transient, externally
+timed read or a new round of driving. Local
+`record-proof-25`.
+
+## Compare a pulse with a held vote
+
+Try a [different use of the sampler](collective-aperture.md).
+A no skips one stream and can listen early.
+A yes pulses during HIGH and might still
+hear itself after it has released. Check when
+that can be a single common observation.
+Try no timeout with nonterminal status first,
+then require retention. Neither variant may
+be described as an ordinary return on both
+outcomes.
