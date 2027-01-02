@@ -218,3 +218,95 @@ The model predicts the fault from the missing
 pulse and the premature BUSY fall. The RELEASE
 response has already cleared it. Do not infer
 an explicit fault report in that transcript.
+
+### Independent checks
+
+At `57dedb85` the 12 trials also passed
+`quiet-pins-01` in 394 s. Use the same
+command without `--source-only`, with
+`--netlist FILE --models DIR` for verified
+guard-03 and IHP functional models. The two
+result digests are both
+`e60056e5febf498677f2bd40d21df69a025c053b781ec03450d6908a894555ef`.
+The interleaved trace identity is the same
+as `quiet-live-01` and `quiet-source-02`.
+Per-device RTL and gates receive a cut of the
+simultaneous execution. The checker compares each
+record, then resolves the wires again **from the
+replayed outputs**. The live test provides a
+separate check without those supplied samples.
+Keep the local provenance, histories, compilations
+and failure evidence under `build/collective/quiet-*`.
+No propagation, metastability or electrical
+qualification is implied by the functional models.
+
+`PYTHONPATH=scripts python3.12 -B -m collective.quiet_trials`
+took 21.5 s for `quiet-finite-02`. It exercised
+all 4,096 input pairs and reached every one of
+the 28 job/crew pairs. One seeded assignment
+per input varies the roster, question and tap
+delays. This is an interval calculation from
+the words, with full wire closure. The
+independent finite checks in the tests cover
+all 128 columns and all 16 questions.
+
+### What carries the two addresses
+
+Use pre-edge times from the start of the
+parallel START requests. The
+[vote proof](../../Pinwheel/Collective/FlowQuietVote.lean)
+allows each tap a separate fixed 0, 1 or 2
+clocks. In provider A only 2 → 4 and 4 → 5
+are conflicts. B uses 0 → 1 through 4 → 5.
+A guard opens at 256 + 36j. A grant for j
+drives seven ticks starting at 290 + 36j,
+a skipped credit starts nine ticks earlier,
+and a conflict delays that pulse by five to
+seven ticks. Thus exactly the greedy grants
+are low at the strobe 292 + 36j plus clock
+tap delay. One pulse can both signal a grant
+and inhibit a successor. A adds a delayed
+copy of job 2. Self-taps and other dates on
+the conflict bus are harmless during the
+eight tests. The proof uses at most one
+predecessor *per date*. Try merging two. A
+winning pulse delayed by two and a late losing
+pulse can keep all eight tests low even on
+legal taps (`overlap`).
+
+[First match](../../Pinwheel/Collective/FlowQuietSelect.lean)
+combines that strobe with the absence of a
+grant. Job 6 is the sentinel. The match V
+by tick 510 sends four ticks starting V+5.
+Three responders test this request in
+conjunction with their private, released-for-yes
+columns. The final return to LOW after each
+pair of rows repeats an old veto. It misses
+every query window. HALT releases even that
+last veto by 547. The unconditional final
+wake-up starts at 549. With two clocks'
+delay this is exactly the 255th poll from 297.
+
+[Race](../../Pinwheel/Collective/FlowQuietRace.lean)
+adds 5 + 9i to the contact time at crew i.
+The first low at the reader arrives at
+
+```
+R = 302 + 36j + 9i + error
+j = (R - 302) / 36         integer division
+i = ((R - 302) / 9) mod 4
+```
+
+The error is 0 through 6. The fallback
+response V+37 arrives by tick 549 even at
+the sentinel. A responder awakened by the
+clean-up starts no earlier than 554. Both
+intermediate addresses are recoverable from
+one time, even though RX stores only one
+bit. `quiet-proof-01..03` built these modules
+and checked the listed results for standard
+axioms. These are theorems about the explicit
+pulse schedules and guards. The next checks
+are whether the question stream implements
+every mask there and which schedules the
+actual Ready programs emit.

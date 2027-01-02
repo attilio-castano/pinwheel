@@ -1,5 +1,8 @@
 """Exercise successful and broken joins with one shared set of pin trials."""
 
+from collections import Counter
+from random import Random
+
 from streaming_transport import Opcode
 from streaming_wire_cases import require
 
@@ -58,3 +61,25 @@ def quiet_repair(runner):
         reports.append(report)
     paired(*reports[:2], Opcode.START, 1 << 96, owner=2)
     return reports
+
+
+def sweep():
+    """One independent question, roster and delay assignment per request pair."""
+    rng = Random(20270102)
+    counts = Counter()
+    for part in range(4):
+        for pair in range(1024*part, 1024*(part+1)):
+            a, b = divmod(pair, 64)
+            masks = a, b, rng.randrange(16)
+            book = Directory(3, tuple(rng.randrange(8) for _ in range(7)))
+            net = q.install(*masks, book, lag=lambda *_: rng.randrange(3))
+            _, _, row = pins.forecast(net, *masks, book)
+            check("mixed", row)
+            counts[row["observed"]] += 1
+        print(f"Checked {sum(counts.values())} request pairs", flush=True)
+    print("Addresses and frequencies", sorted(counts.items()))
+    require(len(counts) == 28, "Missing job or crew")
+
+
+if __name__ == "__main__":
+    sweep()
