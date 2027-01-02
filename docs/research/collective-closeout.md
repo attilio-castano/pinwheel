@@ -66,18 +66,48 @@ regression and [a separate integration decision](collective-showcase.md#where-th
   tool](../../tools/pinwheel-evidence-pack/WHOLE_BUILD_RETENTION.md#inventory-a-set-of-runs-without-copying-them)
   independently of the mathematics.
 
+The common ancestor is `37b4ef8f`. At the local `main` revision
+`6d0c2b3b`, the only path edited on both sides is `docs/README.md`.
+The insertions are at distinct locations. No merge was performed.
+Start with the small existing-file diff, then follow the
+[program, proofs and experiments](collective-review.md#one-branch-one-review).
+
+```sh
+git diff --stat --diff-filter=M main...HEAD
+git diff main...HEAD -- lakefile.toml scripts/lean_libraries.py scripts/check-witness.py
+git diff main...HEAD -- tools/artifact-policy.json scripts/check-artifacts.py
+```
+
+There are **17 modified files** and **2,319 additions**. Of the
+additions, 1,742 live under `Pinwheel/Collective/`. These smaller
+proof modules are grouped by [imports](../../PinwheelCollective.lean).
+The change to the existing [inventory test](../../test/test_streaming_tt_replay_inventory.py)
+is explained [separately](#a-failed-checkout-and-its-control).
+One historical filename needs care. `50799632` reused the name of
+an earlier study. `c6fa58bc` restored the [team study](collective-teams.md)
+verbatim from `9df81fb4` and retained the new [crew study](collective-crews.md)
+under its own name. Both original blobs were checked.
+
 ## Clean reproduction
 
-The tested source is `863db169704d7467f484e034c7e432fe07259e9c`.
-The independent clone `03` was made locally with
-`--no-local --single-branch --no-tags` and verified with `git fsck`.
-It had all 1,194 reachable commits, no alternates and no inherited
-`build` or `.lake`. Use the [validation sequence](collective-review.md#clean-verification-boundary)
+The two clean sources used for the final review are
+
+| Local clone | Commit | Checks |
+| --- | --- | --- |
+| `03` | `863db169704d7467f484e034c7e432fe07259e9c` | Clean proof build, portable gates and first tour |
+| `04` | `d8520adefa8e9147d333a1d084a2a6bf9dd290bf` | Final executable changes, regressions and representative gate comparisons |
+
+Both were made locally with `--no-local --single-branch --no-tags`
+and verified with `git fsck`. They had 1,194 and 1,197 reachable
+commits, respectively, no alternates and no inherited `build` or
+`.lake` at checkout. Seven executable or test files changed between
+them, all Python. We reuse results where inputs agree. Use the
+[validation sequence](collective-review.md#clean-verification-boundary)
 with fresh names. The log directory for each clone is
 `build/validation/collective-clean-NN` in the research worktree.
 Each logged command has separate input, output, UTC times and status.
 
-The first checks used Python 3.12.14, the pinned Lean 4.33.1 and an
+In `03`, the first checks used Python 3.12.14, the pinned Lean 4.33.1 and an
 existing pinned Icarus installation on arm64 macOS. The four portable
 host suites ran first with fresh-checkout guards. All 115 tests ran.
 The [tour](../programmability/README.md) with `--prove` checked the
@@ -113,7 +143,13 @@ is unchanged. The original race can still interrupt a failing run
 before it writes a final receipt. Treat such an interruption as
 incomplete.
 
-### A comparison fixed before the final runs
+### Deferred historical replay
+
+**Deferred for this review.** The 71-suite gate replay, 12 large
+RTL suites and exhaustive comparisons with prior files are outside
+the focused verification pass. The expectations below were fixed
+in `b7ad98b8` before that decision. They are reproduction targets.
+For the actual gate checks see the [representative pass](collective-review.md#reproduce-the-representative-gate-pass).
 
 For an initial review use [the short commands](collective-review.md#reproduce-the-central-comparisons).
 The full comparison takes several hours. It requires the gate
@@ -192,9 +228,9 @@ assert fingerprint(".sv") == (
 | Location | Purpose | Decision |
 | --- | --- | --- |
 | Git | Programs, generators, assumptions, proofs, local browser source, fixed examples, negative tests, studies and the journal | Keep the full branch history. Check out a named revision to reproduce a historical source. Keep generated Lean checks and raw observations out of Git. |
-| Research worktree | `build/collective`, its sibling `collective-inventory-01`, `build/witness/review-witness-01` and `build/validation/collective-clean-01` through `03` | Protect until independent historical recovery and the review are complete. Preserve incomplete directories and exact original names. |
+| Research worktree | `build/collective`, its sibling `collective-inventory-01`, `build/witness/review-witness-01` and `build/validation/collective-clean-01` through `04` | Protect until independent historical recovery and the review are complete. Preserve incomplete directories and exact original names. |
 | Local competition inputs | The [December 29 rehearsal](journal.md#2026-12-29--guard-03-rehearsal) in the separate `5fb3` worktree, `guard-dossier-20261229-01`, the private reference CDL, GDS, LEF, gate netlist, release ZIP, receipt, PDK models, toolchain and original timing data | Keep locally available through the competition. The local functional comparison consumes the verified netlist and two models. Timing extraction also needs the guard views and the nine-corner evidence. Preserve licenses and access controls. |
-| Fresh reproduction | Three independent local clones, logs, failures and new observations | Keep through review. All three are in temporary storage on the same machine. They provide no durable backup. |
+| Fresh reproduction | Four independent local clones, logs, failures and new observations | Keep through review. All four are in temporary storage on the same machine. They provide no durable backup. |
 | Possible rebuilds | Lake caches, identified simulators and repeated report renderings | Confirm by rebuilding from pinned sources and inputs. Retain exact run directories until the observations have been restored independently. Nothing is approved for removal. |
 
 ### The original run tree

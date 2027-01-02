@@ -483,6 +483,70 @@ The evidence for the [eight representatives](collective-showcase.md#seven-device
 covers the local histories of all 1,024 elections. Only those eight
 elections execute on the gates. The shorted controls execute on RTL.
 
+### Reproduce the representative gate pass
+
+Use the `tour` directory from the [first command](#reproduce-the-central-comparisons)
+and the same compiler and simulator. Set `NETLIST` and `MODELS`
+as above. The [release demo](../../scripts/demo-entry.py) checks
+the succession of four personalities and the sensor. For the two
+network examples pass the gate files to the same functions as the
+tour. Compare the observed rows, complete stimuli and pins and
+the generated testbenches. Include all three repair and six ballot
+cases in the tour, including deliberate failures. This check takes
+a few minutes. Use fresh names for both outputs.
+
+```sh
+python3.12 -B scripts/demo-entry.py --sensor --design guard-03 \
+  --netlist "$NETLIST" --models "$MODELS" --out build/entry-demo/speak-01
+PYTHONPATH=scripts python3.12 -B - "$NETLIST" "$MODELS" build/collective/tour representative-01 <<'COMPARE'
+import json, runpy, sys, time
+from pathlib import Path
+from types import SimpleNamespace
+
+from collective.demo_checks import Checks
+from collective.showcase import ballots
+from collective.toolchain import fresh, save, setup, unchanged
+
+netlist, models, tour, tag = sys.argv[1:]
+ref = Path(tour)
+receipt = json.loads((ref / "passed.json").read_text())
+demo = runpy.run_path("scripts/demo-programs.py")
+out = fresh(tag)
+netlist, models = Path(netlist), Path(models)
+start, files, compiler, vvp, info = setup(out, netlist, models)
+before = receipt["provenance"]
+assert __debug__ and receipt["lean"]["checked"] is True
+assert not info["changes"] and not info["board_exercised"] and info["gate_design"]
+assert info["head"] == before["head"] and info["tools"] == before["tools"]
+assert before["files"] == {str(k): v for k, v in files["rtl"].items()}
+tools = compiler, vvp, files["gates"]
+checks = Checks()
+opts = SimpleNamespace(repair=None, quiet_grid=False)
+reports = {}
+cases = {"quiet": demo["autonomous"](out, tools, opts, checks),
+         "vote": demo["survive"](out, tools, ballots(), checks)}
+for field, rows in cases.items():
+    save(out / f"{field}.json", rows)
+    assert json.loads((out / f"{field}.json").read_bytes()) == receipt[field]
+    for folder in (f"{field}-0", f"{field}-1"):
+        for file in ("network.sv", "replay/stimulus.hex", "replay/pins.hex"):
+            actual = (out / folder / file).read_bytes()
+            assert actual == (ref / folder / file).read_bytes(), (folder, file)
+    edges = sum((r["cost"] if field == "quiet" else r)["edges"] for r in rows)
+    reports[field] = dict(cases=len(rows), edges=edges, traces=[r["trace"] for r in rows])
+    print("PASS", field, len(rows), edges, "chip edges", flush=True)
+assert [(v["cases"],v["edges"]) for v in reports.values()] == [(3, 184272), (6, 83118)]
+unchanged(netlist, models, files, info)
+save(out / "passed.json", dict(rtl=str(ref), provenance=info, results=reports,
+                               elapsed_seconds=round(time.monotonic()-start, 3)))
+COMPARE
+```
+
+The two comparisons answer different questions. The Lean checks
+in `tour` use the uploaded instructions and stated timing
+assumptions. The gate runs test a finite collection of inputs on
+the verified logical netlist. Neither tests a physical board.
+
 ### A wiring check before simulation
 
 The compiler lists taps **per listener**. A simulator can resolve
