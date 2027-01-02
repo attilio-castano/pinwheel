@@ -1,6 +1,6 @@
 # Research status
 
-Updated 2027-01-01. This page owns the **active decision and next evidence
+Updated 2027-01-02. This page owns the **active decision and next evidence
 gates**. Read [results](results.md) for conclusions, [journal](journal.md) for
 receipts and linked studies for measurements and reproduction.
 
@@ -21,14 +21,16 @@ shuttle integration.
 
 ## Research beyond the entry
 
-Consolidate [collective protocols](collective-protocols.md)
-around [which replies can drive another interaction](collective-language.md).
-Test a common program and cost model on admission, commitments
-and assignment. Preserve timing counterexamples and digital
-trace identity. The [25-slot address bound](collective-volunteers.md#exact-including-useful-calls)
-is closed. Keep local research on `codex/collective-protocols`
-and the [full history](collective-review.md) intact.
-No change to the competition candidate or physical claims.
+**Close the collective protocol investigation.** The [seven-device
+comparison](collective-two-wires.md#decision) is the last experiment.
+Keep [Speak, Cooperate and Survive](../programmability/README.md)
+and the [research record](collective-protocols.md) together on
+`codex/collective-protocols`. Prepare [one review](collective-review.md)
+against `main` with the full history. Verify the examples, proof coverage,
+functional gates and local recovery requirements. Retain timing failures
+and incomplete attempts. Publication, external archival, integration and
+the presentation phase remain separate decisions. The competition
+candidate and its physical status are unchanged.
 
 **Can a chip that chooses its next action from a device reply fit in the
 same 8×4 area?** The [entry’s I²C program](../jane-street-8x4-entry.md#the-architecture)

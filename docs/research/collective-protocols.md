@@ -6,6 +6,13 @@ stays fixed. These experiments use the
 [public interface](../jane-street-8x4-entry.md#the-architecture) and
 [sampled-ready instruction set](../protocols/streaming-ready.md#mechanism).
 
+**Start here today.** [Program the pins](../programmability/README.md)
+through three demonstrations and a fourth program you can change.
+[Review the investigation](collective-review.md) from the algebra
+of dates to a [single board with two programs](collective-two-wires.md).
+The sections below preserve the original question, choices and
+comparisons in the order in which they arose.
+
 ## Question
 
 Can several chips learn something about their *joint* inputs just by
@@ -44,7 +51,7 @@ Source, evidence and remaining questions belong here under the
 
 ## Choosing the demonstration
 
-**Change one data bit and watch 255 decisions reverse.**
+Our first choice at scale was to **change one data bit and watch 255 decisions reverse**.
 In the [admission experiment](collective-admissions.md#both-replays-reproduce-the-full-cascade)
 a wire says yes to a job. That pulse prevents
 future conflicting jobs from saying yes in turn.

@@ -352,3 +352,37 @@ including reads, releases and reloads. If the
 same processor already knows x, a local test
 of two masks is simpler. Use this board when
 local ownership or replicated decisions matter.
+
+### Reproduce an edited address
+
+```sh
+python3.12 -B scripts/demo-programs.py --board 001000 --prove
+python3.12 -B scripts/demo-programs.py --board 000000 --prove
+```
+
+[The command](../../scripts/collective/demo_board.py) runs the shared
+board and the swapped port 5 with the **same host input** for each
+address. Read `passed.json` and `Check.lean` together. The two local
+checks `review-board-01` and `02` each cover 420,714 public device
+clocks on RTL. One edit moves both table selections. Only the plain
+answer and the ballot with the one-tick fault change value.
+
+| Input | Plain selection and RX | Repaired selection and RX | Ballots in execution order |
+| --- | --- | --- | --- |
+| 8 | 9, 1 | 8, 0 | no, yes, no, yes |
+| 0 | 1, 0 | 0, 0 | no, no, no, yes |
+
+Here the table stores the actual predicate, so RX 1 means yes.
+The swap gives RX 1 twice on **both** addresses. Inspect status at
+the table owner before using either result. The ballots are unchanged.
+
+The checker takes the initial images, then reconstructs the two
+reloads and all START counts from the schedule. Lean checks the
+active program and count at each of the 42 launches, the tap lists
+and the missing trigger. It applies the lookup proof on the shared
+wiring and specializes `BallotRun.decide_iff`. This admits arbitrary
+later fault behavior under its contact assumptions. The continuous
+host session, warm installation and actual timeout after the swap
+are checked in simulation. The formal result assumes each installed
+boundary. [Passive connectivity](collective-review.md#a-wiring-check-before-simulation)
+also permits the swap. A legal circuit can be the wrong circuit.

@@ -326,8 +326,13 @@ during a replay.
   no. Allow **two** tests and 10 gives yes at
   15. Delay the pulse on 9 by one tick at 7
   alone and five honest devices return yes,
-  one no. Crossing the bad driver to both lines
-  manufactures yes from all honest no. At L = 8
+  one no. In `show-direct-02` the simulator copied
+  the bad contribution onto both lines. This
+  manufactures yes from all honest no. Such a
+  copy requires isolation to leave the remaining
+  drivers separate. A [passive short](collective-review.md#a-wiring-check-before-simulation)
+  also carries **honest** drives both ways.
+  At L = 8
   eight ticks of delay on all taps lose even
   seven yeses. Seven ticks on the honest taps
   still worked with one fault released.
@@ -1493,9 +1498,13 @@ digest `35ac4cad04999ab043fad311ca024fef27b0a91045f6a0debd41bd1b96ae929b`
 as those earlier source sessions and
 the corresponding RTL and gates from
 `language-scenes-01`. New runs have
-`sampler_sha256` in addition. Compare
-full receipts only within the same schema
-and with the same replay sources.
+`sampler_sha256` in addition. From `88f00fe3`
+the [word decoder](../../Pinwheel/Collective/BankUnpack.lean)
+is shared with connected date proofs.
+`decoder_sha256` identifies that third
+library input. Compare full receipts only
+within the same schema and with the same
+replay sources.
 
 ## A smaller example of a reply as an address
 
@@ -1517,3 +1526,36 @@ predicate on the same inputs and the same
 connections. Look for a compiler rule in the
 difference between the signals at a pin and
 the ones an instruction actually consumes.
+
+## Where the laboratory belongs
+
+Keep [the editable laboratory](../programmability/README.md) available
+as an offline experiment. A reader can run the same Python command
+without using a browser. The new `--board` and
+[second spare](../../examples/second_spare.py) examples are available
+at the command line. Keep [the existing website](../explorer/README.md)
+and its seven pages independently reproducible. Neither the site
+generator nor the deployment workflow needs to change for this review.
+
+For a later presentation pass, lead from the **Composition** experiment
+to a new **Programmability** experiment. The question changes from
+“can I replace this implementation?” to “what else can I program on
+the same implementation?” Preserve every existing URL and anchor.
+
+1. Add an entry to `EXPERIMENTS` in [the renderer](../../scripts/explorer_site.py)
+   and a link in the experiments directory. Render the lab in the
+   existing page shell with a short script-free example and its
+   assumptions. Inline the same local sources in the generated page.
+   Keep relative navigation usable from `file://`.
+2. Give each editable claim a route back to a source file, a local
+   command and its evidence level. Label the browser's calculation as
+   a prediction. The repository checks run the actual assembler, proof
+   checker and simulators. Never embed the local gate inputs, device
+   logs or machine-specific receipts in the page.
+3. Exercise the current [site](../../scripts/test-explorer-pages.cjs) and
+   [lab](../../scripts/test-programs.cjs) separately first. Then run
+   the **same edits and exports** against both renderings, including a
+   split vote, an unsafe delay and a changed repair. Require identical
+   exported programs and compare their answers to local replays. Keep
+   recording validation, offline navigation, narrow-screen and
+   script-free checks. Review publication separately.

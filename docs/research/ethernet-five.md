@@ -95,13 +95,17 @@ to include the guard-03 functional netlist.
 
 ## Checked from a cold upload
 
+The Ethernet files keep their original names. Their declarations now
+live in `Pinwheel.Collective.SNI`. Earlier journal entries use `Five`
+for this program. That name is now reserved for the five-state algebra.
+
 The [source schedule](../../Pinwheel/Collective/Five.lean) constructs
 the commands and the 10 MHz clock track in Lean. The proof uses the
 same fixture bytes as the existing six-clock example. A
 [playback lemma](../../Pinwheel/Collective/Playback.lean) transfers the
 source run to the public drive trace of the typed depth-two package
 and links its final registers to the source state. The
-[transmit theorem](../../PinwheelWitness/Five.lean) checks the whole
+[SNI.transmit](../../PinwheelWitness/Five.lean) checks the whole
 script in the kernel for each of the two constant sampled widths,
 starting with arbitrary power-up registers. It proves the complete
 drive trace from ARM, including the four observations for each bit
@@ -144,7 +148,7 @@ out for a common starting state. The final two samples can differ.
 The result applies to arbitrary ordinary runtime sessions.
 [FiveInputs.lean](../../Pinwheel/Collective/FiveInputs.lean) applies
 this to 3,641 subsequent ticks. The kernel checks the entire mask
-against the script. `Five.flexible` proves the public drive trace
+against the script. `SNI.flexible` proves the public drive trace
 and final release for any replacement bits in the remaining positions.
 
 The `sparse` control complements each free bit up through tick 10,
@@ -265,7 +269,7 @@ for any allowed leads and widths. The acquisition proof recovers the
 seven clock levels and the required ARM interval. A kernel check
 matches those obligations to the actual post-upload reads.
 
-[Five.serial](../../PinwheelWitness/Five.lean) is the combined
+[SNI.serial](../../PinwheelWitness/Five.lean) is the combined
 conditional result for shift zero. For any allowed inputs and power-up
 registers, subject to the sampling and delay assumptions, it supplies
 the public drive trace and release, all four stable observations at

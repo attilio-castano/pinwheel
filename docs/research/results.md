@@ -118,6 +118,70 @@ Some names require 1+(n−1)(n−2)/2 slots, the sharp worst case.
 Both statements are mathematical, with the implementation
 requiring the specified initial conditions and timing.
 
+### What can a reply do next?
+
+The [final comparison](collective-review.md) keeps one chip design.
+[Speak, Cooperate and Survive](../programmability/README.md) vary the
+programs and wiring. The common unit is the observation that a later
+instruction actually consumes. A timestamp on a host and a pulse reaching
+a guard need different evidence.
+
+* **Time as a value.** Let a wire remain asserted wherever a date is
+  occupied. Waiting for the first release computes the first missing
+  date. Announce that vacancy on another wire and a second guard can
+  reserve it. [Bounded causal functions](collective-dates.md#a-complete-language-of-dates)
+  are exactly the functions built from this one operation and the given
+  inputs, allowing empty gates and sufficient fan-in. With output bound
+  `n`, fan-in `n+1` suffices. [A pairwise test](../../Pinwheel/Collective/FlowDateWait.lean)
+  gives the exact uniform delay when an answer is requested too early.
+  These are expressibility and latency results at the level of dates.
+* **Time as state.** For a direct register in
+  [Flow](collective-language.md#the-price-of-an-adapter), a fixed
+  continuation can compute a desired new register precisely when it
+  never has to distinguish histories that left the same register.
+  This allows substantial adapter cost. A selected observation need
+  not survive for reuse. A [stage](../../Pinwheel/Collective/FlowStage.lean)
+  with matching input and output representations composes with exact
+  lengths and per-site bills.
+* **Time as control.** In [repair](collective-quiet.md) a single START
+  bit changes the first vacancy, the chosen crew and the final decision.
+  The pulses select the next computation. One layout uses 22 devices
+  and ten signal nets, with all 22 host ports idle during the calculation.
+  The [other layouts](collective-return.md) keep public host schedules
+  and use more ports. The difference is material even though none of
+  these schedules reads an intermediate answer to decide what to send.
+
+### A local decision on seven devices
+
+Under the common-clock, ideal broadcast assumptions of the question in
+`6d0c2b3b:docs/pinwheel-fabrics.md`, **yes, if a retained terminal
+status counts as a local decision**. Separate the drivers into banks of
+three and four. Everyone reads both wires at one common instant. One
+fault cannot sink both wires alone. Honest unanimous yes supplies an
+honest sink in each bank. A split still gives every honest voter the
+same sample. The [two-word implementation](collective-showcase.md#a-decision-in-two-words)
+at LOW length eight samples at +9 and records no by +12 and yes by
++14 from accepted START. No is a deliberate one-miss timeout. One
+receiver seeing a different faulty contribution can break agreement.
+
+[Ordinary completion](collective-record.md#the-obstruction-on-readystep)
+with an answer retained everywhere is impossible in the specified
+single-launch Ready model even with arbitrary inspection of the stable
+local state. The argument excludes live sampler observations and assumes
+a separate sink or release choice on every net controlled by the fault.
+A [proposed receive selector](collective-record.md) could store the
+comparison itself. Its expression and model are checked. It is outside
+the competition chip and has no area or timing result.
+
+On the [shared board](collective-two-wires.md#decision), seven devices
+also implement an arbitrary six-input truth table. A late marker changes
+the two-bank rule at exactly seven addresses under the short schedule.
+Widening the spacing repairs them. Reversing two input pins at one
+device preserves the ballot and can lose the lookup trigger. The
+RX bit can still look valid. Read the table owner's status too.
+The continuous RTL and functional gate runs cover both warm uploads.
+The installed-program proofs have explicit initialization boundaries.
+
 These are conditional digital results. Reopen the timing conclusions
 for other skew, load, host service or observation models.
 
