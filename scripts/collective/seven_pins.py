@@ -22,6 +22,20 @@ class Voting:
     periods: tuple = (1,)*7
 
 
+def links(size, fault, lag, late=None, cross=False):
+    """First seven devices drive the voting buses. Any others only listen."""
+    require(type(lag) is int and lag >= 0 and type(cross) is bool, "Bad wiring")
+    require(late is None or (type(late) is int and late in range(size) and
+            late != fault and fault is not None), "Need an honest receiver and a fault for skew")
+    require(not cross or fault is not None, "Need a fault to cross wires")
+
+    def bus(i, mask):
+        return tuple(bank.Tap(j, 0, int(i == late) if j == fault else lag)
+                     for j in PEERS if mask & (1 << j) or (cross and j == fault))
+
+    return tuple(tuple(bus(i, mask) for mask in BANKS) for i in range(size))
+
+
 def install(e: Election, *, lag=0, late=None, tries=1, cross=False):
     """Only honest paths get lag. late delays the faulty path to one receiver.
 
@@ -29,9 +43,6 @@ def install(e: Election, *, lag=0, late=None, tries=1, cross=False):
     tries > 1 is a different, multi-sample program.
     """
     require(e.low+tries <= 40, "Leave time to decide before the START receipt clock")
-    require(late is None or (late in PEERS and late != e.fault and e.fault is not None),
-            "Need an honest receiver and a fault for skew")
-    require(not cross or e.fault is not None, "Need a fault to cross wires")
     images = tuple(program(e.vote(i), e.low, e.probe, tries) for i in PEERS)
     plans = tuple(bank.plans(images))
     bank.launch(plans, (1,)*7, 0)
@@ -40,11 +51,7 @@ def install(e: Election, *, lag=0, late=None, tries=1, cross=False):
         p.add(p.end, Opcode.EXCHANGE0, tag=TAG)
         p.add(p.end, Opcode.RELEASE, tag=TAG)
 
-    def bus(i, mask):
-        return tuple(bank.Tap(j, 0, int(i == late) if j == e.fault else lag)
-                     for j in PEERS if mask & (1 << j) or (cross and j == e.fault))
-
-    wires = tuple(tuple(bus(i, mask) for mask in BANKS) for i in PEERS)
+    wires = links(7, e.fault, lag, late, cross)
     ordinary = lag < e.low and late is None and not cross and tries == 1
     job = Voting(e, tries, ordinary, images, wires, plans, plans[0].end)
     wave = b"" if e.fault is None else bytes(e.act(t-ACCEPT) for t in range(job.length))
@@ -61,10 +68,10 @@ def response(tr, t, req, n):
     return require_accepted(decode_response(packet, req.sequence))
 
 
-def decision(log):
+def decision(log, tag=TAG):
     """Check the entire lifecycle. Only the two inspection flags may vary."""
     start, a, b, release = log
-    require(all(q.tag == TAG and q.valid and q.code == Code.ACCEPTED and q.tx_free == 2 and
+    require(all(q.tag == tag and q.valid and q.code == Code.ACCEPTED and q.tx_free == 2 and
                 not (q.data or q.tx_accepted or q.rx_start or q.rx_valid or q.rx_queued) for q in log),
             "Unexpected transfer tag, response or queue contents")
     require(start.flags == Flags.VALID | Flags.BUSY and release.flags == Flags.VALID and
@@ -72,12 +79,11 @@ def decision(log):
     return not a.fault
 
 
-def contacts(run, traces):
+def contacts(run, traces, expected):
     """Reconstruct every bank from pre-edge pads, replacing only the faulty output."""
     job = run.job
     outgoing = [bytes(b & 1 for b in tr.column(16, True)) for tr in traces]
     if run.fault is not None:
-        expected = bytes(job.ballot.act(t-ACCEPT) for t in range(job.length))
         require(run.action == expected, "Wrong adversarial stimulus")
         outgoing[run.fault] = expected
 
@@ -99,7 +105,7 @@ def inspect(run, traces):
     e = job.ballot
     first = start+e.sample
     last = first+job.tries-1
-    contacts(run, traces)
+    contacts(run, traces, bytes(e.act(t-ACCEPT) for t in range(job.length)))
     decisions, stops, samples = [], [], []
     for i, tr in enumerate(traces):
         log = [response(tr, *frame) for frame in job.plans[i].frames]

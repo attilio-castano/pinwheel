@@ -129,3 +129,46 @@ budget. Follow up with a bounded comparison
 of the best examples on the verified gate
 inputs. Keep the original program and all
 negative controls.
+
+### Pilot receipts
+
+The direct connected RTL runs in `show-echo-01`
+include seven devices using the same image
+through five rounds. The decisions alternate
+1, 0, 1, 0, 1 under a fixed schedule. A
+second series adds the listener. Device 4
+is faulty. In the short case, 1–3 store yes
+by 11 and 5–7 store no by 9. At L = 2, they
+all store yes. Removing the pulse
+row at L = 8 also breaks agreement.
+
+[The checked examples](../../scripts/collective/echo.py)
+in `show-echo-02` all include an eighth,
+output-disconnected listener. 12 rounds and
+147,632 chip edges. Delay the honest taps by
+six ticks. The second test succeeds at 20
+and the listener stores yes by 25. Seven
+ticks instead and that test falls just before
+the new honest B drives arrive. The three
+honest B voters store no, as does the listener.
+Finally delay only the faulty tap to 7. In
+the last experiment, everyone sees B high at
+the first test. At the second, 7 sees B low
+and the others B high. Everyone still learns
+no. This changes the faulty action visible
+on a pin, without changing the decision.
+
+`show-unit-02` passed eight portable tests.
+After sharing the wire and readback code,
+all eleven original RTL cases still give
+byte-identical stimuli and observations
+(`show-direct-06` versus `02`).
+
+Repeat `python3.12 -B scripts/check-seven.py --echo --tag FRESH`
+with the verified guard-03 inputs. Require the
+pilot RTL report and direct gate results on
+the common topology to match, including
+controls. Eight rounds, 92,536 gate chip
+edges inside the [coverage budget](collective-showcase.md#coverage-experiment).
+Keep the delay variants on RTL. No electrical
+test. Preserve all attempts.

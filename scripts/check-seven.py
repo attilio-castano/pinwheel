@@ -3,7 +3,8 @@
 Run all 1,024 networks on RTL. If supplied, run guard-03 on eight
 representatives. For every chip of every case check the full local
 history against a representative. A per-chip match does not count
-as another execution of the gate network.
+as another execution of the gate network. With --echo check the
+shared-image variants instead.
 """
 import argparse
 from collections import Counter
@@ -13,7 +14,7 @@ from itertools import islice
 from pathlib import Path
 import time
 
-from collective import parallel
+from collective import echo, parallel
 from collective.seven import Election, trials
 from collective.seven_pins import inspect, install
 from collective.toolchain import fresh, git, inputs, save, tool
@@ -37,7 +38,7 @@ def batch(machine, folder, elections):
     return traces, rows
 
 
-def check(out, netlist=None, models=None):
+def setup(out, netlist, models):
     start = time.monotonic()
     files = inputs(netlist, models)
     compiler, vvp = tool("iverilog"), tool("vvp")
@@ -46,6 +47,16 @@ def check(out, netlist=None, models=None):
                 files={str(f): h for sources in files.values() for f, h in sources.items()},
                 tools={str(x): digest(x) for x in (compiler, vvp)})
     save(out / "inputs.json", info)
+    return start, files, compiler, vvp, info
+
+
+def unchanged(netlist, models, files, info):
+    require(inputs(netlist, models) == files and all(digest(Path(f)) == h for f, h in info["tools"].items()),
+            "Inputs changed")
+
+
+def check(out, netlist=None, models=None):
+    start, files, compiler, vvp, info = setup(out, netlist, models)
     wires = install(COVER[0]).job.wires
 
     # These are actual bytes, not hashes, masked records or per-port statistics.
@@ -101,14 +112,55 @@ def check(out, netlist=None, models=None):
             require(groups[r][i].records == record, "Uncovered local history at gates")
         report.update(gate_cases=len(COVER), gate_edges=sum(r["edges"] for r in rows))
 
-    require(inputs(netlist, models) == files and all(digest(Path(f)) == h for f, h in info["tools"].items()),
-            "Inputs changed")
+    unchanged(netlist, models, files, info)
     save(out / "passed.json", dict(provenance=info, **report, elapsed_seconds=round(time.monotonic()-start, 3)))
     print("PASS", report["rtl_trace_sha256"], out)
 
 
+def check_echo(out, netlist=None, models=None):
+    """Compare one common eight-chip assembly, then vary the propagation in RTL."""
+    start, files, compiler, vvp, info = setup(out, netlist, models)
+
+    def replay(name, sources, cases):
+        names, jobs, expect = zip(*cases, strict=True)
+        print(name, *names, flush=True)
+        folder = out / name
+        model, log = parallel.compile_network(compiler, vvp, sources, folder, jobs[0].job.wires)
+        save(folder / "build.json", log)
+        groups = model.run(folder / "batch", jobs)
+        results = {}
+        for key, job, chips, decisions in zip(names, jobs, groups, expect, strict=True):
+            r = echo.inspect(job, chips)
+            require([echo.decisions(row) for row in r["rounds"]] == decisions,
+                    f"Unexpected local outcomes in {key}")
+            results[key] = r
+        save(folder / "results.json", results)
+        return results
+
+    shared = replay("rtl", files["rtl"], echo.examples())
+    extras = {}
+    for case in echo.disturbances():
+        extras.update(replay(case[0], files["rtl"], [case]))
+    if netlist:
+        gates = replay("gates", files["gates"], echo.examples())
+        require(gates == shared, "Different gate results")
+        for path in ("network.sv", "batch/stimulus.hex", "batch/pins.hex"):
+            require((out/"gates"/path).read_bytes() == (out/"rtl"/path).read_bytes(),
+                    f"Different gate history for {path}")
+    unchanged(netlist, models, files, info)
+    rows = {**shared, **extras}
+    report = dict(rtl_edges=sum(v["edges"] for v in rows.values()),
+                  gate_edges=sum(v["edges"] for v in shared.values()) if netlist else 0,
+                  rtl_rounds=sum(len(v["rounds"]) for v in rows.values()),
+                  gate_rounds=sum(len(v["rounds"]) for v in shared.values()) if netlist else 0,
+                  rtl_results=digest(out / "rtl/results.json"))
+    save(out / "passed.json", dict(provenance=info, **report, elapsed_seconds=round(time.monotonic()-start, 3)))
+    print("PASS", report, out)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--echo", action="store_true", help="check the resident ballot and controls instead")
     parser.add_argument("--tag", required=True, help="fresh name under build/collective/")
     parser.add_argument("--netlist", type=Path, help="guard-03 logical netlist")
     parser.add_argument("--models", type=Path, help="both IHP functional models")
@@ -117,7 +169,8 @@ def main():
         parser.error("Provide --netlist and --models together")
     if args.netlist:
         args.netlist, args.models = args.netlist.absolute(), args.models.absolute()
-    check(fresh(args.tag), args.netlist, args.models)
+    run = check_echo if args.echo else check
+    run(fresh(args.tag), args.netlist, args.models)
 
 
 if __name__ == "__main__":
