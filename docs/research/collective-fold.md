@@ -442,3 +442,106 @@ python3.12 -B scripts/check-program-display.py build/collective/NAME
 Use a completed demonstration directory
 for NAME. The comparison uses Node.js.
 The page itself just needs a browser.
+
+## Is 28 clocks necessary?
+
+Keep the healthy one-wire question, six
+START bits, one RX bit, constant control,
+one time lookup. Separate two costs.
+
+* With two independent paths, a late
+  marker and an early table move the
+  sample forward. Reversing those roles
+  moves it back. Count every attainable
+  integer displacement, including the
+  endpoints. Ask when **one** rule can
+  use a given schedule, then when **all**
+  rules can use it. Allow arbitrary tag
+  ordering, arbitrary shapes of the two
+  paths and a waveform programmed for
+  each rule. No compensation based on
+  measuring the individual delays.
+* With a fixed pulse layout and only two
+  independent answer bits per pulse, is
+  32 words minimal? At this width can
+  the final clock of each word carry
+  useful information? Look for a proof
+  that allows uneven row widths. Keep
+  this separate from encodings that
+  also change durations, add pins or
+  vary the addressing network with
+  the predicate.
+
+Try giving both answers 13 clocks per
+pair, plus the compulsory return clock.
+Give bit zero weight 13 and move all
+other weights in multiples of 27. Keep
+the 28-clock program and its counterexample.
+Compare both designs on the same rules,
+six independent delays, exact instruction
+words, wires, launches and readout. Check
+the new failure at a late marker. Use
+the same proof, small digital and finite
+budgets as above. Any broader changes to
+the demonstration depend on what this buys.
+
+### Exactly when can two clocks share an answer?
+
+[Intervals](../../Pinwheel/Collective/SingleBusIntervals.lean)
+gives a compiler and its converse. Translate
+the least displacement to zero. For maximum
+lag D, each of h independent signed terms
+then contributes either d or D−d, where
+0 ≤ d ≤ D. They attain **every** integer
+in [0,hD]. Fix the earliest offset p(x) of
+each input. A rule f is realizable by one
+sample on a freely programmable waveform
+if and only if
+
+    |p(x) − p(y)| ≤ hD  implies  f(x) = f(y).
+
+The compiler takes the union of the windows
+for which f is true. On an overlap the labels
+agree. Conversely one physical instant cannot
+give two different answers. Fixed delays may
+differ between two executions. No assumption
+about adversarial changes within one execution
+is needed.
+
+If f can be anything, the windows must be
+disjoint. Divide the offsets relative to their
+common lower bound by hD+1 and round down.
+These indices must all be distinct. So n
+bits require a **span of at least**
+(2ⁿ−1)(hD+1) clocks between earliest offsets.
+Uniform spacing attains the bound with a
+free waveform. On Pinwheel, restoring the
+first value adds a further constraint.
+
+### Six bits at two ticks is sharp for two bounded waits
+
+[Capacity](../../Pinwheel/Collective/SingleBusCapacity.lean)
+lets the two final waits each receive an
+arbitrary input-dependent event in a fixed
+window of span at most 254. The table side
+may additionally vary one stream count
+between zero and one, costing at most 513
+ticks of variation. Common fixed offsets
+cancel. The difference can have span at
+most 254 + 254 + 513 = **1,021**. This
+generously allows all of each wait's range
+for encoding even if some must absorb lag.
+
+With h ≥ n, seven inputs at D = 2 would
+require 127 × 15 = **1,905**. Six at D = 3
+would require 63 × 19 = **1,197**. Six at
+D = 2 need at least **819**. The 28-clock
+pair uses **882**. `Intervals.sharp` proves
+the bound and the six-bit instance. It
+concerns the single translated waveform
+with fixed addressing, h independent signed
+delays, a single sample and the stated final
+waits and stream. Retiming, correlations,
+unbounded waits and extra samples can change
+the problem. Local `fold-six-proof-10..11`,
+standard axioms.
