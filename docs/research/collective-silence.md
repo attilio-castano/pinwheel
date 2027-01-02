@@ -639,3 +639,23 @@ partition metadata. Keep a changed result or
 a failed delivery in the negative controls.
 Stop on disagreement or resource pressure.
 No local change to the candidate, PDK or driver.
+
+### The two 777-device calendars passed
+
+`language-scenes-01` at `e6a5ac7c` took 10,138.883
+seconds. All 17 source records matched after
+removing the mode and partition fields. The
+RTL and zero-delay guard-03 gate records were
+byte-identical, including the incorrect outcomes.
+20,977,395 edges per replay. Same trace digest
+as the pilot. Both result digests are
+`60425078c81f125dafcefe79f2d34efc65c0abc07f43668f6e90a9b2c5662a25`.
+One private edit moved the final sample four
+ticks and flipped the bit. Both installations
+use 777 host ports, 262 nets, 1,554 words,
+13,234 commands, 591,158 TX bits, 3,270,377
+ticks of port service and 9,787 slow clocks
+including cold upload and release. No physical
+fanout or rate follows from the replay. Keep
+both runs locally, including partition traces
+and controls.
