@@ -773,6 +773,8 @@ import Pinwheel.Collective.SevenRecord
 import Pinwheel.Collective.SevenSplit
 import Pinwheel.Collective.SevenNetwork
 import Pinwheel.Collective.SevenClosed
+import Pinwheel.Collective.SevenClamp
+import Pinwheel.Collective.SevenRX
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel

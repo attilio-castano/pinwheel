@@ -198,3 +198,71 @@ beat five noes, four yeses in bank B alone lose.
 Local `show-proof-03..05`. Ready model, standard
 axioms. No statement here about a desynchronized
 receiver, a high driver or a miswired pad.
+
+## Why bother with a terminal predicate?
+
+[Clamp the only voting wire](../../Pinwheel/Collective/SevenClamp.lean).
+It now carries a constant trace, even with
+feedback and unlimited local history. On that
+trace an honest receiver knows only its program,
+identity, and own input. Unanimity forces its
+own bit for each value. Put two different honest
+inputs in the same run. Agreement fails.
+`oneWire` proves the last step for arbitrary
+local functions. This lower bound assumes two
+remaining honest devices, a driver able to
+hold the single communication channel low, no
+other observation of peers and deterministic
+decisions. A clock is allowed. A second path
+through a host or an uncoupled side wire would
+change the model.
+
+Now keep **both** wires. Could every device
+complete normally and leave the decision in RX?
+With the present two banks and a single input
+lane fixed throughout each local stream, no.
+Allow any deterministic local algorithm, even
+vary the choice of lane and RX width with identity
+and proposal. Let the device use both inputs to
+choose the capture times. Allow arbitrary decoding
+of the retained bits.
+
+1. Clamp A with device 3. Device 1 cannot use
+   A alone for its terminal record, for either
+   own input. If it did, the record would be
+   all zero. Start with all honest devices giving
+   that input. Now keep just 1's proposal and
+   reverse the others. By comparing with
+   unanimity on the **opposite** bit, an honest B
+   device must decide that opposite bit. It
+   cannot see any effect of 1 through the clamp.
+   This remains true by induction with feedback.
+2. The same reasoning forces device 2 to choose
+   B as well. Clamp B with device 4. Give 1 and
+   2 different proposals. The all-zero records
+   now force opposite decisions.
+
+[Strategy.noRX](../../Pinwheel/Collective/SevenRX.lean)
+makes the fixed-width observation assumption
+explicit, including the empty record. This is
+a result about **what can remain visible**.
+It excludes variable counts, two independently
+captured lanes, timestamps and the terminal
+outcome itself. It says nothing about other
+wirings or a decoder with those extra inputs.
+It explains the significance of a retained
+guard outcome. The timeout overload is real.
+It would be easy to misinterpret with a host
+API that throws on any device fault. Outside
+this experiment do not turn a fault into a
+vote. Local `show-proof-06..07`, standard axioms.
+
+A small architectural experiment for another
+design would be to store the result of a masked
+comparison as a normal RX bit at LOW expiry.
+That needs both lanes at the predicate and a
+route from its output into the existing receive
+path. The comparison already exists. With that
+mode and a fixed capture time both answers could
+finish cleanly, and a stream could record many
+decisions. No area, clock or implementation claim.
