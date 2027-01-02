@@ -402,3 +402,33 @@ different numbers of propagation stages, or
 moving the final wake-up changes the problem.
 The lower bound is specific to this interface.
 Physical margins remain unmeasured.
+
+[Pattern.response](../../Pinwheel/Collective/FlowQuietQuestion.lean)
+meets the bound. Start with the four positions
+that should sample low. A circular run of zeros
+is one HIGH phase driving a sink. Rotate the
+pulse to the start of the run, and halve the
+period for masks invariant under a shift by
+two positions. Include the empty and full
+runs. The proof checks the 16 shapes with
+`decide +kernel` and the timing for arbitrary
+job, roster, requests and independent delays
+by interval arithmetic. For the alternating
+question the emitted signal on all 252 table
+ticks is exactly
+[an 18-tick square wave](../../Pinwheel/Collective/FlowQuietAlternate.lean)
+satisfying `Train` and `aligned`.
+`quiet-proof-06..07` built the two modules.
+All listed theorems use only standard axioms.
+
+Next, connect this interval account to the
+Ready execution rules. Keep the chip code
+unchanged. Work from the documented moment
+of START acceptance in a runtime execution,
+using the current command, sampler and FIFO
+semantics. Prove the link in reusable parts,
+including the no-service assumption. For the
+small images check encoded words against the
+Python installer. No claim that Lean has
+verified the Python compiler or placed silicon.
+Same proof and finite limits.
