@@ -501,3 +501,47 @@ physical comparison fixed. Within the continuing
 one-thread verification, check the two first
 witnesses, final bit and sample times from the
 same program descriptions as the example.
+
+### Check the complete repair
+
+[Six.repair](../../Pinwheel/Collective/FlowReturnSix.lean)
+instantiates the 63-device logical and guard
+contracts. It computes the provider votes in
+`Six.schedule` by kernel reduction. `Six.owned`
+checks the turns. `Six.gap` and `Six.chosen_first`
+prove the two addresses. `Six.repair` composes
+the three calculations through the physical
+adapter outputs to the last sample, without
+address hypotheses.
+
+| Event, in slow clocks after boot | Request absent | Request present |
+| --- | ---: | ---: |
+| Start of providers | 350 | 350 |
+| Job strobe origin | 513 | 513 |
+| Match for job | 537 | 561 |
+| Crew strobe origin | 812 | 812 |
+| Match for crew | 824 | 836 |
+| Terminal edge | 882 | 878 |
+| Permitted capture | 883–884 | 879–880 |
+| Value | 1 | 0 |
+
+The first origin after the providers is
+350 + 12·8 + 4·7 + 14 + 5 + 12 + 8.
+The directory lasts 11 slots before its blank.
+The next origin is
+513 + 12·12 + 4·11 + 14 + 5 + 12·7 + 8.
+Each selected slot adds 12 times its index.
+Both strobes are on time. Each pulse can be
+up to eight ticks late. Spend one tick on
+each return. The final table and marker have
+their separate policy contract. Use
+`lake build Pinwheel.Collective.FlowReturnSix`.
+Local `flow-proof-334`, standard axioms.
+
+The theorem quantifies over executions meeting
+the starts and raw wiring contracts. A proof of
+this implication, checking the assembly in the
+compiler and replaying a bank through its public
+pins are three separate pieces of evidence.
+There is no theorem that the Python installer,
+host trace or netlist refines these hypotheses.

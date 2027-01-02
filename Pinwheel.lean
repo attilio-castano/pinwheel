@@ -767,6 +767,7 @@ import Pinwheel.Collective.FlowReturnBook
 import Pinwheel.Collective.FlowReturnChain
 import Pinwheel.Collective.FlowReturnMeasure
 import Pinwheel.Collective.FlowReturnQuestion
+import Pinwheel.Collective.FlowReturnSix
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel
