@@ -702,3 +702,41 @@ two interfaces. Charge physical realization
 separately. Use kernel proofs under the existing
 one-thread limit and short finite checks under
 the [interface budget](collective-showcase.md#short-path-to-test).
+
+### Try another question
+
+`--book 3067420` spells the seven default
+eligibility rows in order. Each is one octal
+digit, bit 0 for crew 0. The binary duty mask
+is written with bit 0 on the right. Replace
+the first six rows by 1, **leave the last
+one zero** and ask about crew 3 only. This
+preserves the equipment and the times of
+every host command. It changes what the
+computation is for. Any gap now calls crew 0.
+Only complete coverage returns yes.
+
+```sh
+python3.12 -B scripts/demo-programs.py --repair 111111 111111 1000 --book 1111110
+python3.12 -B scripts/demo-programs.py --repair 000001 000000 1000 --book 1111110
+python3.12 -B scripts/demo-programs.py --repair 110101 111110 0010 --public
+```
+
+In the first two cases, `show-custom-02..03`
+observed respectively (6,3,1) and (1,0,0).
+The last command selects the shorter circuit
+as in `show-fold-02`. It observes job 4, RX 0.
+Crew 2 occurs only in the calculation there.
+With all requests, last entry 4 and query
+0100, `show-custom-01` returned (6,2,1).
+All four `Check.lean` files passed after building
+`Pinwheel.Collective.FlowReturnSpecialize`.
+Use `lake env lean PATH/Check.lean`. Changing
+the last answer to false in `Wrong.lean`
+failed at `decide`, as required. Keep both
+logs. `show-unit-04` ran 17 tests, including
+all 128 predicates using only crew 0 and
+fallback and all eight single rows against
+the 16 possible masks. The [specialization](../../scripts/collective/flow_return.py)
+needs no dynamic input or change of physical
+instruction set.

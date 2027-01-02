@@ -46,6 +46,41 @@ class Demonstration(unittest.TestCase):
             self.assertEqual(row["answer"], 1)
             self.assertEqual(installed.budget()["service"], 92993)
 
+    def test_all_static_questions(self):
+        for target in range(128):
+            table = tuple(1 if (target >> i) & 1 else 0 for i in range(7))
+            self.assertEqual(showcase.Directory(3, table).specialize(1), target)
+        for row in range(8):
+            assigned = next((i for i in range(3) if row >> i & 1), 3)
+            book = showcase.Directory(3, (row,)*7)
+            for accept in range(16):
+                self.assertEqual(book.specialize(accept), 127 if accept >> assigned & 1 else 0)
+        for bad in (16, -1, 0.0):
+            with self.assertRaises(RuntimeError):
+                showcase.BOOK.specialize(bad)
+
+    def test_specialized_prices(self):
+        self.assertEqual(showcase.BOOK.specialize(2), 0b0100100)
+        for m in showcase.REPAIRS:
+            full = showcase.repair(*m)
+            short = showcase.repair(*m, public=True)
+            _, _, a = showcase.predict(m, full)
+            _, _, b = showcase.predict(m, short)
+            self.assertEqual((b["choices"], b["answer"]), (a["choices"][:1], a["answer"]))
+            self.assertEqual(a["sample"]-b["sample"], 263)
+            for k, v in dict(devices=48, nets=21, commands=289, tx_bits=1186, service=70913).items():
+                self.assertEqual(short.budget()[k], v)
+
+    def test_distinguish_absence(self):
+        # Make the final query recognize only the all-covered address.
+        book = showcase.Directory(3, (1, 1, 1, 1, 1, 1, 0))
+        self.assertEqual(book.specialize(8), 1 << 6)
+        for m in ((63, 63, 8), (1, 0, 8)):
+            for mode in (True, False):
+                installed = showcase.repair(*m, book, public=mode)
+                _, _, row = showcase.predict(m, installed, book)
+                self.assertEqual(row["answer"], int(row["choices"][0] == 6))
+
     def test_same_actions(self):
         ready, short = [q.install() for q, _ in showcase.ballots() if q.style == "resident" and not q.listen]
         self.assertEqual(ready.action, short.action)

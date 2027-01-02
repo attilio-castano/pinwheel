@@ -115,11 +115,26 @@ class Directory:
     crews: int
     eligible: tuple[int, ...]
 
-    def choose(self, job, *, window=Window()):
-        require(natural(self.crews) and self.crews and type(self.eligible) is tuple and
-                len(self.eligible) == job.rows and all(natural(r) and r <= mask(self.crews)
-                                                       for r in self.eligible),
+    def __post_init__(self):
+        require(natural(self.crews) and self.crews and type(self.eligible) is tuple and self.eligible and
+                all(natural(r) and r <= mask(self.crews) for r in self.eligible),
                 "One mask of available crews per address")
+
+    def specialize(self, accept):
+        """Use only when the complete table and the downstream mask are known together.
+
+        Return a query mask indexed by job. None of the jobs, requests or
+        actual selections are inputs to this transformation.
+        """
+        require(natural(accept) and accept <= mask(self.crews+1), "Unknown crew")
+        result = 0
+        for j, row in enumerate(self.eligible):
+            crew = (row & -row).bit_length()-1 if row else self.crews
+            result |= (accept >> crew & 1) << j
+        return result
+
+    def choose(self, job, *, window=Window()):
+        require(len(self.eligible) == job.rows, "Directory does not fit this address port")
         n = self.crews+1
         # The last crew is a permanent fallback. Only eligible crews can
         # retire in the second window. All earlier pulses will be ignored.

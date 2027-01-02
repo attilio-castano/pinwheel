@@ -26,14 +26,23 @@ REPAIRS = {
 }
 
 
+SHORT = {
+    (0b110001, 0b111110, 0b0010): "91ddfeaa0b9028b26750110d41576477b19c51b005456c8df2517632fa5508d1",
+    (0b110101, 0b111110, 0b0010): "d0f80f79dc387d25734458022fce51b0d97e3e06324d50bb96878ebf6de0ab2e",
+}
+
+
 def providers(a, b):
     return Pair(Jobs((0, 0, 0, 0, 4, 16), a), Jobs((0, 1, 2, 4, 8, 16), b))
 
 
-def repair(a, b, accept):
+def repair(a, b, accept, book=BOOK, *, public=False):
     """The entire program. Use the maximum data and reply delays at both joins."""
     job = forward(providers(a, b))
-    crew = BOOK.choose(job)
+    require(book.crews == 3 and len(book.eligible) == job.rows, "Need a 7 by 3 directory")
+    if public:
+        return flow_return_install.install(job, *query(7, book.specialize(accept)), last(job, 0))
+    crew = book.choose(job)
     p, policy = query(4, accept)
     return flow_return_install.install(crew, p, policy, last(crew, 0))
 
@@ -55,37 +64,40 @@ def changes(reference, installed):
     return edits
 
 
-def reference(a, b, accept):
+def reference(a, b, accept, book=BOOK):
     """Independent greedy admission and an ordinary table lookup."""
     left, right = providers(a, b).reference()
     job = next(i for i in range(7) if not (left | right) >> i & 1)
-    row = BOOK.eligible[job]
+    row = book.eligible[job]
     crew = next((i for i in range(3) if row >> i & 1), 3)
     return (left, right), (job, crew), accept >> crew & 1
 
 
-def predict(masks, installed):
+def predict(masks, installed, book=BOOK):
     """Replay the timed guards separately. Check against the Flow and greedy results."""
     actual, contacts = flow_return_raw.run(installed)
-    grants, indices, answer = reference(*masks)
-    require(flow_return_raw.verify(installed, actual, contacts) == indices and
+    grants, indices, answer = reference(*masks, book)
+    choices = indices[:1] if len(installed.blocks) == 2 else indices
+    require(flow_return_raw.verify(installed, actual, contacts) == choices and
             actual[-1].answer == answer, "The chain differs from greedy selection")
-    report = dict(grants=grants, choices=indices, answer=answer,
+    report = dict(grants=grants, choices=choices, answer=answer, crew=indices[1],
                   matches=[c.match for c in contacts],
                   sample=installed.blocks[-1].origin+actual[-1].sample)
     return actual, contacts, report
 
 
-def check_repair(masks, installed, traces):
+def check_repair(masks, installed, traces, book=BOOK, *, public=False):
     frames = [tr.responses(p) for tr, p in zip(traces, installed.plans, strict=True)]
     require(not any(r.fault for log in frames for r in log), "Faulted port")
-    actual, contacts, report = predict(masks, installed)
+    actual, contacts, report = predict(masks, installed, book)
     flow_return_pins.inspect(installed, actual, contacts, traces, frames)
     trace = parallel.identity(traces, installed.periods)
-    if masks in REPAIRS:
-        require(REPAIRS[masks] == trace, "Trace differs from the earlier three-way replay")
-    report.update(masks=masks, trace=trace, cost=installed.budget(),
-                  changes=changes(repair(*next(iter(REPAIRS))), installed))
+    previous = SHORT if public else REPAIRS
+    if masks in previous and book == BOOK:
+        require(previous[masks] == trace, "Trace differs from the earlier pin replay")
+    base = repair(*next(iter(REPAIRS)), public=public)
+    report.update(masks=masks, table=book.eligible, public=public, trace=trace, cost=installed.budget(),
+                  changes=changes(base, installed))
     return report
 
 

@@ -32,6 +32,8 @@ def options():
     opt.add_argument("--repair", nargs=3, metavar=("LEFT", "RIGHT", "ACCEPT"),
                      help="two 6-bit requests and one 4-bit mask, e.g. 110001 111110 0010")
     opt.add_argument("--vote", help="7-bit proposals, device 1 on the right, e.g. 0000111")
+    p.add_argument("--book", metavar="ROWS", help="7 octal crew masks, job 0 first, e.g. 3067420")
+    p.add_argument("--public", action="store_true", help="specialize --repair when the whole table is known")
     p.add_argument("--low", type=int, help="sensor gap (1–256) or ballot LOW clocks (1–12)")
     p.add_argument("--style", choices=("simple", "resident", "shortened"), help="ballot program")
     p.add_argument("--fault", type=int, help="faulty voter 1–7, 0 for none")
@@ -44,6 +46,11 @@ def options():
     vote_options = (a.style, a.fault, a.wave, a.lag, a.late)
     if a.vote is None and (a.listen or any(x is not None for x in vote_options)):
         p.error("Use ballot options with --vote")
+    if not a.repair and (a.book is not None or a.public):
+        p.error("Use --book or --public with --repair")
+    if a.book is not None and (len(a.book) != 7 or set(a.book)-set("01234567")):
+        p.error("Use one octal digit per job, followed by the all-covered row")
+    a.book = showcase.Directory(3, tuple(map(int, a.book))) if a.book else showcase.BOOK
     if a.low is not None and a.vote is None and a.sensor is None:
         p.error("Use --low with --sensor or --vote")
     if a.sensor and a.low is not None and not 1 <= a.low <= 256:
@@ -98,24 +105,32 @@ def simulate(out, tools, name, runs):
     return machine.run(out / name / "replay", runs)
 
 
-def cooperate(out, tools, masks):
-    runs = [parallel.Run(showcase.repair(*m)) for m in masks]
-    print("II   63 chips in one simulator, 28 signal nets", flush=True)
+def cooperate(out, tools, masks, book, public):
+    runs = [parallel.Run(showcase.repair(*m, book, public=public)) for m in masks]
+    budget = runs[0].job.budget()
+    print(f"II   {budget['devices']} chips in one simulator, {budget['nets']} signal nets", flush=True)
+    lean = ["import Pinwheel.Collective.FlowReturnSpecialize", "open Pinwheel.Collective.Flow.Return.Edit", ""]
     traces = simulate(out, tools, "repair", runs)
     rows = []
     for m, q, tr in zip(masks, runs, traces, strict=True):
-        r = showcase.check_repair(m, q.job, tr)
-        job, crew = r["choices"]
-        t, u = r["matches"]
-        print(f"     {m[0]:06b} {m[1]:06b} {m[2]:04b}   job {job} @ {t}   crew {crew} @ {u}"
+        r = showcase.check_repair(m, q.job, tr, book, public=public)
+        job, crew = r["choices"][0], r["crew"]
+        t = r["matches"][0]
+        stage = f"public test {book.specialize(m[2]):07b}" if public else f"crew {crew} @ {r['matches'][1]}"
+        print(f"     {m[0]:06b} {m[1]:06b} {m[2]:04b}   job {job} @ {t}   {stage}"
               f"   RX {r['answer']} @ {r['sample']}")
+        lean.extend([f"example : outcome {m[0]} {m[1]} {m[2]} {list(book.eligible)} =",
+                     f"    ({job}, {crew}, {'true' if r['answer'] else 'false'}) := by",
+                     "  decide +kernel", ""])
         rows.append(r)
+    (out / "Check.lean").write_text("\n".join(lean), encoding="utf-8")
     if len(rows) == 2:
         edit, = rows[1]["changes"]
         require(not rows[0]["changes"] and edit["port"] == 2 and edit["at"] == 607 and
                 edit["payload_xor"] == "2000000000000000", "Lost the single-bit comparison")
     c = rows[0]["cost"]
-    print(f"     {c['commands']} commands on a fixed schedule, no intermediate address read", flush=True)
+    print(f"     {c['commands']} commands on a fixed schedule, no intermediate address read")
+    print("     Optional Lean calculation written to Check.lean", flush=True)
     return rows
 
 
@@ -168,7 +183,7 @@ def main():
         sensor = ("B32", 4) if a.all else ((a.sensor, a.low or 4) if a.sensor else None)
         reports.update(speak(out, tools, a.speak or a.all, sensor))
     if a.repair or a.all:
-        reports["repair"] = cooperate(out, tools, tuple(showcase.REPAIRS) if a.all else [a.repair])
+        reports["repair"] = cooperate(out, tools, tuple(showcase.REPAIRS) if a.all else [a.repair], a.book, a.public)
     if a.vote or a.all:
         reports["vote"] = survive(out, tools, showcase.ballots() if a.all else [(a.vote, None)])
     require(files == inputs(None, None)["rtl"] and
