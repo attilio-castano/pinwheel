@@ -184,3 +184,52 @@ setup and uses Lean Init. Local
 for the axiom checks. It remains to ask
 whether **more** wires with switched lanes
 could ever suffice.
+
+## Every wire needs a second listener
+
+Now require local determinism for **every**
+honest participant. For a given bit and local
+input history, the next drive is fixed. Even
+a record decoded with knowledge of that history
+would not help the following witness argument.
+
+Suppose only i hears wire w. Let i be the sole
+dissenter again. In one run a writer j clamps w.
+Everybody must follow i because the constant record
+forces i's own bit. In another, i is faulty and
+copies all its actions from that first run.
+Nobody else can tell. Yet all six honest votes
+go against i. [`Wired.witness`](../../Pinwheel/Collective/SevenWitness.lean)
+makes both histories and checks each possible
+writer. Only one participant has the freedom
+to misbehave in each history.
+
+Call the wires selected on proposal b its color.
+Now even the **writers** for the two colors are
+disjoint. Otherwise one clamped wire of each
+color would force opposite decisions. Having
+two listeners lets us choose different people.
+Each color has at least three possible writers.
+Take any writer and ask which wire it records.
+That needs two other writers of the same color.
+So at least one group has exactly three. Local
+`record-proof-06`.
+
+### A sharper test
+
+Can the last layouts work with a switched
+receiver? Try a common clock and, after each
+tick, mentally finish the record with low
+samples. What would this predict? One writer
+can force that continuation on all wires it
+drives. Check if two observers with different
+inputs but a shared writer can ever change
+their prediction together. Then test a wire
+all of whose listeners choose it for recording.
+On the entry, a successful RX bit cannot affect
+future sends. Try changing a sample exactly
+when **every** listener is recording. State
+this extra restriction separately. Do not
+assume a generic state machine must ignore the
+data it has just learned. Retain the earlier
+proofs even if they give a weaker bound.
