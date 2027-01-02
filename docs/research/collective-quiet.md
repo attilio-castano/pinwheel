@@ -596,3 +596,51 @@ the answer separately failed the comparison
 and the originals passed. This executable check
 can catch disagreement between the installers.
 Only Lean's definitions underlie the theorem.
+
+## One program, three layouts
+
+Use the existing Flow handoff and query as
+source. Decode the *syntax* only when the
+whole source matches the six-job program,
+including the register and windows. Compare
+the fixed-program [63-chip installer](collective-return.md),
+the 48-chip case with a jointly supplied
+directory and policy, and the 22-chip case
+with separately installed columns and policy.
+The small installer may never evaluate either
+intermediate address. Require the exact same
+network as before on every request pair, and
+reject changes outside the admitted fragment.
+Keep the public replays and a change to a single
+tap on the short path. For the browser use the
+same clock and display checks as in the
+[showcase](collective-showcase.md). Compare all
+displayed levels against public pins for
+representative runs. Use the same short limits,
+up to 128 exported programs checked separately.
+Keep faults as well as successes. The interval
+and browser models are separate from RTL.
+
+One question to revisit after the short path.
+Does the extra tick on B1 to B2 have a simpler
+meaning than an error on a single example?
+A seven-tick grant starts two ticks before its
+sampling slot. Three ticks of delay could make
+an entire dependency disappear.
+
+[flow_layout.install](../../scripts/collective/flow_layout.py)
+takes one source and three layout choices.
+`quiet-layout-01..02` compare all the fields
+of the old installations, reject altered
+source and disable the schedule, choices,
+report and specialization functions during
+quiet compilation. For each request pair
+`quiet-layout-03` uses a seeded arbitrary
+question and directory. It checks all 4,096
+networks for equality with the earlier
+installer and both addresses against the
+Flow evaluator. `quiet-layout-04` checked
+[generated Lean examples](../../scripts/collective/quiet_images.py)
+for default, mixed taps and late blocker,
+including literal images and START operands.
+Only the first two apply the closed theorem.
