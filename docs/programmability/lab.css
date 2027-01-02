@@ -331,3 +331,18 @@ footer {border-top:1px solid var(--line); flex-wrap:wrap; padding:20px 0 36px; f
   .cell-view p {margin-top:6px}
   .literal {margin:0 0 8px}
 }
+
+/* The selected bit has a ring. The tiny lower dot marks an exposed input. */
+.truth .risk::before {content:""; position:absolute; bottom:1px; left:1px; height:5px; width:5px;
+  border-radius:50%; background:var(--red); box-shadow:0 0 0 1px white}
+.risk-test {margin:7px 0 0; padding:9px 3%; border-top:1px dotted #c0d2ca; display:flex;
+  flex-wrap:wrap; align-items:center; gap:5px 12px; justify-content:space-between; font-size:14px}
+.risk-test > span {display:flex; align-items:center; gap:5px 14px; flex-wrap:wrap}
+.risk-test strong {font-weight:600}
+.risk-test button {color:var(--teal); font-weight:500; text-decoration:underline;
+  text-underline-offset:4px; min-height:34px}
+.risk-test button:hover {color:var(--red)}
+@container (max-width:530px) {
+  .risk-test {justify-content:center; padding-inline:0}
+  .risk-test > span {justify-content:center}
+}

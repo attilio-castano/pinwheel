@@ -17,7 +17,12 @@ NAMED = {
 }
 
 
-def parse(text):
+def parse(text, pitch="28"):
+    table = _rule(text)
+    return table.fastest() if pitch == "auto" else fold.Table(table.word, int(pitch))
+
+
+def _rule(text):
     if text in NAMED:
         return NAMED[text]
     require(re.fullmatch(r"[0-9a-fA-F]{16}", text),
@@ -50,17 +55,20 @@ def tour():
             Trial(19, table, name="input"),
             Trial(18, fold.Table(table.word ^ (1 << 18)), name="program"),
             Trial(18, table, 0, 2, "edge"),
-            Trial(18, table, 0, 3, "late"))
+            Trial(18, table, 0, 3, "late"),
+            Trial(19, fold.Table(table.word, 27), 0, 3, "short"),
+            Trial(18, table.fastest(), 0, 3, "fixed"))
 
 
 def claim(index, job, row):
     """The selected physical bit may be wrong even with normal completion."""
+    shape = {27: "tight", 28: "plain", 29: "spare"}[row["pitch"]]
     target = str(bool(row["expected"])).lower()
     actual = str(bool(row["answer"])).lower()
     differs = "" if row["expected"] == row["answer"] else f"""
 -- Normal completion with the wrong answer.
-example : ¬Returns rule address0 board {target} := by
-  rw [only]
+example : ¬Returns rule address0 board {target} timing := by
+  rw [only _ _ _ _ timing]
   decide +kernel
 """
     return f"""
@@ -69,6 +77,7 @@ open Pinwheel.Collective.SingleBus
 
 -- Bit x is the intended answer for the six-bit address x.
 def rule : Table := fun x => (0x{row["word"]}#64).getLsbD x.val
+def timing : Pitch := .{shape}
 def address0 : Address := {row["x"]}
 def board : Board :=
   ⟨fun i j => if i = 4 ∧ j = 6 then {row["marker"]} else {row["lag"]}, by decide +kernel⟩
@@ -77,7 +86,7 @@ def ports := List.finRange 7
 
 -- Idle levels, enables, actual START counts and uploaded words.
 example : ports.map (fun i =>
-    let c := image rule i
+    let c := image rule i timing
     [c.program.idle.levels.toNat,c.program.idle.enabled.toNat,count address0 i] ++
     c.words.map BitVec.toNat) =
     {quiet_images.cards(job)} := by decide +kernel
@@ -88,16 +97,24 @@ example : ports.map (fun i =>
     [p.x,p.y].map fun line => line.map fun tap => [tap.chip.val,tap.pin.val,tap.delay]) =
     {quiet_images.wires(job)} := by decide +kernel
 
-example : (ports.take 5).map (lead address0 board) = {row["pulses"]} ∧
-    ports.map (stop address0 board) = {row["stops"]} ∧
-    (origin address0 board, sample address0 board, readOffset address0 board) =
+example : (ports.take 5).map (fun i => lead address0 board i timing) = {row["pulses"]} ∧
+    ports.map (fun i => stop address0 board i timing) = {row["stops"]} ∧
+    (origin address0 board timing, sample address0 board timing, readOffset address0 board timing) =
       ({row["begin"]}, {row["sample"]}, {row["ticks"]}) ∧
-    rule address0 = {target} ∧ boardBit board address0 = {row["selected"]} := by
+    rule address0 = {target} ∧ boardBit board address0 timing = {row["selected"]} := by
   decide +kernel
 
--- Unique Ready run through state 2480, all complete and one queued bit.
-example : Returns rule address0 board {actual} := by
-  apply (only _ _ _ _).mpr
+-- Every exposed address has the same failing board (possibleError).
+-- Choose for the domain before installing, independent of the live inputs.
+example : timing.width = {row["pitch"]} ∧
+    exposed rule timing (List.finRange 64) = {row["exposed"]} ∧
+    (choose rule [address0]).width = {row["for_input"]} ∧
+    (choose rule (List.finRange 64)).width = {row["for_all"]} ∧
+    timing.release = {row["cost"]["release"]} := by decide +kernel
+
+-- Unique Ready run through state {row["cost"]["release"]}, all complete and one queued bit.
+example : Returns rule address0 board {actual} timing := by
+  apply (only _ _ _ _ timing).mpr
   decide +kernel
 {differs}
 end Fold{index}
@@ -109,7 +126,7 @@ def perform(out, tools, trials, claims):
     for trial in trials:
         run = trial.install()
         groups.setdefault(run.job.wires, []).append((trial, run))
-    checks, rows = ["import Pinwheel.Collective.SingleBusClosed\n"], []
+    checks, rows = ["import Pinwheel.Collective.SingleBusSelect\n"], []
     print("II   Seven chips, one wire. Six START bits select one of 64 answers.", flush=True)
     for i, group in enumerate(groups.values()):
         name = f"fold-{i}"
@@ -123,18 +140,22 @@ def perform(out, tools, trials, claims):
             rows.append(row)
             checks.append(claim(len(rows), job, row))
             print(f"     {trial.name:7s}  {trial.x:06b}  {trial.table.word:016x}"
-                  f"  read {row['sample']}  address {row['selected']:2d}  RX {row['answer']}")
+                  f"  {trial.table.pitch}/pair  read {row['sample']:4d}  address {row['selected']:2d}"
+                  f"  RX {row['answer']}")
             if not row["certified"]:
                 note = "WRONG" if row["expected"] != row["answer"] else "same answer"
-                print(f"       Marker delay 3, outside 0–2. Expected {row['expected']}. {note}, all completed.")
+                print(f"       Marker delay 3. Expected {row['expected']}. {note}, all completed.")
     if len(rows) > 1:
-        require([r["answer"] for r in rows] == [0, 1, 1, 0, 1], "Expected the three edits")
-        print("     One input bit, one uploaded bit or one late clock can each break the tie.")
+        require([r["answer"] for r in rows] == [0, 1, 1, 0, 1, 0, 0], "Expected edits and repair")
+        print("     Input bit, uploaded bit and late clock each break the tie. 29 protects both answers.")
     else:
         r, = rows
         print(f"     Pulses {r['pulses']}. Table at {r['begin']}. Offset {r['ticks']} after propagation.")
+        print(f"     For marker 0–3 and other taps 0–2, {len(r['exposed'])} exposed inputs {r['exposed']}.")
+        print(f"     Shortest safe pair for this input {r['for_input']}, for all inputs {r['for_all']}.")
     c = rows[0]["cost"]
-    print(f"     {c['words']} words, {c['commands']} commands. No TX, one RX. Host idle in [245,2480).")
-    print(f"     {c['service']:,} active port clocks. {c['wall']:,} clocks from cold through release.")
+    print(f"     {c['words']} words, {c['commands']} commands, {c['service']:,} active port clocks. No TX, one RX.")
+    for pitch, release, wall in sorted({(r["pitch"], r["cost"]["release"], r["cost"]["wall"]) for r in rows}):
+        print(f"     {pitch}/pair   Host idle in [245,{release}). {wall:,} clocks from cold through release.")
     claims.add("fold", "".join(checks))
     return rows

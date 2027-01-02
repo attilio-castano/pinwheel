@@ -88,7 +88,10 @@ class Fold(unittest.TestCase):
         for lag, marker in ((-1, 2), (0, 4), (3, 0), (0, None)):
             with self.assertRaises(RuntimeError):
                 demo_fold.Trial(0, GREATER, lag, marker)
-        tie, operand, rule, edge, slip = demo_fold.tour()
+        tie, operand, rule, edge, slip, short, repair = demo_fold.tour()
+        self.assertEqual(short.table, demo_fold.parse("greater", "27"))
+        self.assertEqual(repair.table, demo_fold.parse("greater", "auto"))
+        self.assertEqual(repair.install().job.wires, slip.install().job.wires)
         held = tie.install().job
         changed = operand.install().job
         self.assertEqual((held.images, held.wires), (changed.images, changed.wires))

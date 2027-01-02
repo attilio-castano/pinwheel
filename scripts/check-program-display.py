@@ -30,8 +30,10 @@ const model = require(process.argv[1])
 const rows = JSON.parse(require("fs").readFileSync(0, "utf8"))
 console.log(JSON.stringify(rows.map(([name, ...args]) => {
   if (name !== "foldGrid") return model[name](...args)
-  const {pulses,stops,begin,sample,ticks,selected,answer,expected,pc,phase,word,table,cards} = model.fold(...args)
-  return {pulses,stops,begin,sample,ticks,selected,answer,expected,pc,phase,word,table,images:cards.map(c=>c.words)}
+  const {pulses,stops,begin,sample,ticks,selected,answer,expected,pc,phase,word,table,cards,
+         pitch,exposed,for_input,for_all} = model.fold(...args)
+  return {pulses,stops,begin,sample,ticks,selected,answer,expected,pc,phase,word,table,
+          pitch,exposed,for_input,for_all,images:cards.map(c=>c.words)}
 })))
 """
 
@@ -193,7 +195,7 @@ def repair(out, rows):
             columns(w["result"], [(raw, 1), (raw, 0), (rx.column(14, True), 0)])
 
 
-def fold_grid():
+def fold_grid(pitch):
     """Check every input × displayed delay pair, each named rule and each possible edit."""
     total = 0
     for name, table in demo_fold.NAMED.items():
@@ -201,20 +203,22 @@ def fold_grid():
         if name == "greater":
             cases.append((0, 2, 1))
         for lag, marker, swap in cases:
-            requests = [("foldGrid", dict(x=x, rule=name, edits=f"{swap<<x:016x}", lag=lag, marker=marker))
+            requests = [("foldGrid", dict(x=x, rule=name, edits=f"{swap<<x:016x}", lag=lag, marker=marker, pitch=pitch))
                         for x in range(64)]
             for x, data in enumerate(display(*requests)):
-                altered = fold.Table(table.word ^ (swap << x))
-                plan = fold_pins.forecast(x, (lag, lag, lag, lag, marker, lag))
+                altered = fold.Table(table.word ^ (swap << x), pitch)
+                plan = fold_pins.forecast(x, (lag, lag, lag, lag, marker, lag), pitch)
                 selected = plan["selected"]
                 pc = 4+(selected ^ 47)//2
                 same(f"{name} {lag} {marker} {x}", data, dict(
-                    **plan, answer=altered[selected], expected=altered[x], pc=pc, phase=plan["ticks"] % 28,
+                    **plan, answer=altered[selected], expected=altered[x], pc=pc, phase=plan["ticks"] % pitch,
+                    pitch=pitch, exposed=altered.exposed(), for_input=altered.fastest([x]).pitch,
+                    for_all=altered.fastest().pitch,
                     word=f"{altered.word:016x}", table=[altered[j] for j in range(64)],
                     images=[[f"{w:016x}" for w in c.words] for c in altered.images()]))
                 total += 1
     same("complete table grid", total, 1088)
-    print(f"PASS  {total:,} one-wire programs, address and delay settings")
+    print(f"PASS  {total:,} one-wire programs, address and delay settings at {pitch} clocks per row")
 
 
 def one_wire(out, rows):
@@ -225,23 +229,28 @@ def one_wire(out, rows):
     for name, group in groups.items():
         with reader(out / name / "replay") as read:
             for r in group:
-                table = fold.Table(int(r["word"], 16))
+                table = fold.Table(int(r["word"], 16), r.get("pitch", 28))
                 run = demo_fold.Trial(r["x"], table, r["lag"], r["marker"]).install()
                 signals = read(run)
                 same("trace", parallel.identity(signals, run.job.periods), r["trace"])
                 edits = table.word ^ fold_pins.GREATER.word
-                m, = display(("fold", dict(x=r["x"], edits=f"{edits:016x}", lag=r["lag"], marker=r["marker"])))
+                m, = display(("fold", dict(x=r["x"], edits=f"{edits:016x}", lag=r["lag"],
+                                           marker=r["marker"], pitch=table.pitch)))
                 same("links", m["links"], r["wires"])
                 for key in ("word", "pulses", "stops", "begin", "sample", "ticks", "selected", "answer", "expected"):
                     same(key, m[key], r[key])
                 same("word", m["pc"], 4+(r["selected"] ^ 47)//2)
-                same("tick in word", m["phase"], r["ticks"] % 28)
+                same("tick in word", m["phase"], r["ticks"] % table.pitch)
+                same("host resumes", m["release"], run.job.release)
+                for key in ("pitch", "for_input", "for_all", "exposed"):
+                    if key in r:
+                        same(key, m[key], r[key])
                 same("square", m["cells"][m["phase"]], r["selected"])
                 for i, (card, chip, tr) in enumerate(zip(m["cards"], m["chips"], signals, strict=True)):
                     same("words", card["words"], r["images"][i])
                     same("START", card["count"], r["counts"][i])
                     for key, k in (("raw", 19), ("oe", 16), ("busy", 14)):
-                        same(f"{i} {key}", chip[key], list(tr.column(k, k != 19)[:fold.CLOSE+1]))
+                        same(f"{i} {key}", chip[key], list(tr.column(k, k != 19)[:run.job.release+1]))
                 channels = {
                     "add": [(0, 16), (1, 16), (2, 16), (3, 16), (5, 19)],
                     "marker": [(4, 16), (6, 19), (5, 16)],
@@ -424,12 +433,12 @@ def main():
     p.add_argument("runs", type=Path, nargs="*")
     p.add_argument("--sensor-grid", metavar="FRESH_TAG")
     p.add_argument("--clock-grid", action="store_true")
-    p.add_argument("--fold-grid", action="store_true")
+    p.add_argument("--fold-grid", nargs="?", const=28, type=int, choices=(27, 28, 29))
     args = p.parse_args()
     if not args.runs and not args.sensor_grid and not args.clock_grid and not args.fold_grid:
         p.error("Give a replay directory or use --sensor-grid, --clock-grid or --fold-grid")
     if args.fold_grid:
-        fold_grid()
+        fold_grid(args.fold_grid)
     if args.clock_grid:
         clock_grid()
     for out in args.runs:

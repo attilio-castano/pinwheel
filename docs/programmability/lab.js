@@ -8,7 +8,7 @@ const defaults = {
   speak: {id: "hx711", setting: "B32", low: 4},
   design: {setting:"A64",value:-123455,fit:true,bound:1,extra:1,lag:0,first:4,pitch:4,count:4,reference:"timer"},
   clock: {setting:"A128",value:-123456,reader:"three",extra:0,lag:0},
-  fold: {x:18,focus:null,rule:"greater",edits:"0000000000000000",lag:0,marker:2},
+  fold: {x:18,focus:null,pitch:28,rule:"greater",edits:"0000000000000000",lag:0,marker:2},
   cooperate: {left: 49, right: 62, book: "3067420", accept: 2, layout:"quiet", late:false, port:13},
   identify: {layout:"quiet",advance:0,trial:1,port:8,accept:2,book:"3067420",late:false},
   relay: {pulse:27, idle:0, trial:0, style:"relay", late:0, listen:true},
@@ -76,7 +76,7 @@ function readout(...rows) {
     `<div class="${style}"><div class="tag">${label}</div><strong>${value}</strong><small>${sub}</small></div>`).join(""))
 }
 function proofScope() {
-  if (folding()) return "Seven programs, 42 delays, exact pulse times and stored answer, including the late marker."
+  if (folding()) return "Seven programs, 42 delays, stored answer and all inputs at risk. Includes the late marker."
   if (watching()) return "Both uploads, retained bits, table lookup, delay limit and first collision if one exists."
   if (act==="speak") return "Only the uploaded instruction words. The wire behavior is checked in RTL."
   if (relaying()) return "Agreement and handoff for this layout. Both trials through release and relaunch."
@@ -423,12 +423,12 @@ function foldView() {
   m=Pinwheel.fold(s)
   const {answer,expected,selected,sample,pc,phase}=m
   const wrong=answer!==expected, missed=s.x!==selected
-  say("mode",s.marker===3?"Outside 0–2 clocks":"Word model")
+  say("mode",s.marker===3?"Marker at 3 clocks":"Word model")
   say("language","Edit bits or squares")
   say("circuit-title","7 chips · 1 pulled-up wire")
   code([`x = ${mask("x",6,"Port ")}`,
     `base = ${fn("Table.of")}(`,`    lambda k: ${choose("rule","Truth table",Object.keys(predicates),k=>predicates[k])})`,
-    `flips = ${lit("0x"+s.edits)}`,`rule = ${fn("Table")}(base.word ^ flips)`,"",
+    `flips = ${lit("0x"+s.edits)}`,`width = ${choose("pitch","Clocks per pair",[27,28,29])}`,`rule = ${fn("Table")}(base.word ^ flips, width)`,"",
     `lag, marker = ${choose("lag","Other taps in clocks",span(3))}, ${choose("marker","Marker delay in clocks",span(4))}`,
     `def ${fn("tap")}(i, j):`,`    if (i, j) == (4, 6):`,`        return marker`,`    return lag`,
     `net = rule.${fn("install")}(x, lag=tap)`,`traces = ${fn("pins")}(Run(net))`,`answer = ${fn("read")}(traces, net)`])
@@ -439,9 +439,11 @@ function foldView() {
   const address = i => `Word ${4+((i^47)>>1)} · bit ${i&1?22:28}`
   const rows=seq(8,b=>`<span>${b}</span>`+seq(8,a=>{
     const i=8*b+a, v=m.table[i], changed=Number(BigInt("0x"+s.edits)>>BigInt(i)&1n)
-    const title=`A ${a}, B ${b} · address ${i} · ${v} · ${address(i)}`+(changed?" · edited":"")
+    const risky = m.exposed.includes(i)
+    const title=`A ${a}, B ${b} · address ${i} · ${v} · ${address(i)}`+
+      (changed?" · edited":"")+(risky?" · at risk with a late marker":"")
     return `<button type="button" data-cell="${i}" tabindex="${i===focus?0:-1}" aria-label="${title}" title="${title}" aria-pressed="${on(v)}"
-      class="${i===selected?"picked":""} ${i===s.x?"asked":""} ${changed?"flipped":""}">${v}</button>`
+      class="${i===selected?"picked":""} ${i===s.x?"asked":""} ${changed?"flipped":""} ${risky?"risk":""}">${v}</button>`
   }))
   html("drawing",`<div class="fold">
     <div id="bus"></div>
@@ -455,9 +457,17 @@ function foldView() {
         <div id="cell-strip"></div>
         <p>${missed?`A late marker selects <b>${selected}</b> instead of ${s.x}.`:
           `At clock ${sample}, the reader sees address <b>${selected}</b>.`}
-          ${phase===27?"The last tick replays the first answer.":`Tick ${phase} of 0–27. The last tick repeats the first answer.`}</p>
+          ${phase===s.pitch-1?"The last tick replays the first answer.":`Tick ${phase} of 0–${s.pitch-1}. The last tick repeats the first answer.`}</p>
         <div id="edit-label">A ${focus&7} · B ${focus>>3} · ${address(focus)}</div>
       </div>
+    </div>
+    <div class="risk-test">
+      <span><strong>Marker up to 3 clocks</strong>
+        <span id="hazards">${m.exposed.length ? `${m.exposed.length} of 64 inputs at risk` : "All 64 answers protected"}</span>
+      </span>
+      <span>${m.exposed.length && !wrong ? action("witness","Show a failure") : ""}
+      ${s.pitch!==m.for_all ? action("protect",m.exposed.length ? "Fix timing · "+m.for_all : "Shorten to "+m.for_all) :
+        action("shorter",s.pitch===27?"Try 28 clocks":"Try 27 clocks")}</span>
     </div></div>`)
   readout(["Question",`${s.x&7}, ${s.x>>3}`,`A, B · want ${expected}`],
     ["Address",selected,missed?"Expected "+s.x:"Word "+pc,missed?"red":""],
@@ -465,20 +475,20 @@ function foldView() {
   const table = m.cards.map(({words,count},i)=>`<details><summary>Port ${i} · ${words.length} words · START ${count}</summary>${hexWords(words)}</details>`).join("")
   const d = 10+s.marker-5*s.lag
   notes(wrong?"Every chip finishes. The answer is wrong.":missed?"Different address, same answer":"Let six delays select a bit",[
-    `Ports 0 to 3 send short pulses, each waiting for the previous one except the first. A one in START adds 14, 28, 56 or 112 clocks. Port 5 hears the fourth pulse and shifts the entire table by another 448 clocks if its bit is one.`,
-    `Port 4 moves a separate marker by 224 clocks. The reader samples 900 clocks after hearing it. Your table starts at ${m.begin}, reaches the reader at ${m.begin+s.lag} and is ${m.ticks} clocks old at the sample.`,
-    `A later table moves the address backward. A later marker moves it forward. Put answer x at slot <code>x ^ 47</code> to account for those signs. Here slot ${s.x^47} gets offset ${d} of 0–13. Only 0–12 are safe for both halves of a word.`,
-    `With all other taps at zero, change the marker delay from two to three. The circuit behaves exactly as if bit 0 were set. ${missed?"Follow the red square.":"Try the tie at A = B = 2."}`,
+    `Ports 0 to 3 pass a pulse along the wire. A one in START adds ${m.weights[0]}, ${m.weights[1]}, ${m.weights[2]} or ${m.weights[3]} clocks. Port 5 hears the fourth pulse and can shift the whole table by ${m.weights[5]} more.`,
+    `Port 4 can delay a separate marker by ${m.weights[4]} clocks. The reader samples ${m.listen} clocks after hearing it. Your table starts at ${m.begin}, reaches the reader at ${m.begin+s.lag} and is ${m.ticks} clocks old at the sample.`,
+    `A later table moves the address backward. A later marker moves it forward. Put answer x at slot <code>x ^ 47</code>. Here the sample falls ${d} clocks after the start of slot ${s.x^47}. Each word gives the two answers ${m.first} and ${s.pitch-m.first-1} clocks. Its final clock restores the first.`,
+    `Small corner dots flag answers a third marker clock can change. For this rule, the shortest safe choice among the three widths is ${m.for_input} for address ${s.x} alone and <b>${m.for_all} for all 64</b>. Choose before launch. Other taps can each take 0–2 clocks.`,
   ],"Inspect the seven programs",paragraph(
     `Truth table <code>${m.word}</code>. Bit x holds the answer to x. In the table image the first pulse is instruction 4, counting from zero.`,
-    `One square changes one enable bit. Address ${s.x} uses word ${4+((s.x^47)>>1)}, bit ${s.x&1?22:28}. Zero pulls the bus low. A new rule requires reloading port 5.`)+table,
+    `One square changes one enable bit. Address ${s.x} uses word ${4+((s.x^47)>>1)}, bit ${s.x&1?22:28}. Zero pulls the bus low. A new rule requires reloading port 5. Changing width can change programs on several chips.`)+table,
   ["One common clock, aligned STARTs and seven parallel host ports. Six output zeros feed input zero on every chip. Input one stays high. The model assigns a fixed whole-clock delay to each of the 42 paths.",
-   "66 words in total. The longest upload takes 9,311 clocks. No TX. The host is idle from 245 through 2479, then checks and releases all devices and reads one bit. 89 commands and 21,811 active port clocks. From cold through release, 12,532 clocks.",
+   `66 words in total. The longest upload takes 9,311 clocks. No TX. The host is idle from 245 through ${m.release-1}, then checks and releases all devices and reads one bit. 89 commands and 21,811 active port clocks. From cold through release, ${(10052+m.release).toLocaleString("en-US")} clocks.`,
    "If a processor already knows all six bits, use one local lookup. Here each owner supplies one bit. The shared wire carries the calculation all the way to an ordinary receive queue. It also exposes timing information."],
-  ['The <a href="../../Pinwheel/Collective/SingleBusClosed.lean">Lean proof</a> covers all 2⁶⁴ rules with any assignment of delays 0–2. It also characterizes the extra tick on the marker tap. It starts from installed images.',
+  ['The <a href="../../Pinwheel/Collective/SingleBusClosed.lean">Lean proof</a> covers all 2⁶⁴ rules with any assignment of delays 0–2. It starts from installed images. It also covers marker lag 3. The <a href="../../Pinwheel/Collective/SingleBusSelect.lean">width selector</a> checks all inputs. With 32 two-level words for an arbitrary rule, <a href="../../Pinwheel/Collective/SingleBusPacking.lean">864 table clocks are necessary</a> for the original range and 928 for the extra tick.',
    'The page clocks a small instruction model. The replay below checks public RTL pins through upload, execution, readout and release. The <a href="../research/collective-fold.md">study</a> records selected functional gate replays. Real pull-ups, skew and pad delays need measurement.'],
-  `--fold ${bits(s.x,6)} --truth ${m.word} --lag ${s.lag} --marker ${s.marker}`,
-  "The run writes <code>Check.lean</code>. The proof covers the selected program even when timing makes the stored bit wrong.")
+  `--fold ${bits(s.x,6)} --truth ${m.word} --lag ${s.lag} --marker ${s.marker}`+(s.pitch===28?"":" --pitch "+s.pitch),
+  "The run writes <code>Check.lean</code> with the recorded bit and exact list of exposed addresses. Use <code>--pitch auto</code> for the shortest of these programs that protects every input against the third marker tick.")
 }
 
 function foldInspect() {
@@ -490,7 +500,7 @@ function foldInspect() {
     const y=down ? 2*mid-56 : 3
     const c=m.chips[i], on=c.oe[t]&1, tapped=!(c.raw[t]&1)
     const label=i===6?"Read":i===5?"Table":i===4?"Mark":"Bit "+i
-    const info=i===6? (t<=m.sample?"t "+m.sample:"RX "+m.answer) : "+"+((14<<i)*m.cards[i].count)
+    const info=i===6? (t<=m.sample?"t "+m.sample:"RX "+m.answer) : "+"+(m.weights[i]*m.cards[i].count)
     return path(`M${x} ${down?y:56}V${mid}`,on?"sink":"wire")+rect(x-38,y,76,53,on?"active":tapped?"chosen":"part",5)+
       text(x,y+21,label,on?"white-t":"assembly")+text(x,y+42,info,on?"etched":"route-label")+
       `<circle class="${on?"filled":"part"}" cx="${x}" cy="${mid}" r="3.3"/>`
@@ -498,25 +508,25 @@ function foldInspect() {
   const label = `Clock ${t} · line at reader ${m.chips[6].raw[t]&1}`
   html("bus",svg(path(`M8 ${mid}H${width-8}`,"wire")+wires,label,tiny?148:85,width))
   const k=t-m.row, selected=m.phase, pc=m.pc
-  const word=m.cells, w=11
-  const steps=seq(28,i=>rect(i*w,29,w-1,27,m.table[word[i]]?"filled":"empty",1))
+  const word=m.cells, w=308/s.pitch
+  const steps=seq(s.pitch,i=>rect(i*w,29,w-1,27,m.table[word[i]]?"filled":"empty",1))
   const upper = m.at(m.sample-s.lag)
   const mark=i=>w*(i+.5)
-  const visible=k>=0&&k<28
+  const visible=k>=0&&k<s.pitch
   const focus=visible?rect(k*w-1,26,w+1,33,"focus",1):""
   const title = (pos,address)=>text(pos,18,"x "+address+" → "+m.table[address],"assembly")
   const arrow=path(`M${mark(selected)} 57l-5 9h10Z`,"fault")
   const track=visible ? `tick ${k} · address ${word[k]}` : `read · bit ${upper.bit}`
-  html("cell-strip",svg(steps+focus+arrow+title(7*w,word[0])+title(20*w,word[14])+
+  html("cell-strip",svg(steps+focus+arrow+title(w*m.first/2,word[0])+title(w*(m.first+s.pitch-1)/2,word[m.first])+
     text(154,83,track,"pulse-time"),`Word ${pc}. Reader selects tick ${selected}, address ${m.selected}`,89,308))
   const at=m.at(t-s.lag)
   const source=m.chips.findIndex(c=>c.oe[t])
   const sink=source<0?"All outputs released.":`Port ${source} pulls low.`
   const sample= t===m.sample?` Capture RX ${m.answer}.`:""
   const heard = m.chips[6].hits[0]
-  const explain=windowName==="marker" ? `Marker arrives at ${heard}. Read 900 clocks later.` :
+  const explain=windowName==="marker" ? `Marker arrives at ${heard}. Read ${m.listen} clocks later.` :
     windowName==="add" ? `Port 5 hears the fourth pulse at ${m.chips[5].hits[0]}.` :
-    windowName==="end" ? `All done after edge ${Math.max(...m.stops)}. Service starts at 2480.` :
+    windowName==="end" ? `All done after edge ${Math.max(...m.stops)}. Service starts at ${m.release}.` :
     at ? `Address ${at.address} at the reader.${sample}` : "No table entry at the reader."
   say("position",sink+" "+explain)
 }
@@ -529,8 +539,8 @@ function foldTrace() {
     `<button type="button" data-window="${id}" aria-pressed="${on(id===windowName)}">${labels[id]}</button>`).join(""))
   if (windowName==="add") return m.pulses.slice(0,4).map((p,i)=>jump(p,"Port "+i)).join("")
   if (windowName==="marker") return jump(m.pulses[4],"Send")+jump(m.chips[6].hits[0],"Hear")
-  if (windowName==="end") return jump(m.stops[6]+1,"Reader done")+jump(scene.cursor,"All done")+jump(2480,"Host")
-  return jump(m.sample,"Sample")+jump(m.row+26,"Tick 26")+jump(m.row+27,"Tick 27")
+  if (windowName==="end") return jump(m.stops[6]+1,"Reader done")+jump(scene.cursor,"All done")+jump(m.release,"Host")
+  return jump(m.sample,"Sample")+jump(m.row+s.pitch-2,"Tick "+(s.pitch-2))+jump(m.row+s.pitch-1,"Tick "+(s.pitch-1))
 }
 
 function cooperate() {
@@ -1168,6 +1178,7 @@ function python() {
     "from collective.parallel import Run, identity", "",
     ...lines, "",
     'print("RX", answer, "expected", rule[x])',
+    'print("At risk", rule.exposed(), "shortest safe width", rule.fastest().pitch)',
     "print(net.budget())",
     "print(identity(traces, net.periods))",
   ]
@@ -1392,6 +1403,17 @@ function flipCell(address) {
 }
 function control(key) {
   if (key==="square") return flipCell(s.x)
+  if (key==="protect" || key==="shorter") {
+    s.pitch=key==="protect" ? m.for_all : (s.pitch===27 ? 28 : 27)
+    windowName="read"
+  }
+  if (key==="witness") {
+    if (!m.exposed.includes(s.x)) s.x=m.exposed[0]
+    s.focus=null
+    s.lag=0
+    s.marker=3
+    windowName="read"
+  }
   if (key==="operand") {s.x^=1; windowName="read"}
   if (key==="mark") {s.marker=s.marker===3?2:s.marker+1; windowName="read"}
   if (key==="clock") { location.hash="clock"; return }
@@ -1477,6 +1499,7 @@ document.addEventListener("change",e=>{
     inspectProgram()
     return
   }
+  if (key==="pitch") windowName="read"
   if (key==="rule") {s.edits=defaults.fold.edits; s.focus=null}
   if (key==="advance") {windowName="grants"; s.port=8}
   if (key.startsWith("row")) {

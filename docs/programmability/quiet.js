@@ -176,10 +176,17 @@ const Quiet = (() => {
             windows:windows(chips,gap,sample,crew,call,s.advance), cards, links, chips, contacts}
   }
 
-  function fold(x, table, lag, marker) {
+  function fold(x, table, lag, marker, pitch=28) {
     const chips = []
     const wait = 4n | pack(1,50) | pack(255,54)
-    const delay = i => stream((7<<i)-1,7<<i)
+    const first = pitch===27 ? 13 : 14, mark = pitch===29 ? 680 : 672
+    const origin = pitch===29 ? 920 : 904, release = 2480+(pitch-28)*64
+    const listen = origin + 23*pitch + first + 10 - mark
+    const weights = list(6,i=>i===0 ? first : pitch<<(i-1))
+    const delay = i => {
+      const w=weights[i], half=w>>1
+      return stream(half-1,w-half)
+    }
     const put = (...ops) => {
       const i=chips.length, count=i===6 ? 1 : bit(x,i)
       const words=ops.concat(2n).map(w=>w.toString(16).padStart(16,"0"))
@@ -189,12 +196,14 @@ const Quiet = (() => {
     put(block(166),wait,delay(1),after(19,1,4))
     put(block(190),wait,delay(2),after(51,1,4))
     put(block(246),wait,delay(3),after(107,1,4))
-    put(block(416),delay(4),after(163,1,4))
+    put(block(mark-256),delay(4),after(163,1,4))
     const low = k => 1-table[k^47]
-    put(block(358),wait,delay(5),block(451),...list(32,j=>pulse(13,13,low(2*j),low(2*j+1))))
-    put(block(291),block(291),wait,block(448),block(448),stream(2,1)|pack(1,35))
+    put(block(358),wait,delay(5),block(origin-453),
+      ...list(32,j=>pulse(first-1,pitch-first-1,low(2*j),low(2*j+1))))
+    const arm=(mark-90)/2, pause=(listen>>1)-2
+    put(block(arm),block(arm),wait,block(pause),block(listen-pause-4),stream(2,1)|pack(1,35))
     const links=list(7,j=>[list(6,i=>[i,0,i===4 && j===6 ? marker : lag]),[]])
-    return {cards:chips,links,chips:clock(chips,links,2480)}
+    return {cards:chips,links,chips:clock(chips,links,release),first,weights,listen,release}
   }
 
   return {run,decode,fold}

@@ -45,9 +45,11 @@ def options():
     p.add_argument("--extra", type=int, help="extend the gap before rise 25 by 0–64 clocks")
     p.add_argument("--ready", type=int, help="assert DOUT ready at tick 256–840 (default 600)")
     opt.add_argument("--fold", nargs="?", const="tour", metavar="BITS",
-                     help="six local bits on one wire, e.g. 010010, or omit BITS for the three edits")
+                     help="six local bits on one wire, e.g. 010010, or omit BITS for edits and timing repair")
     p.add_argument("--truth", metavar="RULE", help="for --fold BITS, greater, equal, parity, carry, majority,"
                    " or 16 hexadecimal digits with answer 0 on the right")
+    p.add_argument("--pitch", choices=("27", "28", "29", "auto"),
+                   help="clocks per answer pair (default 28) or choose for every input and marker 0–3")
     p.add_argument("--marker", type=int, help="override just the marker tap at the reader (0–3) with --fold BITS")
     opt.add_argument("--repair", nargs=3, metavar=("LEFT", "RIGHT", "ACCEPT"),
                      help="two 6-bit requests and one 4-bit mask, e.g. 110001 111110 0010")
@@ -75,8 +77,8 @@ def options():
     vote_options = (a.style, a.fault, a.wave, a.late)
     clock_options = (a.reader, a.value, a.extra, a.ready)
     custom = a.fold is not None and a.fold != "tour"
-    if not custom and (a.marker is not None or a.truth is not None):
-        p.error("Choose --fold BITS with --truth or --marker")
+    if not custom and any(v is not None for v in (a.marker, a.truth, a.pitch)):
+        p.error("Choose --fold BITS with --truth, --pitch or --marker")
     if a.lag is not None and a.vote is None and a.clock not in NEXT_CONVERSION and not custom:
         p.error("Choose a single --fold, --clock or --vote case with --lag")
     if a.clock not in NEXT_CONVERSION and any(x is not None for x in clock_options):
@@ -106,7 +108,7 @@ def options():
         if custom:
             x, = masks([a.fold], [6])
             lag = 2 if a.lag is None else a.lag
-            table = demo_fold.parse("greater" if a.truth is None else a.truth)
+            table = demo_fold.parse("greater" if a.truth is None else a.truth, a.pitch or "28")
             a.fold = [demo_fold.Trial(x, table, lag, lag if a.marker is None else a.marker)]
         elif a.all or a.fold == "tour":
             a.fold = demo_fold.tour()

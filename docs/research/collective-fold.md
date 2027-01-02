@@ -706,3 +706,81 @@ axioms. This choice ranks the three programs
 only. A compiler allowed to specialize the
 entire algorithm to a restricted domain might
 even emit a constant.
+
+### Try a failure and a timing repair
+
+Open the [one-wire editor](../programmability/index.html#fold).
+The comparison has four exposed inputs at 28
+clocks, 0, 18, 36 and 54. Choose **Show a
+failure**, then **Fix timing**. The chip now
+gets the right bit under exactly the delays
+that made it wrong. The START counts, wires,
+number of instructions and host work are the
+same. The instruction contents and the time
+of service change. Try parity or edit a square
+to see the list change.
+
+```sh
+python3.12 -B scripts/demo-programs.py --fold --prove
+python3.12 -B scripts/demo-programs.py --fold 010010 --lag 0 --marker 3 --pitch auto --prove
+python3.12 -B scripts/check-collective.py --suite fold_pitch --tag FRESH
+python3.12 -B scripts/check-program-display.py --fold-grid 29
+```
+
+The [Python](../../scripts/collective/fold.py)
+method `rule.fastest()` checks a whole rule.
+Pass a known domain of inputs to narrow that
+question. The default width without auto is
+still 28. Set it explicitly to 27, 28 or 29.
+The [pin check](../../scripts/collective/fold_pins.py)
+uses a separate calculation, including the
+return clock. Pass the [preserved gate
+inputs](collective-protocols.md#replay) to the
+third command for the optional comparison.
+
+* `fold-width-unit-01..02` passed seven tests.
+  186,624 calculations over three widths, 64
+  inputs, five independent lags 0–2 and the
+  marker 0–3. No simulator for that count.
+* At `853e2b2c` the new `fold-pitch-pins-01`
+  ran 11 cold trials on 27 and 29. Executable
+  Lean bank, RTL and zero-delay functional
+  gates agreed, including every busy and drive
+  check. 965,412 chip edges per model. Shared
+  result digest `a481a8e722b7593b9b2455b4cbe69d72c7509e3cc67dcad667e107c86decd5dd`,
+  383.616 s total. The 27-clock
+  comparisons on inputs 18 and 19
+  reversed the expected answers. Both
+  reversed back at 29. Input 17 illustrates
+  a different address returning the right bit.
+  `show-fold-pitch-quote-01` also checked all
+  22 installed cases across both suites as
+  Lean instances, with a literal delay matrix.
+* `show-fold-pitch-01` passed the seven-case
+  tour. 614,068 directly connected RTL chip
+  edges. 8.7 s here, 12.7 s with warm proofs.
+  `show-fold-pitch-audit-01` compared all fields
+  of the five old rows and matched six of the
+  seven whole traces to bank runs, with the
+  same safe marker difference described above.
+  12,468 / 12,532 / 12,596 elapsed clocks
+  from cold, 21,811 active port clocks each.
+* `show-browser-23` exercised the editor offline
+  at seven widths, 72 excerpts and 63 distinct
+  exports across the demo. `show-fold-grid-W-01`
+  checked 1,088 model settings per width W.
+  `show-fold-author-02-63..72` and
+  `show-fold-export-02` matched all ten edited
+  CLI trials with proofs and the corresponding
+  exported Python files, 876,792 edges per path.
+  `show-fold-auto-01` passed three choices and
+  three argument rejections. The high bit alone
+  needed only 27. `show-display-fold-pitch-01..03`
+  compared the browser traces and pins against
+  the tours, edits and automatic choices.
+
+Repeat the original eleven comparisons with
+`--suite fold_six`, same one-million-edge and
+ten-minute limits per backend, and recheck
+the saved proof examples. Preserve all the
+old receipts separately.

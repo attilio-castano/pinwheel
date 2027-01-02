@@ -345,7 +345,8 @@ const Pinwheel = (() => {
     return {rounds,replies,identified}
   }
 
-  function fold({x,rule="greater",edits="0000000000000000",lag=2,marker=2}) {
+  function fold({x,rule="greater",edits="0000000000000000",lag=2,marker=2,pitch=28}) {
+    if (![27,28,29].includes(pitch)) throw Error("Expected 27, 28 or 29 clocks per pair")
     const decide = k => {
       const a=k&7, b=k>>3, weight=bits(k,6).split("1").length-1
       return {greater:a>b,equal:a===b,carry:a+b>=8,parity:weight%2,majority:weight>=4}[rule]
@@ -353,7 +354,13 @@ const Pinwheel = (() => {
     const change = BigInt("0x"+edits)
     const table = list(64,k=>Number(decide(k)) ^ Number(change>>BigInt(k)&1n))
     const word = hex(table.reduce((v,d,i)=>v|(BigInt(d)<<BigInt(i)),0n))
-    const {cards,links,chips} = compiler.fold(x,table,lag,marker)
+    const {cards,links,chips,first,weights,listen,release}=compiler.fold(x,table,lag,marker,pitch)
+    // The risk calculation never supplies a value to the instruction interpreter.
+    const slip = (width,k) => width===27 ? k^1 : width===28 ? k|1 : k
+    const exposed = width => list(64,k=>k).filter(k=>table[k]!==table[slip(width,k)])
+    const widths = [27,28,29].map(w=>({w,risk:exposed(w)}))
+    const risk = widths.find(u=>u.w===pitch).risk
+    const for_input = widths.find(u=>!u.risk.includes(x)).w, for_all = widths.find(u=>!u.risk.length).w
     const pulses = chips.slice(0,5).map(c=>c.oe.indexOf(1))
     const stops = chips.map(c=>c.busy.lastIndexOf(1))
     const store=chips[5], reader=chips[6]
@@ -361,14 +368,14 @@ const Pinwheel = (() => {
     const from=sample-lag, ticks=from-begin
     // On a fetch, the previous word still drives its first level.
     const at = k => {
-      if (k<begin || k>=begin+896) return null
+      if (k<begin || k>=begin+32*pitch) return null
       const pc=store.pc[k]-Number(store.state[k]==="fetch")
       const upper=store.state[k]==="high"
-      return {pc,phase:(k-begin)%28,address:((pc-4)*2+Number(upper))^47,bit:upper?28:22}
+      return {pc,phase:(k-begin)%pitch,address:((pc-4)*2+Number(upper))^47,bit:upper?28:22}
     }
     const {pc,address:selected,phase}=at(from)
-    const cells=list(28,k=>at(begin+(pc-4)*28+k).address)
-    const row=begin+(pc-4)*28+lag
+    const cells=list(pitch,k=>at(begin+(pc-4)*pitch+k).address)
+    const row=begin+(pc-4)*pitch+lag
     function view(start,n,cursor,lines) {
       return {start,cursor,lines:lines.map(([name,i,field="oe"]) =>
         wave(name,n,t=>chips[i][field][start+t]&1))}
@@ -376,11 +383,12 @@ const Pinwheel = (() => {
     const windows = {
       add:view(240,440,pulses[3]+lag,[["Bit 0 OE",0],["Bit 1 OE",1],["Bit 2 OE",2],["Bit 3 OE",3],["At table",5,"raw"]]),
       marker:view(pulses[4]-16,48,reader.hits[0],[["Bit 4 OE",4],["At reader",6,"raw"],["Table OE",5]]),
-      read:view(row-6,41,sample,[["Table OE",5],["At reader",6,"raw"],["RX busy",6,"busy"]]),
-      end:view(1550,931,Math.max(...stops)+1,[["Table OE",5],["At reader",6,"raw"],["RX busy",6,"busy"],["5 busy",5,"busy"]]),
+      read:view(row-6,pitch+13,sample,[["Table OE",5],["At reader",6,"raw"],["RX busy",6,"busy"]]),
+      end:view(1550,release-1549,Math.max(...stops)+1,[["Table OE",5],["At reader",6,"raw"],["RX busy",6,"busy"],["5 busy",5,"busy"]]),
     }
     return {table,word,pulses,stops,begin,sample,ticks,selected,answer,expected:table[x],
-            pc,phase,cells,row,windows,cards,links,chips,at}
+            pc,phase,cells,row,windows,cards,links,chips,at,first,weights,listen,release,pitch,
+            exposed:risk,for_input,for_all}
   }
 
   return {fold, sensor, clock, rate, schedule, alternatives, record, repair, quiet, ballot, relay, bit, bits, identify, rules}

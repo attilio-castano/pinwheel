@@ -15,7 +15,7 @@ SCOPE = {
     "speak": "UART, I2C, SPI and JTAG instruction words",
     "sensor": "Sensor instruction words for both reads in each trial",
     "clock": "Sensor and listener programs, closed Ready execution, RX, delay margin and first collision if any",
-    "fold": "Seven images, six START bits, 42 taps, timings and exact queued bit on the closed Ready circuit",
+    "fold": "Seven images, six START bits, 42 taps, exact queued bit, exposed inputs and choice of timing",
     "repair": "Greedy job, crew and answer specification for the scheduled network",
     "quiet": "Images and selection, plus Ready RX for supported paths and the B1 → B2 slip",
     "identify": "Each transfer and the decoder. RTL separately checks reuse.",
