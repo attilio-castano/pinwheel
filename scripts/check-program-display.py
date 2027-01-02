@@ -3,6 +3,7 @@
 Pass runs of demo-programs.py or the clock suites. With --sensor-grid
 also run all 24 settings in the page, using one new Icarus instance.
 With --clock-grid compare every editable reader with the Python model.
+With --fold-grid compare all one-wire addresses and delay pairs.
 """
 import argparse
 from contextlib import contextmanager
@@ -11,7 +12,7 @@ import json
 from pathlib import Path
 import subprocess
 
-from collective import (demo_clock, dial_trials, echo, parallel, quiet, quiet_images, quiet_pins, quiet_trials,
+from collective import (demo_clock, demo_fold, dial_trials, echo, fold, fold_pins, parallel, quiet, quiet_images, quiet_pins, quiet_trials,
                         receipts, relay, sensor_clock, showcase)
 from collective.seven_pins import ACCEPT
 from collective.toolchain import fresh, inputs, save, tool
@@ -27,7 +28,11 @@ MODEL = Path(__file__).resolve().parents[1] / "docs/programmability/model.js"
 NODE = """
 const model = require(process.argv[1])
 const rows = JSON.parse(require("fs").readFileSync(0, "utf8"))
-console.log(JSON.stringify(rows.map(([name, ...args]) => model[name](...args))))
+console.log(JSON.stringify(rows.map(([name, ...args]) => {
+  if (name !== "foldGrid") return model[name](...args)
+  const {pulses,stops,begin,sample,ticks,selected,answer,expected,pc,phase,word,table,cards} = model.fold(...args)
+  return {pulses,stops,begin,sample,ticks,selected,answer,expected,pc,phase,word,table,images:cards.map(c=>c.words)}
+})))
 """
 
 
@@ -186,6 +191,65 @@ def repair(out, rows):
             rx = signals[-2]  # Last chip in the network is the incoming adapter.
             raw = rx.column(19)
             columns(w["result"], [(raw, 1), (raw, 0), (rx.column(14, True), 0)])
+
+
+def fold_grid():
+    """Check every input × displayed delay pair, each named rule and each possible edit."""
+    total = 0
+    for name, table in demo_fold.NAMED.items():
+        cases = [(lag, marker, 0) for lag in range(3) for marker in range(4)] if name == "greater" else [(0, 2, 0)]
+        if name == "greater":
+            cases.append((0, 2, 1))
+        for lag, marker, swap in cases:
+            requests = [("foldGrid", dict(x=x, rule=name, edits=f"{swap<<x:016x}", lag=lag, marker=marker))
+                        for x in range(64)]
+            for x, data in enumerate(display(*requests)):
+                altered = fold.Table(table.word ^ (swap << x))
+                plan = fold_pins.forecast(x, (lag, lag, lag, lag, marker, lag))
+                selected = plan["selected"]
+                pc = 4+(selected ^ 47)//2
+                same(f"{name} {lag} {marker} {x}", data, dict(
+                    **plan, answer=altered[selected], expected=altered[x], pc=pc, phase=plan["ticks"] % 28,
+                    word=f"{altered.word:016x}", table=[altered[j] for j in range(64)],
+                    images=[[f"{w:016x}" for w in c.words] for c in altered.images()]))
+                total += 1
+    same("complete table grid", total, 1088)
+    print(f"PASS  {total:,} one-wire programs, address and delay settings")
+
+
+def one_wire(out, rows):
+    """Include pre-START and every raw, output and BUSY pin up to service."""
+    groups = {}
+    for r in rows:
+        groups.setdefault(r["directory"], []).append(r)
+    for name, group in groups.items():
+        with reader(out / name / "replay") as read:
+            for r in group:
+                table = fold.Table(int(r["word"], 16))
+                run = demo_fold.Trial(r["x"], table, r["lag"], r["marker"]).install()
+                signals = read(run)
+                same("trace", parallel.identity(signals, run.job.periods), r["trace"])
+                edits = table.word ^ fold_pins.GREATER.word
+                m, = display(("fold", dict(x=r["x"], edits=f"{edits:016x}", lag=r["lag"], marker=r["marker"])))
+                same("links", m["links"], r["wires"])
+                for key in ("word", "pulses", "stops", "begin", "sample", "ticks", "selected", "answer", "expected"):
+                    same(key, m[key], r[key])
+                same("word", m["pc"], 4+(r["selected"] ^ 47)//2)
+                same("tick in word", m["phase"], r["ticks"] % 28)
+                same("square", m["cells"][m["phase"]], r["selected"])
+                for i, (card, chip, tr) in enumerate(zip(m["cards"], m["chips"], signals, strict=True)):
+                    same("words", card["words"], r["images"][i])
+                    same("START", card["count"], r["counts"][i])
+                    for key, k in (("raw", 19), ("oe", 16), ("busy", 14)):
+                        same(f"{i} {key}", chip[key], list(tr.column(k, k != 19)[:fold.CLOSE+1]))
+                channels = {
+                    "add": [(0, 16), (1, 16), (2, 16), (3, 16), (5, 19)],
+                    "marker": [(4, 16), (6, 19), (5, 16)],
+                    "read": [(5, 16), (6, 19), (6, 14)],
+                    "end": [(5, 16), (6, 19), (6, 14), (5, 14)],
+                }
+                for window, terms in channels.items():
+                    columns(m["windows"][window], [(signals[i].column(k, k != 19), 0) for i, k in terms])
 
 
 def autonomous(out, rows):
@@ -360,9 +424,12 @@ def main():
     p.add_argument("runs", type=Path, nargs="*")
     p.add_argument("--sensor-grid", metavar="FRESH_TAG")
     p.add_argument("--clock-grid", action="store_true")
+    p.add_argument("--fold-grid", action="store_true")
     args = p.parse_args()
-    if not args.runs and not args.sensor_grid and not args.clock_grid:
-        p.error("Give a replay directory or use --sensor-grid or --clock-grid")
+    if not args.runs and not args.sensor_grid and not args.clock_grid and not args.fold_grid:
+        p.error("Give a replay directory or use --sensor-grid, --clock-grid or --fold-grid")
+    if args.fold_grid:
+        fold_grid()
     if args.clock_grid:
         clock_grid()
     for out in args.runs:
@@ -377,6 +444,9 @@ def main():
         if "clock" in r:
             clock(out, r["clock"])
             tested.append("clock-only listener")
+        if "fold" in r:
+            one_wire(out, r["fold"])
+            tested.append("one-wire lookup and all pins")
         if "quiet" in r:
             autonomous(out, r["quiet"])
             tested.append("22-chip programs and all pins")

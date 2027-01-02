@@ -381,3 +381,64 @@ tap. The earlier safe edge case delayed it
 at every port. They agree on all quoted
 timings and bits but have different input
 histories. No new gate claim for this variant.
+
+### Page comparison
+
+Compare the new one-wire editor with
+Python on each of the 64 inputs at each
+of 12 delay pairs. Add the four other
+presets on all inputs and every single
+square edit. 1,088 browser model runs,
+18,895,296 chip ticks in one local partition
+under the finite comparison limits. Include
+every word, sample time, selected address,
+busy deadline and answer. Separately compare
+pin histories through state 2480 with the
+connected RTL trials above. Exercise the
+proof and exported Python for the same
+edits under the short showcase limits.
+
+The [one-wire editor](../programmability/index.html#fold)
+assembles and interprets the words. The
+formula and the address have no path to
+the result except through those words
+and START counts. Use the arrow keys
+inside the table and Enter to change
+one square. Inspect an enable in its
+64-bit instruction and all 28 ticks of
+a pair. The arrow marks the read and the
+outline follows the movable trace cursor.
+
+* `show-browser-20` caught an attempt to
+  display repair crew data for the new
+  table. 21 passed after isolating the
+  controls. Inspection showed a missing
+  wire color. 22 checks the visible bus,
+  arrow keys, 69 excerpts, 60 distinct
+  Python files, the seven viewport widths
+  and all 2,187 vote layouts offline.
+* `show-fold-grid-01` passed all 1,088 cases.
+  `show-display-fold-01` checked the pins
+  of the three command-line runs and
+  earlier short route. `show-fold-author-01`
+  ran the seven new edits as separate
+  commands with RTL and proof.
+  `show-display-fold-02` matched all 2,481
+  pre-edge values of each drive enable,
+  raw input and busy signal per device and
+  the four displayed trace windows in each
+  of these trials. `show-fold-export-01`
+  ran the seven exported Python files as
+  separate programs. Each matched the
+  command's answer and complete trace
+  digest. The log names the corresponding
+  local `bench-*` pin directories.
+
+```sh
+python3.12 -B scripts/check-program-display.py --fold-grid
+python3.12 -B scripts/check-program-display.py build/collective/NAME
+```
+
+Use a completed demonstration directory
+for NAME. The comparison uses Node.js.
+The page itself just needs a browser.

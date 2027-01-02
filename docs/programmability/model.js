@@ -345,7 +345,45 @@ const Pinwheel = (() => {
     return {rounds,replies,identified}
   }
 
-  return {sensor, clock, rate, schedule, alternatives, record, repair, quiet, ballot, relay, bit, bits, identify, rules}
+  function fold({x,rule="greater",edits="0000000000000000",lag=2,marker=2}) {
+    const decide = k => {
+      const a=k&7, b=k>>3, weight=bits(k,6).split("1").length-1
+      return {greater:a>b,equal:a===b,carry:a+b>=8,parity:weight%2,majority:weight>=4}[rule]
+    }
+    const change = BigInt("0x"+edits)
+    const table = list(64,k=>Number(decide(k)) ^ Number(change>>BigInt(k)&1n))
+    const word = hex(table.reduce((v,d,i)=>v|(BigInt(d)<<BigInt(i)),0n))
+    const {cards,links,chips} = compiler.fold(x,table,lag,marker)
+    const pulses = chips.slice(0,5).map(c=>c.oe.indexOf(1))
+    const stops = chips.map(c=>c.busy.lastIndexOf(1))
+    const store=chips[5], reader=chips[6]
+    const begin=store.pc.indexOf(4)+1, sample=reader.samples[0], answer=reader.rx[0]
+    const from=sample-lag, ticks=from-begin
+    // On a fetch, the previous word still drives its first level.
+    const at = k => {
+      if (k<begin || k>=begin+896) return null
+      const pc=store.pc[k]-Number(store.state[k]==="fetch")
+      const upper=store.state[k]==="high"
+      return {pc,phase:(k-begin)%28,address:((pc-4)*2+Number(upper))^47,bit:upper?28:22}
+    }
+    const {pc,address:selected,phase}=at(from)
+    const cells=list(28,k=>at(begin+(pc-4)*28+k).address)
+    const row=begin+(pc-4)*28+lag
+    function view(start,n,cursor,lines) {
+      return {start,cursor,lines:lines.map(([name,i,field="oe"]) =>
+        wave(name,n,t=>chips[i][field][start+t]&1))}
+    }
+    const windows = {
+      add:view(240,440,pulses[3]+lag,[["Bit 0 OE",0],["Bit 1 OE",1],["Bit 2 OE",2],["Bit 3 OE",3],["At table",5,"raw"]]),
+      marker:view(pulses[4]-16,48,reader.hits[0],[["Bit 4 OE",4],["At reader",6,"raw"],["Table OE",5]]),
+      read:view(row-6,41,sample,[["Table OE",5],["At reader",6,"raw"],["RX busy",6,"busy"]]),
+      end:view(1550,931,Math.max(...stops)+1,[["Table OE",5],["At reader",6,"raw"],["RX busy",6,"busy"],["5 busy",5,"busy"]]),
+    }
+    return {table,word,pulses,stops,begin,sample,ticks,selected,answer,expected:table[x],
+            pc,phase,cells,row,windows,cards,links,chips,at}
+  }
+
+  return {fold, sensor, clock, rate, schedule, alternatives, record, repair, quiet, ballot, relay, bit, bits, identify, rules}
 })()
 
 if (typeof module !== "undefined") module.exports = Pinwheel

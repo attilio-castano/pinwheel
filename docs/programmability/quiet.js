@@ -1,4 +1,4 @@
-// The quiet layout uses a small subset of Ready. Assemble local words,
+// The repair and the one-wire table use a subset of Ready. Assemble local words,
 // wire the chips and clock them. No job, crew or expected bit enters a step.
 "use strict"
 const Quiet = (() => {
@@ -76,7 +76,7 @@ const Quiet = (() => {
   function device(c) {
     const ops = c.words.map(decode)
     let phase="idle", index=0, left=c.count, ticks=0, sink=0, active=false
-    const hist = {raw:[], oe:[], busy:[], pc:[], state:[], hits:[], rx:[]}
+    const hist = {raw:[], oe:[], busy:[], pc:[], state:[], hits:[], rx:[], samples:[]}
     function snapshot() {
       hist.oe.push(sink)
       hist.busy.push(Number(active))
@@ -93,13 +93,14 @@ const Quiet = (() => {
         active=false; sink=0; phase=reason
       }
       function high() {
-        if (row.rx) hist.rx.push(bit(sampled,row.pin))
+        if (row.rx) { hist.rx.push(bit(sampled,row.pin)); hist.samples.push(t-2) }
         ticks=row.high
         phase="high"
       }
       switch (phase) {
         case "fetch":
           if (row.op===2) halt("completed")
+          else if (row.op===4) { phase="waiting"; ticks=row.budget; sink=row.a }
           else if (row.op===1 && !left) index++
           else { phase="boundary"; sink=row.a }
           break
@@ -114,8 +115,11 @@ const Quiet = (() => {
           else high()
           break
         case "waiting":
-          if ((sampled & row.mask)===row.value) { hist.hits.push(t-2); high() }
-          else if (!--ticks) halt("timeout")
+          if ((sampled & row.mask)===row.value) {
+            hist.hits.push(t-2)
+            if (row.op===4) { index++; phase="fetch" }
+            else high()
+          } else if (row.budget && !--ticks) halt("timeout")
           break
         case "high":
           if (--ticks) break
@@ -127,9 +131,9 @@ const Quiet = (() => {
     return {snapshot,tick,hist}
   }
 
-  function clock(cards, links) {
+  function clock(cards, links, until=580) {
     const chips = cards.map(device)
-    for (let t=0; t<=580; t++) {
+    for (let t=0; t<=until; t++) {
       // Even a zero-delay path sees only the pre-edge snapshot.
       for (const c of chips) c.snapshot()
       const level = line => +!line.some(([i,p,d])=>bit(chips[i].hist.oe[t-d],p))
@@ -172,6 +176,27 @@ const Quiet = (() => {
             windows:windows(chips,gap,sample,crew,call,s.advance), cards, links, chips, contacts}
   }
 
-  return {run,decode}
+  function fold(x, table, lag, marker) {
+    const chips = []
+    const wait = 4n | pack(1,50) | pack(255,54)
+    const delay = i => stream((7<<i)-1,7<<i)
+    const put = (...ops) => {
+      const i=chips.length, count=i===6 ? 1 : bit(x,i)
+      const words=ops.concat(2n).map(w=>w.toString(16).padStart(16,"0"))
+      chips.push({count,words})
+    }
+    put(delay(0),after(163,1,4))
+    put(block(166),wait,delay(1),after(19,1,4))
+    put(block(190),wait,delay(2),after(51,1,4))
+    put(block(246),wait,delay(3),after(107,1,4))
+    put(block(416),delay(4),after(163,1,4))
+    const low = k => 1-table[k^47]
+    put(block(358),wait,delay(5),block(451),...list(32,j=>pulse(13,13,low(2*j),low(2*j+1))))
+    put(block(291),block(291),wait,block(448),block(448),stream(2,1)|pack(1,35))
+    const links=list(7,j=>[list(6,i=>[i,0,i===4 && j===6 ? marker : lag]),[]])
+    return {cards:chips,links,chips:clock(chips,links,2480)}
+  }
+
+  return {run,decode,fold}
 })()
 if (typeof module !== "undefined") module.exports = Quiet

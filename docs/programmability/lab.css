@@ -295,3 +295,39 @@ footer {border-top:1px solid var(--line); flex-wrap:wrap; padding:20px 0 36px; f
 .proof-choice label {display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:500}
 .proof-choice input {appearance:auto; margin:0; accent-color:var(--teal); width:17px; height:17px; cursor:pointer}
 .proof-choice span {color:#384f4e; font-size:14px; flex:1 1 340px}
+
+/* One bus, then the logical table and the physical pulse side by side. */
+.fold {width:100%; container-type:inline-size; --wire:#50706e}
+#edit-label {font:12px/1.4 var(--mono); margin-top:10px; color:var(--muted)}
+.literal mark {background:var(--gold); color:var(--navy); border-radius:2px}
+.fold .white-t {font:600 15px var(--sans); fill:white}
+.lookup {display:grid; grid-template-columns:minmax(207px,43%) 1fr; align-items:center; gap:7%;
+  padding:14px 3% 6px}
+.truth {display:grid; grid-template-columns:repeat(9,minmax(0,1fr)); gap:3px; font:500 13px var(--mono)}
+.truth span {display:grid; place-items:center; font-size:12px; color:var(--muted)}
+.truth span:first-child {font-size:11px}
+.truth button {position:relative; border:1px solid #c0d2ca; border-radius:3px;
+  background:#fafaf4; min-height:23px; aspect-ratio:1; width:100%}
+.truth button[aria-pressed=true] {color:white; background:var(--teal); border-color:var(--teal)}
+.truth .flipped::after {content:""; position:absolute; right:0; top:0; border:4px solid transparent;
+  border-top-color:#edaa34; border-right-color:#edaa34}
+.truth button.asked {outline:1px dashed var(--red); outline-offset:0}
+.truth button.picked {outline:2px solid var(--red); outline-offset:1px}
+.truth button:hover,.truth button:focus-visible {background:var(--gold); color:var(--navy); border-color:var(--navy)}
+.cell-view {min-width:0}
+.cell-view p {font-size:14px; line-height:1.45; color:#375455; margin-top:12px}
+.cell-view b {color:var(--red)}
+.literal {font:500 clamp(14px,3cqw,19px)/1.5 var(--mono); margin:4px 0 13px}
+#cell-strip .pulse-time {font-size:16px}
+@container (max-width:490px) {
+  .lookup {gap:5%; padding-inline:0}
+  .truth {gap:2px}
+  .cell-view p {font-size:13px}
+}
+@container (max-width:410px) {
+  .lookup {grid-template-columns:1fr; gap:19px}
+  .truth {width:min(100%,290px); margin:auto}
+  .cell-view {text-align:center; width:min(100%,300px); margin:auto}
+  .cell-view p {margin-top:6px}
+  .literal {margin:0 0 8px}
+}

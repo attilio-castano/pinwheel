@@ -8,6 +8,7 @@ const defaults = {
   speak: {id: "hx711", setting: "B32", low: 4},
   design: {setting:"A64",value:-123455,fit:true,bound:1,extra:1,lag:0,first:4,pitch:4,count:4,reference:"timer"},
   clock: {setting:"A128",value:-123456,reader:"three",extra:0,lag:0},
+  fold: {x:18,focus:null,rule:"greater",edits:"0000000000000000",lag:0,marker:2},
   cooperate: {left: 49, right: 62, book: "3067420", accept: 2, layout:"quiet", late:false, port:13},
   identify: {layout:"quiet",advance:0,trial:1,port:8,accept:2,book:"3067420",late:false},
   relay: {pulse:27, idle:0, trial:0, style:"relay", late:0, listen:true},
@@ -26,6 +27,9 @@ const intros = {
     "Connect a team of chips", "cooperate"],
   cooperate: ["The reply is <em>an address.</em>",
     "Two providers schedule six jobs. The first vacancy calls a repair crew. One edge names both the job and its crew. The host reads only the final bit.",
+    "Try a whole truth table on one wire", "fold"],
+  fold: ["One wire, <em>any rule.</em>",
+    "Six chips know one bit each. A seventh stores the answer. Break a tie by changing an input, a single square of the table or the delay on one tap.",
     "Give one chip permission to lie", "survive"],
   survive: ["One chip <em>can lie.</em>",
     "Seven devices vote on two shared wires. Take control of one driver and see what the others decide while the host is silent.",
@@ -72,6 +76,7 @@ function readout(...rows) {
     `<div class="${style}"><div class="tag">${label}</div><strong>${value}</strong><small>${sub}</small></div>`).join(""))
 }
 function proofScope() {
+  if (folding()) return "Seven programs, 42 delays, exact pulse times and stored answer, including the late marker."
   if (watching()) return "Both uploads, retained bits, table lookup, delay limit and first collision if one exists."
   if (act==="speak") return "Only the uploaded instruction words. The wire behavior is checked in RTL."
   if (relaying()) return "Agreement and handoff for this layout. Both trials through release and relaunch."
@@ -410,19 +415,139 @@ function circuit() {
   return svg(stage, `Pinwheel and ${peer.peer}. ${peer.pins.map(p=>p+" "+levelAt(p)).join(", ")}`,182,w)
 }
 
+const folding = () => activeKey==="fold"
+const predicates = {greater:"k % 8 > k // 8",equal:"k % 8 == k // 8",carry:"k % 8 + k // 8 >= 8",
+  majority:"k.bit_count() >= 4",parity:"k.bit_count() % 2"}
+
+function foldView() {
+  m=Pinwheel.fold(s)
+  const {answer,expected,selected,sample,pc,phase}=m
+  const wrong=answer!==expected, missed=s.x!==selected
+  say("mode",s.marker===3?"Outside 0–2 clocks":"Word model")
+  say("language","Edit bits or squares")
+  say("circuit-title","7 chips · 1 pulled-up wire")
+  code([`x = ${mask("x",6,"Port ")}`,
+    `base = ${fn("Table.of")}(`,`    lambda k: ${choose("rule","Truth table",Object.keys(predicates),k=>predicates[k])})`,
+    `flips = ${lit("0x"+s.edits)}`,`rule = ${fn("Table")}(base.word ^ flips)`,"",
+    `lag, marker = ${choose("lag","Other taps in clocks",span(3))}, ${choose("marker","Marker delay in clocks",span(4))}`,
+    `def ${fn("tap")}(i, j):`,`    if (i, j) == (4, 6):`,`        return marker`,`    return lag`,
+    `net = rule.${fn("install")}(x, lag=tap)`,`traces = ${fn("pins")}(Run(net))`,`answer = ${fn("read")}(traces, net)`])
+  html("help","The right three bits give A, the left three give B. Click a square to edit one answer. Changing the formula clears the edits.")
+  html("actions",action("operand","Flip bit 0")+action("square","Flip answer")+
+    action("mark",s.marker===3?"Undo tick":"Add 1 tick"))
+  const focus = s.focus ?? s.x
+  const address = i => `Word ${4+((i^47)>>1)} · bit ${i&1?22:28}`
+  const rows=seq(8,b=>`<span>${b}</span>`+seq(8,a=>{
+    const i=8*b+a, v=m.table[i], changed=Number(BigInt("0x"+s.edits)>>BigInt(i)&1n)
+    const title=`A ${a}, B ${b} · address ${i} · ${v} · ${address(i)}`+(changed?" · edited":"")
+    return `<button type="button" data-cell="${i}" tabindex="${i===focus?0:-1}" aria-label="${title}" title="${title}" aria-pressed="${on(v)}"
+      class="${i===selected?"picked":""} ${i===s.x?"asked":""} ${changed?"flipped":""}">${v}</button>`
+  }))
+  html("drawing",`<div class="fold">
+    <div id="bus"></div>
+    <div class="lookup">
+      <div class="truth" role="group" aria-label="Edit 64 answers by row B and column A">
+        <span title="B down, A across">B╲A</span>${seq(8,i=>`<span>${i}</span>`)}${rows}
+      </div>
+      <div class="cell-view">
+        <div class="tag">Read · ${address(selected)}</div>
+        <div class="literal">${Array.from(m.cards[5].words[pc],(c,i)=>i===(selected&1?10:8)?`<mark>${c}</mark>`:c).join("")}</div>
+        <div id="cell-strip"></div>
+        <p>${missed?`A late marker selects <b>${selected}</b> instead of ${s.x}.`:
+          `At clock ${sample}, the reader sees address <b>${selected}</b>.`}
+          ${phase===27?"The last tick replays the first answer.":`Tick ${phase} of 0–27. The last tick repeats the first answer.`}</p>
+        <div id="edit-label">A ${focus&7} · B ${focus>>3} · ${address(focus)}</div>
+      </div>
+    </div></div>`)
+  readout(["Question",`${s.x&7}, ${s.x>>3}`,`A, B · want ${expected}`],
+    ["Address",selected,missed?"Expected "+s.x:"Word "+pc,missed?"red":""],
+    ["Stored","RX "+answer,wrong?"Wrong · completed":`Read at ${sample}`,wrong?"red":"teal"])
+  const table = m.cards.map(({words,count},i)=>`<details><summary>Port ${i} · ${words.length} words · START ${count}</summary>${hexWords(words)}</details>`).join("")
+  const d = 10+s.marker-5*s.lag
+  notes(wrong?"Every chip finishes. The answer is wrong.":missed?"Different address, same answer":"Let six delays select a bit",[
+    `Ports 0 to 3 send short pulses, each waiting for the previous one except the first. A one in START adds 14, 28, 56 or 112 clocks. Port 5 hears the fourth pulse and shifts the entire table by another 448 clocks if its bit is one.`,
+    `Port 4 moves a separate marker by 224 clocks. The reader samples 900 clocks after hearing it. Your table starts at ${m.begin}, reaches the reader at ${m.begin+s.lag} and is ${m.ticks} clocks old at the sample.`,
+    `A later table moves the address backward. A later marker moves it forward. Put answer x at slot <code>x ^ 47</code> to account for those signs. Here slot ${s.x^47} gets offset ${d} of 0–13. Only 0–12 are safe for both halves of a word.`,
+    `With all other taps at zero, change the marker delay from two to three. The circuit behaves exactly as if bit 0 were set. ${missed?"Follow the red square.":"Try the tie at A = B = 2."}`,
+  ],"Inspect the seven programs",paragraph(
+    `Truth table <code>${m.word}</code>. Bit x holds the answer to x. In the table image the first pulse is instruction 4, counting from zero.`,
+    `One square changes one enable bit. Address ${s.x} uses word ${4+((s.x^47)>>1)}, bit ${s.x&1?22:28}. Zero pulls the bus low. A new rule requires reloading port 5.`)+table,
+  ["One common clock, aligned STARTs and seven parallel host ports. Six output zeros feed input zero on every chip. Input one stays high. The model assigns a fixed whole-clock delay to each of the 42 paths.",
+   "66 words in total. The longest upload takes 9,311 clocks. No TX. The host is idle from 245 through 2479, then checks and releases all devices and reads one bit. 89 commands and 21,811 active port clocks. From cold through release, 12,532 clocks.",
+   "If a processor already knows all six bits, use one local lookup. Here each owner supplies one bit. The shared wire carries the calculation all the way to an ordinary receive queue. It also exposes timing information."],
+  ['The <a href="../../Pinwheel/Collective/SingleBusClosed.lean">Lean proof</a> covers all 2⁶⁴ rules with any assignment of delays 0–2. It also characterizes the extra tick on the marker tap. It starts from installed images.',
+   'The page clocks a small instruction model. The replay below checks public RTL pins through upload, execution, readout and release. The <a href="../research/collective-fold.md">study</a> records selected functional gate replays. Real pull-ups, skew and pad delays need measurement.'],
+  `--fold ${bits(s.x,6)} --truth ${m.word} --lag ${s.lag} --marker ${s.marker}`,
+  "The run writes <code>Check.lean</code>. The proof covers the selected program even when timing makes the stored bit wrong.")
+}
+
+function foldInspect() {
+  const tiny=el("drawing").clientWidth < 515
+  const mid=tiny?74:78, width=tiny?382:650
+  const wires=seq(7,i=>{
+    const down=tiny && i>3
+    const x=tiny ? (down ? 94+97*(i-4) : 47+96*i) : 47+92*i
+    const y=down ? 2*mid-56 : 3
+    const c=m.chips[i], on=c.oe[t]&1, tapped=!(c.raw[t]&1)
+    const label=i===6?"Read":i===5?"Table":i===4?"Mark":"Bit "+i
+    const info=i===6? (t<=m.sample?"t "+m.sample:"RX "+m.answer) : "+"+((14<<i)*m.cards[i].count)
+    return path(`M${x} ${down?y:56}V${mid}`,on?"sink":"wire")+rect(x-38,y,76,53,on?"active":tapped?"chosen":"part",5)+
+      text(x,y+21,label,on?"white-t":"assembly")+text(x,y+42,info,on?"etched":"route-label")+
+      `<circle class="${on?"filled":"part"}" cx="${x}" cy="${mid}" r="3.3"/>`
+  })
+  const label = `Clock ${t} · line at reader ${m.chips[6].raw[t]&1}`
+  html("bus",svg(path(`M8 ${mid}H${width-8}`,"wire")+wires,label,tiny?148:85,width))
+  const k=t-m.row, selected=m.phase, pc=m.pc
+  const word=m.cells, w=11
+  const steps=seq(28,i=>rect(i*w,29,w-1,27,m.table[word[i]]?"filled":"empty",1))
+  const upper = m.at(m.sample-s.lag)
+  const mark=i=>w*(i+.5)
+  const visible=k>=0&&k<28
+  const focus=visible?rect(k*w-1,26,w+1,33,"focus",1):""
+  const title = (pos,address)=>text(pos,18,"x "+address+" → "+m.table[address],"assembly")
+  const arrow=path(`M${mark(selected)} 57l-5 9h10Z`,"fault")
+  const track=visible ? `tick ${k} · address ${word[k]}` : `read · bit ${upper.bit}`
+  html("cell-strip",svg(steps+focus+arrow+title(7*w,word[0])+title(20*w,word[14])+
+    text(154,83,track,"pulse-time"),`Word ${pc}. Reader selects tick ${selected}, address ${m.selected}`,89,308))
+  const at=m.at(t-s.lag)
+  const source=m.chips.findIndex(c=>c.oe[t])
+  const sink=source<0?"All outputs released.":`Port ${source} pulls low.`
+  const sample= t===m.sample?` Capture RX ${m.answer}.`:""
+  const heard = m.chips[6].hits[0]
+  const explain=windowName==="marker" ? `Marker arrives at ${heard}. Read 900 clocks later.` :
+    windowName==="add" ? `Port 5 hears the fourth pulse at ${m.chips[5].hits[0]}.` :
+    windowName==="end" ? `All done after edge ${Math.max(...m.stops)}. Service starts at 2480.` :
+    at ? `Address ${at.address} at the reader.${sample}` : "No table entry at the reader."
+  say("position",sink+" "+explain)
+}
+
+function foldTrace() {
+  const labels={add:"Pulses",marker:"Marker",read:"Lookup",end:"Finish"}
+  if (!Object.hasOwn(labels,windowName)) windowName="read"
+  scene=m.windows[windowName]
+  html("windows",Object.keys(labels).map(id=>
+    `<button type="button" data-window="${id}" aria-pressed="${on(id===windowName)}">${labels[id]}</button>`).join(""))
+  if (windowName==="add") return m.pulses.slice(0,4).map((p,i)=>jump(p,"Port "+i)).join("")
+  if (windowName==="marker") return jump(m.pulses[4],"Send")+jump(m.chips[6].hits[0],"Hear")
+  if (windowName==="end") return jump(m.stops[6]+1,"Reader done")+jump(scene.cursor,"All done")+jump(2480,"Host")
+  return jump(m.sample,"Sample")+jump(m.row+26,"Tick 26")+jump(m.row+27,"Tick 27")
+}
+
 function cooperate() {
   const quiet = s.layout==="quiet", short = s.layout==="public"
   const coverage = s.book==="1111110" && s.accept===8
-  if (!probing()) m = quiet ? Pinwheel.quiet(s) : Pinwheel.repair({...s,direct:short})
-  const choices = seq(7,k=>`${k?",":""}<select class="row" data-key="row${k}" aria-label="Crew mask for ${k===6?"all covered":"job "+k}">`+
-    seq(8,i=>`<option${i===Number(s.book[k])?" selected":""}>${i}</option>`)+"</select>")
-  html("presets", preset("quiet","Quiet · 22",quiet&&!probing())+preset("identify","Program B2",probing())+
+  if (!probing() && !folding()) m = quiet ? Pinwheel.quiet(s) : Pinwheel.repair({...s,direct:short})
+  html("presets", preset("quiet","Quiet · 22",quiet&&!probing())+preset("fold","One wire · 7",folding())+
+    preset("identify","Program B2",probing())+
     preset("flow","Scheduled · 63",s.layout==="flow")+
     preset("direct","Public table · 48",short)+preset("coverage","All covered?",coverage))
+  if (folding()) return foldView()
   say("mode",s.late?"Outside 0–2 clocks":quiet?"Word model":"Timing model")
   say("language","Edit digits")
   say("circuit-title",quiet?"22 chips · 10 nets":short?"48 chips · 21 nets":"63 chips · 28 nets")
   if (probing()) return identify()
+  const choices = seq(7,k=>`${k?",":""}<select class="row" data-key="row${k}" aria-label="Crew mask for ${k===6?"all covered":"job "+k}">`+
+    seq(8,i=>`<option${i===Number(s.book[k])?" selected":""}>${i}</option>`)+"</select>")
   code([`a = ${mask("left",6,"Provider A job ")}`,`b = ${mask("right",6,"Provider B job ")}`,`q = ${mask("accept",4,"Accept crew ")}`,
     `rows = (${choices})`, "",
     `job = ${fn("forward")}(providers(a, b))`,`book = ${fn("Directory")}(3, rows)`,
@@ -960,6 +1085,8 @@ function inspect(tick) {
       j<24 ? `Data pulse ${j+1} of 24. The peer changes DOUT one tick after the rise.` :
       `Rise ${j+1} selects the next conversion. ${s.setting} takes ${m.rises.length} rises in total.` :
       `Edge ${fmt(t)} of 22,323. Inputs and drives immediately before the edge.`)
+  } else if (folding()) {
+    foldInspect()
   } else if (act === "cooperate") {
     if (s.layout==="quiet") inspectProgram()
     html("drawing",probing()?timingDiagram():pipeline())
@@ -986,6 +1113,8 @@ function trace(k) {
         (s.setting==="A64"?jump(m.rise+24,"Rise 27"):jump(m.rise,"Rise 25"))
       if (m.rating.covered && s.setting==="A64" && m.listener<m.rise+24) k ??= m.listener
     }
+  } else if (folding()) {
+    jumps = foldTrace()
   } else if (job) {
     windowName = windowName in m.windows ? windowName : "job"
     scene = m.windows[windowName]
@@ -1014,7 +1143,7 @@ function trace(k) {
     }
   }
   html("jumps",jumps)
-  say("trace-title",watching()?"Script clocks":job ? (s.layout==="quiet"?"Clocks":"Slow clocks") : speech ? (m.rises ? "From DOUT ready" : "Public trace") : "From START")
+  say("trace-title",watching()||folding()?"Script clocks":job ? (s.layout==="quiet"?"Clocks":"Slow clocks") : speech ? (m.rises ? "From DOUT ready" : "Public trace") : "From START")
   t = k ?? scene.cursor
   layout()
 }
@@ -1033,6 +1162,15 @@ function excerpt(node) {
 
 function python() {
   const lines = excerpt(el("code"))
+  if (folding()) return [
+    "from collective.bench import pins",
+    "from collective.fold import Table, read",
+    "from collective.parallel import Run, identity", "",
+    ...lines, "",
+    'print("RX", answer, "expected", rule[x])',
+    "print(net.budget())",
+    "print(identity(traces, net.periods))",
+  ]
   if (watching()) return [
     "from collective.bench import watch",
     "from collective.sensor_clock import Reader, Trial", "",
@@ -1145,7 +1283,7 @@ function render(preserve=false) {
   const open = attr ? `[data-${attr}="${old.dataset[attr]}"]`+
     (old.dataset.bit !== undefined?`[data-bit="${old.dataset.bit}"]`:"") : null
   s = states[activeKey]
-  const [title, lead, next, link] = intros[watching() ? activeKey : act]
+  const [title, lead, next, link] = intros[watching() || folding() ? activeKey : act]
   document.querySelectorAll("nav a").forEach(a => {
     if (a.hash === "#"+act) a.setAttribute("aria-current","page")
     else a.removeAttribute("aria-current")
@@ -1159,7 +1297,7 @@ function render(preserve=false) {
   if (!designing()) html("alternatives","")
   if (act === "speak") watching() ? clockReader() : speak()
   if (act === "cooperate") {
-    say("lead",s.layout==="quiet" ? lead :
+    say("lead",folding() || s.layout==="quiet" ? lead :
       "Two providers schedule six jobs. The host sends data on a fixed schedule. Each reply selects what happens next without an intermediate host read.")
     cooperate()
   }
@@ -1172,7 +1310,7 @@ function navigate() {
   const hash = location.hash.slice(1)
   if (!Object.hasOwn(states,hash) && act) return
   activeKey = Object.hasOwn(states,hash) ? hash : "speak"
-  act = watching() ? "speak" : activeKey==="identify" ? "cooperate" : relaying() ? "survive" : activeKey
+  act = watching() ? "speak" : (folding() || activeKey==="identify") ? "cooperate" : relaying() ? "survive" : activeKey
   windowName = hash==="identify" ? "grants" : "job"
   for (const d of document.querySelectorAll("details")) d.open = false
   render()
@@ -1188,13 +1326,16 @@ function select(key) {
     if (watching()) { location.hash="speak"; return }
   }
   if (act === "cooperate") {
-    if (key === "identify") {
+    if (key === "fold") {
+      if (!folding()) { location.hash="fold"; return }
+      windowName="read"
+    } else if (key === "identify") {
       if (!probing()) { location.hash="identify"; return }
       windowName="grants"
     } else {
       if (key === "coverage") Object.assign(states.cooperate,{book:"1111110",accept:8,left:63,right:63,late:false})
       else Object.assign(states.cooperate,{layout:key==="direct"?"public":key,late:false})
-      if (probing()) { location.hash="cooperate"; return }
+      if (probing() || folding()) { location.hash="cooperate"; return }
       windowName="job"
     }
   }
@@ -1243,7 +1384,16 @@ function editReader(key) {
     clockInput(key==="alias-a"?c.a:c.b)
   }
 }
+function flipCell(address) {
+  s.focus=address
+  s.edits=(BigInt("0x"+s.edits) ^ (1n<<BigInt(address))).toString(16).padStart(16,"0")
+  windowName="read"
+  render()
+}
 function control(key) {
+  if (key==="square") return flipCell(s.x)
+  if (key==="operand") {s.x^=1; windowName="read"}
+  if (key==="mark") {s.marker=s.marker===3?2:s.marker+1; windowName="read"}
   if (key==="clock") { location.hash="clock"; return }
   if (watching()) {
     if (designing()) editReader(key)
@@ -1304,6 +1454,7 @@ document.addEventListener("click",e=>{
     }
   }
   if (d.do) control(d.do)
+  if (d.cell!==undefined) flipCell(Number(d.cell))
   if (d.mask) {
     const edit=1<<Number(d.bit)
     s[d.mask]^=edit
@@ -1326,6 +1477,7 @@ document.addEventListener("change",e=>{
     inspectProgram()
     return
   }
+  if (key==="rule") {s.edits=defaults.fold.edits; s.focus=null}
   if (key==="advance") {windowName="grants"; s.port=8}
   if (key.startsWith("row")) {
     const k=Number(key.slice(3))
@@ -1333,6 +1485,25 @@ document.addEventListener("change",e=>{
   } else s[key]=typeof s[key]==="number" ? Number(value) : typeof s[key]==="boolean" ? value==="true" : value
   if (activeKey==="survive" && (s.fault===s.late || s.fault===0)) s.late=0
   render()
+})
+el("drawing").addEventListener("keydown",e=>{
+  const id=e.target.dataset.cell
+  if (id===undefined) return
+  const i=Number(id)
+  const delta={ArrowRight:1, ArrowLeft:-1, ArrowUp:-8, ArrowDown:8}[e.key]
+  if (!delta) return
+  e.preventDefault()
+  const next=delta%8 ? (i&56) | ((i+delta)&7) : (i+delta)&63
+  el("drawing").querySelector(`[data-cell="${next}"]`).focus({preventScroll:true})
+})
+el("drawing").addEventListener("focusin",e=>{
+  const id=e.target.dataset.cell
+  if (id===undefined) return
+  const i=Number(id)
+  s.focus=i
+  el("drawing").querySelector("[data-cell][tabindex='0']").tabIndex=-1
+  e.target.tabIndex=0
+  say("edit-label",`A ${i&7} · B ${i>>3} · Word ${4+((i^47)>>1)} · bit ${i&1?22:28}`)
 })
 document.addEventListener("input", e=>{
   if (e.target.id !== "wave") return
