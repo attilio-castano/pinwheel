@@ -136,6 +136,7 @@ ALL = (SHORT + LARGE + TIMESTAMPS + BOOKING + CATALAN + FRONTS + ALIGNMENTS
        + VETO + RELATIONS + TURNS + CONTEXTS + OPTIONS + SKEW + STATISTICS + ALLOCATION + HALL
        + TIMED + TEAM + ADDRESS + OVERLAP + TALLY + STAGES + CADENCE + ARBITRATION + ADMISSIONS
        + REVIVAL + HANDOFF + SWITCH + PRIORITY + DUPLEX + DEADLINES + STANDING + PANEL + OPPORTUNITY + FLOW
-       + INTERACTIONS + DATES + (quiet_trials.quiet_repair, dial_trials.identify_rules, fold_pins.fold_six))
+       + INTERACTIONS + DATES
+       + (quiet_trials.quiet_repair, dial_trials.identify_rules, fold_pins.fold_six, fold_pins.fold_pitch))
 SUITES = {f.__name__: f for f in ALL}
 require(len(SUITES) == len(ALL), "Repeated network suite")
