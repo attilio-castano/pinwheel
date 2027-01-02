@@ -359,3 +359,56 @@ in this fragment. The table summarizes Lean
 rules over actual `Ready.step` executions.
 Local `show-clock-proof-06..12` build through
 `SensorTrain` and check dependencies.
+
+### Who supplies the clock?
+
+[Loop.connected and transmit](../../Pinwheel/Collective/SensorLoop.lean)
+close the sender circuit. Set t = 0 at the
+acceptance of START. For every signed 24-bit
+pattern, setting, nonnegative ready time d
+and free generation-1 [initial state](../../Pinwheel/Collective/SensorLive.lean)
+with an available tag and initially low
+observed clock, **exactly one DOUT history**
+is consistent with the two machines. This
+includes either initial state of each input
+sampler. Prior queue contents are replaced
+by START. The unused raw pin reads high.
+
+* The [digital peer](../../Pinwheel/Collective/SensorPeer.lean)
+  sees a count of *previous* rising edges.
+  It holds high before d. Thereafter count
+  zero gives low, 1 through 24 supply the
+  bits in order, and 25 or more gives high.
+  The next mode is unknown to this peer.
+* Supply a [candidate trace](../../Pinwheel/Collective/SensorSource.lean)
+  to each compiled program. From the
+  [body](../../Pinwheel/Collective/SensorBody.lean)
+  derive rise one at d + 4, a six-high,
+  four-low train and all 24 bits in RX.
+  FETCH at d + 244 already drives high.
+  The final guard in A128 tests the data
+  from d + 243. An old one gives a hit.
+  An old zero gives **two misses**, then
+  a hit from d + 245. Each extra
+  [select pulse](../../Pinwheel/Collective/SensorTail.lean)
+  contributes eight high and four low,
+  so later guards always hit immediately.
+  [Transmit](../../Pinwheel/Collective/SensorTransmit.lean)
+  gives the entire pin history and retained
+  successful read through any idle suffix.
+* Feed the resulting clock back to the peer.
+  It returns the proposed data at every tick.
+  Two different solutions would have a first
+  difference, but the peer sees the same
+  earlier rises there. [Edges.selected](../../Pinwheel/Collective/SensorEdges.lean)
+  counts exactly 25, 26 or 27 rises at and
+  after completion.
+
+The active replay script numbers clocks from
+the start of the START frame. Subtract **90**
+from both its ready index and the trace clock
+to use the theorem. A raw input may change on
+any clock in Ready. The one-tick clock-to-data
+response is a specific digital peer assumption.
+These proofs stop at the installed Ready image.
+Local builds `show-clock-proof-13..20`.

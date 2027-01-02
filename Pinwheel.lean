@@ -882,6 +882,14 @@ import Pinwheel.Collective.SensorCell
 import Pinwheel.Collective.SensorCapture
 import Pinwheel.Collective.SensorCycle
 import Pinwheel.Collective.SensorTrain
+import Pinwheel.Collective.SensorSource
+import Pinwheel.Collective.SensorBody
+import Pinwheel.Collective.SensorTail
+import Pinwheel.Collective.SensorTransmit
+import Pinwheel.Collective.SensorPeer
+import Pinwheel.Collective.SensorLive
+import Pinwheel.Collective.SensorLoop
+import Pinwheel.Collective.SensorEdges
 import Pinwheel.Collective.SevenEcho
 import Pinwheel.Collective.SevenEchoTest
 import Pinwheel.Collective.SevenEchoTail
