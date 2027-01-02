@@ -124,7 +124,8 @@ def trial(runner, name, s, values, delays=(), *, source=None, wrong=False):
     if certified:
         r.check(s, inputs, lag)
     frames = [[(t, req.packet) for t, req, _ in plan.frames] for plan in fixed.plans]
-    report.update(periods=fixed.periods, target=s.target, inputs=inputs, logical=logical,
+    report.update(rx_port=len(traces)-1,
+                  periods=fixed.periods, target=s.target, inputs=inputs, logical=logical,
                   certified=certified, shifts=list(lag.values()), width=w, period=s.clock.period,
                   origins=[s.origin(i) for i in range(len(s.units))],
                   offsets=[u.offsets for u in s.units], taps=[u.inputs for u in s.units],

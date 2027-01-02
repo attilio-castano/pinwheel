@@ -16,7 +16,7 @@ from .flow_return_pins import trial as chain
 def paired(a, b, field, mask, owner=None):
     """Check constant equipment, service, host timing and all except one request bit."""
     for key in ("programs", "boot", "commands", "service", "wall", "nets", "release",
-                "tx_bits", "rx_bits", "periods", "shifts"):
+                "tx_bits", "rx_bits", "rx_port", "periods", "shifts"):
         require(a[key] == b[key], f"Different {key}")
     changes = []
     for i, (u, v) in enumerate(zip(a["frames"], b["frames"], strict=True)):
@@ -36,7 +36,7 @@ def paired(a, b, field, mask, owner=None):
                 require(left.rx_valid == 1 and replace(left, data=1-left.data) == right,
                         "Unexpected returned information")
                 replies.append((i, j))
-    require(replies == [(len(a["packets"])-1, 1)], "Expected one changed RX bit")
+    require(replies == [(a["rx_port"], 1)], f"Unexpected changed RX positions {replies}")
 
 
 def date_sources(runner):

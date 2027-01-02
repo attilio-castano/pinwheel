@@ -324,3 +324,61 @@ passed five connected source cases, including the
 second request, a detector serving two layers, an
 all-served answer and simultaneous START times.
 Proceed to the full source pilot with fresh tags.
+
+### A reader need not be last
+
+`language-dates-source-01` at `49b6fb33` passed the
+first three suites. The paired check in `return_jobs`
+then raised `Expected one changed RX bit`. The check
+assumed that the last device was the reader. In the
+[one-job reproduction](../../scripts/collective/flow_date_cases.py)
+use `forward(Pair(Jobs((0,), k), Jobs((0,), 0)))`
+for k=0 and 1, query mask 2. The only changed
+reply is packet index 1 on port 16. Port 17 is
+the adapter. Local `language-days-port-01` retains
+the failure. Compute and record the reader's
+installed position in both backends. Require
+that **only** its RX bit changes and keep all
+earlier checks. The reproduction passes in
+`language-days-port-02`. Rerun the whole pilot
+as `language-dates-source-02` with the same
+limits. Require the three saved suites to match
+apart from this new position field.
+
+### A single program as a control
+
+[One program](../../scripts/collective/flow_date_rivals.py)
+keeps the original jobs. Elect the first missing
+job by letting each gap silence all later gaps
+including a last sentinel. At that slot each crew
+listens if unavailable. Use the same election on
+the remaining crews. When only crew 1 matters,
+stop after 1. No crew has to publish an address.
+The original two providers and individual crews
+can still set their bits independently.
+
+```sh
+PYTHONPATH=scripts python3.12 -B -m collective.flow_date_rivals
+python3.12 -B -m unittest test.test_collective_flow_date_rivals
+```
+
+| Six jobs | Chips | Fast / slow | Nets | Words | TX bits | Commands | Service | Wall |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Three programs, retire | 63 | 24 / 39 | 28 | 144 | 1,675 | 379 | 92,993 | 2,690 |
+| Three programs, preserve | 81 | 30 / 51 | 34 | 174 | 2,089 | 475 | 116,549 | 2,690 |
+| One program, preserve | 75 | 26 / 49 | 28 | 150 | 4,015 | 454 | 111,467 | 2,367 |
+| One through crew 1 | 69 | 24 / 45 | 26 | 138 | 3,323 | 418 | 102,629 | 2,311 |
+
+Wall counts slow clocks from cold reset through
+release. Service sums active frame lengths in
+their own port clocks. All prices include one
+RX bit. The first row saves service and TX
+relative even to the shorter comparison. It
+costs more elapsed time and two more nets.
+If keeping the registers matters, the single
+program looks particularly good. Its two-word
+images have shorter cold uploads. No claim of
+optimality. Local `language-rival-price-01` and
+`language-rivals-01`. Raw checks include all
+64 two-crew tables at three addresses, each first
+gap, each question and both layouts.

@@ -66,7 +66,9 @@ def trial(runner, name, link, reader, delays=(), *, wrong=False):
     matches = [c.match for c in contacts]
     votes = [[r.bus[t+4]+2*r.bus[t+6] for t in range(0, 12*len(b.program.slots), 12)]
              for b, r in zip(fixed.blocks, actual, strict=True)]
-    report.update(periods=fixed.periods, frames=frames, shifts=list(map(asdict, fixed.delays)),
+    end = fixed.blocks[-1]
+    report.update(rx_port=end.position+len(end.body.images)-1,
+                  periods=fixed.periods, frames=frames, shifts=list(map(asdict, fixed.delays)),
                   policy=policy, choices=predicted, votes=votes, matches=matches,
                   starts=[c.starts for c in contacts], stops=[t.stops()[0] for t in traces],
                   expected=expected, answer=got, certified=certified, wrong=wrong,
