@@ -305,3 +305,72 @@ subexpression may be needed in many places.
 Do not use the recipe to price an application
 before trying its direct date expression.
 Local `flow-proof-310..312`, standard axioms.
+
+### A gate has to be allowed to run late
+
+For any M > 0 the worst-case fan-in M+1 is exact.
+Even at unlimited fan-in, giving every gate a
+deadline at date M is insufficient. Put k=M−1.
+Consider only these three situations.
+
+| Situation | First | Second | Wanted |
+| --- | ---: | ---: | ---: |
+| Middle | M | M | k |
+| Left | k | M | M |
+| Right | M | k | M |
+
+Every difference is already visible at k.
+[Date.small, Date.high and Date.attainable](../../Pinwheel/Collective/FlowDateCorner.lean)
+prove both lower bounds and attainability.
+If all dates stay ≤ M, every intermediate answer
+must agree with the middle answer on at least
+one of the sides. This is true at the inputs.
+A date below k must be constant by causality.
+
+Suppose the property first fails at a gate. If
+it returns M in the middle, some child supplies
+k there. That child supplies k on at least one
+side too, excluding the required k on that side.
+If it returns k in the middle, it must return M
+on each side. A child that supplies k on the left
+cannot do so in the middle. Its middle answer must
+be M, so it must send M on the right as well.
+But a gate receiving M cannot return M. This
+proves the invariant. Every gate of fan-in ≤ M
+automatically meets the too-early deadline.
+
+The obstruction is a **temporary date**. It
+applies even when delays, logic and copies are
+free within the term language. One extra date
+always suffices on inputs also bounded by M.
+
+### The exact price of waiting for the future
+
+Ask for F(x)+d and interpret the output against
+an origin d dates later. Let I(x,y) be the first
+date on which any input distinguishes x from y.
+For a changed input g, the contribution to that
+minimum is the earlier of g(x) and g(y). For
+pairs needing different answers the exact test is
+
+    I(x,y) ≤ d + min(F(x), F(y)).
+
+[Date.wait](../../Pinwheel/Collective/FlowDateWait.lean)
+proves both directions. Hence the least d for
+a finite table is the largest positive deficit,
+zero when there is none. A required pair with
+no distinguishing input is impossible. With
+inputs ≤ N, N−1 dates always suffice for N
+positive and the task determined by its inputs.
+The two alternatives N−1 and N on a single
+input, to be reported as 0 and 1, require
+that entire delay.
+
+This is the price of shifting the whole output
+in the **date language**. It does not optimize
+the per-level latency, number of levels, physical
+width or service. The construction can use
+fan-in d+M+1. One should also try a different
+presentation of the data, for instance changing
+which alternative arrives first. Local
+`flow-proof-313..314`, standard axioms.
