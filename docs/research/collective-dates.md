@@ -616,3 +616,121 @@ or resource pressure. The independent raw traces
 also check active contacts, transients and the
 deadlines. A good packet by itself would miss
 these timing errors.
+
+## What it costs to go quiet
+
+[Programs](../../scripts/collective/flow_date_cases.py)
+and [checks](../../test/test_collective_flow_date_cases.py).
+All prices include the equality receiver, cold
+upload and release. One host port per device.
+Service sums frame lengths over ports. Wall
+takes the maximum duration on parallel ports.
+All devices here use the same clock. Each case
+has **zero payload TX**, one RX bit and a
+private count in every named input's START.
+
+| Problem, installation | Chips | Nets | Words | Commands | Service | Sample | Wall |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 64 offers, timed START | 66 | 2 | 197 | 397 | 97,271 | 894 | 2,769 |
+| 64 offers, quiet | 66 | 2 | 264 | 464 | 113,686 | 1,049 | 3,027 |
+| 48 colors, timed START | 49 | 47 | 236 | 385 | 94,331 | 600 | 2,965 |
+| 48 colors, quiet | 49 | 47 | 297 | 446 | 109,276 | 755 | 3,467 |
+| 48 colors, separate copies | 600 | 553 | 1,799 | 3,601 | 882,251 | 600 | 2,475 |
+| Copies, quiet | 600 | 553 | 2,466 | 4,268 | 1,045,666 | 755 | 2,977 |
+
+Samples are after boot. In a quiet installation
+every START frame ends at tick 245, before any
+input date. All host ports are deselected until
+the release schedule. Silent rows move waiting
+time from the installer to the program. Both
+copies and reuse pay that cost. Only the quiet
+version with reuse is in the full replay for
+these two examples. The rest are installation
+prices, with raw checks in the clock tests.
+Local `language-days-price-01`.
+
+**Permutation.** Let each of 64 owners name a
+slot in 0…63. Is every slot occupied exactly
+once? Wire all 64 pulses together. Ask whether
+the first gap is 64. No counts or multiplicities
+are needed on the shared line. A duplicate must
+leave a gap because there are exactly 64 offers.
+Change owner 2 from 2 to 6. START count 3
+becomes 7. The response pulse moves from 1,043
+to 299 and the active-low RX bit from 0 to 1.
+The gate allows five ticks per incoming wire,
+one on the last. All are charged in this pair.
+
+Directly reporting the offers takes just 384
+raw bits. A host that knows them already should
+mark 64 bits of scratch space and test for
+coverage. Even a direct one-bit presence test
+per date works in 64 shared binary slots if
+the endpoints can synchronize and sample them.
+The date gate replaces that receiver loop
+with one wait. Its 12-tick date spacing and
+high fan-in are real costs. A host choosing the
+probe time based on a known answer could trivially
+save work but would be doing the computation.
+
+**Coloring.** For a path with edges to the two
+preceding vertices, choose the first color
+absent from their colors. Change the two initial
+colors from (0,1) to (0,2). The final result
+moves from 2 to 1. Since each result is at most
+two, the 46 gate levels accumulate at most four
+ticks of pulse displacement with two ticks per
+edge. The nominal output origin is 720. A serial
+three-date scan at each level alone would take
+1,656 ticks. The quiet bank takes 460 ticks from
+the first origin to the last. That comparison
+is against barrier synchronization. A processor
+with the two seeds can exploit the period of
+three for distinct seeds, and needs none of
+these wires. Use the path to **stress timing
+and fanout**, not to claim a faster coloring
+algorithm.
+
+A local answer is sent again on a second pad
+at 45 vertices. Each of these spends two more
+rows on the 10, 7, 10 sequence. This saves 551
+devices relative to the same scheduler restricted
+to simultaneous reuse. Shorter images with
+copies finish cold boot 490 ticks sooner here.
+The two-layer equality example also exercises
+this use of one detector at two different stages.
+Replaying the date number in a model would miss
+the physical two-pad constraint. No claim of a
+minimum placement.
+
+## First-free replay
+
+At `547afe33`, `language-dates-pins-01` finished in
+1,650.216 seconds. All five reports matched
+byte for byte between RTL and the guard-03
+zero-delay netlist. Digest
+`357d0eb8f8e525109b71ead8daaed41976edd7cbc360d44f2ca67a414727d2ad`.
+The regenerated traces match `language-dates-source-02`
+above. 24 cases and 2,676,693 chip edges per model.
+Apart from mode and simulator partitions, every
+report field agrees with that pilot. The
+initial tag `language-dates-01` was already used
+for tests. The runner refused it before work
+started. Keep both tags and earlier attempts.
+
+| Control | First failure | Expected bit | Read |
+| --- | --- | ---: | ---: |
+| date-seam | Delay the second pulse six ticks. A hole at 1 interrupts coverage up to 2. | 0 | 1 |
+| date-last | The preceding pulse, delayed seven ticks, covers the probe for 1. | 1 | 0 |
+| date-climb | One tick per hop to successively higher dates breaks the climb to 6. | 0 | 1 |
+| return-data | A delay of nine against eight picks job 0 at 433, before the sentinel at 445. | 1 | 0 |
+| return-vote | Two late reply ticks keep 445 but lose the B vote. | 1 | 0 |
+
+All five [controls](../../scripts/collective/flow_date_demos.py)
+have valid transport and **no device fault**.
+The wider window in `return-wide` succeeds.
+For the proofs and the cost of using the date
+again see [the six-job repair](collective-return.md).
+Keep the receipts under `build/collective/`.
+These digital checks close this experiment.
+They give no measured pad or board margin.

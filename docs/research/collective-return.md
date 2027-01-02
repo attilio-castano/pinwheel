@@ -545,3 +545,47 @@ compiler and replaying a bank through its public
 pins are three separate pieces of evidence.
 There is no theorem that the Python installer,
 host trace or netlist refines these hypotheses.
+
+### Costs outside the guard network
+
+A controller that already has the entire input
+can get this answer locally. In a general
+six-job instance two triangular conflict tables
+and request vectors cost 2·(15+6) bits, and
+three seven-entry crew columns cost 21, for
+63 payload bits before framing. If participants
+can compute their own grants, send **two six-bit
+masks**, take the first zero of their union and
+address the crews with three bits. Each can
+return one availability bit. A controller can
+choose the first success. This comparison pays
+for a decision between requests. Both are very
+reasonable implementations with processors.
+
+The three programs remove those intermediate
+reads and the need to distribute computed grants
+or addresses. They pay 1,675 TX bits on 63
+ports even in the smallest tested chain, plus
+image data and command overhead. All 379 commands
+have fixed times. Scheduled transfers continue
+while devices work. A single slow host port could
+not realize the quoted wall times. The 28 signal
+nets comprise 17 private contacts, three relay
+buses and three strobes, two date lines, one meter
+strobe and two policy readout lines. The adapter
+output shares the receiving bus. Host links,
+power, clocks and pull-ups are additional.
+
+The index zero convention matters. Crew 3 is
+fallback. The all-served row sets all ordinary
+eligibility bits to zero and selects the same
+fallback. That one-bit query cannot tell the
+difference between no repair needed and none
+available. A separate row or bit can preserve
+this distinction if a caller needs it.
+
+Both job pairs and all four follow-up controls
+passed [pin replay](collective-dates.md#first-free-replay).
+The two failures at the first join have different
+diagnoses. Inspect the contact time **and** the
+next votes. Only the data failure moves the match.
