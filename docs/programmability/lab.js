@@ -6,6 +6,7 @@ const say = (id, text) => { el(id).textContent = text }
 const {bit, bits} = Pinwheel
 const defaults = {
   speak: {id: "hx711", setting: "B32", low: 4},
+  clock: {setting:"A128",value:-123456,reader:"three",extra:0,lag:0},
   cooperate: {left: 49, right: 62, book: "3067420", accept: 2, layout:"quiet", late:false, port:13},
   identify: {layout:"quiet",advance:0,trial:1,port:8,accept:2,book:"3067420",late:false},
   relay: {pulse:27, idle:0, trial:0, style:"relay", late:0, listen:true},
@@ -15,7 +16,10 @@ const states = Object.fromEntries(Object.entries(defaults).map(([k, s]) => [k, {
 const intros = {
   speak: ["One chip, <em>five languages.</em>",
     "Change the last few clock pulses of a sensor read. The first value stays the same. The next one tells you what you programmed.",
-    "Connect copies of the chip", "cooperate"],
+    "Give the clock a second listener", "clock"],
+  clock: ["Listen to <em>the clock.</em>",
+    "Only the first chip sees the data. At A128 the second chip can still tell an even reading from an odd one. Flip the last bit and watch pulse 25.",
+    "Connect a team of chips", "cooperate"],
   cooperate: ["The reply is <em>an address.</em>",
     "Two providers schedule six jobs. The first vacancy calls a repair crew. One edge names both the job and its crew. The host reads only the final bit.",
     "Give one chip permission to lie", "survive"],
@@ -63,6 +67,22 @@ function readout(...rows) {
   html("readout", rows.map(([label,value,sub="",style=""]) =>
     `<div class="${style}"><div class="tag">${label}</div><strong>${value}</strong><small>${sub}</small></div>`).join(""))
 }
+function proofScope() {
+  if (watching()) return "The two programs, clock pulses, sample times, received bits and decoded label."
+  if (act==="speak") return "Only the uploaded instruction words. The wire behavior is checked in RTL."
+  if (relaying()) return "Agreement and handoff for this layout. Both trials through release and relaunch."
+  if (act==="survive") return "The programs, wiring, raw inputs, drive pins, decision times and local results."
+  if (probing()) return "Each transfer and the decoder. RTL also checks reuse between transfers."
+  return s.layout==="quiet" ? "Installed programs and delays, job, crew, sample time and final queue bit." :
+    "The selected job, crew and answer in the specification. RTL checks this implementation."
+}
+function replayCommand() {
+  const option = el("prove").checked
+  const command = el("command").dataset.args
+  say("command", "python3.12 -B scripts/demo-programs.py "+command+(option ? " --prove" : ""))
+  say("scope",(option?"Lean check · ":"Optional proof · ")+proofScope())
+  say("copied", "")
+}
 function notes(heading, body, wordsTitle, words, price, evidence, command, receipt) {
   say("result", heading)
   html("explain", paragraph(...body))
@@ -70,9 +90,9 @@ function notes(heading, body, wordsTitle, words, price, evidence, command, recei
   html("binary", words)
   html("bill", paragraph(...price))
   html("checks", paragraph(...evidence))
-  say("command", "python3.12 -B scripts/demo-programs.py "+command)
+  el("command").dataset.args = command
   html("receipt", receipt)
-  say("copied", "")
+  replayCommand()
 }
 
 const personalities = {
@@ -112,11 +132,108 @@ const levelAt = (name, fallback=0) => Number(scene.lines.find(l => l.name === na
 function loadImage(id) {
   return [comment(`Image ${names.indexOf(id)} of 4`), ...personalities[id].call, "", "terminal = pending.wait()", "pending.release()"]
 }
+const watching = () => activeKey === "clock"
+function speakChoices() {
+  html("presets",names.map((id,i) =>
+    preset(id, i ? ["","UART","I²C","SPI","JTAG"][i] : "HX711 sensor", s.id === id)).join("")+
+    preset("clock","Tap the clock",watching()))
+}
+
+function clockReader() {
+  m = Pinwheel.clock(s)
+  if (s.setting!=="A128") say("lead","Only the first chip sees the data. Can the second tell which setting comes next? Move the last pulses out of step and try a different reader.")
+  const options = {three:"4, 10, 3", four:"4, 5, 4", wait:"4, 10, 3, align=True",
+                   early:"3, 11, 3", full:"4, 10, 3, prefix=24"}
+  const wait = s.reader==="wait", four = s.reader==="four", right=m.label===m.observed
+  const ambiguous=m.observed==="ambiguous", suffix=m.bits.slice(m.lead)
+  const [tx,rx]=m.images
+  speakChoices()
+  say("mode","Timing model")
+  say("circuit-title","Two Pinwheels")
+  say("language","Edit the gold values")
+  code([comment("Offset, period, samples"),
+    `rx = ${fn("Reader")}(${choose("reader","Clock listener program",Object.keys(options),k=>options[k])})`,
+    `q = ${fn("Trial")}(`,
+    `    "${choose("setting","Next channel and gain",["A128","B32","A64"])}", ${choose("value","Current sensor value",[-123456,-123455,0,1])}, rx,`,
+    `    extra=${choose("extra","Additional delay before pulse 25",[0,1,2,3,4,8,16,32,64])}, lag=${choose("lag","Delay on every pulse",[0,1,2,8,16,32])}`,
+    ")", "", `row = ${fn("watch")}(q)`, 'print(row["bits"], row["observed"])'])
+  html("help","Lag moves every pulse. Extra stretches the gap before pulse 25 at the listener.")
+  const change = !s.extra ? action("break","Try late A64 →") :
+    wait ? (s.extra<64 ? action("stretch","Stretch to +64") : action("normal","Remove WAIT")) :
+    four ? (s.extra===1 ? action("later","Try +2 ticks") : action("sync","Wait for rise 25")) :
+    s.extra===1 ? action("four","Take 4 samples") : action("sync","Wait for rise 25")
+  html("actions", (s.setting==="A128" ? action("flip","Flip last bit") : action("even","Try parity"))+change)
+  readout(["Pulse 25", m.highs[24]+" ticks","high at "+m.begin],
+    ["Second RX",suffix,m.lead?"after 24 ones":"ready by "+m.listener,"binary"],
+    ["Decoder",ambiguous?"?":m.observed,right?"matches":"expected "+m.label,right?"teal":"red"])
+  const method = wait ? "A second WAIT starts looking in the final low gap. It locks to the new rising edge, so extra delay shifts all three tests with it." :
+    four ? "Four tests five clocks apart fit in less time than three ten clocks apart. They tolerate one extra tick. With two, odd can look even and both longer settings give an unknown word." :
+    m.lead ? "Receiving during the first 24 pulses saves a delay instruction. Those 24 ones occupy space in the same queued word." :
+    "Three tests suffice because each answer extends the previous pattern of highs. Two fixed tests on these nested patterns can give at most three answers."
+  const shift = s.extra ? `The listener sees rise 25 at ${m.rise}. `+
+    (right ? "This edit still reaches the intended answer." : ambiguous ?
+     "The nominal decoder has no entry for this word." :
+     `It receives the valid code for ${m.observed} even though the true label is ${m.label}.`) :
+    "The listener uses the first rising edge as its reference, so a constant lag does not change the answer."
+  notes(!right ? (ambiguous?"An unrecognized word":"A valid word, the wrong answer") :
+        wait ? "Wait for the edge again" : four ? "More samples, ten clocks faster" : "The last data bit changes the clock.",
+    [`The first 24 rises shift the reading. On A128 the final wait first sees the last data bit through the two-stage sampler. A one ends pulse 25 after three ticks. A zero keeps it high for five. B32 and A64 add later rises.`,
+     method,shift,
+     "Chip 2 queues the bits. The host reads them later and looks up the label in the nominal table."],
+    `${tx.length} sender words · ${rx.length} listener words`,
+    paragraph("Pinwheel 1 reads the sensor.")+hexWords(tx)+paragraph("Pinwheel 2 never drives a pin.")+hexWords(rx)+
+      paragraph(`START counts 24 and ${m.bits.length}. Raw tests at ${m.times.join(", ")}. RX <code>${m.bits}</code>.`,
+        "Nominal codes"+(m.lead?" after the common prefix":"")+" · "+Object.entries(m.codes).map(([k,v])=>`${k} <code>${v}</code>`).join(" · ")),
+    [`One PD_SCK output feeds the peer and a second chip’s input 0. DOUT reaches only chip 1. The two chips share a clock and launch, each with its own host port. No TX payload. Two RX words.`,
+     `${m.commands} commands including upload. ${fmt(m.service)} active port clocks. The fixed script allows 1,716 ticks for boot and 1,981 for the two transfers in parallel. START is accepted at 90. DOUT is ready at 600. The host is quiet from tick 245 until 1,240.`,
+     "A host already reading DOUT can trivially compute parity. This costs another chip when a second device has access only to the clock."],
+    [`The page predicts levels. Circles mark raw sample times. Lean checks the programs, exact captured bits and retained replies with a digital peer and this delay model. A wrong decode can pass that check.`,
+     'See <a href="../research/collective-clock.md">the timing argument</a> and <a href="../../scripts/collective/sensor_clock.py">the paired fixture</a>. No analog or board timing has been measured.'],
+    `--clock ${s.setting} --value ${s.value} --reader ${s.reader} --extra ${s.extra} --lag ${s.lag}`,
+    "Replays both devices from cold. The listener gets only a delayed copy of the sender’s actual clock pin.")
+}
+
+function clockCircuit() {
+  const small=el("drawing").clientWidth<530
+  const w=small?452:650, a=small?112:142, b=small?98:116, y=50
+  const x1=5, x2=(w-b)/2, x3=w-a-5, joint=(x1+a+x2)/2
+  const a1=x1+a, peer=x2+b, test=m.times.indexOf(t)
+  const pending=m.times.slice(m.lead).map((k,i)=>k+3<=t ? m.bits[m.lead+i] : "·").join("")
+  const arrow=(x,y,side)=>path(`M${x+side*7} ${y-5}l${-side*7} 5 ${side*7} 5`,"wire")
+  const wire=(c,d,edge,label,x,y)=>`<g style="--wire:${colors[c]}">`+
+    path(d,"wire")+edge+text(x,y,label,"wire-name")+"</g>"
+  const status = test>=0 ? "Test "+(test+1)+" of "+m.times.length :
+    t>=m.listener ? "Retained" : t<m.times[0] ? "Waiting" : "Receiving"
+  const stage = chip(x1,y,"Pinwheel 1",s.setting,a,92)+chip(x3,y,"Pinwheel 2",pending,a,92)+
+    rect(x2,y,b,92,"part",6)+text(w/2,94,"HX711","device")+text(w/2,116,"PEER","label-t")+
+    wire(0,`M${x2} 125H${a1}`,arrow(a1+1,125,1),"DOUT",joint,117)+
+    wire(1,`M${a1} 77H${x2}`,arrow(x2-1,77,-1),"PD_SCK",joint,96)+
+    wire(2,`M${joint} 77V28H${(peer+x3)/2}V77H${x3}`,arrow(x3-1,77,-1),
+      "Tap · "+levelAt("Tap"),w/2,19)+
+    `<circle cx="${joint}" cy="77" r="3.6" fill="${colors[1]}"/>`+
+    text(x1+a/2,174,"Bit 0 = "+bit(s.value,0),"label-t")+text(x3+a/2,174,status,"label-t")
+  return svg(stage,`DOUT goes only to Pinwheel 1. PD_SCK goes to the peer and Pinwheel 2. ${status}.`,187,w)
+}
+
+function clockTime() {
+  const i=m.times.indexOf(t), k=m.times.indexOf(t-2)
+  if (i>=0) {
+    const expected = m.miss>=0 && i===m.lead+m.miss ? ` Expected ${m.codes[m.label][m.miss]} for ${m.label}.` : ""
+    return `Sample ${i+1} of ${m.times.length}. Tap is ${m.bits[i]} now.${expected} Chip 2 captures this bit at edge ${t+2}.`
+  }
+  if (k>=0) return `Chip 2 captures the ${m.bits[k]} it saw at ${t-2}. The displayed pins are pre-edge.`
+  if (t<m.begin) return t<604 ? "The sensor goes ready at tick 600. The first rise is at 604." :
+    "Chip 1 clocks 24 bits from DOUT. Chip 2 sees only the clock."
+  if (t===m.begin) return "Rise 25. The final data bit can still affect the width of this pulse."
+  if (t>=m.listener) return "The reader has finished. The host is idle until tick 1,240."
+  if (t<m.rise) return "Chip 2 has yet to see rise 25. The delayed copy arrives at "+m.rise+"."
+  return "The circles mark raw samples on the tap. Chip 2 sees each value two clocks later."
+}
+
 function speak() {
   const edit = s.id === "hx711"
   m = edit ? Pinwheel.sensor(s.setting, s.low) : Pinwheel.record(s.id)
-  html("presets", names.map((id,i) =>
-    preset(id, i ? ["","UART","I²C","SPI","JTAG"][i] : "HX711 sensor", s.id === id)).join(""))
+  speakChoices()
   say("mode", edit ? "Timing model" : "Recorded RTL")
   say("circuit-title", "One Pinwheel")
   say("language", edit ? "Edit the gold values" : "Loaded image")
@@ -143,7 +260,7 @@ function speak() {
         `    data_low_ticks=${choose("low","Clocks low after each bit",span(8,1))}`,")","",
         comment("Read the current 24 bits"),"loaded = host.load(p)","sensor(chip)","read = loaded.submit(bit_count=24)"])
   html("help", `Change the gain or the gap between pulses. The follow-up read always runs A128.`)
-  html("actions", action("setting", "Try "+(s.setting === "B32" ? "A64" : "B32")+" →"))
+  html("actions", action("setting", "Try "+(s.setting === "B32" ? "A64" : "B32")+" →")+action("clock","Tap the clock"))
   readout(["First read","−123,456","24 data pulses"],["Clock rises",m.rises.length,`${i+1} to select ${s.setting}`],
           ["Next read",m.following>0 ? "+"+m.following : "−32","digital test label","teal"])
   notes("The last pulse programs the sensor.",
@@ -702,6 +819,10 @@ function layout() {
       `<text id="value-${r}" x="${left-22}" y="${y+4}" class="channel" text-anchor="end"></text>`+
       path(d,"curve")+`<circle id="dot-${r}" r="4" class="spot"/></g>`
   }
+  if (watching()) for (const k of m.times) if (scene.start<=k && k<=last()) {
+    const i=k-scene.start, y=h*2+19+(scene.lines[2].values[i]==="1"?-8:8)
+    curves+=`<circle class="sample-at" cx="${at(i+.5)}" cy="${y}" r="${Math.min(5,dx*1.7)}" fill="white" stroke="${colors[2]}" stroke-width="2"/>`
+  }
   html("plot", `<svg aria-hidden="true" viewBox="0 0 ${width} ${height}">${ticks}${curves}`+
     `<line id="needle" y1="3" y2="${height-17}"/><path id="head" d="M-5 0H5L0 6Z"/></svg>`)
   el("plot").setAttribute("aria-valuemin",scene.start)
@@ -730,7 +851,10 @@ function inspect(tick) {
   say("time","t "+t)
   document.querySelector("[data-step='-1']").disabled = t === scene.start
   document.querySelector("[data-step='1']").disabled = t === last()
-  if (act === "speak") {
+  if (watching()) {
+    html("drawing",clockCircuit())
+    say("position",clockTime())
+  } else if (act === "speak") {
     html("drawing",circuit())
     const j = m.rises?.findLastIndex(v => v<=t)
     say("position", m.rises ?
@@ -751,7 +875,15 @@ function inspect(tick) {
 function trace(k) {
   const job = act === "cooperate", speech = act === "speak"
   let jumps
-  if (job) {
+  if (watching()) {
+    windowName = windowName in m.windows ? windowName : "tail"
+    scene=m.windows[windowName]
+    html("windows",Object.entries({data:"Data",tail:"Pulse 25",read:"Tests"}).map(([id,label])=>
+      `<button type="button" data-window="${id}" aria-pressed="${on(id===windowName)}">${label}</button>`).join(""))
+    jumps = windowName==="data" ? jump(604,"First")+jump(834,"Last bit") :
+      (windowName==="tail" ? jump(m.begin,"Rise 25") : "")+
+      m.times.slice(m.lead).map(k=>jump(k,k)).join("")
+  } else if (job) {
     windowName = windowName in m.windows ? windowName : "job"
     scene = m.windows[windowName]
     const labels = {grants:probing()?"B2 rule":"Grants",job:"Vacancy",crew:"Crew",result:"Read",cleanup:"Finish"}
@@ -779,7 +911,7 @@ function trace(k) {
     }
   }
   html("jumps",jumps)
-  say("trace-title",job ? (s.layout==="quiet"?"Clocks":"Slow clocks") : speech ? (m.rises ? "From DOUT ready" : "Public trace") : "From START")
+  say("trace-title",watching()?"Script clocks":job ? (s.layout==="quiet"?"Clocks":"Slow clocks") : speech ? (m.rises ? "From DOUT ready" : "Public trace") : "From START")
   t = k ?? scene.cursor
   layout()
 }
@@ -798,6 +930,13 @@ function excerpt(node) {
 
 function python() {
   const lines = excerpt(el("code"))
+  if (watching()) return [
+    "from collective.bench import watch",
+    "from collective.sensor_clock import Reader, Trial", "",
+    ...lines, "",
+    'for r in row["traces"]:',
+    '    print(r["sha256"])',
+  ]
   if (probing()) return [
     "from collective.bench import pins",
     "from collective.dial import DEFAULT, avoid, needs",
@@ -902,7 +1041,7 @@ function render(preserve=false) {
   const open = attr ? `[data-${attr}="${old.dataset[attr]}"]`+
     (old.dataset.bit !== undefined?`[data-bit="${old.dataset.bit}"]`:"") : null
   s = states[activeKey]
-  const [title, lead, next, link] = intros[act]
+  const [title, lead, next, link] = intros[watching() ? "clock" : act]
   document.querySelectorAll("nav a").forEach(a => {
     if (a.hash === "#"+act) a.setAttribute("aria-current","page")
     else a.removeAttribute("aria-current")
@@ -912,7 +1051,7 @@ function render(preserve=false) {
   el("next").href = "#"+link
   html("next",`${next} <span aria-hidden="true">→</span>`)
   document.title = `Pinwheel · ${act[0].toUpperCase()+act.slice(1)}`
-  if (act === "speak") speak()
+  if (act === "speak") watching() ? clockReader() : speak()
   if (act === "cooperate") {
     say("lead",s.layout==="quiet" ? lead :
       "Two providers schedule six jobs. The host sends data on a fixed schedule. Each reply selects what happens next without an intermediate host read.")
@@ -927,14 +1066,21 @@ function navigate() {
   const hash = location.hash.slice(1)
   if (!Object.hasOwn(states,hash) && act) return
   activeKey = Object.hasOwn(states,hash) ? hash : "speak"
-  act = activeKey==="identify" ? "cooperate" : relaying() ? "survive" : activeKey
+  act = watching() ? "speak" : activeKey==="identify" ? "cooperate" : relaying() ? "survive" : activeKey
   windowName = hash==="identify" ? "grants" : "job"
   for (const d of document.querySelectorAll("details")) d.open = false
   render()
   if (hash !== "replay") window.scrollTo(0,0)
 }
 function select(key) {
-  if (act === "speak") s.id=key
+  if (act === "speak") {
+    if (key==="clock") {
+      if (!watching()) location.hash="clock"
+      return
+    }
+    states.speak.id=key
+    if (watching()) { location.hash="speak"; return }
+  }
   if (act === "cooperate") {
     if (key === "identify") {
       if (!probing()) { location.hash="identify"; return }
@@ -972,6 +1118,18 @@ function select(key) {
   render()
 }
 function control(key) {
+  if (key==="clock") { location.hash="clock"; return }
+  if (watching()) {
+    if (key==="flip") s.value^=1
+    if (key==="even") Object.assign(s,defaults.clock)
+    if (key==="break") Object.assign(s,{setting:"A64",reader:"three",extra:1})
+    if (key==="four") s.reader="four"
+    if (key==="later") s.extra=2
+    if (key==="sync") s.reader="wait"
+    if (key==="stretch") s.extra=64
+    if (key==="normal") s.reader="three"
+    windowName="tail"
+  }
   if (key==="fix") Object.assign(s,{pulse:m.r.best,idle:0,trial:0})
   if (key==="park") {
     const change=s.pulse & -s.pulse
@@ -1046,7 +1204,7 @@ document.addEventListener("change",e=>{
     const k=Number(key.slice(3))
     s.book=s.book.slice(0,k)+value+s.book.slice(k+1)
   } else s[key]=typeof s[key]==="number" ? Number(value) : typeof s[key]==="boolean" ? value==="true" : value
-  if (s.fault===s.late || s.fault===0) s.late=0
+  if (activeKey==="survive" && (s.fault===s.late || s.fault===0)) s.late=0
   render()
 })
 document.addEventListener("input", e=>{
@@ -1073,6 +1231,7 @@ plot.addEventListener("keydown",e=>{
                 PageUp:t+10, PageDown:t-10, Home:scene.start, End:last()}
   if (Object.hasOwn(keys,e.key)) {e.preventDefault(); inspect(keys[e.key])}
 })
+el("prove").addEventListener("change", replayCommand)
 el("copy").addEventListener("click",()=>copyText("command","Command"))
 el("copy-program").addEventListener("click",()=>copyText("source","Python"))
 window.addEventListener("hashchange",navigate)

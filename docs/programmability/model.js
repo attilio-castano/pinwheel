@@ -47,10 +47,10 @@ const Pinwheel = (() => {
             words: words.split(" ").map(w => w.padStart(16, "0"))}
   }
 
-  function sensor(setting, low) {
+  function sensor(setting, low, value=-123456) {
     // The sink-to-source polarity is reversed in this image. Count pin edges,
     // including the return to the first phase just before the final wait.
-    const suffix = {A128: [5], B32: [8,3], A64: [8,8,3]}[setting]
+    const suffix = {A128: [value&1 ? 3 : 5], B32: [8,3], A64: [8,8,3]}[setting]
     const words = [hex(0x4000000400004n), hex(0x810480021 + (low-1)*2048),
       ...suffix.slice(1).map(() => hex(0x10481828)), hex(0x314000000480004n), halt]
     const highs = [...Array(24).fill(6), ...suffix]
@@ -60,7 +60,7 @@ const Pinwheel = (() => {
     highs.forEach((width, i) => {
       rises.push(clock.length)
       for (let t = 0; t < width + (gaps[i] ?? 5); ++t) {
-        if (t === 1) last = i < 24 ? bit(-123456, 23-i) : 1
+        if (t === 1) last = i < 24 ? bit(value, 23-i) : 1
         clock.push(Number(t < width))
         data.push(last)
       }
@@ -68,6 +68,57 @@ const Pinwheel = (() => {
     return {words, highs, gaps, rises, start: 0, cursor: rises.at(-1),
             following: {25:128, 26:-32, 27:64}[rises.length],
             lines: [line("PD_SCK", clock), line("DOUT", data)]}
+  }
+
+  // Transmit one ordinary read. Add delay only to the listener.
+  const readers = {
+    three: [4,10,3], early: [3,11,3], four: [4,5,4],
+    full: [4,10,3,24], wait: [4,10,3,0,true],
+  }
+  function clock({setting, value, reader, extra, lag, ready=600}) {
+    const tx = sensor(setting,4,value)
+    const [phase,pitch,n,lead=0,align=false] = readers[reader]
+    const begin = ready+244, rise = begin+lag+extra
+    const origin = align ? rise : begin+lag
+    const times = list(lead+n,i => origin+phase+(i-lead)*pitch)
+    const sender = ready+tx.rises.at(-1)+tx.highs.at(-1)
+    const listener = origin+n*pitch+5
+    const wait = hex(0x14000000000004n)
+    const delay = lead ? [] : [hex(8*(236-(align?4:0)))]
+    const cell = hex(0x800000001+(phase-3)*8+(pitch-phase)*2048)
+    const words = [wait,...delay,...(align?[wait]:[]),cell,halt]
+    const setup = tx.words.length+words.length+2
+    const sent = k => Number(tx.lines[0].values[k-ready] || 0)
+    const tap = k => k<begin+lag ? sent(k-lag) : k<rise ? 0 : sent(k-lag-extra)
+    const data = k => Number(tx.lines[1].values[k-ready] ?? 1)
+    const bits = times.map(tap).join("")
+    const label = setting==="A128" ? (value&1 ? "odd" : "even") : setting
+
+    // The decoder knows only the reader program and the received bits.
+    // For the long program the common 24-bit prefix carries no distinction.
+    const nominal = {odd:[[0,3]], even:[[0,5]], B32:[[0,8],[12,15]], A64:[[0,8],[12,20],[24,27]]}
+    const codes = {}
+    for (const [key,intervals] of Object.entries(nominal)) {
+      codes[key] = list(n,i=>Number(intervals.some(([a,b])=>a<=phase+i*pitch && phase+i*pitch<b))).join("")
+    }
+    const matches = Object.keys(codes).filter(k=>codes[k]===bits.slice(lead))
+    const observed = matches.length===1 ? matches[0] : "ambiguous"
+    const window = (start,end,cursor) => ({start,cursor,lines:[
+      wave("DOUT",end-start,i=>data(start+i)),
+      wave("PD_SCK",end-start,i=>sent(start+i)),
+      wave("Tap",end-start,i=>tap(start+i)),
+      wave("Busy 2",end-start,i=>start+i<listener),
+    ]})
+    const miss = [...bits.slice(lead)].findIndex((b,i)=>b!==codes[label][i])
+    const test = times[lead+Math.max(0,miss)]
+    const windows = {
+      data:window(ready-3,begin+3,ready+4),
+      tail:window(begin-14,Math.max(listener+4,rise+32),test),
+      read:window(origin-6,listener+3,test),
+    }
+    return {reader,lead,label,observed,codes,bits,times,begin,rise,origin,sender,listener,
+            miss,windows,images:[tx.words,words],highs:tx.highs,lows:tx.gaps,
+            commands:setup+8,service:setup*245+1972}
   }
 
   // Each uninterrupted 12-clock slot has separate A and B opportunities.
@@ -240,7 +291,7 @@ const Pinwheel = (() => {
     return {rounds,replies,identified}
   }
 
-  return {sensor, record, repair, quiet, ballot, relay, bit, bits, identify, rules}
+  return {sensor, clock, record, repair, quiet, ballot, relay, bit, bits, identify, rules}
 })()
 
 if (typeof module !== "undefined") module.exports = Pinwheel

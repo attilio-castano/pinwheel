@@ -1295,3 +1295,75 @@ Import study under `build/collective/show-import-*`.
   internal names and theorem bodies.
   It is a regression diagnostic. Lean
   independently checked the declarations.
+
+The [default tour](../../scripts/demo-programs.py)
+with `--prove` in two fresh local fixtures
+gave these times in seconds. Both used
+the same external tools already installed
+here. One sample each, including file
+system effects. The total includes overhead.
+
+| Local fixture | Git input | Local Lean modules | RTL | Library build | Check.lean | Total |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| show-portable-01 | ab8beca4 | 663 | 11.432 | 273.803 | 2.106 | 287.532 |
+| show-portable-02 | 4830ba80 | 118 | 11.007 | 66.070 | 2.327 | 79.492 |
+
+`show-portable-03/run.log` records the comparison.
+All five sets of result rows, RTL inputs
+and tools agreed. The generated Lean inputs
+are byte identical with SHA-256
+`d9ced8bce347e192a7b73b375063767913254aeaab5187651367ec4ccb563bb4`.
+The fixtures start with no Lake output or
+Git directory. Their `input.json` manifests
+name the source blobs.
+
+## From one device to two
+
+Give the [clock reader](collective-clock.md) a
+short path in Act I. A reader should be able to
+change just the low data bit, see the different
+response of pulse 25, and then break and repair
+the listener's predictions. Distinguish the peer
+signal, sender output and delayed observation in
+the trace. Show the actual Python and the cost
+of an extra sample or wait. Preserve the four
+installed personalities and two-read test.
+Offer the proof option from every act with a
+claim specific to each edit. Use the existing
+offline controls, export checks and width sweep.
+Compare predicted timing against the stored
+public pins. Add fresh runs where necessary,
+at most 1,000,000 RTL chip edges per comparison
+and ten minutes apiece. Reuse existing local
+tools under the previous no-network policy.
+
+[Tap the clock](../programmability/index.html#clock)
+now jumps to the first sample differing
+from the true label's nominal code. Change
+only the final data bit, try a late A64,
+take a fourth sample, slip a second tick
+and finally wait for the new rising edge.
+The queued bits are the listener's result.
+Naming them takes a later host lookup.
+
+* `show-browser-15..16` exercised the
+  offline page under Chromium. The latter
+  checked 51 command/excerpt pairs, 42
+  distinct Python files and seven viewport
+  widths. On A64 the two divergences appear
+  at script ticks 868 and 853 respectively.
+* `show-judge-clock-01` records four further
+  cold RTL and Lean edits with the library
+  built. `show-export-09` ran the eight
+  distinct listener exports from 16 under
+  Python, reproducing the two pin digests,
+  bits and label for each of these rows and
+  four from `show-judge-all-01`.
+* `show-display-clock-01..04` developed the
+  page checks. 04 compared those CLI receipts
+  and the saved 32 + 16 pairs from
+  `show-clock-05` and `show-clock-07`, including
+  functional gates. It checks instruction
+  images, timing, costs and pre-edge public
+  levels in the displayed intervals. This
+  is separate from executing Lean and RTL.

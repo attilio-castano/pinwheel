@@ -1,15 +1,17 @@
 """Compare the offline page's small models with public RTL traces.
 
-Pass one or more output directories of demo-programs.py. With --sensor-grid
+Pass runs of demo-programs.py or the two clock suites. With --sensor-grid
 also run all 24 settings in the page, using one new Icarus instance.
 """
 import argparse
 from contextlib import contextmanager
+from hashlib import sha256
 import json
 from pathlib import Path
 import subprocess
 
-from collective import dial_trials, echo, parallel, quiet, quiet_images, quiet_pins, quiet_trials, relay, showcase
+from collective import (dial_trials, echo, parallel, quiet, quiet_images, quiet_pins, quiet_trials,
+                        receipts, relay, sensor_clock, showcase)
 from collective.seven_pins import ACCEPT
 from collective.toolchain import fresh, inputs, save, tool
 from streaming_8x4_jane_street_behavior import DEPTH, EDGE, bridge_source, compile_model
@@ -76,6 +78,48 @@ def sensor(rows, pins=None):
             first = next(i for i, x in enumerate(trial) if x[13] & x[12] & 1)
             start = first+1-r["ready_to_first"]
             columns(m, [([x[12] for x in trial[start-1:]], 0), ([x[16] for x in trial[start:]], 0)])
+
+
+def clock(out, rows):
+    """Compare every displayed tick and every programmed sample of each chip."""
+    models = display(*[("clock", dict(setting=r["setting"], value=r["value"], reader=r["program"],
+                                      extra=r["extra"], lag=r["lag"], ready=r["ready"])) for r in rows])
+    for r, m in zip(rows, models, strict=True):
+        sender, tap = sensor_clock.traces(out / r["directory"])
+        for chip, log in zip((sender, tap), r["traces"], strict=True):
+            same("clock trace", sha256(chip.records).hexdigest(), log["sha256"])
+        for key in ("images", "bits", "observed", "times", "highs", "lows", "sender", "listener",
+                    "commands", "service"):
+            same(key, m[key], r[key])
+        same("true label", m["label"], r["expected"])
+        same("active taps", "".join(str(tap.column(19)[k] & 1) for k in m["times"]), r["bits"])
+        for window in m["windows"].values():
+            columns(window, [(sender.column(19), 0), (sender.column(15, True), 0),
+                             (tap.column(19), 0), (tap.column(14, True), 0)])
+
+
+def clock_suites(out, receipt):
+    """Also accept standalone sensor_clock and sensor_wait comparison runs."""
+    names = receipt["provenance"].get("suites", [])
+    modes = {"sensor_clock": ("watch", 32), "sensor_wait": ("align", 16)}
+    covered = []
+    if not names or not set(names) <= modes.keys():
+        return covered
+    for view, expected in receipt["result_sha256"].items():
+        require(view in ("rtl", "gates"), "Unknown clock model")
+        folder = out / view
+        data = {name: json.loads((folder / (name + ".json")).read_text()) for name in names}
+        same("comparison identity", receipts.identity(data), expected)
+        for name, cases in data.items():
+            prefix, count = modes[name]
+            same("number of trials", len(cases), count)
+            for j, row in enumerate(cases):
+                row["program"] = next(k for k, v in sensor_clock.READERS.items()
+                                      if v == sensor_clock.Reader(**row["reader"]))
+                row["directory"] = f"{prefix}-{j:02d}"
+            clock(folder, cases)
+            covered.append(f"{name} {view} × {count}")
+    return covered
 
 
 @contextmanager
@@ -288,13 +332,16 @@ def main():
         p.error("Give a replay directory or use --sensor-grid")
     for out in args.runs:
         r = json.loads((out / "passed.json").read_text())
-        tested = []
+        tested = clock_suites(out, r) if "result_sha256" in r else []
         if "speak" in r:
             speak(out, r["speak"])
             tested.append("UART to JTAG")
         if "sensor" in r:
             sensor(list(r["sensor"].values()))
             tested.append("sensor widths")
+        if "clock" in r:
+            clock(out, r["clock"])
+            tested.append("clock-only listener")
         if "quiet" in r:
             autonomous(out, r["quiet"])
             tested.append("22-chip programs and all pins")
