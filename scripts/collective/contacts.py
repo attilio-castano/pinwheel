@@ -194,5 +194,5 @@ class Script:
 
     def inspect(self, count):
         """Compute raw times and costs, conditional on each guard passing."""
-        from .calendar import inspect
-        return inspect(self, count)
+        from .calendar import calendar
+        return calendar(self, count, len(self.compile().words))

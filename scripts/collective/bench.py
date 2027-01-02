@@ -50,9 +50,17 @@ def pins(run):
 
 
 def observe(job, *, prove=False):
-    """Run a loaded date program. RX=0 means equality. Check all pins after execution."""
-    from . import demo_checks, demo_dates
-    from .flow_date_pins import inspect
+    """Run a Flow fabric or a loaded date program. Check the pins after execution."""
+    from . import demo_checks
+    from .fabric import Transfer
+
+    if isinstance(job, Transfer):
+        from .fabric_pins import claim, inspect
+        kind = "fabric"
+    else:
+        from .demo_dates import claim
+        from .flow_date_pins import inspect
+        kind = "dates"
 
     out = fresh(f"bench-{time_ns()}")
     print("Local pins in", out, flush=True)
@@ -62,12 +70,27 @@ def observe(job, *, prove=False):
     unchanged(None, None, files, info)
     save(out / "result.json", row)
     checks = demo_checks.Checks()
-    checks.add("dates", demo_dates.claim(job, traces, row))
-    receipt = checks.write(out, {"dates": row})
+    checks.add(kind, claim(job, traces, row))
+    receipt = checks.write(out, {kind: row})
     if prove:
         receipt = demo_checks.prove(out, receipt)
     save(out / "lean.json", receipt)
     return row
+
+
+def certify(*scripts):
+    """Read back Flow declarations and uploads in Lean, without a simulation."""
+    from . import demo_checks, source_check
+
+    out = fresh(f"source-{time_ns()}")
+    print("Local proof in", out, flush=True)
+    programs = [(script, script.compile()) for script in scripts]
+    checks = demo_checks.Checks()
+    checks.add("source", source_check.claim(programs))
+    receipt = checks.write(out, {"source": [image.words for _, image in programs]})
+    result = demo_checks.prove(out, receipt)
+    save(out / "lean.json", result)
+    return result
 
 
 @contextmanager

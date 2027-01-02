@@ -21,6 +21,7 @@ from dataclasses import dataclass, field, replace
 from .checks import natural, require
 from .contacts import Every, Hold, Script, Wait, place, pulse, sinks
 from .dates import Date, Specification, Timing, first_free, nets, probe
+from .fabric import Site, fabric
 
 A, B = 1, 2
 BOTH = A | B

@@ -1,6 +1,8 @@
 -- The first missing date. This entry also works independently of the studies.
 import Pinwheel.Collective
 import Pinwheel.Collective.ReplayDates
+import Pinwheel.Collective.FlowSpread
+import Pinwheel.Collective.ReplayFlow
 
 -- Speak. Programs, samples and the cost of a slower peer.
 import Pinwheel.Collective.SensorCertificate

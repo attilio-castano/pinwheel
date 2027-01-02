@@ -12,6 +12,8 @@ from .toolchain import ROOT
 
 
 SCOPE = {
+    "source": "Flow declarations, decoded timing fields, pin effects, idle and exact image words",
+    "fabric": "Flow readback, taps, unique Ready execution, poll and capture edges, completion and queued RX",
     "speak": "UART, I2C, SPI and JTAG instruction words",
     "sensor": "Sensor instruction words for both reads in each trial",
     "clock": "Sensor and listener programs, closed Ready execution, RX, delay margin and first collision if any",

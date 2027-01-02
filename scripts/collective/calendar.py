@@ -41,10 +41,9 @@ class Calendar:
     retained: Window  # first pre-edge after reaching the explicit terminal
 
 
-def inspect(script, count):
+def calendar(script, count, words):
     """All counts include the fetch and sampler costs. Assume no queue stalls."""
     integer(count, 0, MAX_BITS, "START count")
-    image = script.compile()
     now = Window(0, 0)
     questions = []
     tx = rx = 0
@@ -72,4 +71,4 @@ def inspect(script, count):
                                       now.shifted(at+(times-1)*period, extra=total), fault))
         elapsed = 2 if isinstance(step, Wait) else 1+times*period
         now = now.shifted(elapsed, extra=total)
-    return Calendar(len(image.words), count, tx, rx, tuple(questions), now.shifted(2))
+    return Calendar(words, count, tx, rx, tuple(questions), now.shifted(2))
