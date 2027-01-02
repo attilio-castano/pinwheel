@@ -519,3 +519,48 @@ of every vote. Include a control with an erroneous
 bit even though the host transaction succeeds.
 Small comparison limits as above. Decide connected
 replay separately after the raw and packet pilots.
+
+### An exact tolerance test
+
+Time is integral. A pulse labelled j is active at
+ticks in `[Pj+a, Pj+a+W)`, with a in [0,D]. A
+wire is active whenever any pulse is. Give the
+detector of a gap the interval from D through
+`P(n+1)−1`, inclusive, to test dates zero to n.
+The detector reports success exactly when it
+sees a continuous low throughout that interval.
+
+[Line.continuous](../../Pinwheel/Collective/FlowMetersPulses.lean)
+and [Line.sharp](../../Pinwheel/Collective/FlowMetersWidths.lean)
+give necessary and sufficient conditions for this
+test to work across arbitrary sets of dates and
+delays, for D < P.
+
+    P + D ≤ W      and      W + D < 2P
+
+Consecutive pulses have to meet even with the
+second delayed by D. If they do, a complete run
+has no holes. Test at Pj+P−1. A later pulse is
+too late and every earlier pulse has ended. In
+the other direction, if the second inequality
+fails, use positions 0 and 2. Delay 0 by D and
+leave 2 on time. **Adding an on-time pulse at 1
+does not change the entire waveform**. This
+counterexample defeats any observer of that
+line. It also works with three sources on both
+sides by duplicating the pulse at 2 on the bad
+side.
+
+With P = 12 the largest D for continuous testing
+is five, at W = 17 or 18. With a separate
+sampling signal we can set W = P and test only
+at Pj+P−1. [Each sample](../../Pinwheel/Collective/FlowMetersWidths.lean)
+is then exact up to D = 11. At D = P even a
+complete trace cannot distinguish moving an
+on-time pulse from 1 to 0 and delaying it by P.
+Local `flow-proof-297..298` with standard axioms.
+These numbers refer to delays **of the dates**
+after correct scheduling. They do not grant that
+margin to any private TX, data capture or clock.
+
+[What if the gap drives the next offer?](collective-dates.md)

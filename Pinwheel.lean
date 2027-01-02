@@ -730,6 +730,8 @@ import Pinwheel.Collective.FlowMetersMemory
 import Pinwheel.Collective.FlowMetersBoundary
 import Pinwheel.Collective.FlowMetersSilent
 import Pinwheel.Collective.FlowMetersDates
+import Pinwheel.Collective.FlowMetersPulses
+import Pinwheel.Collective.FlowMetersWidths
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel
