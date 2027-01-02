@@ -57,7 +57,7 @@ theorem showTable (v : Pattern) (same : v = question m)
 theorem sample (l : Delays) (book : List Nat) (q : Join) (a b : Nat)
     (y : Lag) (m : Mask) :
     (¬driven (question m) (reply l book q a b - y.val)) ↔
-      Return.Edit.answer a b book m := by
+      q.answer a b book m := by
   have limit : reply l book q a b < 302+250 := (Quiet.read (a:=a) (b:=b) l book q).1.within
   obtain ⟨_,_,_,_,_,_,_,_,_,_,_,last⟩ := fits m
   have extra : ¬((question m).sinks = (question m).size ∧ reply l book q a b-y.val = endAt (question m)) := by

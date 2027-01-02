@@ -120,9 +120,9 @@ another party's bit. The [installer](../../scripts/collective/quiet.py)
 sees only the rule when compiling a listener.
 Each actual request stays in its own START.
 
-B publishes entries 0 through 4 one date
-after each local test, A publishes only
-2 at date 4 and 4 at date 5. The compiler
+B publishes entries 0 through 4 at dates
+1 through 5. A publishes only 2 at date 4
+and 4 at date 5. The compiler
 checks the available addresses. For B2
 the five advances are 0, 9, 18, 36 and 45.
 Only two durations change. Shorten the
@@ -215,3 +215,49 @@ the earlier one. The two new vacancies should
 now be consecutive. Check whether a single
 well chosen yes/no question is as discriminating
 as reading the full address across repeated runs.
+
+## One execution theorem
+
+The [same proof](../../Pinwheel/Collective/FlowQuietClosed.lean)
+now takes a program (`Setup`) and a separate
+environment (`Board`). Each listener can
+address the current or **any** earlier date on
+its own wire with any of the three tests.
+Each of the 27 blocker taps can independently
+take 0–4 clocks. The other 29 taps still take
+0–2. No input waveforms or intermediate
+results in the execution equation.
+
+* [`accepted`](../../Pinwheel/Collective/FlowQuietVote.lean)
+  characterizes a first match exactly. The
+  effective greedy graph has an edge only
+  when a listener tests a grant that can
+  reach it in time. Precondition a request
+  on the earlier original request only when
+  listening for its absence on a timely path.
+  `occupied` uses one source per addressed
+  date to fix a losing wait.
+* [`paid`](../../Pinwheel/Collective/FlowQuietBid.lean)
+  bounds the compensation in the real delay
+  field. [`repay`](../../Pinwheel/Collective/FlowQuietJob.lean)
+  preserves the pulse and the time when the
+  next row can start. Therefore the same
+  vacancy, race and question proofs apply to
+  the new effective requests and conflicts.
+* [`Result.interpret`](../../Pinwheel/Collective/FlowQuietTrace.lean)
+  identifies the received bit with the two
+  least solutions. [`defaultAnswer`](../../Pinwheel/Collective/FlowQuietBaseline.lean)
+  recovers the prior editable source on every
+  ordinary board. Same limits at the beginning
+  and end of the Ready execution as
+  [before](collective-quiet.md).
+
+Local `quiet-proof-33..51`. Only standard axioms.
+`dial-images-01..02` matched the old 128
+installations. `show-check-dial-01` hit the
+kernel reduction limit on one old mixed-delay
+case. Keep two timing classes with the exact
+delay inside each one. Now the decision can
+ignore the precise in-range value definitionally.
+`show-check-dial-02` rechecked the unchanged
+`show-quiet-02/Check.lean` with the usual limit.

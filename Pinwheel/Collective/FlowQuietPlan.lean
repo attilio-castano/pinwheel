@@ -10,34 +10,34 @@ open Pipeline (Execution)
 open CellRun
 open Return
 
-variable (d : Desk) (l : Lags) {t : Nat}
+variable (d : Setup) (l : Board) {t : Nat}
 
-def route (l : Lags) : Join where
-  left := Route.left
-    (fun i j => l (.jobA (.ofNat 6 i),1) (.jobA (.ofNat 6 j)))
-    (fun i => l (.jobA (.ofNat 6 i),0) .gap)
-  right := Route.right
-    (fun i j => l (.jobB (.ofNat 6 i),1) (.jobB (.ofNat 6 j)))
-    (fun i => l (.jobB (.ofNat 6 i),0) .gap)
-  clock := l (.clock,0) .gap
+def route (d : Setup) (l : Board) : Join where
+  left := Route.left d.aRule
+    (fun i j => l.blockers (.jobA (.ofNat 6 i),1) (.jobA (.ofNat 6 j)))
+    (fun i => l.usual (.jobA (.ofNat 6 i),0) .gap)
+  right := Route.right d.bRule
+    (fun i j => l.blockers (.jobB (.ofNat 6 i),1) (.jobB (.ofNat 6 j)))
+    (fun i => l.usual (.jobB (.ofNat 6 i),0) .gap)
+  clock := l.usual (.clock,0) .gap
 
-def delays (l : Lags) : Delays := fun i =>
+def delays (l : Board) : Delays := fun i =>
   let c := Role.crew (.ofNat 3 i)
-  {job := l (.gap,0) c
-   column := l (.column (.ofNat 3 i),0) c
-   force := l (.clock,1) c
-   reply := if i=3 then l (.gap,1) .rx else l (c,0) .rx}
+  {job := l.usual (.gap,0) c
+   column := l.usual (.column (.ofNat 3 i),0) c
+   force := l.usual (.clock,1) c
+   reply := if i=3 then l.usual (.gap,1) .rx else l.usual (c,0) .rx}
 
-def selected := Edit.firstJob d.a d.b
-def winner := Edit.assigned d.a d.b d.book
-def answer := Edit.answer d.a d.b d.book d.mask
-def vacancyTime := first (route l) d.a d.b
-def choose (i : Nat) := pick (delays l i) (column d.book i) (selected d) (vacancyTime d l)
-def receiveTime := reply (delays l) d.book (route l) d.a d.b
+def selected (l : Board := ordinary fun _ _ => 0) := (route d l).firstJob d.a d.b
+def winner (l : Board := ordinary fun _ _ => 0) := (route d l).assigned d.a d.b d.book
+def answer (l : Board := ordinary fun _ _ => 0) := (route d l).answer d.a d.b d.book d.mask
+def vacancyTime := first (route d l) d.a d.b
+def choose (i : Nat) := pick (delays l i) (column d.book i) (selected d l) (vacancyTime d l)
+def receiveTime := reply (delays l) d.book (route d l) d.a d.b
 
 def output : Role → Signal × Signal
-  | .jobA j => (announce (route l).left d.a.testBit j,inhibit (route l).left d.a.testBit j)
-  | .jobB j => (announce (route l).right d.b.testBit j,inhibit (route l).right d.b.testBit j)
+  | .jobA j => (announce (route d l).left d.a.testBit j,inhibit (route d l).left d.a.testBit j)
+  | .jobB j => (announce (route d l).right d.b.testBit j,inhibit (route d l).right d.b.testBit j)
   | .clock => (strobe 0,mark 549)
   | .gap => (mark (vacancyTime d l+5),mark (vacancyTime d l+37))
   | .column i => (veto (column d.book i),never)
@@ -50,10 +50,10 @@ def expected : Waves := fun (i,k) =>
 
 variable {g : Lag} {j k n u : Nat}
 
-theorem tableTime : decode (receiveTime d l) = (selected d,winner d) ∧
+theorem tableTime : decode (receiveTime d l) = (selected d l,winner d l) ∧
     receiveTime d l ≤ 549 := by
-  have hit := Quiet.read (a:=d.a) (b:=d.b) (delays l) d.book (route l)
-  exact ⟨hit.2.1,deadline (delays l) d.book (d:=(route l).clock) rfl Edit.found.1
+  have hit := Quiet.read (a:=d.a) (b:=d.b) (delays l) d.book (route d l)
+  exact ⟨hit.2.1,deadline (delays l) d.book (d:=(route d l).clock) rfl ((route d l).found (a:=d.a) (b:=d.b)).1
     (chosen d.book).1 (chosen d.book).2.1⟩
 
 theorem fresh (i : Fin (n+1)) : Fin.ofNat (n+1) i.val = i := by
@@ -71,16 +71,16 @@ theorem fromHead (i : Pad) (a : List Pad) (P : Pad → Prop) :
   grind
 
 theorem grantTravel :
-    travel (pulse j u 0) g t ↔ pulse j u g t := by
+    travel (pulse j u 0) g.val t ↔ pulse j u g t := by
   simp only [travel,pulse,During,Fin.val_zero]
   omega
 
 theorem raceTravel :
-    travel (mark u) g t ↔ During t (u+g.val) 4 := by
+    travel (mark u) g.val t ↔ During t (u+g.val) 4 := by
   unfold travel mark During
   omega
 
-theorem slotTravel : travel (strobe 0) g t ↔ strobe g t := by
+theorem slotTravel : travel (strobe 0) g.val t ↔ strobe g t := by
   simp only [travel,strobe,Fin.val_zero,slot]
   constructor
   · rintro ⟨_,i,b,e⟩
@@ -89,15 +89,15 @@ theorem slotTravel : travel (strobe 0) g t ↔ strobe g t := by
   exact ⟨by omega,i,b,by omega⟩
 
 theorem vetoTravel {bit : Nat → Bool} :
-    travel (veto bit) g t ↔ veto bit (t-g.val) := by
+    travel (veto bit) g.val t ↔ veto bit (t-g.val) := by
   refine ⟨fun y => y.2,fun h => ⟨?_,h⟩⟩
   obtain ⟨i,_,v,_⟩ := h
   unfold window During at v
   omega
 
-theorem old {e : Admit.Graph} {r : Route e} {x : Admit.Request} :
-    travel (inhibit r x j) g t ↔ ∃ i < 6, e i j ∧ pulse i (pos r x j) g t := by
-  simp only [travel,inhibit,pulse,During,Fin.val_zero]
+theorem old {g : Nat} {e : Admit.Graph} {r : Route e} {x : Admit.Request} :
+    travel (inhibit r x j) g t ↔ ∃ i < 6, e i j ∧ arrives i (pos r x j) g t := by
+  simp only [travel,inhibit,arrives,pulse,During,Fin.val_zero]
   grind
 
 theorem enumerate (P : Nat → Prop) :

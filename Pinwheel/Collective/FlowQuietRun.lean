@@ -11,7 +11,7 @@ open Pipeline (Execution)
 open CellRun
 open Return
 
-variable (d : Desk) (l : Lags) {t : Nat}
+variable (d : Setup) (l : Board) {t : Nat}
 
 abbrev Script := Role → Nat → Input
 
@@ -34,7 +34,7 @@ def freshState : State 1 := {generation := 1}
 
 variable {d} {host : Script} {i : Role} {a : Nat} {p : Program} {h : Execution a p}
 
-theorem single (d : Desk) : Launched d (once d) := by
+theorem single (d : Setup) : Launched d (once d) := by
   refine ⟨?_,fun _ _ => rfl,fun _ => rfl,?_,fun _ _ => ⟨rfl,rfl⟩⟩
   · intro i t
     by_cases e : t = 90 <;> simp [once,Program.Streaming.Input.Runtime,e]
@@ -60,7 +60,7 @@ theorem prepared (init : (h.state 0).phase = .free ∧ (h.state 0).pins = {} ∧
   simp [Program.StreamingReady.step,(h.runtime _).1,cmd,show t ≠ 90 by omega,
     Program.StreamingReady.clock,engine,ph,pins,g,tr]
 
-def play (d : Desk) (host : Script) (i : Role) (raw : Nat → BitVec 2) : Nat → State 1
+def play (d : Setup) (host : Script) (i : Role) (raw : Nat → BitVec 2) : Nat → State 1
   | 0 => freshState
   | t+1 => Program.StreamingReady.step (chip d i) (feed host i t (raw t)) (play d host i raw t)
 

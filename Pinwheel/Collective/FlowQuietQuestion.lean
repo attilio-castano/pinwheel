@@ -58,9 +58,9 @@ theorem answers (y : Lag) (m : Mask) (hj : j ≤ 6) (hi : i ≤ 3)
 theorem response (l : Delays) (book : List Nat) (p : Join) (a b : Nat)
     (y : Lag) (m : Mask) :
     (¬(question m).waveform (reply l book p a b - y.val)) ↔
-      Edit.answer a b book m := by
+      p.answer a b book m := by
   have h := read (a:=a) (b:=b) l book p
-  exact answers y m Edit.found.1 (chosen book).1 h.2.2.1 h.2.2.2
+  exact answers y m (p.found (a:=a) (b:=b)).1 (chosen book).1 h.2.2.1 h.2.2.2
 
 end Pattern
 

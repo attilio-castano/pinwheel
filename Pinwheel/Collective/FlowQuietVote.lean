@@ -19,15 +19,21 @@ theorem aperture (p : Position u) (h : t ≤ 2) :
   unfold pulse During slot
   omega
 
-theorem width (p : Position u) (h : t < 8) :
-    pulse i u d (slot j + t) → i = j := by
-  unfold Position at p
-  unfold pulse During slot
-  omega
+/-- Keep the logical decision independent of the exact in-range delay. -/
+inductive Arrival where
+  | within (d : Lag)
+  | outside (d : Fin 2)
 
-theorem endGrant : pulse i 9 d (slot i + t) ↔ t < 5 + d.val := by
-  unfold pulse During slot
-  omega
+def Arrival.delay : Arrival → Tap
+  | .within d => ⟨d.val,by omega⟩
+  | .outside d => ⟨3+d.val,by omega⟩
+
+def Arrival.live : Arrival → Bool
+  | .within _ => true
+  | .outside _ => false
+
+theorem Arrival.fast (a : Arrival) : a.live ↔ a.delay.val ≤ 2 := by
+  cases a <;> simp [live,delay] <;> omega
 
 /-- At most one conflict feeding each date. Taps include echoes
 from the listener and other dates, even from future participants. -/
@@ -35,27 +41,46 @@ structure Route (e : Graph) where
   hear : Nat → Bool
   prev : Nat → Nat
   hit : ∀ j < 6, ∀ i < 6, e j i → i < j ∧ hear j ∧ i = prev j
-  lag : Nat → Nat → Lag
+  dial : Settings
+  lag : Nat → Nat → Arrival
   out : Nat → Lag
 
-def Route.left (f : Nat → Nat → Lag) (g : Nat → Lag) : Route Edit.left :=
+def Route.left (v : Settings) (f : Nat → Nat → Arrival) (g : Nat → Lag) : Route Edit.left :=
   ⟨fun j => decide (4 ≤ j), fun j => if j = 4 then 2 else 4, by
-    simp [Edit.left]; grind, f, g⟩
+    simp [Edit.left]; grind, v, f, g⟩
 
-def Route.right (f : Nat → Nat → Lag) (g : Nat → Lag) : Route Edit.right :=
+def Route.right (v : Settings) (f : Nat → Nat → Arrival) (g : Nat → Lag) : Route Edit.right :=
   ⟨fun j => decide (1 ≤ j), fun j => j-1, by
-    simp [Edit.right]; omega, f, g⟩
+    simp [Edit.right]; omega, v, f, g⟩
 
 variable {e : Graph} (r : Route e) (x : Request)
 
-def lost (j : Nat) := 5 + (r.lag (r.prev j) j).val
+def Route.date (j : Nat) := (r.dial j).atSlot j
+def Route.start (j : Nat) := (r.dial j).first j
 
-def wait (j : Nat) := if j ∈ greedy e x 6 then 0 else lost r j
+def Route.reads (j i : Nat) :=
+  r.hear j && e (r.date j) i && (r.lag i j).live
+
+/-- A rule can deny a request in two ways. It can require another
+job to have been requested, or it can conflict with its grant.
+The original requests, not the filtered ones, feed the first test. -/
+def Route.edge (j i : Nat) :=
+  r.reads j i && (r.dial j).what == .grant
+
+def Route.allow (j : Nat) :=
+  x j && !((r.dial j).what == .skip &&
+    (List.range 6).any (fun i => r.reads j i && !x i))
+
+def grants := greedy r.edge (r.allow x) 6
+
+def lost (j : Nat) := 5 + min 2 (r.lag (r.prev (r.date j)) j).delay.val
+
+def wait (j : Nat) := if j ∈ grants r x then 0 else lost r j
 
 def pos (j : Nat) := if x j then 9 + wait r x j else 0
 
 def busy (j t : Nat) := r.hear j ∧ ∃ i < 6, ∃ k < 6, e k i ∧
-  pulse k (pos r x i) (r.lag i j) t
+  arrives k (pos r x i) (r.lag i j).delay.val t
 
 def offered (t : Nat) := ∃ i < 6, pulse (i+1) (pos r x i) (r.out i) t
 
@@ -64,50 +89,80 @@ theorem valid : Position (pos r x i) := by
   split <;> try split
   all_goals omega
 
-theorem onTime : pos r x i = 9 ↔ i ∈ greedy e x 6 := by
-  by_cases h : i ∈ greedy e x 6
-  · simp [pos,wait,h,((maximal e x 6 i).mp h).2.1]
+theorem rule : Maximal r.edge (r.allow x) 6 (grants r x) := by
+  exact maximal _ _ _
+
+theorem onTime : pos r x i = 9 ↔ i ∈ grants r x := by
+  by_cases h : i ∈ grants r x
+  · have req := (Bool.and_eq_true _ _).mp ((rule r x i).mp h).2.1
+    simp [pos,wait,h,req.1]
   simp [pos,wait,h,lost]
   split <;> omega
 
+theorem absent : pos r x i = 0 ↔ x i = false := by
+  unfold pos
+  split <;> simp_all
+
 theorem vote (a : t ≤ 2) :
-    offered r x (slot (j+1) + t) ↔ j ∈ greedy e x 6 := by
+    offered r x (slot (j+1) + t) ↔ j ∈ grants r x := by
   simp only [offered,aperture (valid r x) a,onTime,Nat.succ.injEq]
-  exact ⟨fun ⟨i,_,h,v⟩ => h ▸ v, fun v => ⟨j,((maximal e x 6 j).mp v).1,rfl,v⟩⟩
+  exact ⟨fun ⟨i,_,h,v⟩ => h ▸ v, fun v => ⟨j,((rule r x j).mp v).1,rfl,v⟩⟩
 
-theorem immediate (v : j ∈ greedy e x 6) : ¬ busy r x j (slot j) := by
-  rintro ⟨_,i,hi,k,hk,edge,y⟩
-  obtain ⟨rfl,u⟩ := (aperture (valid r x) (show 0 ≤ 2 by decide)).mp y
-  have h := ((maximal e x 6 k).mp v).2.2 i ((onTime r x).mp u) (r.hit k hk i hi edge).1
-  simp [edge] at h
+theorem short (h : j < 6) : r.date j < 6 ∧ r.date j ≤ j := by
+  unfold Route.date Dial.atSlot
+  omega
 
-theorem blocked_by (h : j < 6) (req : x j) (no : j ∉ greedy e x 6) :
-    ∃ i ∈ greedy e x 6, e j i := by
-  apply Classical.byContradiction
-  intro absent
-  apply no
-  refine (maximal e x 6 j).mpr ⟨h,req,?_⟩
-  intro i a _
-  cases m : e j i
-  · rfl
-  exact False.elim (absent ⟨i,a,m⟩)
-
-theorem occupied (h : j < 6) (req : x j) (no : j ∉ greedy e x 6) (u0 : t < 8) :
-    busy r x j (slot j + t) ↔ t < lost r j := by
-  obtain ⟨i,v,b⟩ := blocked_by x h req no
-  have hi := ((maximal e x 6 i).mp v).1
-  obtain ⟨_,hear,eq⟩ := r.hit j h i hi b
-  unfold lost
-  rw [← eq,← endGrant]
+theorem hears (h : j < 6) : busy r x j (r.start j) ↔
+    ∃ i < 6, r.reads j i ∧ (r.dial j).what.reject (pos r x i) := by
+  simp only [busy,Route.start,Dial.test _ (valid r x),Route.reads,Bool.and_eq_true,
+    Arrival.fast,Route.date]
   constructor
-  · rintro ⟨_,m,hm,k,_,edge,yes⟩
-    have key := width (valid r x) u0 yes
+  · rintro ⟨yes,i,hi,_,_,edge,rfl,fast,v⟩
+    exact ⟨i,hi,⟨⟨yes,edge⟩,fast⟩,v⟩
+  rintro ⟨i,hi,⟨⟨yes,edge⟩,fast⟩,v⟩
+  exact ⟨yes,i,hi,_,(short r h).1,edge,rfl,fast,v⟩
+
+theorem accepted (h : j < 6) :
+    j ∈ grants r x ↔ x j ∧ ¬busy r x j (r.start j) := by
+  rw [hears r x h,rule r x j]
+  simp only [Probe.reject,onTime,absent,Route.allow,Route.edge,Bool.and_eq_true,
+    Bool.not_eq_true',beq_iff_eq,Bool.and_eq_false_imp,List.any_eq_false,List.mem_range,beq_eq_false_iff_ne]
+  constructor
+  · rintro ⟨_,⟨req,needs⟩,veto⟩
+    refine ⟨req,?_⟩
+    rintro ⟨i,hi,wire,⟨g,won⟩|⟨s,no⟩⟩
+    · obtain ⟨lim,prev⟩ := short r h
+      have edge := ((Bool.and_eq_true _ _).mp ((Bool.and_eq_true _ _).mp wire).1).2
+      exact veto i won (Nat.lt_of_lt_of_le (r.hit _ lim i hi edge).1 prev) wire g
+    exact needs s i hi ⟨wire,no⟩
+  rintro ⟨req,free⟩
+  refine ⟨h,⟨req,?_⟩,?_⟩
+  · rintro s i hi ⟨wire,no⟩
+    exact free ⟨i,hi,wire,Or.inr ⟨s,no⟩⟩
+  intro i won lt wire g
+  exact free ⟨i,by omega,wire,Or.inl ⟨g,won⟩⟩
+
+theorem occupied (h : j < 6) (req : x j) (no : j ∉ grants r x) (u0 : t < 8) :
+    busy r x j (r.start j + t) ↔ t < lost r j := by
+  have first : busy r x j (r.start j) := Classical.byContradiction
+    (fun silent => no ((accepted r x h).mpr ⟨req,silent⟩))
+  rw [hears r x h] at first
+  obtain ⟨i,hi,link,reject⟩ := first
+  simp only [Route.reads,Bool.and_eq_true,Arrival.fast] at link
+  obtain ⟨⟨yes,edge⟩,fast⟩ := link
+  have lim := (short r h).1
+  have eq := (r.hit _ lim i hi edge).2.2
+  unfold lost
+  rw [← eq,Nat.min_eq_right fast,← (r.dial j).occupied (i:=r.date j) rfl fast reject]
+  constructor
+  · rintro ⟨_,m,hm,k,_,other,p⟩
+    have k0 : k = r.date j := (r.dial j).isolated (valid r x) u0 p
     subst k
-    have matchIndex := (r.hit j h m hm edge).2.2.trans eq.symm
+    have m0 := (r.hit _ lim m hm other).2.2.trans eq.symm
     subst m
-    rwa [(onTime r x).mpr v] at yes
-  intro yes
-  exact ⟨hear,i,hi,j,h,b,by rwa [(onTime r x).mpr v]⟩
+    exact p
+  intro p
+  exact ⟨yes,i,hi,_,lim,edge,p⟩
 
 /-- A guard with a finite number of raw samples. -/
 structure Hit (P : Nat → Prop) (s n t : Nat) : Prop where
@@ -117,10 +172,10 @@ structure Hit (P : Nat → Prop) (s n t : Nat) : Prop where
   earlier : ∀ k, s ≤ k → k < t → ¬P k
 
 theorem guard (h : j < 6) (req : x j) :
-    Hit (fun t => ¬ busy r x j t) (slot j) 8 (slot j + wait r x j) := by
-  by_cases v : j ∈ greedy e x 6
+    Hit (fun t => ¬ busy r x j t) (r.start j) 8 (r.start j + wait r x j) := by
+  by_cases v : j ∈ grants r x
   · simp only [wait,if_pos v,Nat.add_zero]
-    exact ⟨Nat.le_refl _,by omega,immediate r x v,by intros; omega⟩
+    exact ⟨Nat.le_refl _,by omega,((accepted r x h).mp v).2,by intros; omega⟩
   rw [wait,if_neg v]
   have le : lost r j < 8 := by unfold lost; omega
   refine ⟨by omega,by omega,?_,?_⟩

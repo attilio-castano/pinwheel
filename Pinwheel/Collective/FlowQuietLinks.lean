@@ -46,14 +46,30 @@ def inputs (i : Role) (k : Fin 2) :=
   ((connection i k).map sources).getD []
 
 abbrev Lags := Pad → Role → Lag
+
+/-- Permit longer delays only on the two blocker buses. -/
+structure Board where
+  usual : Lags
+  blockers : Pad → Role → Arrival
+
+def ordinary (l : Lags) : Board :=
+  ⟨l, fun j i => .within (l j i)⟩
+
+instance : Coe Lags Board := ⟨ordinary⟩
+
+def Board.distance (l : Board) (j : Pad) (i : Role) :=
+  match i with
+  | .jobA _ | .jobB _ => (l.blockers j i).delay.val
+  | _ => (l.usual j i).val
+
 abbrev Waves := Pad → Signal
 
-def travel (v : Signal) (u : Lag) (t : Nat) := u.val ≤ t ∧ v (t-u.val)
+def travel (v : Signal) (u t : Nat) := u ≤ t ∧ v (t-u)
 
-def wire (l : Lags) (w : Waves) (i : Role) (k : Fin 2) (t : Nat) :=
-  ∃ j ∈ inputs i k, travel (w j) (l j i) t
+def wire (l : Board) (w : Waves) (i : Role) (k : Fin 2) (t : Nat) :=
+  ∃ j ∈ inputs i k, travel (w j) (l.distance j i) t
 
-variable {l : Lags} {w v : Waves} {i : Role} {k : Fin 2} {t : Nat}
+variable {l : Board} {w v : Waves} {i : Role} {k : Fin 2} {t : Nat}
 
 theorem wiring : nets.length = 10 ∧ nets.Nodup ∧ (nets.map sources).Nodup ∧
     (nets.map sources).flatten.Nodup ∧ (nets.map sources).flatten.length = 30 ∧
@@ -81,7 +97,7 @@ open Classical in
 noncomputable def rawPair (sink0 sink1 : Prop) : BitVec 2 :=
   if sink0 then (if sink1 then 0 else 2) else (if sink1 then 1 else 3)
 
-noncomputable def pinsIn (l : Lags) (w : Waves) (i : Role) (t : Nat) :=
+noncomputable def pinsIn (l : Board) (w : Waves) (i : Role) (t : Nat) :=
   rawPair (wire l w i 0 t) (wire l w i 1 t)
 
 variable (x y : Prop)

@@ -10,22 +10,22 @@ open Pipeline (Execution)
 open CellRun
 open Return
 
-variable (d : Desk) (l : Lags) {t : Nat}
+variable (d : Setup) (l : Board) {t : Nat}
 
-def advances (d : Desk) (l : Lags) (host : Script) (s : History) (t : Nat) :=
+def advances (d : Setup) (l : Board) (host : Script) (s : History) (t : Nat) :=
   ∀ i, s (t+1) i = Program.StreamingReady.step (chip d i)
     (feed host i t (sensed l s i t)) (s t i)
 
-structure Connected (d : Desk) (l : Lags) (host : Script) (s : History) : Prop where
+structure Connected (d : Setup) (l : Board) (host : Script) (s : History) : Prop where
   first : s 0 = fun _ => freshState
   next : ∀ t, advances d l host s t
 
 structure Result (s : History) : Prop where
   pins : ∀ t i, Shows (s t i).pins ((output d l i).1 t) ((output d l i).2 t)
   deadline : receiveTime d l ≤ 549
-  address : decode (receiveTime d l) = (selected d,winner d)
-  event : (s (receiveTime d l+2) .rx).rxEvent = [answer d]
-  retained : ∀ t ≥ receiveTime d l+3, (s t .rx).rx.Contents [Comparison.bit (answer d)]
+  address : decode (receiveTime d l) = (selected d l,winner d l)
+  event : (s (receiveTime d l+2) .rx).rxEvent = [answer d l]
+  retained : ∀ t ≥ receiveTime d l+3, (s t .rx).rx.Contents [Comparison.bit (answer d l)]
   complete : ∀ t ≥ 580, ∀ i, (s t i).phase = .completed ∧ (s t i).pins = {}
 
 noncomputable def solution (host : Script) : History :=
@@ -33,7 +33,7 @@ noncomputable def solution (host : Script) : History :=
 
 variable {host : Script} {d l} {s v : History}
 
-theorem proves (z : Launched d host) (l : Lags) : Result d l (solution d l host) := by
+theorem proves (z : Launched d host) (l : Board) : Result d l (solution d l host) := by
   let e := fun i => trial z i (pinsIn l (expected d l) i)
   have loaded (i : Role) : Loaded (e i) (source d i) (count d i) := ready z _
   have sends (i : Role) := role d l i (loaded i) (fun _ => rfl)
@@ -44,13 +44,13 @@ theorem proves (z : Launched d host) (l : Lags) : Result d l (solution d l host)
     apply rec0.2.2.2.2 u hu
     intro i lo _
     have first : 302 ≤ receiveTime d l :=
-      (Quiet.read (a:=d.a) (b:=d.b) (delays l) d.book (route l)).1.starts
+      (Quiet.read (a:=d.a) (b:=d.b) (delays l) d.book (route d l)).1.starts
     exact ⟨(z.cmd .rx i).trans (if_neg (by omega)),(z.quiet .rx i).2⟩
   intro t ht i
   obtain ⟨u,hi,b⟩ := (sends i).endTime
   exact stable z _ b (by omega)
 
-theorem connects (z : Launched d host) (l : Lags) :
+theorem connects (z : Launched d host) (l : Board) :
     Connected d l host (solution d l host) := by
   refine ⟨rfl,?_⟩
   intro t i
@@ -72,7 +72,7 @@ theorem unique (a : Connected d l host s) (b : Connected d l host v) : v=s := by
   funext t
   exact agrees a (b.first.trans a.first.symm) (fun u _ => b.next u)
 
-theorem solve (d : Desk) (l : Lags) :
+theorem solve (d : Setup) (l : Board) :
     ∃ s, Connected d l (once d) s ∧ Result d l s ∧
       ∀ v, Connected d l (once d) v → v = s := by
   have z := single d

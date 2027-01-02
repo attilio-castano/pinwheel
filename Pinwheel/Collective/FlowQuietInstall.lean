@@ -32,11 +32,19 @@ structure Desk where
   book : List Nat
   mask : Mask
 
-variable (d : Desk)
+structure Setup extends Desk where
+  aRule : Settings := fun _ => {}
+  bRule : Settings := fun _ => {}
+
+def standard (d : Desk) : Setup := { toDesk := d }
+
+instance : Coe Desk Setup := ⟨standard⟩
+
+variable (d : Setup)
 
 def source : Role → List Instruction
-  | .jobA j => jobCode j (left j)
-  | .jobB j => jobCode j (right j)
+  | .jobA j => jobCode j (left j) (d.aRule j)
+  | .jobB j => jobCode j (right j) (d.bRule j)
   | .clock => clockCode
   | .gap => findCode
   | .column i => rosterCode (column d.book i)
@@ -67,12 +75,28 @@ def depth : Role → Nat
   | .gap | .column _ => 5
   | .table | .rx => 3
 
+theorem legalJob (j : Nat) (v : Copy) (w : Dial) :
+    Supported (jobCode j v w) ∧ (jobCode j v w).length = if v = .later then 5 else 4 := by
+  cases v
+  all_goals refine ⟨⟨of_decide_eq_true rfl,of_decide_eq_true rfl,rfl,rfl,?_⟩,rfl⟩
+  all_goals simp [jobCode,Gate.code,Gate.row,request,Row.op,Row.cell,block,delay,Copy.tail,
+    Instruction.Canonical,Program.Streaming.Cell.PulseCanonical]
+  all_goals decide
+
 theorem legal (i : Role) : Supported (source d i) ∧ (source d i).length = depth i := by
   cases i
-  case jobA j => exact (by decide : ∀ j : Fin 6, Supported (jobCode j (left j)) ∧
-    (jobCode j (left j)).length = depth (.jobA j)) j
-  case jobB j => exact (by decide : ∀ j : Fin 6, Supported (jobCode j (right j)) ∧
-    (jobCode j (right j)).length = 4) j
+  case jobA j =>
+    have eq : (if left j = .later then 5 else 4) = depth (.jobA j) := by
+      revert j
+      decide
+    rw [← eq]
+    exact legalJob _ _ _
+  case jobB j =>
+    have eq : (if right j = .later then 5 else 4) = depth (.jobB j) := by
+      revert j
+      decide
+    rw [← eq]
+    exact legalJob _ _ _
   case column i => exact legalColumn (column d.book i)
   case crew i => exact (by decide : ∀ i : Fin 3, Supported (crewCode i) ∧
     (crewCode i).length = 4) i

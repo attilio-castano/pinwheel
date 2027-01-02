@@ -17,12 +17,27 @@ def strobe (d : Lag) (t : Nat) := ∃ j ≤ 6, t = slot (j+1) + d.val
 def vacancy (p : Join) (a b t : Nat) :=
   strobe p.clock t ∧ ¬offered p.left a.testBit t ∧ ¬offered p.right b.testBit t
 
-def first (p : Join) (a b : Nat) := slot (Edit.firstJob a b + 1) + p.clock.val
+def Join.vacant (p : Join) (a b : Nat) :=
+  Parallel.vacant 6 p.left.edge p.right.edge (p.left.allow a.testBit) (p.right.allow b.testBit)
+
+def Join.firstJob (p : Join) (a b : Nat) :=
+  Search.job 6 p.left.edge p.right.edge (p.left.allow a.testBit) (p.right.allow b.testBit)
+
+def Join.assigned (p : Join) (a b : Nat) (book : List Nat) :=
+  Search.bookAt book (p.firstJob a b)
+
+def Join.answer (p : Join) (a b : Nat) (book : List Nat) (mask : Nat) :=
+  mask.testBit (p.assigned a b book)
+
+def first (p : Join) (a b : Nat) := slot (p.firstJob a b + 1) + p.clock.val
 
 variable {j k a b t v i : Nat} (p : Join)
 
+theorem Join.found : p.firstJob a b ≤ 6 ∧ Least (p.vacant a b) (p.firstJob a b) := by
+  exact Search.vacancy
+
 theorem align (j : Nat) :
-    vacancy p a b (slot (j+1) + p.clock.val) ↔ j ≤ 6 ∧ Edit.vacant a b j := by
+    vacancy p a b (slot (j+1) + p.clock.val) ↔ j ≤ 6 ∧ p.vacant a b j := by
   have s : strobe p.clock (slot (j+1) + p.clock.val) ↔ j ≤ 6 := by
     unfold strobe slot
     constructor
@@ -35,7 +50,7 @@ theorem align (j : Nat) :
   rfl
 
 theorem gap : Hit (vacancy p a b) 292 219 (first p a b) := by
-  obtain ⟨le,atJob,early⟩ := Edit.found (a:=a) (b:=b)
+  obtain ⟨le,atJob,early⟩ := p.found (a:=a) (b:=b)
   refine ⟨?_,?_,(align p _).mpr ⟨le,atJob⟩,?_⟩
   · unfold first slot
     omega

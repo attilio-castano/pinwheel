@@ -97,7 +97,7 @@ theorem winner (row : v = slot (j+1) + d.val) (size : j ≤ 6)
 def decode (t : Nat) := ((t-302)/36, (t-302)/9%4)
 
 def reply (p : Join) (a b : Nat) :=
-  arrived l book (Edit.firstJob a b) (first p a b) (Edit.assigned a b book)
+  arrived l book (p.firstJob a b) (first p a b) (p.assigned a b book)
 
 theorem invert (small : k ≤ 3) (lo : due j k ≤ t) (hi : t ≤ due j k + 6) :
     decode t = (j,k) := by
@@ -107,15 +107,15 @@ theorem invert (small : k ≤ 3) (lo : due j k ≤ t) (hi : t ≤ due j k + 6) :
   constructor <;> omega
 
 theorem read (p : Join) :
-    let j := Edit.firstJob a b
-    let k := Edit.assigned a b book
+    let j := p.firstJob a b
+    let k := p.assigned a b book
     let v := first p a b
     let r := reply l book p a b
     Hit (race l book j v) 302 250 r ∧ decode r = (j,k) ∧
     due j k ≤ r ∧ r ≤ due j k + 6 := by
-  have row : first p a b = slot (Edit.firstJob a b+1) + p.clock.val := rfl
-  obtain ⟨s,h,_⟩ := chosen (j:=Edit.firstJob a b) book
+  have row : first p a b = slot (p.firstJob a b+1) + p.clock.val := rfl
+  obtain ⟨s,h,_⟩ := chosen (j:=p.firstJob a b) book
   obtain ⟨lo,hi⟩ := bounds l book row h
-  exact ⟨winner l book row Edit.found.1 rfl,invert s lo hi,lo,hi⟩
+  exact ⟨winner l book row (p.found (a:=a) (b:=b)).1 rfl,invert s lo hi,lo,hi⟩
 
 end Pinwheel.Collective.Flow.Quiet

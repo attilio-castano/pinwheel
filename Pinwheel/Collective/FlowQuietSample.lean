@@ -12,12 +12,12 @@ open Pipeline (Execution)
 open CellRun
 open Return
 
-variable (d : Desk) (l : Lags) {t : Nat}
+variable (d : Setup) (l : Board) {t : Nat}
 
-def taps (l : Lags) (i : Role) (k : Fin 2) : Bank.Line Role :=
-  (inputs i k).map fun j => ⟨j.1, ⟨j.2.val, by omega⟩, (l j i).val⟩
+def taps (l : Board) (i : Role) (k : Fin 2) : Bank.Line Role :=
+  (inputs i k).map fun j => ⟨j.1, ⟨j.2.val, by omega⟩, l.distance j i⟩
 
-def links (l : Lags) (i : Role) : Bank.Pair Role := ⟨taps l i 0,taps l i 1⟩
+def links (l : Board) (i : Role) : Bank.Pair Role := ⟨taps l i 0,taps l i 1⟩
 
 abbrev History := Nat → Role → State 1
 
@@ -27,7 +27,7 @@ def sinks (s : History) : Waves :=
 def past (s : History) (t u : Nat) (i : Role) : Pins :=
   if u ≤ t then (s (t-u) i).pins else {}
 
-def sensed (l : Lags) (s : History) (i : Role) (t : Nat) :=
+def sensed (l : Board) (s : History) (i : Role) (t : Nat) :=
   Bank.sample (links l i) (past s t)
 
 variable (s : History) (i : Role) (k : Fin 2)
@@ -40,7 +40,7 @@ theorem high :
   intro j
   apply forall_congr'
   intro _
-  by_cases e : (l j i).val ≤ t <;> simp [past,e]
+  by_cases e : l.distance j i ≤ t <;> simp [past,e]
 
 theorem levelsOf (x y : Bool) :
     BitVec.ofNat 2 (x.toNat + 2*y.toNat) = rawPair (x=false) (y=false) := by

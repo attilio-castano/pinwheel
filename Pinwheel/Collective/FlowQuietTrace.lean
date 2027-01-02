@@ -11,14 +11,14 @@ open Pipeline (Execution)
 open CellRun
 open Return
 
-variable (d : Desk) (l : Lags) {t : Nat}
+variable (d : Setup) (l : Board) {t : Nat}
 
 open Line
 
-def matchGap (l : Lags) (s : History) (t : Nat) :=
+def matchGap (l : Board) (s : History) (t : Nat) :=
   find.test.matches (sensed l s .gap t) = true
 
-def matchRead (l : Lags) (s : History) (t : Nat) :=
+def matchRead (l : Board) (s : History) (t : Nat) :=
   reader.test.matches (sensed l s .rx t) = true
 
 variable {d l} {s : History}
@@ -26,18 +26,18 @@ variable {d l} {s : History}
 theorem Result.contacts (r : Result d l s) :
     Hit (matchGap l s) 292 219 (vacancyTime d l) ∧
     Hit (matchRead l s) 302 250 (receiveTime d l) ∧
-    (sensed l s .rx (receiveTime d l))[1] = answer d := by
+    (sensed l s .rx (receiveTime d l))[1] = answer d l := by
   have eq := signal_eq d l s r.pins
-  have v : matchGap l s = vacancy (route l) d.a d.b := by
+  have v : matchGap l s = vacancy (route d l) d.a d.b := by
     funext t
     apply propext
     rw [matchGap,lines,eq,pinsIn,emptyPair,ticksAt,grants,vacancy,not_or]
-  have u : matchRead l s = race (delays l) d.book (selected d) (vacancyTime d l) := by
+  have u : matchRead l s = race (delays l) d.book (selected d l) (vacancyTime d l) := by
     funext t
     apply propext
     rw [matchRead,lines,eq,pinsIn,takePair,raceAt]
   rw [v,u]
-  have win := (Quiet.read (a:=d.a) (b:=d.b) (delays l) d.book (route l)).1
+  have win := (Quiet.read (a:=d.a) (b:=d.b) (delays l) d.book (route d l)).1
   refine ⟨Quiet.gap _,win,Bool.eq_iff_iff.mpr ?_⟩
   rw [lines,eq,pinsIn,valuePair,questionAt (t:=receiveTime d l) d l win.starts]
   exact sample _ _ _ _ _ _ _
@@ -45,14 +45,18 @@ theorem Result.contacts (r : Result d l s) :
 theorem Result.interpret (r : Result d l s) (book : d.book.length = 7) :
     let j := (decode (receiveTime d l)).1
     let k := (decode (receiveTime d l)).2
-    Least (Edit.vacant d.a d.b) j ∧
-    Least (Return.ask (Edit.vacant d.a d.b) Six.crews (d.book.map Six.names)) k ∧
+    Least ((route d l).vacant d.a d.b) j ∧
+    Least (Return.ask ((route d l).vacant d.a d.b) Six.crews (d.book.map Six.names)) k ∧
     (s 580 .rx).rx.Contents [Comparison.bit (d.mask.val.testBit k)] := by
   rw [r.address]
   have le := r.deadline
-  exact ⟨Edit.found.2,(Edit.forwards book).2,r.retained _ (by omega)⟩
+  have found := (route d l).found (a:=d.a) (b:=d.b)
+  have lim : selected d l < d.book.length := by
+    rw [book]
+    exact Nat.lt_succ_of_le found.1
+  exact ⟨found.2,(Search.selected lim found.2).2,r.retained _ (by omega)⟩
 
-structure RunToService (d : Desk) (l : Lags) (host : Script) (s : History) : Prop where
+structure RunToService (d : Setup) (l : Board) (host : Script) (s : History) : Prop where
   first : s 0 = fun _ => freshState
   next : ∀ t < 580, advances d l host s t
   runtime : ∀ i t, t < 580 → (host i t).Runtime
@@ -92,7 +96,7 @@ theorem RunToService.extend (u : RunToService d l host s) :
   exact u.next j (by omega) i
 
 theorem RunToService.export (u : RunToService d l host s) :
-    (s 580 .rx).rx.Contents [Comparison.bit (answer d)] ∧
+    (s 580 .rx).rx.Contents [Comparison.bit (answer d l)] ∧
     ∀ i, (s 580 i).phase = .completed ∧ (s 580 i).pins = {} := by
   obtain ⟨_,r,h⟩ := u.extend
   rw [h 580 (by decide)]

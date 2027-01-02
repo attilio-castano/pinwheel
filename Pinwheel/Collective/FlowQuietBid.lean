@@ -31,8 +31,11 @@ def Copy.tail (v : Copy) :=
 
 def request : Gate := {mask := 1, value := 1, budget := 7, low := 5}
 
-def jobCode (j : Nat) (v : Copy) :=
-  request.code (slot j) ++ (delay v.mask 29 7).op :: v.tail
+def jobCode (j : Nat) (v : Copy) (d : Dial) :=
+  request.code (d.first j) ++ (delay v.mask (29+d.refund j) 7).op :: v.tail
+
+def localTime (r : Route e) (x : Request) (k : Nat) :=
+  r.start k - 5 + pos r x k
 
 def launchTime (r : Route e) (x : Request) (k : Nat) :=
   slot k - 5 + pos r x k
@@ -40,7 +43,7 @@ def launchTime (r : Route e) (x : Request) (k : Nat) :=
 variable {e : Graph} {x : Request} {v : Copy} {route : Route e}
 
 def Listens (h : Execution a p) (r : Route e) (x : Request) (k : Nat) :=
-  Senses h request (fun t => ¬busy r x k t) (slot k) (slot k+wait r x k)
+  Senses h request (fun t => ¬busy r x k t) (r.start k) (r.start k+wait r x k)
 
 def linked (e : Graph) (j : Nat) (v : Copy) :=
   ∀ i, (i < 6 ∧ e i j) ↔
@@ -56,29 +59,32 @@ theorem tapB : linked Edit.right k (right k) := by
   simp [Edit.right,right]
   grind
 
-theorem launch (small : k < 6) (s : Loaded h (jobCode k v) (x k).toNat)
-    (sense : Listens h route x k) : Next h (launchTime route x k) := by
-  have g0 : Scheduled h request (slot k) (x k).toNat := Loaded.guard
-    (ops:=(delay v.mask 29 7).op :: v.tail) s
-    (by change 96+5 ≤ slot k; unfold slot; omega)
-    (by change slot k ≤ 606+5; unfold slot; omega)
-  unfold launchTime pos
+theorem launch (small : k < 6) (s : Loaded h (jobCode k v (route.dial k)) (x k).toNat)
+    (sense : Listens h route x k) : Next h (localTime route x k) := by
+  have b : 238 ≤ route.start k ∧ route.start k ≤ 436 := by
+    have a0 := (route.dial k).bounds (j:=k)
+    unfold Route.start
+    unfold slot at a0
+    omega
+  have g0 : Scheduled h request (route.start k) (x k).toNat := Loaded.guard
+    (ops:=(delay v.mask (29+(route.dial k).refund k) 7).op :: v.tail) s
+    (by change 96+5 ≤ route.start k; omega)
+    (by change route.start k ≤ 606+5; omega)
+  unfold localTime pos
   cases y : x k
   · rw [y] at g0
     have a0 := g0.omit
-    have same : 92+request.lead (slot k) = slot k-5 := by
-      change 92+(slot k-92-5) = slot k-5
-      unfold slot
+    have same : 92+request.lead (route.start k) = route.start k-5 := by
+      change 92+(route.start k-92-5) = route.start k-5
       omega
     rw [same] at a0
     exact a0
   rw [y] at g0
-  have hit : Ready h request (slot k) (slot k + wait route x k) :=
+  have hit : Ready h request (route.start k) (route.start k + wait route x k) :=
     Ready.of (Quiet.guard route x small y) sense
   have z0 := g0.next hit rfl
-  rw [show slot k+wait route x k+4+request.high.val = slot k-5+(9+wait route x k) by
-    change slot k+wait route x k+4+0 = _
-    unfold slot
+  rw [show route.start k+wait route x k+4+request.high.val = route.start k-5+(9+wait route x k) by
+    change route.start k+wait route x k+4+0 = _
     omega] at z0
   exact z0
 
@@ -125,6 +131,14 @@ theorem bidTime (small : k < 6) :
   have good := valid (i:=k) route x
   unfold Position at good
   unfold launchTime slot
+  omega
+
+theorem paid (small : k < 6) :
+    localTime route x k + (route.dial k).refund k = launchTime route x k ∧
+    2 ≤ 29 + (route.dial k).refund k ∧ 29 + (route.dial k).refund k ≤ 257 := by
+  have b := (route.dial k).bounds (j:=k)
+  unfold launchTime localTime Route.start
+  unfold slot at b ⊢
   omega
 
 end Machine
