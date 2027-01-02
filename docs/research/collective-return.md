@@ -855,3 +855,14 @@ traces. The proof of indistinguishability is
 about the stated observations. Equality of
 whole files was measured for the two shorter
 runs only.
+
+### What if even scheduled service is too much?
+
+Try [a second lowering](collective-quiet.md)
+of the same six jobs, directory and membership
+question. Keep the three-stage semantics and
+private requests. Use one clock, simultaneous
+launch and no exchanges during the computation.
+Test whether the **relative** time of a second
+reply can preserve both addresses. Compare to
+the modular installation above.
