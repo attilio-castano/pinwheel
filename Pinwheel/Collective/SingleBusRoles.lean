@@ -6,143 +6,159 @@ namespace Pinwheel.Collective.SingleBus
 
 open Program.StreamingReady
 
-def stop (x : Address) (b : Board) (i : Port) : Nat :=
-  if i.val < 5 then lead x b i + 4 else
-  if i.val = 5 then origin x b + 895 else sample x b + 4
+def stop (x : Address) (b : Board) (i : Port) (q : Pitch := .plain) : Nat :=
+  if i.val < 5 then lead x b i q + 4 else
+  if i.val = 5 then origin x b q + (q.size-1) else sample x b q + 4
 
-def saved (f : Table) (x : Address) (b : Board) (i : Port) : Sensor.Book :=
-  if i = 6 then .queued [f (boardBit b x)] else .collecting []
+def saved (f : Table) (x : Address) (b : Board) (i : Port) (q : Pitch) : Sensor.Book :=
+  if i = 6 then .queued [f (boardBit b x q)] else .collecting []
 
-structure Given (h : Sensor.Device a p) (f : Table) (x : Address) (b : Board) (i : Port) : Prop
-    extends Loaded h (source f i) (count x i) where
-  raw : ∀ u, Sensor.raw h u = line b (intent f x b) i u
+structure Given (h : Sensor.Device a p) (f : Table) (x : Address) (b : Board) (i : Port) (q : Pitch) : Prop
+    extends Loaded h (source f i q) (count x i) where
+  raw : ∀ u, Sensor.raw h u = line b (intent f x b q) i u
 
 variable {a : Nat} {p : Program} {h : Sensor.Device a p}
-  {f : Table} {x : Address} {b : Board} {i : Port} {j : BitVec 7}
+  {q : Pitch} {f : Table} {x : Address} {b : Board} {i : Port} {j : BitVec 7}
 
-theorem wings : ∀ k : Port, k.val < 5 → endAt k ≤ arm k + 232 := by
-  decide +kernel
+theorem wings (q : Pitch) : ∀ k : Port, k.val < 5 → endAt k q ≤ arm k q + 240 := by
+  cases q <;> decide +kernel
 
-theorem Given.listen (z : Given h f x b i) (k : Port) (src : k.val < 5)
-    (ok : Silent h (arm k+1) j (count x i)) (op : p.fetch j.toNat = some waitLow) :
-    Silent h (contact x b k i+3) (j+1) (count x i) := by
-  have sep := separate x b k i (by omega)
-  have room := wings k src
-  have lo : arm k ≤ contact x b k i := Nat.le_trans sep.1 (Nat.le_add_right _ _)
-  exact ok.wait op lo (by omega) (fun u l r => (z.raw u).trans (first f x b k i src l r))
+theorem Given.listen (z : Given h f x b i q) (k : Port) (src : k.val < 5)
+    (ok : Silent h (arm k q+1) j (count x i)) (op : p.fetch j.toNat = some waitLow) :
+    Silent h (contact x b k i q+3) (j+1) (count x i) := by
+  have sep := separate x b k i q (by omega)
+  have room := wings q k src
+  have lo : arm k q ≤ contact x b k i q := Nat.le_trans sep.1 (Nat.le_add_right _ _)
+  exact ok.wait op lo (by omega) (fun u l r => (z.raw u).trans (first f x b k i q src l r))
 
-theorem sent {t : Nat} (src : i.val < 5) (sentAt : t = lead x b i)
+theorem sent {t : Nat} (src : i.val < 5) (sentAt : t = lead x b i q)
     (run : Report h.state (pulse t) (t+4) (.collecting [])) :
-    Report h.state (intent f x b i) (stop x b i) (saved f x b i) := by
+    Report h.state (intent f x b q i) (stop x b i q) (saved f x b i q) := by
   have neq : i ≠ 6 := by intro e; subst i; contradiction
   simpa only [intent,saved,stop,if_pos src,if_neg neq,sentAt] using run
 
-theorem Given.event0 (z : Given h f x b 0) :
-    Report h.state (intent f x b 0) (stop x b 0) (saved f x b 0) := by
-  have moved := z.silent.delay 0 (by decide) (z.atRow rfl)
+theorem Given.event0 (z : Given h f x b 0 q) :
+    Report h.state (intent f x b q 0) (stop x b 0 q) (saved f x b 0 q) := by
+  have moved := z.silent.delay 0 q (by decide) (z.atRow rfl)
   have out := moved.fire (d:=163) (by decide) (by decide) (z.atRow rfl) (z.atRow rfl) z.idle
   refine sent (h:=h) (by decide) ?_ out
-  simp [lead,count,digit]
+  have sum : q.pos (x.val % 2) = q.pos (x.val % 1) + q.move 0 * digit x 0 := steps q x 0
+  simp [lead,count,Pitch.pos,Nat.mod_one] at sum ⊢
   omega
 
-theorem Given.event1 (z : Given h f x b 1) :
-    Report h.state (intent f x b 1) (stop x b 1) (saved f x b 1) := by
+theorem Given.event1 (z : Given h f x b 1 q) :
+    Report h.state (intent f x b q 1) (stop x b 1 q) (saved f x b 1 q) := by
   have pause := z.silent.pause (w:=166) (z.atRow rfl) (by decide) (by decide)
   have heard := z.listen 0 (by decide) pause (z.atRow rfl)
-  have moved := heard.delay 1 (by decide) (z.atRow rfl)
+  have moved := heard.delay 1 q (by decide) (z.atRow rfl)
   have out := moved.fire (d:=19) (by decide) (by decide) (z.atRow rfl) (z.atRow rfl) z.idle
   refine sent (h:=h) (by decide) ?_ out
-  have sum : x.val % 4 = x.val % 2 + 2*digit x 1 := steps x 1
+  have sum : q.pos (x.val % 4) = q.pos (x.val % 2) + q.move 1 * digit x 1 := steps q x 1
   simp [contact,lead,count]
   omega
 
-theorem Given.event2 (z : Given h f x b 2) :
-    Report h.state (intent f x b 2) (stop x b 2) (saved f x b 2) := by
+theorem Given.event2 (z : Given h f x b 2 q) :
+    Report h.state (intent f x b q 2) (stop x b 2 q) (saved f x b 2 q) := by
   have pause := z.silent.pause (w:=190) (z.atRow rfl) (by decide) (by decide)
   have heard := z.listen 1 (by decide) pause (z.atRow rfl)
-  have moved := heard.delay 2 (by decide) (z.atRow rfl)
+  have moved := heard.delay 2 q (by decide) (z.atRow rfl)
   have out := moved.fire (d:=51) (by decide) (by decide) (z.atRow rfl) (z.atRow rfl) z.idle
   refine sent (h:=h) (by decide) ?_ out
-  have sum : x.val % 8 = x.val % 4 + 4*digit x 2 := steps x 2
+  have sum : q.pos (x.val % 8) = q.pos (x.val % 4) + q.move 2 * digit x 2 := steps q x 2
   simp [contact,lead,count]
   omega
 
-theorem Given.event3 (z : Given h f x b 3) :
-    Report h.state (intent f x b 3) (stop x b 3) (saved f x b 3) := by
+theorem Given.event3 (z : Given h f x b 3 q) :
+    Report h.state (intent f x b q 3) (stop x b 3 q) (saved f x b 3 q) := by
   have pause := z.silent.pause (w:=246) (z.atRow rfl) (by decide) (by decide)
   have heard := z.listen 2 (by decide) pause (z.atRow rfl)
-  have moved := heard.delay 3 (by decide) (z.atRow rfl)
+  have moved := heard.delay 3 q (by decide) (z.atRow rfl)
   have out := moved.fire (d:=107) (by decide) (by decide) (z.atRow rfl) (z.atRow rfl) z.idle
   refine sent (h:=h) (by decide) ?_ out
-  have sum : x.val % 16 = x.val % 8 + 8*digit x 3 := steps x 3
+  have sum : q.pos (x.val % 16) = q.pos (x.val % 8) + q.move 3 * digit x 3 := steps q x 3
   simp [contact,lead,count,show (3 : Port).val = 3 from rfl]
   omega
 
-theorem Given.event4 (z : Given h f x b 4) :
-    Report h.state (intent f x b 4) (stop x b 4) (saved f x b 4) := by
-  have pause := z.silent.pause (w:=416) (z.atRow rfl) (by decide) (by decide)
-  have moved := pause.delay 4 (by decide) (z.atRow rfl)
+theorem Given.event4 (z : Given h f x b 4 q) :
+    Report h.state (intent f x b q 4) (stop x b 4 q) (saved f x b 4 q) := by
+  have pause := z.silent.pause (w:=q.mark-256) (z.atRow rfl) (by cases q <;> decide) (by cases q <;> decide)
+  have moved := pause.delay 4 q (by decide) (z.atRow rfl)
   have out := moved.fire (d:=163) (by decide) (by decide) (z.atRow rfl) (z.atRow rfl) z.idle
   refine sent (h:=h) (by decide) ?_ out
-  change 507+1+224*digit x 4+1+163 =
-    672 + 224*digit x 4
+  change 91+(q.mark-256)+1+q.move 4*digit x 4+1+163 = q.mark + q.move 4*digit x 4
+  have lo : 256 ≤ q.mark := by cases q <;> decide
   omega
 
-theorem Given.table (z : Given h f x b 5) :
-    Report h.state (intent f x b 5) (stop x b 5) (saved f x b 5) := by
+theorem Given.table (z : Given h f x b 5 q) :
+    Report h.state (intent f x b q 5) (stop x b 5 q) (saved f x b 5 q) := by
   have pause := z.silent.pause (w:=358) (z.atRow rfl) (by decide) (by decide)
   have heard := z.listen 3 (by decide) pause (z.atRow rfl)
-  have moved := heard.delay 5 (by decide) (z.atRow rfl)
-  have out := z.playAll (moved.pause (w:=451) (z.atRow rfl) (by decide) (by decide))
-  have e : contact x b 3 5+3+1+14 * 2^(5 : Port).val * count x 5+451+1 = origin x b := by
-    change (448 + 14*(x.val%16) + b.lag 0 1 + b.lag 1 2 + b.lag 2 3 + b.lag 3 5)+3+1+448*digit x 5+451+1 = _
-    unfold origin packed Board.path
+  have moved := heard.delay 5 q (by decide) (z.atRow rfl)
+  have out := z.playAll (moved.pause (w:=q.beginAt-453) (z.atRow rfl) (by cases q <;> decide) (by cases q <;> decide))
+  have e : contact x b 3 5 q+3+1+q.move (5 : Port).val * count x 5+(q.beginAt-453)+1 = origin x b q := by
+    have add : ∀ y : Address, q.pos (packed y) = q.pos (y.val % 16) + q.move 5 * digit y 5 := by
+      cases q <;> decide +kernel
+    have lo : 453 ≤ q.beginAt := by cases q <;> decide
+    change (448 + q.pos (x.val%16) + b.lag 0 1 + b.lag 1 2 + b.lag 2 3 + b.lag 3 5)+3+1+
+      q.move 5*digit x 5+(q.beginAt-453)+1 = _
+    rw [origin,add,Board.path]
     omega
   rw [e] at out
   exact out
 
-theorem Given.reader (z : Given h f x b 6) :
-    Report h.state (intent f x b 6) (stop x b 6) (saved f x b 6) := by
-  have start := z.silent.pause (w:=291) (z.atRow rfl) (by decide) (by decide)
-  have pause := start.pause (w:=291) (z.atRow rfl) (by decide) (by decide)
+theorem Given.reader (z : Given h f x b 6 q) :
+    Report h.state (intent f x b q 6) (stop x b 6 q) (saved f x b 6 q) := by
+  have start := z.silent.pause (w:=q.before) (z.atRow rfl) (by cases q <;> decide) (by cases q <;> decide)
+  have pause := start.pause (w:=q.before) (z.atRow rfl) (by cases q <;> decide) (by cases q <;> decide)
+  rw [show 91+q.before+q.before = arm 4 q+1 by cases q <;> rfl] at pause
   have heard := z.listen 4 (by decide) pause (z.atRow rfl)
-  have a1 := heard.pause (w:=448) (z.atRow rfl) (by decide) (by decide)
-  have a2 := a1.pause (w:=448) (z.atRow rfl) (by decide) (by decide)
+  have a1 := heard.pause (w:=q.early) (z.atRow rfl) (by cases q <;> decide) (by cases q <;> decide)
+  have a2 := a1.pause (w:=q.late) (z.atRow rfl) (by cases q <;> decide) (by cases q <;> decide)
   have out := Silent.read a2 (z.atRow rfl) (z.atRow rfl) z.idle
-  rw [show contact x b 4 6+3+448+448+1 = sample x b from rfl,z.raw,lookup] at out
+  rw [show contact x b 4 6 q+3+q.early+q.late+1 = sample x b q by
+    cases q <;> rfl,z.raw,lookup] at out
   exact out
 
-theorem Given.result (z : Given h f x b i) :
-    Report h.state (intent f x b i) (stop x b i) (saved f x b i) := by
+theorem Given.result (z : Given h f x b i q) :
+    Report h.state (intent f x b q i) (stop x b i q) (saved f x b i q) := by
   rcases cases7 i with rfl|rfl|rfl|rfl|rfl|rfl|rfl
   all_goals first | exact z.reader | exact z.table | exact z.event0 | exact z.event1 |
     exact z.event2 | exact z.event3 | exact z.event4
 
-theorem reader_stop (x : Address) (b : Board) :
-    stop x b 6 ≤ 1803 ∧ (b.good → stop x b 6 ≤ 1802) := by
-  have e : digit x 4 < 2 := Nat.mod_lt _ (by decide)
+def Pitch.rxBy (q : Pitch) := q.mark + q.move 4 + q.listen + 8
+def Pitch.doneBy (q : Pitch) := q.beginAt + q.pos 47 + 8 + q.size
+
+theorem reader_stop (x : Address) (b : Board) (q : Pitch) :
+    stop x b 6 q < q.rxBy ∧ (b.good → stop x b 6 q + 1 < q.rxBy) := by
+  have e : digit x 4 ≤ 1 := Nat.le_of_lt_succ (Nat.mod_lt _ (by decide))
   have lag : b.lag 4 6 ≤ 3 := b.bound 4 6
-  change marker x + b.lag 4 6 + 900 + 4 ≤ 1803 ∧
-    (b.good → marker x + b.lag 4 6 + 900 + 4 ≤ 1802)
-  unfold marker Board.good
+  have delay := Nat.mul_le_mul_left (q.move 4) e
+  rw [Nat.mul_one] at delay
+  change sample x b q + 4 < q.rxBy ∧ (b.good → sample x b q + 4 + 1 < q.rxBy)
+  unfold sample marker Board.good Pitch.rxBy
   omega
 
-theorem deadline (x : Address) (b : Board) (i : Port) : stop x b i ≤ 2465 := by
+theorem deadlines (q : Pitch) : q.rxBy ≤ q.doneBy ∧ q.doneBy ≤ q.release := by
+  cases q <;> decide
+
+theorem deadline (x : Address) (b : Board) (i : Port) (q : Pitch) : stop x b i q < q.doneBy := by
   by_cases src : i.val < 5
-  · have small : ∀ j : Port, j.val < 5 → endAt j ≤ 904 := by decide +kernel
-    have late := (separate x b i 0 (by omega)).2
+  · have small : ∀ j : Port, j.val < 5 → endAt j q < q.doneBy := by cases q <;> decide +kernel
+    have late := (separate x b i 0 q (by omega)).2
     rw [length,if_pos src] at late
     unfold contact at late
     rw [stop,if_pos src]
-    exact Nat.le_trans (by omega) (Nat.le_trans (small i src) (by decide))
+    exact Nat.lt_of_le_of_lt (by omega) (small i src)
   by_cases table : i.val = 5
   · rw [stop,if_neg src,if_pos table]
-    have p := (address x).1
+    have maxPos : ∀ y : Address, q.pos (packed y) ≤ q.pos 47 := by cases q <;> decide +kernel
+    have p := maxPos x
+    have len : 0 < q.size := by cases q <;> decide
     have path := b.room.1
-    unfold origin
+    unfold origin Pitch.doneBy
     omega
   have last : i = 6 := Fin.ext (by change i.val = 6; omega)
   rw [last]
-  exact Nat.le_trans (reader_stop x b).1 (by decide)
+  exact Nat.lt_of_lt_of_le (reader_stop x b q).1 (deadlines q).1
 
 end Pinwheel.Collective.SingleBus

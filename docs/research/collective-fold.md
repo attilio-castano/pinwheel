@@ -588,3 +588,48 @@ replay budgets per setting, and up to ten
 minutes per backend for a joint RTL/gate
 comparison of at most one million chip
 clocks.
+
+### A timing edit repairs the same truth table
+
+Let w be clocks per pulse and a the time
+before its second level. The start of
+logical slot k is now
+
+    P(k) = w floor(k / 2) + a (k mod 2).
+
+Use P(2ⁱ) as owner i's shift. The marker
+and table use opposite signs. The sample
+offset equals P(slot) + 10 + m − p where
+m is marker lag and p is the sum of the
+five data lags. All 42 fixed integer tap
+delays can vary independently from 0 to 2,
+with m optionally reaching 3.
+
+| w | first / second / return | marker base | table base | reader wait from marker contact | table ticks | reader complete by | all complete by | run through |
+|---|---|---|---|---|---|---|---|---|
+| 27 | 13 / 13 / 1 | 672 | 904 | 876 | 864 | 1772 | 2410 | 2416 |
+| 28 | 14 / 13 / 1 | 672 | 904 | 900 | 896 | 1804 | 2466 | 2480 |
+| 29 | 14 / 14 / 1 | 680 | 920 | 931 | 928 | 1851 | 2537 | 2544 |
+
+State numbers in the Ready model, START at
+90. The last column is the chosen observation
+horizon. Each reader stores one ordinary RX
+bit. All seven devices complete. No polling,
+new wire, additional row or new primitive.
+
+At m = 3, p = 0, the 27-clock program
+reads x XOR 1, the 28-clock program reads
+x OR 1 and the 29-clock program reads x.
+In **every other** allowed case all three
+read x. The readout is wrong exactly when
+the selected address changes the rule's
+value. [Closed](../../Pinwheel/Collective/SingleBusClosed.lean)
+proves this for every input and table,
+including existence and uniqueness of the
+closed Ready execution. See `fails`,
+`repaired` and `only`. Local
+`fold-six-proof-13..21`, standard axioms.
+The prior generated `show-fold-six-02/Check.lean`
+also passes unchanged as `show-check-fold-pitch-01`.
+Physical margins and the correspondence of
+the uploaded implementation remain separate.

@@ -29,21 +29,55 @@ def owner (k : Nat) : Address := .ofNat 64 (k ^^^ 47)
 
 def force (x : Address) : Address := .ofNat 64 (x.val ||| 1)
 
-def boardBit (b : Board) (x : Address) :=
-  if b.drift = 13 then force x else x
+inductive Pitch
+  | tight   -- 13 + 13 + 1
+  | plain   -- 14 + 13 + 1
+  | spare   -- 14 + 14 + 1
+  deriving DecidableEq, Repr
 
-def origin (x : Address) (b : Board) := 904 + 14 * packed x + b.path
+namespace Pitch
 
-def marker (x : Address) := 672 + 224 * digit x 4
+def first : Pitch → Nat | tight => 13 | _ => 14
+def width : Pitch → Nat | tight => 27 | plain => 28 | spare => 29
 
-def sample (x : Address) (b : Board) := marker x + b.lag 4 6 + 900
+def size (q : Pitch) := 32*q.width
 
-def readOffset (x : Address) (b : Board) := sample x b - (origin x b + b.lag 5 6)
+/-- Width is allowed to be odd. Split the bottom bit from the other
+weights so the slot ordering is preserved with unequal halves. -/
+def pos (q : Pitch) (k : Nat) := q.width*(k/2) + q.first*(k%2)
+def move (q : Pitch) (j : Nat) := q.pos (2^j)
 
-def physical (k : Nat) :=
-  2 * (k/28) + if 14 ≤ k%28 ∧ k%28 < 27 then 1 else 0
+def mark : Pitch → Nat | spare => 680 | _ => 672
+def beginAt : Pitch → Nat | spare => 920 | _ => 904
+def listen (q : Pitch) := q.beginAt + q.pos 47 + 10 - q.mark
+def release : Pitch → Nat | tight => 2416 | plain => 2480 | spare => 2544
 
-def cell (f : Table) (k : Nat) := f (owner (physical k))
+def slip (q : Pitch) (x : Address) : Address :=
+  match q with
+  | tight => .ofNat 64 (x.val ^^^ 1)
+  | plain => force x
+  | spare => x
+
+end Pitch
+
+def boardBit (b : Board) (x : Address) (q : Pitch := .plain) :=
+  if b.drift = 13 then q.slip x else x
+
+def origin (x : Address) (b : Board) (q : Pitch := .plain) :=
+  q.beginAt + q.pos (packed x) + b.path
+
+def marker (x : Address) (q : Pitch := .plain) := q.mark + q.move 4 * digit x 4
+
+def sample (x : Address) (b : Board) (q : Pitch := .plain) :=
+  marker x q + b.lag 4 6 + q.listen
+
+def readOffset (x : Address) (b : Board) (q : Pitch := .plain) :=
+  sample x b q - (origin x b q + b.lag 5 6)
+
+def physical (k : Nat) (q : Pitch := .plain) :=
+  2 * (k/q.width) + if q.first ≤ k%q.width ∧ k%q.width < q.width-1 then 1 else 0
+
+def cell (f : Table) (k : Nat) (q : Pitch := .plain) := f (owner (physical k q))
 
 variable (x : Address) (b : Board)
 
@@ -71,43 +105,64 @@ theorem Board.ordinary (ok : b.good) : b.drift < 13 := by
   unfold good at ok
   omega
 
-theorem Board.label (ok : b.good) : boardBit b x = x := by
+theorem Board.label (ok : b.good) (q : Pitch := .plain) : boardBit b x q = x := by
   have h := b.ordinary ok
   rw [boardBit,if_neg (by omega)]
 
-theorem timing : sample x b = origin x b + b.lag 5 6 + 14 * slot x + b.drift := by
-  have h := (address x).2.2.1
+theorem align (q : Pitch) : ∀ x : Address,
+    marker x q + q.listen = q.beginAt + q.pos (packed x) + q.pos (slot x) + 10 ∧
+    q.pos (slot x) + 13 < q.size := by
+  cases q <;> decide +kernel
+
+theorem timing (q : Pitch := .plain) :
+    sample x b q = origin x b q + b.lag 5 6 + q.pos (slot x) + b.drift := by
+  have eq := (align q x).1
   have bound := b.room.2
-  unfold sample marker origin Board.drift
+  unfold sample origin Board.drift
   omega
 
-theorem offset : readOffset x b = 14 * slot x + b.drift := by
-  rw [readOffset,timing]
+theorem offset (q : Pitch := .plain) :
+    readOffset x b q = q.pos (slot x) + b.drift := by
+  rw [readOffset,timing x b q]
   omega
 
-theorem address_range : readOffset x b < 896 := by
-  rw [offset]
+theorem address_range (q : Pitch := .plain) :
+    readOffset x b q < q.size := by
+  rw [offset x b q]
   have h := b.phase.1
-  have m := (address x).2.1
+  have m := (align q x).2
   omega
 
-theorem location (s u : Nat) (edge : u ≤ 13) :
-    physical (14*s+u) = if u = 13 then 2*(s/2) else s := by
+def destination (q : Pitch) (s : Nat) : Nat :=
+  match q with
+  | .tight => 2*(s/2) + (1-s%2)
+  | .plain => 2*(s/2)
+  | .spare => s
+
+theorem location (q : Pitch) (s u : Nat) (edge : u ≤ 13) :
+    physical (q.pos s+u) q = if u = 13 then destination q s else s := by
+  have sum := Nat.div_add_mod s 2
   unfold physical
-  split <;> split <;> omega
+  split <;> split
+  all_goals rcases (show s%2=0 ∨ s%2=1 by omega) with e|e
+  all_goals cases q <;> simp only [Pitch.pos,Pitch.first,Pitch.width,destination,e] at * <;> omega
 
-theorem selected (f : Table) : cell f (readOffset x b) = f (boardBit b x) := by
-  rw [cell,offset,location _ _ b.phase.1,boardBit]
-  obtain ⟨_,_,_,a,c⟩ := address x
-  split <;> simp only [a,c]
+theorem substitute (q : Pitch) : ∀ y : Address, owner (destination q (slot y)) = q.slip y := by
+  cases q <;> decide +kernel
 
-theorem valid (f : Table) (ok : b.good) : cell f (readOffset x b) = f x := by
-  rw [selected,b.label x ok]
+theorem selected (f : Table) (q : Pitch := .plain) :
+    cell f (readOffset x b q) q = f (boardBit b x q) := by
+  rw [cell,offset x b q,location _ _ _ b.phase.1,boardBit]
+  split <;> simp only [(address x).2.2.2.1,substitute]
 
-theorem discrepancy (f : Table) :
-    cell f (readOffset x b) ≠ f x ↔
-    b.lag 4 6 = 3 ∧ b.path + b.lag 5 6 = 0 ∧ f (force x) ≠ f x := by
-  simp only [selected,boardBit,b.phase.2]
+theorem valid (f : Table) (ok : b.good) (q : Pitch := .plain) :
+    cell f (readOffset x b q) q = f x := by
+  rw [selected x b f q,b.label x ok q]
+
+theorem discrepancy (f : Table) (q : Pitch := .plain) :
+    cell f (readOffset x b q) q ≠ f x ↔
+    b.lag 4 6 = 3 ∧ b.path + b.lag 5 6 = 0 ∧ f (q.slip x) ≠ f x := by
+  simp only [selected x b f q,boardBit,b.phase.2]
   split <;> grind
 
 end Pinwheel.Collective.SingleBus

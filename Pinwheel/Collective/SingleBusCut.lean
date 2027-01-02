@@ -92,19 +92,19 @@ theorem Silent.wait (ok : Silent h (t+1) j n) (op : p.fetch j.toNat = some waitL
     (by rw [neg,first _ le (Nat.le_refl _)]; simp)
   exact ⟨ok.normal,(clean (ok.normal _)).mpr cut,ok.idle.join pins⟩
 
-theorem pitch : ∀ i : Port, i.val < 6 → (shift i).period = 14 * 2^i.val := by
-  decide +kernel
+theorem pitch (q : Pitch) : ∀ i : Port, i.val < 6 → (shift i q).period = q.move i.val := by
+  cases q <;> decide +kernel
 
-theorem Silent.delay (ok : Silent h t j n) (k : Port) (src : k.val < 6)
-    (op : p.fetch j.toNat = some (shift k).op) :
-    Silent h (t+1+14 * 2^k.val * n) (j+1) 0 := by
-  rw [← pitch k src]
+theorem Silent.delay (ok : Silent h t j n) (k : Port) (q : Pitch) (src : k.val < 6)
+    (op : p.fetch j.toNat = some (shift k q).op) :
+    Silent h (t+1+q.move k.val * n) (j+1) 0 := by
+  rw [← pitch q k src]
   by_cases z : n = 0
   · subst n
-    obtain ⟨cut,pins⟩ := skip (h:=h.toExecution) (r:=shift k) ok.cut op rfl
+    obtain ⟨cut,pins⟩ := skip (h:=h.toExecution) (r:=shift k q) ok.cut op rfl
     rw [Nat.mul_zero,Nat.add_zero]
     exact ⟨ok.normal,cut,ok.idle.last (pins.trans (ok.idle t (by omega) (by omega)))⟩
-  have run := stream (h:=h.toExecution) (r:=shift k) ok.cut op (by omega) rfl rfl rfl
+  have run := stream (h:=h.toExecution) (r:=shift k q) ok.cut op (by omega) rfl rfl rfl
   refine ⟨ok.normal,run.tail,ok.idle.join (Sensor.Shows.last ?_ run.last)⟩
   intro i lo hi
   rw [run.point lo hi]

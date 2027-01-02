@@ -61,33 +61,33 @@ theorem Pair.ceiling (ok : p.all signs d) (paths : n ≤ signs.length)
   rw [eq] at bound
   exact ⟨eq,by omega⟩
 
-def six : Pair 6 where
-  arms := (672,448)
-  bias := 434
-  stamp := marker
-  start x := 448 + 14 * (x.val % 16)
-  extra := shift 5
+def six (q : Pitch := .plain) : Pair 6 where
+  arms := (q.mark,448)
+  bias := q.listen + 448 - q.beginAt - 10
+  stamp x := marker x q
+  start x := 448 + q.pos (x.val % 16)
+  extra := shift 5 q
   count x := digit x 5
-  pos x := 14 * slot x
-  ready := by unfold Fits; decide +kernel
-  diff := by decide +kernel
+  pos x := q.pos (slot x)
+  ready := by cases q <;> unfold Fits <;> decide +kernel
+  diff := by cases q <;> decide +kernel
 
 def travel := [false,false,false,false,true,false]
 
-theorem achieved : six.all travel 2 := by
+theorem achieved (q : Pitch := .plain) : (six q).all travel 2 := by
   intro f
   apply timing.mpr
-  refine ⟨cell f,?_⟩
+  refine ⟨fun t => cell f t q,?_⟩
   intro x z hz
   change z ≤ 12 at hz
-  change cell f (14*slot x+z) = f x
-  rw [cell,location _ _ (by omega),if_neg (by omega),(address x).2.2.2.1]
+  change cell f (q.pos (slot x)+z) q = f x
+  rw [cell,location _ _ _ (by omega),if_neg (by omega),(address x).2.2.2.1]
 
 theorem sharp :
     (∃ p : Pair 6, p.all travel 2) ∧
     ∀ m j, 6 ≤ m → 2 ≤ j → ∀ q : Pair m, ∀ path, m ≤ path.length →
       q.all path j → m = 6 ∧ j = 2 := by
-  exact ⟨⟨six,achieved⟩,fun _ _ a c _ _ hops ok => Pair.ceiling ok hops a c⟩
+  exact ⟨⟨six .tight,achieved .tight⟩,fun _ _ a c _ _ hops ok => Pair.ceiling ok hops a c⟩
 
 end Intervals
 
