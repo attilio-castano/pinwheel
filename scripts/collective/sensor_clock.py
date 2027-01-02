@@ -36,8 +36,8 @@ class Reader:
     def __post_init__(self):
         require(type(self.align) is bool and
                 all(type(k) is int for k in (self.first, self.stride, self.samples, self.prefix)) and
-                3 <= self.first <= self.stride and self.stride <= 16 and
-                1 <= self.samples <= 4 and self.prefix in (0, 24) and
+                3 <= self.first <= 258 and 0 <= self.stride-self.first <= 255 and
+                self.prefix in (0, 24) and 1 <= self.samples <= 32-self.prefix and
                 (not self.prefix or self.stride == 10 and not self.align), "Choose a realizable clock reader")
 
     @property
@@ -47,6 +47,54 @@ class Reader:
     @property
     def positions(self):
         return [self.first + i*self.stride for i in range(-self.prefix, self.samples)]
+
+    @classmethod
+    def fastest(cls, bound):
+        """Earliest worst-case completion from the first rise, then fewest uploaded words."""
+        require(type(bound) is int and bound >= 0, "Use a nonnegative integer slip bound")
+        if bound == 1:
+            return cls(4, 4, 4)
+        return cls(3, 3, 5, align=bound > 1)
+
+    def pattern(self, label, extra):
+        """Predict the whole RX word for one setting and one common slip."""
+        slip = 0 if self.align else extra
+
+        def level(t):
+            if t < 0:
+                return t % 10 < 6
+            return any(a <= t-slip < b for a, b in SHAPES[label])
+
+        return "".join("1" if level(t) else "0" for t in self.positions)
+
+    def collision(self):
+        """Find the first undecodable delay, even allowing multiple words per setting."""
+        seen = {}
+        for delay in range(3):
+            for label in SHAPES:
+                word = self.pattern(label, delay)
+                prior, lag = seen.setdefault(word, (label, delay))
+                if prior != label:
+                    return dict(a=prior, i=lag, b=label, j=delay, word=word)
+        # Two ticks defeat every unaligned periodic row. The Lean proof
+        # checks this inference separately from the three test delays.
+        require(self.align, "A fixed-period reader appeared to tolerate two clocks")
+        return None
+
+    def read_code(self, bits):
+        """Host operation on the retained bits. The nominal table is a separate decoder."""
+        require(len(bits) == self.count and set(bits) <= set("01"), "Wrong reader word")
+        size = 5 if self.stride == 3 else 4 if self.stride <= 5 else 3
+        w = bits[self.prefix:self.prefix+size]
+        return w if len(w) < 4 else w[0] + max(w[1:-1]) + w[-1]
+
+    def rate(self, bits, extra):
+        require(type(extra) is int and extra >= 0, "Use a nonnegative extra delay")
+        c = self.collision()
+        margin = "aligned" if c is None else ("blind", "nominal", "one")[c["j"]]
+        key = self.read_code(bits)
+        return dict(margin=margin, key=key, answer=CODES.get(key), boundary=c,
+                    covered=c is None or extra < c["j"])
 
     def program(self):
         wait = Instruction("drive_wait", pins=Pins(), guard=Guard(1, 1))
@@ -78,6 +126,7 @@ SHAPES = {
     "B32": ((0, 8), (12, 15)),
     "A64": ((0, 8), (12, 20), (24, 27)),
 }
+CODES = {"000": "odd", "100": "even", "110": "B32", "111": "A64"}
 READERS = {
     "three": Reader(),
     "four": Reader(4, 5, 4),
@@ -265,4 +314,47 @@ def sensor_wait(runner):
                     "Unexpected realignment or changed commands")
             rows.append(row)
             prior = key
+    return rows
+
+
+def check_code(trial, row):
+    """Decode the actual retained word. A concrete pass cannot establish the margin."""
+    reader = trial.reader
+    bits = row["bits"]
+    require(bits == reader.pattern(trial.label, trial.extra), "Reader observed a different waveform")
+    result = reader.rate(bits, trial.extra)
+    require(not result["covered"] or result["answer"] == trial.label, "Lost a covered setting")
+    return result
+
+
+def sensor_fast(runner):
+    """Measure the fastest three receivers and two full-chunk controls."""
+    rows = []
+    exact, one, aligned = (Reader.fastest(d) for d in (0, 1, 2))
+    for reader, extra, ready in (
+            (exact, 0, 840), (one, 0, 840), (one, 1, 840), (one, 2, 840),
+            (aligned, 0, 840), (aligned, 64, 840),
+            (Reader(4, 4, 32), 1, 831), (Reader(10, 10, 8, prefix=24), 1, 840)):
+        for setting, value in (("A128", -17), ("A128", -18), ("B32", 8388607), ("A64", -8388608)):
+            trial = Trial(setting, value, reader, extra, lag=32, ready=ready)
+            row = run(runner, f"fast-{len(rows):02d}", trial)
+            row["rating"] = check_code(trial, row)
+            if reader == Reader.fastest(extra):
+                require(row["listener"] == ready+244+trial.lag+extra+20,
+                        "The fastest listener missed its bound")
+            if reader.samples == 32:
+                require(row["listener"] == READ, "Expected a full word at the deadline")
+            rows.append(row)
+        odd, even, b32, a64 = rows[-4:]
+        require(odd["host"] == even["host"], "The data bit changed the host schedule")
+        if reader == one and extra == 1:
+            require([r["bits"] for r in (b32, a64)] == ["1100", "1101"] and
+                    all(r["observed"] == "ambiguous" for r in (b32, a64)),
+                    "Expected two unknown words in the nominal table")
+        if reader == one and extra == 2:
+            require(odd["bits"] == even["bits"] and b32["bits"] == a64["bits"],
+                    "Expected two pairs of collisions")
+        if reader == exact or reader == aligned or reader == one and extra == 1:
+            require(a64["listener"]+4 == ready+244+trial.lag+extra+24,
+                    "The word was not ready four ticks before rise 27")
     return rows

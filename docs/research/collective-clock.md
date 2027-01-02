@@ -692,8 +692,9 @@ keeps the exact prefix too. First = period
 rise of pulse 25. It need not stay constant
 under extra delay. Dropping the 24 prefix
 bits still leaves exactly the selection
-sequence in the proof. The lower bounds
-above apply only to that sequence.
+sequence in the proof. The initial lower bounds
+concern that sequence. The argument below
+also closes the prefix case.
 
 For d the ready time *since START acceptance*,
 the [listener](../../Pinwheel/Collective/SensorPair.lean)
@@ -778,3 +779,30 @@ modules. Recheck with `lake --no-cache
 build Pinwheel.Collective.SensorCertificate
 Pinwheel.Collective.SensorFast`. See joint
 axiom checks in 41 and 42.
+
+### Test the bound
+
+`show-clock-search-02` computed the words
+including delayed aliasing and two full
+32-bit captures. Test the three optimal
+programs and both full-chunk controls
+in `--suite sensor_fast`, eight timing
+choices by four settings. On A64 compare
+the pre-edge BUSY fall to rise 27 on the
+actual tap. Check the pitch-four aliases,
+an unknown name in the nominal table, the
+24th prefix sample and finishing at the
+scheduled READ boundary. Check RTL before
+functional gates. Use a maximum 32 pairs
+and 500,000 combined chip edges per model.
+Check every edited program in Lean. Hold
+the input files and tools fixed over the
+comparison. Preserve failed attempts.
+
+`show-clock-unit-01` checked seven Python
+tests with independent literal waveforms.
+The basis test spans 2,160 schedules at
+counts up to 32 and periods through 27.
+The fastest test checks delay bounds 0
+through 64. Reproduce with `python3.12 -B
+-m unittest test.test_collective_sensor_clock`.
