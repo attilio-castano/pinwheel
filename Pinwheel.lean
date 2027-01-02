@@ -743,6 +743,9 @@ import Pinwheel.Collective.FlowDateDrain
 import Pinwheel.Collective.FlowDatePublish
 import Pinwheel.Collective.FlowDateLine
 import Pinwheel.Collective.FlowDateBridge
+import Pinwheel.Collective.FlowDateTerm
+import Pinwheel.Collective.FlowDateTruth
+import Pinwheel.Collective.FlowDateMask
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel

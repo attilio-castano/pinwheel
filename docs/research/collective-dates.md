@@ -239,3 +239,69 @@ the installed rows and no unexpected restart.
 It does not derive those premises from a serialized
 host program or routed chip. Local
 `flow-proof-303..309`, standard axioms.
+
+## A complete language of dates
+
+Start from a finite list v of available dates.
+Each is a function on the same set X of possible
+situations. X need not be finite. Arbitrary
+correlations are fine. A gate combines a finite
+list of earlier results by mex. The empty gate
+has value zero. We supply no other constants,
+no table decoder and no jumps.
+
+[Date.complete](../../Pinwheel/Collective/FlowDateMask.lean)
+answers the expressiveness question. Suppose
+the requested output F has values from 0 through
+M inclusive. The following are equivalent.
+
+1. F can be made with the gates above.
+2. If F(x) = k and two situations x and y give the
+   same observations through date k, then F(y) = k.
+3. F can be made with at most M+1 inputs at every gate.
+
+An observation through k names all inputs that
+arrived and their exact dates up to and including
+k. Anything later still looks absent. The condition
+applies after accounting for the **fixed per-layer
+offset**. It concerns date labels, with any
+synchronization and routing costs still to be paid.
+
+### A recipe for another protocol
+
+The necessity proof is local. To answer k one
+must see all earlier dates and miss k, so all
+the relevant inputs are visible by k. This
+condition is preserved by substitution. For
+sufficiency, build from the following rules.
+
+* Make k with one gate fed by constants 0 through
+  k−1. Recursion stops at zero.
+* [Fill dates below k](../../Pinwheel/Collective/FlowDateTerm.lean).
+  Now a gate answers k exactly when none of the
+  other inputs answers k. Using two additional
+  inputs implements Boolean NOR at that date.
+  With one additional input the answer is k+1
+  exactly when that input was k. This moves any
+  test forward a date.
+* [Use the finite tests](../../Pinwheel/Collective/FlowDateTruth.lean).
+  At each k below M, move all earlier observations
+  to k and compute the truth value of F=k. This
+  uses at most k+2 inputs per gate. The Lean proof
+  splits the observations into true and false cases
+  and works even when some combinations cannot occur.
+* [Publish only the desired dates](../../Pinwheel/Collective/FlowDateMask.lean).
+  For each k below M, feed that test to a gate
+  with every constant below M **except** k. If
+  F=k, the test supplies k and this gate returns M.
+  Otherwise it returns k. Take the mex of those M
+  results. If F<M it is exactly the missing k.
+  If F=M nothing is diverted and all M early dates
+  are present.
+
+This is a finite construction. A general Boolean
+table may be extremely expensive and the same
+subexpression may be needed in many places.
+Do not use the recipe to price an application
+before trying its direct date expression.
+Local `flow-proof-310..312`, standard axioms.
