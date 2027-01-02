@@ -702,3 +702,40 @@ The page itself never invokes Icarus. Checking
 the whole grid is a finite digital comparison.
 No board timing, analog measurement or theorem
 about JavaScript follows.
+
+### An editable path
+
+Open [the three experiments](../programmability/index.html)
+as local files. Try **A64**, **Flip A job 2**,
+then **Try 1 clock**. Change the gold inputs in
+place. Step the clock with the arrow keys or
+choose a contact under the trace. The command
+below each circuit replays that edit. The
+page needs no server, JavaScript dependencies
+or connection. To rerun the optional browser
+check, with Playwright and its Chromium installed,
+run `node scripts/test-programs.cjs` or append
+a fresh directory name to save the views.
+
+`show-prices-01` counted service in each
+slice of the continuous peripheral run. UART,
+I²C, SPI and JTAG use 14, 42, 12 and 22
+commands respectively, including 33 writes in
+total. For an edited sensor pair let i be 0,
+1, 2 for A128, B32, A64 respectively and e be 1
+when the gap is at least seven clocks, else 0.
+Counting from the first load, the 24 pairs
+take 8 + i words, 29 + i + e commands and
+7,122 + 245i + 246e clocks apiece in the
+test fixture, excluding initial reset.
+
+`show-browser-01` first hit the sandbox's
+Chromium launch restriction. With a local
+headless browser the phone view exposed
+missing separators in the directory tuple.
+`show-browser-02..03` checked offline use,
+no page errors, edits, trace navigation, replay
+arguments and layout from 320 to 1,360 px.
+The final run parsed 19 displayed Python
+excerpts. This tests the interface separately
+from the digital comparisons above.
