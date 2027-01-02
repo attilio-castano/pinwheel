@@ -1154,3 +1154,79 @@ and late receiver at Wired, and the output,
 phase, deadline and listener decision at
 Isolated. The off-contact change leaves the
 answer alone. A final-answer test would miss it.
+
+## One optional proof command
+
+Make every short replay emit a local
+`Check.lean`. Add an option to build the
+relevant modules and run it. The judge
+should know what each proof checked and
+which facts come from pin replay. Start
+with source word equality for the four
+personalities and the editable sensor.
+Use the existing closed results where
+available. Fail visibly on missing tools,
+version mismatch or rejected claims.
+Permit up to ten minutes for each local
+proof build, one thread, no downloaded
+packages, separate digital observations.
+Keep the short replay budgets above and
+use fresh `show-*` attempts. Test both
+cold and warm before recommending a path.
+
+[Checks](../../scripts/collective/demo_checks.py)
+runs Lean 4.33.1 with the inserted imports,
+local build, rehash and warnings as errors.
+It checks that the generated file and the
+local Lean inputs on those import paths stay
+unchanged. `passed.json` distinguishes
+generation from checking with `lean.checked`.
+It lists scopes. On a proof failure look at
+`rtl.json` and the logs. The Lean statements
+do not attest the simulator, the local tools
+or the provenance of quoted numbers.
+
+* `show-check-images-01` lacked the local UART
+  object. `show-check-images-02` built the
+  required modules first and checked the
+  earlier four uploads and sensor edits.
+* `show-judge-all-01` took 12.2 s for RTL
+  and 15.6 s including the proof option with
+  dependencies built. `show-judge-opts-01`
+  records nine additional commands, including
+  gaps 1 and 256, a lost handoff, an erased
+  rule, both scheduled layouts, a fault-free
+  vote, ordinary use without Lean and the
+  12-case timing grid. For the scheduled
+  layouts Lean checks the specification.
+  For the grid the delayed B1 → B2 path has
+  a proof. Other out-of-range paths keep
+  just the source and specification checks.
+* `show-judge-reject-01` changed the quoted
+  first UART word from ending in 4 to 5.
+  `show-judge-rejected-01` kept the RTL result
+  and Lean's error, no success receipt.
+  `show-judge-unit-01..02` passed 19 tests
+  including missing tools, mismatched version
+  and a changed file.
+
+## Pay only for the argument you use
+
+The warm run hides a large dependency. Its
+five targets bring in 663 local Lean modules.
+Of those, 627 lie under `FlowQuietSlip`.
+Earlier experiments are valuable in their
+own right but few of them should be needed
+to check a job assignment. Separate the
+shared mathematical problem from the
+particular timing solution. Preserve existing
+names and statements. Check affected users,
+including the earlier scheduled example.
+Change imports and factor material only in
+the research branch's collective modules.
+Inspect the closure locally with Lean and the
+foundation import convention. Aim for well
+under 200 modules and measure a fresh build.
+Allow up to three Lean build threads for
+library checks as before. Use one for the
+judge path. Keep fresh `show-*` logs.

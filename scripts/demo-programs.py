@@ -14,7 +14,7 @@ from streaming_ready_hx711 import NEXT_CONVERSION, try_program
 from collective import (demo_clock, demo_vote, dial, dial_trials, echo, flow_layout, parallel,
                         quiet, quiet_images, quiet_pins, quiet_trials, relay, showcase)
 from collective.bank import summary
-from collective.demo_checks import Checks
+from collective.demo_checks import Checks, personalities, prove, sensor_images
 from collective.bench import compile_chip, simulate
 from collective.toolchain import fresh, git, inputs, save, tool
 
@@ -63,6 +63,7 @@ def options():
     p.add_argument("--lag", type=int, help="tap delay in clocks for --clock or --vote")
     p.add_argument("--late", type=int, help="delay the faulty tap to this honest voter one clock")
     p.add_argument("--listen", action="store_true", help="attach passive listener 8 at the second test")
+    p.add_argument("--prove", action="store_true", help="also build the selected Lean modules and check this edit")
     p.add_argument("--tag", help="fresh directory name under build/collective (default unique)")
     a = p.parse_args()
     vote_options = (a.style, a.fault, a.wave, a.late)
@@ -118,12 +119,14 @@ def speak(out, tools, checks, sequence, sensor, clock):
         require(evidence["trace"]["sha256"] == SUCCESSION and evidence["trace"]["edges"] == 22323
                 and evidence["exit_code"] == 0, "The succession trace changed")
         reports["speak"] = evidence
+        checks.add("speak", personalities(evidence["cases"]))
         print("I    One chip, one cold reset", flush=True)
         for c in evidence["cases"]:
             print(f"     {c['generation']}  {c['case']:9s}   {len(c['image']):2d} words   ends at {c['end_edge']:5d}")
     if sensor:
         pair = try_program(vvp, exe, *sensor)
         reports["sensor"] = pair
+        checks.add("sensor", sensor_images(pair))
         print("I    Two reads per program with a digital HX711 peer")
         for r in pair.values():
             print(f"     {r['next_conversion']:4s}   low {r['low_cycles'][0]:3d}   {r['pulses']} rises"
@@ -131,7 +134,7 @@ def speak(out, tools, checks, sequence, sensor, clock):
     if clock:
         trials = demo_clock.tour() if clock == "tour" else clock
         reports["clock"], proof = demo_clock.watch(out, vvp, exe, trials)
-        checks.add(proof)
+        checks.add("clock", proof)
     return reports
 
 
@@ -195,7 +198,7 @@ def autonomous(out, tools, options, claims):
                                          reference_sha256=r["trace"]) for r in rows])
         require(history["trace_sha256"] == QUIET_SUITE, "Different pin records")
         print(f"     {history['chip_edges']:,} chip edges   {QUIET_SUITE}")
-    claims.add("".join(checks))
+    claims.add("quiet", "".join(checks))
     print(f"     {c['commands']} commands including boot. No TX or host decisions. Read after tick 580.")
     print(f"     {c['service']:,} active port clocks. {c['wall']:,} clocks through release from cold.")
     print("     Timing faults are marked separately.", flush=True)
@@ -242,7 +245,7 @@ def identify(out, tools, options, claims):
     c = rows[0]["cost"]
     print(f"     Each series uses {c['commands']} commands and {c['service']:,} active port clocks."
           f" {c['wall']:,} clocks from cold through release.")
-    claims.add("".join(checks))
+    claims.add("identify", "".join(checks))
     print("     Check.lean covers each installed transfer separately. RTL also checks reuse.")
     return rows
 
@@ -266,7 +269,7 @@ def cooperate(out, tools, masks, book, public, claims):
                      f"    ({job}, {crew}, {'true' if r['answer'] else 'false'}) := by",
                      "  decide +kernel", ""])
         rows.append(r)
-    claims.add("\n".join(lean))
+    claims.add("repair", "\n".join(lean))
     c = rows[0]["cost"]
     print(f"     {c['commands']} commands on a fixed schedule, no intermediate address read")
     return rows
@@ -283,7 +286,7 @@ def survive(out, tools, trials, claims):
         traces = simulate(out, tools, f"vote-{j}", [r for _, r, _ in cases])
         for (trial, run, expected), tr in zip(cases, traces, strict=True):
             row = trial.check(run, tr)
-            claims.add(demo_vote.claim(run, tr, row))
+            claims.add("vote", demo_vote.claim(run, tr, row))
             actual = echo.decisions(row)
             require(expected is None or expected == actual, "Different honest outcomes")
             votes = actual[:7]
@@ -319,7 +322,7 @@ def forward(out, tools, roles, claims):
     print(f"     Agreement {roles.agrees}. Agreement and handoff {roles.publishes}.")
     if not roles.publishes or roles.words > 18:
         print(f"     Try --relay {relay.repair(roles).pulse:07b} 0000000 for a nearest 18-word solution.")
-    claims.add(relay.claim(run, result))
+    claims.add("relay", relay.claim(run, result))
     return result
 
 
@@ -352,14 +355,21 @@ def main():
         reports["relay"] = forward(out, tools, a.relay, claims)
     if a.vote or a.all:
         reports["vote"] = survive(out, tools, showcase.ballots() if a.all else [(a.vote, None)], claims)
-    if claims.cases:
-        claims.write(out)
-        print("     Optional Lean checks in Check.lean", flush=True)
+    proof = claims.write(out, reports)
     require(files == inputs(None, None)["rtl"] and
             all(digest(Path(path)) == value for path, value in info["tools"].items()), "Inputs changed")
     elapsed = round(time.monotonic()-start, 3)
-    save(out / "passed.json", dict(seconds=elapsed, provenance=info, **reports))
-    print(f"PASS  Checked public pins and receipts, including any reported split ({elapsed:.1f}s).")
+    rtl = dict(seconds=elapsed, provenance=info, **reports)
+    if a.prove:
+        save(out / "rtl.json", rtl)
+        print(f"RTL  Public pins and receipts checked ({elapsed:.1f}s).", flush=True)
+        proof = prove(out, proof)
+    else:
+        print("     Check.lean generated. Add --prove to run it.", flush=True)
+    total = round(time.monotonic()-start, 3)
+    save(out / "passed.json", dict(rtl, lean=proof, total_seconds=total))
+    checks = "Public pins, receipts and selected Lean claims" if a.prove else "Public pins and receipts"
+    print(f"PASS  {checks}, including any reported split ({total:.1f}s).")
 
 
 if __name__ == "__main__":
