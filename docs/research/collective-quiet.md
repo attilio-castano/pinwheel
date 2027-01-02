@@ -432,3 +432,29 @@ small images check encoded words against the
 Python installer. No claim that Lean has
 verified the Python compiler or placed silicon.
 Same proof and finite limits.
+
+### Execution rules
+
+The reusable [phase rules](../../Pinwheel/Collective/FlowQuietCell.lean)
+and [repeat theorem](../../Pinwheel/Collective/FlowQuietRepeat.lean)
+start in `Pipeline.Execution`, with runtime
+inputs and the actual `StreamingReady.step`.
+[Series.point](../../Pinwheel/Collective/FlowQuietTrainRun.lean)
+gives the pin at any tick within an unguarded
+train. Count zero skips the stream in one tick.
+For a [bounded guard](../../Pinwheel/Collective/FlowQuietGuard.lean)
+the first matching pre-edge raw sample at u
+is used at u+2. [Scheduled.next](../../Pinwheel/Collective/FlowQuietAwait.lean)
+places the following fetch at u+4 plus the
+extra HIGH time. The [reader](../../Pinwheel/Collective/FlowQuietReceive.lean)
+uses input 0 for that guard. It queues input
+1 from time u at u+3, reaches COMPLETED at
+u+5 and retains the bit through any interval
+with command zero and no RX pop. These lemmas
+assume a successful launch. `Launch` takes
+idle pins through time 90, acceptance at 90
+and no subsequent restart. It suffices to
+continue with idle inputs after the experiment.
+`quiet-proof-08..13` built the modules.
+These local facts do not by themselves prove
+that the 22 executions are connected.
