@@ -409,3 +409,55 @@ two different contacts. Include a control that
 reuses a resident image with no intervening
 COMMIT. A pulse on a voting bus has to be
 accounted for even if it is only for one tick.
+
+### All 1,024 connected elections
+
+Run [check-seven](../../scripts/check-seven.py)
+with `python3.12 -B scripts/check-seven.py --tag FRESH`.
+For the local gates add the same verified netlist
+and model arguments as the [first-free comparison](collective-dates.md#first-free-replay).
+The new checker shares the existing runner's
+input checks. `show-tools-01` also exercised
+the earlier XOR replay with those shared helpers.
+
+`show-cover-01` at clean `68735561` passed in 466.892
+seconds. 1,024 connected RTL cases, 840 yes and
+184 no, 12,343,296 chip edges. The digest over the
+ordered sequence of network trace digests is
+`f35ca76711dc444a0739038f907eb9a1d98634717001faa088654ffe9af62e76`.
+Eight connected guard-03 cases, 96,432 chip edges.
+Controls, observations and reports of those eight
+networks agree byte for byte with RTL.
+
+Why do eight suffice for the **local histories
+in this corpus**? Without a clamp there are four
+bank patterns. With a clamp there are two ways
+to choose the low bank and two choices for the
+other bank. These are eight different raw traces
+because the clamp persists before and after the
+ballot. Within each, a chip uploads one of two
+images. When both banks stay high only the no
+image occurs in this enumeration. That leaves
+15 different local records. They all occur.
+The checker compares **bytes**, including the
+program upload, private probe, each clock of
+the two inputs and the retained reads, to
+cover all 7,168 records. One connected run per
+distinct common raw trajectory is minimal among
+these complete cases. The eight do not stand
+for 1,024 gate network executions.
+
+In each single-fault case the bad driver's
+nominal image is no, its physical bank
+contribution replaced during the run. The
+untrusted chip's internal receipt never enters
+the agreement check. Only the adversary's
+two constant actions are enumerated in this
+corpus. The [proof](../../Pinwheel/Collective/SevenClosed.lean)
+and pulse controls address changes with time.
+Keep the local `passed.json`, `rtl/cover.json`,
+all models and batches.
+
+The [shared program](collective-echo.md)
+asks what happens when the same interaction
+must now drive another one.

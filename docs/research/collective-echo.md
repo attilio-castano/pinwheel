@@ -1,0 +1,131 @@
+# A vote that votes again
+
+[The question and first design](collective-showcase.md).
+Keep both banks, the pull-ups, the clock and
+the seven devices. Can we run **one image** on
+all of them? An input should change only START.
+A later transaction should be able to use the
+same resident program with different votes.
+
+## The program
+
+```python
+vote = Cell(low_cycles=L, last_low_enabled=1, last_high_enabled=1)
+keep = Cell(low_cycles=L, low_enabled=1, high_enabled=1)
+image = lower([
+    Instruction("stream", vote, Guard(3, 0, WaitLimit.misses(1))),
+    Instruction("pulse", keep),
+    Instruction("halt"),
+])
+count = 1 if proposal else 2
+```
+
+The stream sinks its own bank only on the last
+cell. A yes starts there. A no reaches that
+cell only if the first test succeeds. No TX or
+RX bits. A bank is low if **any** connected
+participant sinks. Each device tests both
+banks at once. As before, no is a deliberate
+timeout and yes is successful termination. Read
+the retained outcome after the deadline.
+
+**Why the extra pulse?** A first success commits
+the group to yes. Yet some devices still have
+one test left. The fault that helped create
+yes may now withdraw. Devices that voted yes
+need to help the others through the second
+test. Hold the line even after the final cell.
+
+| Pre-edge state measured from START acceptance | Edge | L = 8 |
+| --- | ---: | ---: |
+| First drive | 2 | 2 |
+| Read the original proposals | L+1 | 9 |
+| A failed first test has terminated all honest programs | L+4 | 12 |
+| After success even the original no voters now sink | L+6 | 14 |
+| Second contact | 2L+4 | 20 |
+| After success the original yes voters have completed | 2L+9 | 25 |
+| After success the original no voters have completed | 3L+12 | 36 |
+
+## What changed mathematically
+
+At the first contact, disagreement among the
+honest proposals is possible. Each receiver must
+see the same effective contribution from a faulty
+driver. Honest drivers need only settle by that
+time. The skew budget on them is L−1 ticks.
+
+At any contact in **[L+6, 2L+4]**, every honest
+driver is now offering the **first result**.
+A timeout has released all honest outputs. On
+success everyone sinks, even a former no voter.
+The scope of a fault has changed. **Even if
+different receivers now see different adversarial
+actions**, unanimity on the honest drives forces
+the original result at every receiver. At the
+second sample, the honest propagation budget
+is L−2. A new listener with no connection from
+its outputs to either bank can take the same
+decision using the original two-word guard,
+with LOW length 2L+3 where encodable. It can
+learn it before the last voter completes.
+
+This is a way to compose the interactions.
+Provide a drive interval, the code at that
+interval and a bound on fault influence. For
+each receiver put its sampled contacts inside
+that interval. The first round produces a
+constant code across honest senders. The next
+round can use the weaker contact contract.
+There is no host interpretation of the bit.
+
+## The sharp edge
+
+L = 1 is legal in the two-word program. In
+**this** shared image the second contact then
+comes **before** the returning no voters drive.
+Let 1–3 say yes and 5–7 say no. Fault 4 sinks
+only on edge 2. Both banks are low on 2. On
+6 the no voters are still at the boundary,
+B is high again, and they time out. The yes
+voters never test a second time. Devices 1 and
+5 keep opposite decisions. No skew required.
+
+[Short.split](../../Pinwheel/Collective/SevenEchoShort.lean)
+proves this trace. [Trial.resident](../../Pinwheel/Collective/SevenEchoClosed.lean)
+proves agreement, honest unanimity, the drive
+window and retention for every L from **2 to
+256**, with any single fault. It closes the
+loop on ideal honest wires and permits arbitrary
+receiver-specific faulty values except at the
+first contact. [Linked.finish](../../Pinwheel/Collective/SevenEchoGroup.lean)
+takes more general contact times. [Window.listener](../../Pinwheel/Collective/SevenEchoWindow.lean)
+connects the drive guarantee to an independent
+Ready receiver. The three words at L = 8 are
+proved in [SevenEcho](../../Pinwheel/Collective/SevenEcho.lean).
+Follow the [two stream cases](../../Pinwheel/Collective/SevenEchoTest.lean)
+and [publication interval](../../Pinwheel/Collective/SevenEchoTail.lean)
+to see where the timing comes from.
+
+Local `show-proof-08..14`. Standard axioms.
+These statements start at the Ready step
+boundary with the program installed. They do
+not bound the time for a physical wire to
+settle. The fixed quad script on the short
+path also constrains L so that the host is
+still idle at the deadline.
+
+## Pin comparison
+
+Follow the [recorded plan](collective-showcase.md#a-second-question-while-those-checks-run).
+Spend up to 500,000 chip edges per model for
+pilots. Check the first withdrawal and second
+contact explicitly. Require both status reads
+to agree and charge them separately. Compare
+success and failure cases on the **same**
+resident program. Test an additional output-
+disconnected listener, per-receiver fault
+delay and the first tap beyond the honest
+budget. Follow up with a bounded comparison
+of the best examples on the verified gate
+inputs. Keep the original program and all
+negative controls.

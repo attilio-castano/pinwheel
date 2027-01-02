@@ -775,6 +775,13 @@ import Pinwheel.Collective.SevenNetwork
 import Pinwheel.Collective.SevenClosed
 import Pinwheel.Collective.SevenClamp
 import Pinwheel.Collective.SevenRX
+import Pinwheel.Collective.SevenEcho
+import Pinwheel.Collective.SevenEchoTest
+import Pinwheel.Collective.SevenEchoTail
+import Pinwheel.Collective.SevenEchoWindow
+import Pinwheel.Collective.SevenEchoGroup
+import Pinwheel.Collective.SevenEchoClosed
+import Pinwheel.Collective.SevenEchoShort
 import Pinwheel.Collective.ObstructionPair
 import Pinwheel.Collective.HandshakeTag
 import Pinwheel.Collective.HandshakeCancel
