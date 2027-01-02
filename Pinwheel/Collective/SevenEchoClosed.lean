@@ -56,7 +56,7 @@ theorem contact (i : Participant) {l t : Nat} (le : l ≤ t) :
     funext j
     cases h : failed e.fault j <;> simp [Buses.taps, group, Group.buses, send, device, h]
   rw [equal]
-  exact Election.bits _
+  exact (Election.bits _).read
 
 theorem quiet (i : Participant) (l r : Nat) : Quiet (e.device i) l r := by
   intro j _ _

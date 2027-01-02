@@ -202,3 +202,69 @@ netlist. Compare the complete histories on
 8, 9, 63 and the miswired 8. Require the
 same stimulus on both wirings for 8. Total
 841,428 chip edges per backend.
+
+## When the same board works
+
+[Layout](../../Pinwheel/Collective/SingleBusLayout.lean)
+uses a Boolean for each transmitting bank
+and a Boolean for each receiver's pin order.
+Each required arrow fixes a receiving order.
+The first four constrain four different
+receivers. The last two both constrain 6.
+So **there exists an order preserving all
+the consumed table samples if and only if
+4 and 5 drive the same bank**. This works
+even with self-taps on the marker, data and
+reader. The two unused order choices are
+at 0 and 4. With three labeled A senders,
+choose both 4 and 5 and one of five more,
+or neither and three of five. That gives
+15 partitions, four choices each, 60 of
+4,480 boards. This count concerns the lookup
+observations. To specialize the *same rule*
+as above, also fix A to 0, 1, 2.
+
+For the vote `Layout.coincidence` proves that
+*every* order computes the same guard,
+including the miswired control. Even at a
+contact the two input words can differ.
+`Echo.Contact` now requires exactly this
+observation. An ordered sample still suffices.
+There is no change to the ballot program.
+
+[Evolution](../../Pinwheel/Collective/ReplayEvolution.lean)
+gives every causal circuit an execution for
+all time and shows that every finite run
+agrees with it. [Ballot](../../Pinwheel/Collective/SingleBusBallot.lean)
+uses the ordinary delayed sampler and
+`Ready.step`, starting with a free state and
+one remaining tag or more. It substitutes the
+effective faulty contribution **after**
+propagation. The first fault observation must
+be common at +6. Other fault observations may
+depend on both receiver and time. For every
+delay matrix in the experiment, every order,
+all proposals and any one fault, `decide_iff`
+proves the predicate, honest unanimity, the
+honest drive window +11 through +14 and the
+terminal decisions on every honest chip
+from +27 until disturbance. An idle host
+continues after START. Sampling uses drive
+enables. Actual low levels and spare outputs
+are also checked in the digital replay.
+
+[Bridge](../../Pinwheel/Collective/SingleBusBridge.lean)
+proves the same taps on the shared layout.
+`healthy` relates the repaired lookup result
+to the honest ballot. `glitch` relates the late
+lookup to the ballot with a fault sinking at
+the first sample. Both statements concern
+every possible six-bit input. `mixed` shows
+that every changed decision leaves both
+opinions among the honest voters.
+These are equivalences of specified answers
+for installed programs. The quad transactions
+between them, the miswired timeout and the
+particular BUSY and pad histories have separate
+digital checks. Local `two-proof-05` and
+`two-proof-01a/joint.log`, standard axioms.

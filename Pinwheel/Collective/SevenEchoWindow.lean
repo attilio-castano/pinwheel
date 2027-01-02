@@ -24,10 +24,12 @@ def Buses.taps (g : Buses side bad) (times : I → Nat) (jam : I → Bool) (i : 
   if good : bad i = false then (g.drive i good (times i)).enabled[0] else jam i
 
 /-- Contacts can be at different times within a valid drive interval.
-The vector jam can also vary between contacts, if the caller permits it. -/
+The vector jam can also vary between contacts, if the caller permits it.
+Keep exactly the observation consumed by the guard. In particular, either
+pin order is legal. An ordered Sample still suffices by Sample.read. -/
 def Contact (g : Buses side bad) (l r : Nat) (jam : I → Bool) (raw : BitVec 2) : Prop :=
   ∃ times, (∀ i, bad i = false → l ≤ times i ∧ times i ≤ r) ∧
-    Sample side (g.taps times jam) raw
+    (test.matches raw = true ↔ Both side (g.taps times jam))
 
 variable {g : Buses side bad}
 
@@ -42,7 +44,7 @@ theorem Window.read (active : Window g l r x) (tap : Contact g l r jam raw) :
       cases y : x i <;> simp [Buses.taps, value, hi, pins, y, wire]
     simp [Buses.taps, value, hi]
   rw [eq] at obs
-  exact obs.read
+  exact obs
 
 theorem Window.copy (active : Window g l r (fun _ => d))
     (split : Split side bad) (tap : Contact g l r jam raw) : test.matches raw = d := by
