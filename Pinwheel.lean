@@ -875,6 +875,13 @@ import Pinwheel.Collective.SensorSchedule
 import Pinwheel.Collective.SensorDelay
 import Pinwheel.Collective.SensorPeriod
 import Pinwheel.Collective.SensorRegular
+import Pinwheel.Collective.SensorQueue
+import Pinwheel.Collective.SensorBorder
+import Pinwheel.Collective.SensorWait
+import Pinwheel.Collective.SensorCell
+import Pinwheel.Collective.SensorCapture
+import Pinwheel.Collective.SensorCycle
+import Pinwheel.Collective.SensorTrain
 import Pinwheel.Collective.SevenEcho
 import Pinwheel.Collective.SevenEchoTest
 import Pinwheel.Collective.SevenEchoTail

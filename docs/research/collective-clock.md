@@ -319,3 +319,43 @@ for [four independent Python checks](../../test/test_collective_sensor_clock.py)
 and `show-clock-proof-04..05` for the Lean
 builds through `SensorRegular`. These stages
 still treat the waveforms as input data.
+
+### From a program to a waveform
+
+The level decoder leaves two questions. Does
+the existing sender really generate these four
+waveforms? Does the added program on a second
+copy really implement the claimed tests?
+
+Use one [boundary](../../Pinwheel/Collective/SensorBorder.lean)
+between instructions. At FETCH remember the
+time, program counter, remaining cells and
+received bits. A bit list is either still
+being packed or [already in the FIFO](../../Pinwheel/Collective/SensorQueue.lean).
+The execution has an installed image. It takes
+ordinary Ready steps with no RX pop, RELEASE,
+reset or reconfiguration. The useful interval
+is from the accepted START up to the first
+service after completion. Wire samples before
+START can be arbitrary.
+
+| Rule | Next FETCH and observations |
+|---|---|
+| [wait](../../Pinwheel/Collective/SensorWait.lean) from FETCH at t + 1 | Test the raw inputs from t on. A first hit at u within budget gives FETCH at u + 3. Hold the programmed pins over [t + 2, u + 4). |
+| [pulse](../../Pinwheel/Collective/SensorCycle.lean) from FETCH at f | Put the first levels on at f + 1. With encoded durations l and h let p = l + h + 3. The second levels appear at f + l + 3. Fetch at f + 1 + p restores the first levels. No receive. |
+| [receive](../../Pinwheel/Collective/SensorTrain.lean) from FETCH at f | Repeat at p clocks per cell, 1 ≤ n ≤ 32, starting empty. Cell i starts at f + 1 + pi and captures raw input 0 from f + l + pi. At f + 1 + pn the entire list is queued and remaining is zero. |
+| halt | One tick from FETCH to completion. Idle pins and the queued word persist until host service. |
+
+The durations here are **one less** than the
+assembler arguments. Phases name two times
+in an instruction. Either may drive high,
+drive low or leave a pad disabled.
+[Reservation](../../Pinwheel/Collective/SensorCell.lean)
+and [capture](../../Pinwheel/Collective/SensorCapture.lean)
+use the ordinary queue semantics at arbitrary
+depth. No incoming TX, guard on the STREAM,
+last-cell override or second chunk is needed
+in this fragment. The table summarizes Lean
+rules over actual `Ready.step` executions.
+Local `show-clock-proof-06..12` build through
+`SensorTrain` and check dependencies.
