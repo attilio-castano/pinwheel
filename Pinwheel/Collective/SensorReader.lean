@@ -1,79 +1,71 @@
-import Pinwheel.Collective.SensorTap
+import Pinwheel.Collective.SensorPlan
 
-/-! One program per listening strategy. The input word never depends
-on the sender program, the data or the two delays. -/
+/-! Compile one set of parameters into WAIT, optional timing
+instructions, a passive row, and HALT. Preserve the original five
+names as a finite library of plans. -/
 namespace Pinwheel.Collective.Sensor
 
 open Program.StreamingReady
-
-inductive Reader | three | four | early | full | wait deriving DecidableEq, Repr
 
 def listen : Instruction := .driveWait {} (high .unbounded)
 
 def pause (n : Fin 256) : Row := {low := n}
 
-def Reader.pick : Reader → Row
-  | .four => {low := 1, high := 1, receive := true}
-  | .early => {low := 0, high := 8, receive := true}
-  | _ => {low := 1, high := 6, receive := true}
+def Plan.source (r : Plan) : List Instruction :=
+  match r.ref with
+  | .data => [listen, r.pick.op, .halt]
+  | .edge => [listen, (pause 232).op, listen, r.pick.op, .halt]
+  | .timer => [listen, (pause 236).op, r.pick.op, .halt]
 
-def Reader.source (r : Reader) : List Instruction :=
-  match r with
-  | .full => [listen, r.pick.op, .halt]
-  | .wait => [listen, (pause 232).op, listen, r.pick.op, .halt]
-  | _ => [listen, (pause 236).op, r.pick.op, .halt]
+def Plan.streamPC (r : Plan) : BitVec 7 :=
+  match r.ref with
+  | .data => 1
+  | .edge => 3
+  | .timer => 2
 
-def Reader.count : Reader → Nat
-  | .full => 27
-  | .four => 4
-  | _ => 3
+theorem Plan.legal (r : Plan) : Supported r.source := by
+  rcases r with ⟨ref,s,p,n,h⟩
+  cases ref <;> simp [source,Supported,supportedFrom,Plan.pick,Row.op,listen,pause,
+    Instruction.Canonical,Instruction.isStream,List.countP_cons] <;> decide
 
-def Reader.offset (r : Reader) (e : Nat) :=
-  match r with
-  | .full => 0
-  | .wait => 240 + e
-  | _ => 240
-
-def Reader.streamPC : Reader → BitVec 7
-  | .full => 1
-  | .wait => 3
-  | _ => 2
-
-def Reader.origin (r : Reader) (t e : Nat) := t+r.offset e
-
-def Reader.stop (r : Reader) (t e : Nat) :=
-  r.origin t e + 4 + r.pick.period*r.count + 1
-
-theorem Reader.legal (r : Reader) : Supported r.source := by
-  cases r <;> decide +kernel
-
-def Reader.image (r : Reader) : Compiled r.source {} :=
+def Plan.image (r : Plan) : Compiled r.source {} :=
   ⟨r.source.map encode, r.legal, rfl⟩
 
-abbrev Reader.chip (r : Reader) := r.image.program
+abbrev Plan.chip (r : Plan) := r.image.program
 
-def Reader.ask (r : Reader) := times (r.pick.low.val+3) r.pick.period r.count
+theorem Plan.row {r : Plan} {i : Instruction} {k : Nat} (h : r.source[k]? = some i) :
+    r.chip.fetch k = some i := by
+  obtain ⟨lt,_⟩ := List.getElem?_eq_some_iff.mp h
+  exact (r.image.program_fetch _ lt).trans h
 
-def Reader.word (r : Reader) (x : Label) (e : Nat) :=
-  match r with
-  | .full => List.replicate 24 true ++ (Sensor.three 4 10).map (delayed x e)
-  | .wait => (Sensor.three 4 10).map (level x)
-  | .early => (Sensor.three 3 11).map (delayed x e)
-  | .three => (Sensor.three 4 10).map (delayed x e)
-  | .four => (Sensor.four 4 5).map (delayed x e)
-
-variable {r : Reader} {t e : Nat} {x : Label}
-
-theorem Reader.reads (r : Reader) :
+theorem Plan.reads (r : Plan) :
     r.chip.fetch r.streamPC.toNat = some r.pick.op ∧ r.pick.receive = true ∧
     r.chip.fetch (r.streamPC+1).toNat = some .halt := by
-  cases r <;> exact ⟨rfl,rfl,rfl⟩
+  refine ⟨row ?_,rfl,row ?_⟩
+  all_goals cases h : r.ref <;> rw [source,streamPC,h] <;> rfl
 
-theorem Reader.passive (r : Reader) : r.pick.base = {} ∧ r.pick.top = {} := by
-  cases r <;> exact ⟨rfl,rfl⟩
+theorem Plan.waits (r : Plan) : r.chip.fetch 0 = some listen := by
+  apply row
+  cases h : r.ref <;> rw [source,h] <;> rfl
 
-theorem Reader.size (r : Reader) : 0 < r.count ∧ r.count ≤ 32 := by
-  cases r <;> decide
+def Plan.three : Plan := ⟨.timer,4,10,3,by decide⟩
+def Plan.four : Plan := ⟨.timer,4,5,4,by decide⟩
+def Plan.early : Plan := ⟨.timer,3,11,3,by decide⟩
+def Plan.full : Plan := ⟨.data,4,10,3,by decide⟩
+def Plan.wait : Plan := ⟨.edge,4,10,3,by decide⟩
+
+inductive Reader | three | four | early | full | wait deriving DecidableEq, Repr
+
+def Reader.plan : Reader → Plan
+  | .three => .three
+  | .four => .four
+  | .early => .early
+  | .full => .full
+  | .wait => .wait
+
+instance : Coe Reader Plan := ⟨Reader.plan⟩
+
+abbrev Reader.word (r : Reader) := r.plan.word
 
 theorem Row.pitch (r : Row) (s n : Nat) :
     ¬Tolerates (times s r.period n) 2 := by

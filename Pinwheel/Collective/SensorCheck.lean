@@ -26,9 +26,15 @@ def Trial.record (q : Trial) : Record :=
     24, q.reader.count, pulses q.label,
     q.tests.map (90+·), 90+q.sendEnd, 90+q.readEnd, q.answer⟩
 
-def Names (r : Reader) (word : List Bool) : Option Label → Prop
-  | some y => word = r.word y 0
-  | none => ∀ y, word ≠ r.word y 0
+/-- Match the suffix against the four nominal signatures. Keep all
+matches so that both a collision and an unknown word return no name. -/
+def Plan.lookup (r : Plan) (word : List Bool) : List Label :=
+  [Label.odd, .even, .b32, .a64].filter fun y =>
+    word.drop r.ref.skip == (r.word y 0).drop r.ref.skip
+
+def Names (r : Plan) (word : List Bool) : Option Label → Prop
+  | some y => r.lookup word = [y]
+  | none => ∀ y, r.lookup word ≠ [y]
 
 def Checked (q : Trial) (rec : Record) (name : Option Label) :=
   q.record = rec ∧ Names q.reader rec.word name ∧

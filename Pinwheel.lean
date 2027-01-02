@@ -900,6 +900,7 @@ import Pinwheel.Collective.SensorLive
 import Pinwheel.Collective.SensorLoop
 import Pinwheel.Collective.SensorEdges
 import Pinwheel.Collective.SensorTap
+import Pinwheel.Collective.SensorPlan
 import Pinwheel.Collective.SensorReader
 import Pinwheel.Collective.SensorWords
 import Pinwheel.Collective.SensorAcquire

@@ -9,7 +9,7 @@ open Program.StreamingReady
 structure Trial where
   mode : Mode
   value : BitVec 24
-  reader : Reader
+  reader : Plan
   ready : Nat
   lag : Nat := 0
   extra : Nat := 0
@@ -66,14 +66,24 @@ theorem solve (tx : Free s) (rx : Free z) :
   have attached := tx.loop q.mode q.value q.ready
   exact ⟨_,attached,q.observe tx rx attached,fun _ h => h.unique attached⟩
 
-theorem deadlines (ready : q.ready ≤ 750) (wire : q.lag ≤ 32) (shift : q.extra ≤ 64) :
+theorem readTime :
+    q.readEnd = q.ready+249+q.lag+(if q.reader.ref = .edge then q.extra else 0)
+      +q.reader.stride*q.reader.samples := by
+  rw [readEnd,Plan.haltAt,rise]
+  omega
+
+theorem deadlines (ready : q.ready ≤ 750) (wire : q.lag ≤ 32)
+    (cost : (if q.reader.ref = .edge then q.extra else 0)+q.reader.stride*q.reader.samples ≤ 94) :
     q.sendEnd ≤ 1021 ∧ q.readEnd ≤ 1125 := by
-  constructor
-  · have le : width q.label ≤ 27 := by cases q.label <;> decide
-    unfold sendEnd
-    omega
-  unfold readEnd Reader.stop Reader.origin rise
-  cases q.reader <;> simp [Reader.offset, Reader.pick, Reader.count, Row.period] <;> omega
+  have le : width q.label ≤ 27 := by cases q.label <;> decide
+  rw [sendEnd,readTime]
+  omega
+
+theorem preset (ready : q.ready ≤ 750) (wire : q.lag ≤ 32) (shift : q.extra ≤ 64)
+    (r : Reader) (plan : q.reader = r.plan) : q.sendEnd ≤ 1021 ∧ q.readEnd ≤ 1125 := by
+  apply q.deadlines ready wire
+  rw [plan]
+  cases r <;> simp [Reader.plan,Plan.three,Plan.early,Plan.wait,Plan.full,Plan.four] <;> omega
 
 end Trial
 

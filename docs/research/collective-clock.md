@@ -452,7 +452,8 @@ list as its queued RX chunk.
   or one for four. Every finite extra for
   wait. In particular it checks the three
   failure types in the digital experiment.
-* `Trial.deadlines` bounds the time of a
+* `Trial.preset` uses `Trial.deadlines`
+  to bound the time of a
   retained completion by 1,021 and 1,125
   after acceptance for d ≤ 750, lag ≤ 32
   and extra ≤ 64. The host starts its read
@@ -495,8 +496,10 @@ enables, upload words, counts, pulse count,
 sample indices, completion bounds and RX.
 A legal but incorrect name passes only when
 it really does name that RX at nominal timing.
-An unrecognized word must lie outside all
-four nominal signatures. The proof relates
+For the five presets an unrecognized word
+lies outside all four nominal signatures.
+For a general plan a collision also gives
+no unique name. The proof relates
 the quoted numbers to the two-deep Ready
 model. The [Python harness](../../scripts/collective/demo_clock.py)
 provides the numbers and separately checks
@@ -669,3 +672,48 @@ Local `show-clock-proof-28..31` built the
 four modules. The last `joint.log` records
 the usual three axioms. Reproduce with
 `lake --no-cache build Pinwheel.Collective.SensorCompress`.
+
+### One execution theorem
+
+[Plan](../../Pinwheel/Collective/SensorPlan.lean)
+represents the first sample, period and
+count directly. The two stored durations
+are first − 3 and period − first. Both must
+fit in eight bits. Count includes any prefix
+and must fit one RX chunk. The three choices
+of reference are the first data pulse with
+24 extra samples at period 10, a fixed timer,
+or a new WAIT at the end of the data.
+The five original programs are instances.
+
+[Words](../../Pinwheel/Collective/SensorWords.lean)
+keeps the exact prefix too. First = period
+= 10 puts prefix bit 24 **at** the nominal
+rise of pulse 25. It need not stay constant
+under extra delay. Dropping the 24 prefix
+bits still leaves exactly the selection
+sequence in the proof. The lower bounds
+above apply only to that sequence.
+
+For d the ready time *since START acceptance*,
+the [listener](../../Pinwheel/Collective/SensorPair.lean)
+finishes at d + 249 + lag + period × samples,
+adding the extra slip if it waits again.
+Here samples counts only selection tests.
+`Trial.deadlines` allows 94 ticks for the
+last product plus any reacquisition delay.
+The five presets fit in that envelope under
+the original delay limits. A longer custom
+program must still finish in time for the
+actual host read.
+
+Local `show-clock-proof-32..38` built the
+general compiler and execution proofs.
+Direct reduction of the fetch on symbolic
+rows hit the Lean heartbeat limit. Use
+`Compiled.program_fetch` on the verified
+source list instead. `38/joint.log` checks
+the axioms. `show-check-clock-generic-01..02`
+rechecked the original generated Lean for
+the default tour and the four other clock
+edits without regenerating it.

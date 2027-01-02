@@ -26,7 +26,7 @@ theorem Silent.acquire (ok : Silent h (t+1) j n) (row : p.fetch j.toNat = some l
     (by simpa only [rising] using off) (by rwa [rising])
   exact ⟨next,ok.pins.join pin⟩
 
-variable {r : Reader} {observer : Device a r.chip} {x : Label} {e : Nat}
+variable {r : Plan} {observer : Device a r.chip} {x : Label} {e : Nat}
 
 theorem Mounted.launch (ok : Mounted observer x t e) :
     Silent observer (t+3) 1 r.count := by
@@ -40,21 +40,22 @@ theorem Mounted.launch (ok : Mounted observer x t e) :
   · intro i _ lt
     rw [ok.signal,startLow lt]
   · rw [ok.signal,startHigh]
-  cases r <;> rfl
+  exact r.waits
 
 theorem Mounted.begins (ok : Mounted observer x t e) :
     Silent observer (r.origin t e+3) r.streamPC r.count := by
-  cases r
-  case full => exact ok.launch
-  case wait =>
-    have next : Silent observer (t+238+1) 2 Reader.wait.count := ok.launch.delay 232 rfl
-    change Silent observer (t+(240+e)+3) 3 _
-    rw [← Nat.add_assoc]
-    apply next.acquire rfl (by omega)
-    · intro i lo hi
-      rw [ok.signal,gap (by omega) hi]
-    rw [ok.signal,alignedHigh]
-  all_goals exact ok.launch.delay 236 rfl
+  unfold Plan.origin Plan.streamPC
+  cases ref : r.ref
+  case data => exact ok.launch
+  case timer => exact ok.launch.delay 236 (Plan.row (by simp [Plan.source,ref]))
+  have next : Silent observer (t+238+1) 2 r.count :=
+    ok.launch.delay 232 (Plan.row (by simp [Plan.source,ref]))
+  change Silent observer (t+(240+e)+3) 3 _
+  rw [← Nat.add_assoc]
+  apply next.acquire (Plan.row (by simp [Plan.source,ref])) (by omega)
+  · intro i lo hi
+    rw [ok.signal,gap (by omega) hi]
+  rw [ok.signal,alignedHigh]
 
 theorem Mounted.train (ok : Mounted observer x t e) :
     Train observer r.pick r.streamPC (r.origin t e+4) r.count [] := by
@@ -72,7 +73,7 @@ theorem Mounted.passive (ok : Mounted observer x t e) (lo : 1 ≤ u) :
   · exact ok.begins.pins _ lo early
   by_cases late : r.stop t e ≤ u
   · exact ok.read.idle _ late
-  unfold Reader.stop at late
+  unfold Plan.stop at late
   by_cases last : u = r.origin t e+4+r.pick.period*r.count
   · rw [last,ok.train.pins,r.passive.1]
   rw [ok.train.drive (by omega) (by omega)]
