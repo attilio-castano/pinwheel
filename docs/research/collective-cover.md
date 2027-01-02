@@ -471,3 +471,51 @@ otherwise. These are bounds for **deciding**
 coverage with the stated observations. Writing
 out a specific policy bit or a repaired schedule
 still takes an actual computation.
+
+## The wire can check an unnamed set of dates
+
+[Bank.exactDates](../../Pinwheel/Collective/FlowMetersDates.lean)
+proves a stronger result about the n+1 program. We
+can throw away every name and multiplicity. Ask
+whether **every** detector bill from zero to n
+occurs. This is equivalent to exact coverage.
+
+At the first job a gap omits n and a double
+grant repeats n. Repeating n leaves too few
+sites for all of zero through n−1. Either legal
+grant contributes n and leaves exactly the
+shorter instance, with an old or new spare.
+Local `flow-proof-296`, standard axioms.
+
+### Try a collective test during drain
+
+At `e = tape.clear`, after N active slots, the
+final detector hits occur at `e + 12 (N − bill)`.
+Use only n consecutive grant slots to charge the
+extra listeners, after any earlier work. Finish
+with no further active slots. Try **one pulse
+instruction** after each such detector stream,
+on a spare output. Share these outputs on their
+own line. Look for the first release at or after
+a fixed tick. Correct coverage should produce
+one continuous low through a fixed deadline.
+Use an existing guarded receiver so the input
+comes from the wire. Test a second continuation
+that responds to an early release. No access to
+private timers or traffic transcripts by a host.
+
+First treat the input as an arbitrary set of dated
+pulses, with independent integral delays in [0,D]
+from nominal starts spaced P ticks apart. Try to
+characterize all widths W for which waiting
+continuously distinguishes a missing pulse. For
+a negative result try indistinguishable line
+traces. Challenge the result with a receiver that
+samples only at discrete instants. Then test the
+pulse source, deadline signal and observer as
+programs. Price them against the one-sum solution,
+the shorter destructive check and direct capture
+of every vote. Include a control with an erroneous
+bit even though the host transaction succeeds.
+Small comparison limits as above. Decide connected
+replay separately after the raw and packet pilots.
