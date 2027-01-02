@@ -808,6 +808,9 @@ import Pinwheel.Collective.FlowQuietRun
 import Pinwheel.Collective.FlowQuietClosed
 import Pinwheel.Collective.FlowQuietTrace
 import Pinwheel.Collective.FlowQuietBaseline
+import Pinwheel.Collective.FlowQuietErase
+import Pinwheel.Collective.FlowQuietEquivalent
+import Pinwheel.Collective.FlowQuietSlip
 import Pinwheel.Collective.SevenWord
 import Pinwheel.Collective.SevenRecord
 import Pinwheel.Collective.SevenSplit

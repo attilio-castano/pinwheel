@@ -223,8 +223,8 @@ now takes a program (`Setup`) and a separate
 environment (`Board`). Each listener can
 address the current or **any** earlier date on
 its own wire with any of the three tests.
-Each of the 27 blocker taps can independently
-take 0–4 clocks. The other 29 taps still take
+Each of the 29 blocker taps can independently
+take 0–4 clocks. The other 27 taps still take
 0–2. No input waveforms or intermediate
 results in the execution equation.
 
@@ -261,3 +261,39 @@ delay inside each one. Now the decision can
 ignore the precise in-range value definitionally.
 `show-check-dial-02` rechecked the unchanged
 `show-quiet-02/Check.lean` with the usual limit.
+
+### An exact edit at the output pins
+
+For each listener look up its addressed date.
+If its source arrives in 3 or 4 ticks, change
+that listener to ignore the date. Keep its
+whole-period advance, set its within-date
+advance to 18, and compensate the outgoing
+row. Return all late taps to delay 2.
+[`samePosition`](../../Pinwheel/Collective/FlowQuietErase.lean)
+proves that this preserves **every** job's
+pulse time, even for jobs later in a chain.
+
+[`equivalent`](../../Pinwheel/Collective/FlowQuietEquivalent.lean)
+compares the two actual closed Ready histories.
+Every output level and enable, on all 22
+participants, at every tick, agrees. The
+selected job, winning crew, arrival time at
+the reader and stored result agree too.
+A probe on the raw input can still tell the
+difference. Neither the instruction words
+nor the internal states need coincide.
+This gives a precise limit to diagnosis
+from observing outputs.
+
+[`B2.same`](../../Pinwheel/Collective/FlowQuietSlip.lean)
+specializes this to a single slipped path.
+It works for **every** input, directory and
+question. `B2.three` proves identification
+of the five rules from the three final
+queues, allowing even different 0–2 delays
+in each trial. These are three executions
+starting with the installed images, free in
+generation 1. The uninterrupted serial run
+through three transfers was checked separately.
+`quiet-proof-52..54` with standard axioms.
