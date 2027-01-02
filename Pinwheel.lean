@@ -795,6 +795,8 @@ import Pinwheel.Collective.FlowQuietStrobe
 import Pinwheel.Collective.FlowQuietRoster
 import Pinwheel.Collective.FlowQuietPlate
 import Pinwheel.Collective.FlowQuietDuty
+import Pinwheel.Collective.FlowQuietBid
+import Pinwheel.Collective.FlowQuietJob
 import Pinwheel.Collective.SevenWord
 import Pinwheel.Collective.SevenRecord
 import Pinwheel.Collective.SevenSplit

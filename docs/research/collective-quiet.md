@@ -480,3 +480,21 @@ reader has hit by 549, and the weaker guard
 bound alone is enough to exclude 552.
 `Machine.sample` proves that the extra tick
 does not change any answer.
+
+Each requester uses one of
+[three copies](../../Pinwheel/Collective/FlowQuietBid.lean).
+Send the pulse to the grant bus alone, to both buses,
+or to the grant bus now and the conflict bus one
+slot later. The extra row for A2 covers the edge
+to A4. A4 and B0 through B4 use both enables
+together. The [requester theorem](../../Pinwheel/Collective/FlowQuietJob.lean)
+covers both START counts, including release after
+a blocked sample. `quiet-proof-20..21` checked the
+modules and the joint import.
+
+Connect the outputs back to the inputs next. The
+test is whether the simultaneous equations admit
+a unique runtime execution with a retained decision,
+for every permitted setting of the individual taps.
+Compare the encoded per-role images and START counts
+to the installer, retaining the preceding limits.
