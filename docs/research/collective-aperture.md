@@ -404,3 +404,129 @@ The guard's intentional FAULT must
 be an acceptable no. Independent host ports,
 COMMIT, serial inspection, RELEASE and reuse
 across votes belong to the digital comparison.
+
+## Can we reuse a proof after RELEASE?
+
+A first instruction that waits immediately
+could see a different bus on the next launch.
+Try one wire, idle low, one guarded wait and
+HALT. Ask which images, with no host actions
+during the computation, forget the START
+sample by the third transition for **any**
+raw history. Try to use that criterion as
+a composition rule for instantaneous wiring.
+Can we lift the vote, handoff and retention
+results across RELEASE and a new ballot with
+the same uploaded programs? Count generations
+and transfers explicitly. Look for an actual
+failure of the unrestricted rule. Work first
+in Ready.step with one proof thread and the
+existing local limits. Keep public serial
+transactions and physical timing separate.
+
+### A rule for restarting a circuit
+
+Use an arbitrary set of equal-depth machines.
+Each has its own fixed program and count for
+this invocation. At every tick a function of
+time and **all current output pins** supplies
+each pair of raw inputs. Different chips may
+see different bits. There is no propagation
+memory. Hosts give a simultaneous accepted
+START and then stay idle. Compare a free
+installation with a fresh one using the same
+function, programs and counts.
+
+* Before tick 0 the outputs can differ. For
+  each image compute one Boolean. If row zero
+  is DRIVE_WAIT, test its guard on its raw
+  inputs at START. Otherwise take false.
+* The runs have identical pins from tick 1
+  through tick 2 for free. From tick 3 onward
+  they agree on **the whole machine state**
+  up to generation and transfer tags **iff**
+  the two sets of Booleans agree chip by chip.
+  This includes the live samplers and queues.
+  Necessity concerns this strong guarantee.
+  A later observation might hide a difference.
+* Why just one bit? START clears execution
+  state. The first FETCH cannot inspect the
+  old sampler contents. A wait can act at
+  tick 2 on the START sample. A hit goes
+  to FETCH and a miss cannot. No other
+  instruction captures or tests data that
+  early. From there, equal pins and a common
+  wiring function give the same next inputs.
+
+[SevenRestart](../../Pinwheel/Collective/SevenRestart.lean)
+proves the transfer rule for fixed inputs.
+[SevenLaunch](../../Pinwheel/Collective/SevenLaunch.lean)
+identifies exactly which samples are forgotten.
+[SevenFeedback](../../Pinwheel/Collective/SevenFeedback.lean)
+closes it under wiring in `Circuit.restart`.
+A convenient sufficient condition is that
+the first word is a stream, even if guarded.
+
+After [RELEASE](../../Pinwheel/Collective/SevenReuse.lean)
+each output is the program's idle value.
+[SevenRepeat](../../Pinwheel/Collective/SevenRepeat.lean)
+gives a stronger rule for **two** such launches.
+`Circuit.repeatable` gives the same state from
+tick 2 up to tags, even for an immediate wait.
+The old sampler contents and an arbitrary gap
+no longer matter. This limits memory through
+a completed RELEASE. Under these assumptions
+a program can tell a cold launch from a later
+one, but cannot keep counting launches. The
+host can see the tags. Another START is refused
+at transfer 65535. No claim here covers a
+delayed line, persistent external state or a
+participant still running across launches.
+
+### One loop of wire
+
+The assembler requires one stream and a final
+HALT or FAULT. A bare wait then HALT was
+rejected. Keep that rule and try this instead.
+
+```python
+from streaming_ready_compile import Cell, Guard, Instruction, Pins, WaitLimit, lower
+
+wait = Instruction("drive_wait", pins=Pins(), guard=Guard(1, 0, WaitLimit.misses(1)))
+skip = Instruction("stream", Cell())
+image = lower([wait, skip, Instruction("halt")], idle_enabled=1)
+```
+
+Connect output 0 back to input 0 with a
+pull-up. Hold the other input high. START
+count zero. The stream takes just one fetch.
+When the wait comes first, the wire is still
+high at the first START. The chip pulls it
+low in idle after the first timeout and keeps
+it low through RELEASE. At the second START
+the same image sees low. Swap the two words
+and the wait tests tick 1. Both runs see low.
+
+[SevenOnce](../../Pinwheel/Collective/SevenOnce.lean)
+checks both programs through RELEASE and the
+next decision. `insensitive` checks the swap
+from *any* admissible free state in the model.
+The words in hex are `0044000000000004`,
+`1` and `2`. Lean checks in local
+`record-proof-47..52` with axioms in
+`51/joint.log` and `52/joint.log`.
+
+```sh
+LEAN_NUM_THREADS=1 lake --no-cache build Pinwheel.Collective.SevenOnce Pinwheel.Collective.SevenRepeat
+```
+
+For a public comparison run three launches on
+one upload, with no reset. Try both orders
+with idle released and idle low. Check every
+enable, sample, BUSY edge and accepted
+inspection. Use RTL and the same guard-03
+functional gates for instantaneous wiring.
+In RTL also try one tick of propagation after
+the swap. Allow at most 25,000 chip edges per
+model and ten minutes per simulation. Keep
+all attempts under the existing limits.
