@@ -298,3 +298,46 @@ installed programs. Local `fold-six-proof-04..06`,
 standard axioms. It remains to connect
 the seven runs and discharge their
 assumptions about inputs.
+
+### Close the loop
+
+[Roles](../../Pinwheel/Collective/SingleBusRoles.lean)
+follows each installed image through its
+last busy clock. [Pins](../../Pinwheel/Collective/SingleBusPins.lean)
+uses the [replay sampler](../../Pinwheel/Collective/BankPins.lean)
+to resolve the bus from actual drive enables.
+Every enable comes with a low level. The
+other outputs are off. The other input reads
+high. All five waiting intervals have width
+at most 232 ticks and the last delay counter
+can start at 254.
+
+[Closed](../../Pinwheel/Collective/SingleBusClosed.lean)
+uses the same feedback rule as the
+[two-wire vote](../../Pinwheel/Collective/ReplayCircuit.lean).
+`solve` establishes existence, uniqueness
+through any horizon, the wire and busy
+traces, terminal phases and saved bits.
+`correct` covers every table, input and
+assignment of 0–2 to all 42 delays.
+`first_bad` and `fails` extend the marker
+tap to three. They characterize the exact
+wrong answers on a network where all seven
+chips still reach COMPLETED.
+
+The reader has finished by edge 1802
+(1803 allowing the extra tick). At state
+1804 it holds exactly one queued bit
+and no partial bits. At state 2466 even
+the last sender has finished. State t is
+just before edge t. Take the certificate
+through state 2480 for comparison with
+readout. The theorem starts at runtime,
+generation one, installed images, free
+devices, simultaneous START at tick 90,
+otherwise idle with no RELEASE. The
+separate cold trials also exercise the
+loader, serial traffic, readout and RELEASE.
+Local `fold-six-proof-07..09` checked,
+including `#print axioms` at 09, standard
+axioms only.

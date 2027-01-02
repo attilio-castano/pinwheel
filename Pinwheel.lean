@@ -916,6 +916,9 @@ import Pinwheel.Collective.SingleBusProgram
 import Pinwheel.Collective.SingleBusCut
 import Pinwheel.Collective.SingleBusFinish
 import Pinwheel.Collective.SingleBusPages
+import Pinwheel.Collective.SingleBusRoles
+import Pinwheel.Collective.SingleBusPins
+import Pinwheel.Collective.SingleBusClosed
 import Pinwheel.Collective.SensorFast
 import Pinwheel.Collective.ReplayCircuit
 import Pinwheel.Collective.ReplayVote
