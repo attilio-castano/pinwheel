@@ -13,7 +13,7 @@ from . import (address_pins, admission_pins, alignment_pins, allocation_pins, ar
                deadline_pins, duplex_pins,
                final_pins, flow_date_demos, flow_example_pins, flow_pins, front_pins, hall_pins,
                handoff_pins, matrix_pins, opportunity_pins, option_pins,
-               overlap_pins, ownership_pins, priority_pins, rank_pins, relation_pins,
+               overlap_pins, ownership_pins, priority_pins, quiet_trials, rank_pins, relation_pins,
                rectangle_pins, relative_pins, revival_pins, ring_pins, rule_pins, run_pins, serial_alignment_pins,
                skew_pins, stages_pins, standing_pins, statistic_pins, switch_pins, tally_pins,
                team_pins,
@@ -137,7 +137,7 @@ ALL = (SHORT + LARGE + TIMESTAMPS + BOOKING + CATALAN + FRONTS + ALIGNMENTS
        + VETO + RELATIONS + TURNS + CONTEXTS + OPTIONS + SKEW + STATISTICS + ALLOCATION + HALL
        + TIMED + TEAM + ADDRESS + OVERLAP + TALLY + STAGES + CADENCE + ARBITRATION + ADMISSIONS
        + REVIVAL + HANDOFF + SWITCH + PRIORITY + DUPLEX + DEADLINES + STANDING + PANEL + OPPORTUNITY + FLOW
-       + INTERACTIONS + DATES)
+       + INTERACTIONS + DATES + (quiet_trials.quiet_repair,))
 SUITES = {f.__name__: f for f in ALL}
 require(len(SUITES) == len(ALL), "Repeated network suite")
 

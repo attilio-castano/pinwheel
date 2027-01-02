@@ -131,3 +131,90 @@ tick from the preceding row against the
 earliest clean-up pulse. Try tightening the
 closing deadline after checking the latest
 output. Same bounded comparisons.
+
+## Verification decision
+
+`quiet-pilot-05` passed the same connected RTL
+trials with release-as-eligible columns and
+closing service scheduled from tick 580.
+`quiet-finite-01` exercised 128 mixed edits.
+`quiet-perturb-01..02` searched for individual
+late taps. On the two regular edits, changing
+**only** a single tap from two to three clocks
+changed the final answer in just one of the
+checked cases, B job 1 to B job 2 on the
+first example. Preserve this control. Try
+separate failures at the other joins, including
+a lost final wake-up with a correct final bit.
+
+Use the existing network runner and timing
+limits. Compare 12 selected 22-port trials
+through the simultaneous Lean model and
+partitioned RTL and guard-03. Charge 61,424
+chip edges per trial and model, 737,088 in
+each full pass. At most four simulator processes,
+one Lean thread in the runner. Allow up to
+60 minutes per full replay, under 3 GiB of
+local output for the comparison. Use an initial
+source-only check on the same cases. Independently
+drive these trials through live connected RTL,
+within the pilot bound. Require the same
+interleaved record identities. Test the complete
+4,096 request space in four partitions with
+reproducible varying rosters, masks and taps.
+Compare the per-row gate and question behavior
+separately. Prove the timing claims under the
+concrete sampling and wiring assumptions. Keep
+all four kinds of evidence separate.
+
+### What changed when the wait became bounded
+
+The [twelve trials](../../scripts/collective/quiet_trials.py)
+used 91 words, at most five per chip. All
+used 22 parallel host ports, 10 pulled-up data
+nets, a common clock and synchronized starts.
+The cold 2,792 ticks include 1,471 for upload
+and 1,321 from the first START bit through
+release. Of 159 requests, 113 install or
+commit, 22 start the run and 24 export,
+acknowledge or release. The total is 38,961
+active port clocks. No TX queue, one RX bit.
+The [tests](../../test/test_collective_quiet.py)
+check the budgets, columns and question
+apertures. `quiet-tests-01` passed six tests.
+
+`quiet-live-01` drove every port in one
+connected RTL simulation per wiring, seven
+compilations. `quiet-source-01` failed at
+the first program re-encoding with “Different
+encoded words”. The research replay driver
+previously accepted only unlimited waits. Read
+the eight budget bits at offset 54. Zero still
+means wait forever, a positive value gives the
+predecessor in `Fin 255`. Require exact equality
+after compilation as before. `quiet-decode-01`
+typechecked the [driver](../../scripts/CollectiveBank.lean).
+`quiet-source-02` passed with exactly the
+same 737,088 public chip edges as connected RTL,
+trace identity
+`7be1f20ab630def9379793ab45a528c7ae4cf813fa3ec04fb39bb6da6a9b6c1d`.
+Reproduce with
+`python3.12 -B scripts/check-collective.py --source-only --suite quiet_repair --tag FRESH`.
+This is execution of the Lean model. It includes
+uploads checked by recompilation and all public
+pin records, including the responses to RELEASE.
+
+The exploratory `quiet-perturb-03` reached
+a lost strobe with *no* vacancy. Its one-answer
+reporter could not unpack a missing hit. The
+earlier `quiet-perturb-01` log and
+`test_missing_strobe` keep the actual model
+outcome, faults at 13 and 21 and no RX. This
+case is outside the twelve-trial comparison,
+which requires a returned bit. For the other
+timeout, port 19 in `late-release`, the host
+immediately releases without a status read.
+The model predicts the fault from the missing
+pulse and the premature BUSY fall. The RELEASE
+response has already cleared it. Do not infer
+an explicit fault report in that transcript.

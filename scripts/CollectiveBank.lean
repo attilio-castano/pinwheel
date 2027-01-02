@@ -42,9 +42,10 @@ private def unpack (n : Nat) : Except String Instruction := do
   if n ≥ 2^64 then throw "Out of range word"
   let w := BitVec.ofNat 64 n
   let field := fun (i b : Nat) => BitVec.extractLsb' i b w
-  let g : Guard := {mask := field 50 2, expected := field 52 2, limit := .unbounded}
-  -- This driver handles the unbounded subset. Recompilation below
-  -- rejects any high bits, noncanonical cells or unsupported waits.
+  let budget : Fin 256 := (field 54 8).toFin
+  let limit : WaitLimit := if h : budget = 0 then .unbounded else .misses (budget.pred h)
+  let g : Guard := {mask := field 50 2, expected := field 52 2, limit}
+  -- Recompile and compare every bit, including the encoded guard budget.
   let c : Cell :=
     { lowDuration := (field 3 8).toFin
       highDuration := (field 11 8).toFin

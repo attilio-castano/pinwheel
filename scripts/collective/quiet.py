@@ -25,7 +25,8 @@ STEP = 9
 VOTE = FIRST + SLOT
 CHOOSE = VOTE + 5
 SAMPLE = CHOOSE + 5
-CLOSE = VOTE + 9*SLOT
+# Last wake-up, latest tap, slowest responder, pulse width, final wire.
+CLOSE = CHOOSE + 7*SLOT + 2 + (5+2*STEP) + 4 + 2
 
 # Ports 0..5 for A, 6..11 for B. Then shared services.
 CLOCK, GAP, ROM, CREW, QUESTION, RX = 12, 13, 14, 17, 20, 21
@@ -74,18 +75,20 @@ def column(values):
     outside the selected pulse. Two entries fit into each pulse row.
     """
     require(len(values) == 7 and all(v in (0, 1) for v in values), "Need seven bits")
+    # Pull low to veto. HALT releases all vetoes for the last wake-up.
+    values = tuple(1-v for v in values)
     start = CHOOSE-2
     head = Cell(low_cycles=start-ACCEPT-3, high_cycles=SLOT-1, high_enabled=values[0])
     body = [Instruction("pulse", Cell(low_cycles=SLOT-1, high_cycles=SLOT-1,
                                       low_enabled=values[j], high_enabled=values[j+1]))
             for j in (1, 3, 5)]
-    return lower([Instruction("stream", head), *body, pulse(1, 8), HALT])
+    return lower([Instruction("stream", head), *body, HALT])
 
 
 def responder(i):
     # The extra HIGH time delays the reply relative to the arriving
     # request. The last possible wake-up uses the 255th guard test.
-    body = wait(CHOOSE, Guard(3, 0, WaitLimit.misses(255)), Cell(high_cycles=1+STEP*i))
+    body = wait(CHOOSE, Guard(3, 2, WaitLimit.misses(255)), Cell(high_cycles=1+STEP*i))
     return lower([*body, pulse(1, 4), HALT])
 
 
@@ -112,6 +115,11 @@ def question(mask):
 def reader():
     body = wait(SAMPLE, Guard(1, 0, WaitLimit.misses(250)), Cell(receive=True, rx_input=1))
     return lower([*body, HALT])
+
+
+def late_blocker(src, pad, dst):
+    """A single extra tick between B's job 1 and job 2."""
+    return 2 + int((src, pad, dst) == (7, 1, 8))
 
 
 def wiring(lag):

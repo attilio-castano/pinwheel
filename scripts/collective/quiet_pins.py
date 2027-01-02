@@ -120,8 +120,11 @@ def evaluate(net):
 
 def forecast(net, a, b, mask, book):
     out, inputs = evaluate(net)
-    grants, choices, answer = showcase.reference(a, b, mask, book)
+    expected_grants, choices, answer = showcase.reference(a, b, mask, book)
     job, crew = choices
+    # Read the real on-time votes independently of the final sample.
+    grants = tuple(sum(1 << j for j in range(6)
+                       if out[base+j].drive[0] >> (q.VOTE+q.SLOT*j) & 1) for base in (0, 6))
     gap, = out[q.GAP].hits
     sample, = out[q.RX].hits
     value, = out[q.RX].rx
@@ -129,6 +132,7 @@ def forecast(net, a, b, mask, book):
     ask = tuple(r.hits[0] if r.hits else None for r in out[q.CREW:q.CREW+3])
     faults = tuple(i for i, r in enumerate(out) if r.fault)
     if safe:
+        require(grants == expected_grants, "Different grants")
         require(not faults, "Timeout inside timing contract")
         for i in range(12):
             j = i % 6
@@ -136,9 +140,8 @@ def forecast(net, a, b, mask, book):
             displacement = (out[i].drive[0] & -out[i].drive[0]).bit_length()-1-enable
             request = (a, b)[i//6] >> j & 1
             granted = grants[i//6] >> j & 1
-            require(displacement == -9 if not request else
-                    displacement == 0 if granted else 5 <= displacement <= 7,
-                    f"Wrong vote time at port {i}")
+            legal = (-9,) if not request else (0,) if granted else (5, 6, 7)
+            require(displacement in legal, f"Wrong vote time at port {i}")
         require(0 <= gap-(q.VOTE+q.SLOT*job) <= 2, "Incorrect vacancy")
         for i, hit in enumerate(ask):
             use = book.eligible[job] >> i & 1
@@ -147,7 +150,9 @@ def forecast(net, a, b, mask, book):
         lead = gap+10+q.STEP*crew
         require(0 <= sample-lead <= (4 if crew < 3 else 2) and value == answer, "Bad selection")
     observed = divmod((sample-q.SAMPLE)//q.STEP, 4)
-    return out, inputs, dict(grants=grants, choices=choices, expected=answer, observed=observed,
+    require(not safe or observed == choices, "Cannot read both addresses from time")
+    return out, inputs, dict(grants=grants, expected_grants=expected_grants,
+                             choices=choices, expected=answer, observed=observed,
                              vacancy=gap, contacts=ask, sample=sample, answer=value,
                              certified=safe, faults=faults)
 
