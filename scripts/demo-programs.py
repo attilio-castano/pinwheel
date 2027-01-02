@@ -11,7 +11,7 @@ import time
 from streaming_8x4_jane_street_behavior import succession
 from streaming_8x4_tt_rehearsal import digest, require
 from streaming_ready_hx711 import NEXT_CONVERSION, try_program
-from collective import (demo_clock, demo_vote, dial, dial_trials, echo, flow_layout, parallel,
+from collective import (demo_clock, demo_fold, demo_vote, dial, dial_trials, echo, flow_layout, parallel,
                         quiet, quiet_images, quiet_pins, quiet_trials, relay, showcase)
 from collective.bank import summary
 from collective.demo_checks import Checks, personalities, prove, sensor_images
@@ -44,6 +44,11 @@ def options():
     p.add_argument("--value", type=int, help="signed 24-bit reading (default -123456)")
     p.add_argument("--extra", type=int, help="extend the gap before rise 25 by 0–64 clocks")
     p.add_argument("--ready", type=int, help="assert DOUT ready at tick 256–840 (default 600)")
+    opt.add_argument("--fold", nargs="?", const="tour", metavar="BITS",
+                     help="six local bits on one wire, e.g. 010010, or omit BITS for the three edits")
+    p.add_argument("--truth", metavar="RULE", help="for --fold BITS, greater, equal, parity, carry, majority,"
+                   " or 16 hexadecimal digits with answer 0 on the right")
+    p.add_argument("--marker", type=int, help="override just the marker tap at the reader (0–3) with --fold BITS")
     opt.add_argument("--repair", nargs=3, metavar=("LEFT", "RIGHT", "ACCEPT"),
                      help="two 6-bit requests and one 4-bit mask, e.g. 110001 111110 0010")
     opt.add_argument("--relay", nargs=2, metavar=("PULSE", "IDLE"),
@@ -61,7 +66,7 @@ def options():
     p.add_argument("--style", choices=("simple", "resident", "shortened"), help="ballot program")
     p.add_argument("--fault", type=int, help="faulty voter 1–7, 0 for none")
     p.add_argument("--wave", help="0 release or 1 sink, longer strings start at acceptance")
-    p.add_argument("--lag", type=int, help="tap delay in clocks for --clock or --vote")
+    p.add_argument("--lag", type=int, help="tap delay in clocks for --clock, --vote or --fold (0–2, default 2)")
     p.add_argument("--late", type=int, help="delay the faulty tap to this honest voter one clock")
     p.add_argument("--listen", action="store_true", help="attach passive listener 8 at the second test")
     p.add_argument("--prove", action="store_true", help="also build the selected Lean modules and check this edit")
@@ -69,8 +74,12 @@ def options():
     a = p.parse_args()
     vote_options = (a.style, a.fault, a.wave, a.late)
     clock_options = (a.reader, a.value, a.extra, a.ready)
-    if a.clock not in NEXT_CONVERSION and (any(x is not None for x in clock_options)
-                                           or a.lag is not None and a.vote is None):
+    custom = a.fold is not None and a.fold != "tour"
+    if not custom and (a.marker is not None or a.truth is not None):
+        p.error("Choose --fold BITS with --truth or --marker")
+    if a.lag is not None and a.vote is None and a.clock not in NEXT_CONVERSION and not custom:
+        p.error("Choose a single --fold, --clock or --vote case with --lag")
+    if a.clock not in NEXT_CONVERSION and any(x is not None for x in clock_options):
         p.error("Choose --clock A128, B32 or A64 with the clock options")
     if a.vote is None and (a.listen or any(x is not None for x in vote_options)):
         p.error("Use ballot options with --vote")
@@ -85,7 +94,8 @@ def options():
         p.error("Use --low with --sensor or --vote")
     if a.sensor and a.low is not None and not 1 <= a.low <= 256:
         p.error("Choose 1–256 low clocks")
-    a.all = not (a.speak or a.sensor or a.clock or a.repair or a.quiet_grid or a.identify or a.relay or a.vote is not None)
+    a.all = not (a.speak or a.sensor or a.clock or a.fold is not None or a.repair or a.quiet_grid
+                 or a.identify or a.relay or a.vote is not None)
     try:
         if a.clock in NEXT_CONVERSION:
             reader = "three" if a.reader is None else a.reader
@@ -93,6 +103,13 @@ def options():
             ready = 600 if a.ready is None else a.ready
             trial = demo_clock.Trial(a.clock, reading, demo_clock.parse_reader(reader), a.extra or 0, a.lag or 0, ready)
             a.clock = [(reader, trial)]
+        if custom:
+            x, = masks([a.fold], [6])
+            lag = 2 if a.lag is None else a.lag
+            table = demo_fold.parse("greater" if a.truth is None else a.truth)
+            a.fold = [demo_fold.Trial(x, table, lag, lag if a.marker is None else a.marker)]
+        elif a.all or a.fold == "tour":
+            a.fold = demo_fold.tour()
         if a.repair:
             a.repair = masks(a.repair, (6, 6, 4))
         if a.relay:
@@ -346,6 +363,8 @@ def main():
     if a.speak or a.sensor or a.clock or a.all:
         sensor = ("B32", 4) if a.all else ((a.sensor, a.low or 4) if a.sensor else None)
         reports.update(speak(out, tools, claims, a.speak or a.all, sensor, "tour" if a.all else a.clock))
+    if a.fold:
+        reports["fold"] = demo_fold.perform(out, tools, a.fold, claims)
     if a.quiet or a.quiet_grid or a.all:
         reports["quiet"] = autonomous(out, tools, a, claims)
     elif a.identify:

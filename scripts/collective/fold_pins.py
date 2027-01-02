@@ -44,9 +44,11 @@ def inspect(traces, job, table, x):
     require(job.wires == fold.wiring(lambda i, j: lags[j][i]), "Wrong bus")
     delays = [lags[j][i] for i, j in enumerate(fold.LISTENER)]
     safe = max(map(max, lags)) <= 2
-    require(safe or job.wires == fold.wiring(fold.late), "Unmodeled delay")
+    require(all(d <= (3 if (i, j) == (4, fold.RX) else 2)
+                for j, taps in enumerate(lags) for i, d in enumerate(taps)), "Unmodeled delay")
     plan = forecast(x, delays)
-    expected = x if safe else x | 1
+    slipped = delays == [0, 0, 0, 0, 3, 0]
+    expected = x | 1 if slipped else x
     require(plan["selected"] == expected, "Missed the sampling window")
     predicted = drives(table, plan)
     for i, tr in enumerate(traces):

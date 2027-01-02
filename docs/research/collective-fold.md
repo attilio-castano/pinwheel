@@ -341,3 +341,43 @@ loader, serial traffic, readout and RELEASE.
 Local `fold-six-proof-07..09` checked,
 including `#print axioms` at 09, standard
 axioms only.
+
+### Three ways to break a tie
+
+From the root with Python 3.12, Icarus and
+the pinned Lean toolchain, run the five trials
+together or supply your own truth table.
+Take off `--prove` for RTL alone. In the input
+string port 0 gets the rightmost bit. In the
+truth table bit zero is the answer for 000000.
+
+```sh
+python3.12 -B scripts/demo-programs.py --fold --prove
+python3.12 -B scripts/demo-programs.py --fold 010010 --truth 0080c0e0f0fcfcfe --prove
+python3.12 -B scripts/demo-programs.py --fold 010010 --lag 0 --marker 3 --prove
+```
+
+`--lag` sets the common tap delay. Override
+only the marker to the reader with `--marker`.
+For the timing pair set `--lag 0` and move
+`--marker` from two to three. The other taps
+also matter. Try the default lag of two with
+the same late marker to see the error vanish.
+
+`show-fold-six-01..03` passed on connected
+RTL with generated kernel checks for the
+images, counts, wiring, pulses, raw sample
+time, busy deadlines and retained bit.
+The tour at 02 ran 438,620 chip edges
+in 6.6 s, 7.7 s including warm proof.
+A previous `show-fold-01` name was taken
+and the driver refused to reuse it.
+`fold-unit-02` passed five tests.
+`fold-compare-01` matched four of the five
+complete traces with the RTL/gate comparison.
+The new safe edge case delays the marker only
+at the reader so the failure changes just one
+tap. The earlier safe edge case delayed it
+at every port. They agree on all quoted
+timings and bits but have different input
+histories. No new gate claim for this variant.

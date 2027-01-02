@@ -6,7 +6,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-from collective import fold
+from collective import demo_fold, fold
 from collective.fold_pins import GREATER, forecast
 from collective.quiet_pins import start
 
@@ -46,6 +46,30 @@ class Fold(unittest.TestCase):
                 self.assertLess(max(plan["stops"]), fold.CLOSE)
             late = forecast(x, (0, 0, 0, 0, 3, 0))
             self.assertEqual(late["selected"], x | 1)
+
+    def test_edit(self):
+        for name, table in demo_fold.NAMED.items():
+            self.assertEqual(demo_fold.parse(name), table)
+            self.assertEqual(demo_fold.parse(f"{table.word:016X}"), table)
+        for bad in ("", "0001", "g"*16, "0"*17, "greater ", "-1"):
+            with self.assertRaises(RuntimeError):
+                demo_fold.parse(bad)
+        for lag, marker in ((-1, 2), (0, 4), (3, 0), (0, None)):
+            with self.assertRaises(RuntimeError):
+                demo_fold.Trial(0, GREATER, lag, marker)
+        tie, operand, rule, edge, slip = demo_fold.tour()
+        held = tie.install().job
+        changed = operand.install().job
+        self.assertEqual((held.images, held.wires), (changed.images, changed.wires))
+        self.assertEqual(rule.table.word ^ tie.table.word, 1 << tie.x)
+        self.assertEqual(operand.x, tie.x | 1)
+        left, right = edge.install().job, slip.install().job
+        self.assertEqual(left.images, right.images)
+        self.assertEqual([p.frames for p in left.plans], [p.frames for p in right.plans])
+        self.assertEqual(right.wires, fold.wiring(fold.late))
+        taps = [(j, a, b) for j in range(7)
+                for a, b in zip(left.wires[j][0], right.wires[j][0], strict=True) if a != b]
+        self.assertEqual(taps, [(6, fold.bank.Tap(4, 0, 2), fold.bank.Tap(4, 0, 3))])
 
     def test_reject(self):
         for bad in (True, -1, 1 << 64, 1.5):
