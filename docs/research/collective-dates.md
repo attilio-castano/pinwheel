@@ -153,3 +153,89 @@ physical cost of alignment still count.
 Local `flow-proof-299..302`, standard axioms. This
 proof is at the pulse interface. Next test it at
 the instruction boundary.
+
+## One ordinary guard becomes a date gate
+
+Use these three rows. Commit with all pads released
+at idle. All driven levels are low. For pulse width
+W from four to 259 inclusive, choose any output
+mask M. Using one pad per separate destination
+gives at most three destinations. Sending several
+copies of the same answer to the **same** net
+would be redundant.
+
+| PC | Row | Operands |
+| ---: | --- | --- |
+| 0 | guarded stream | No TX or RX, low and high one tick, no outputs, wait without limit for input 0 high |
+| 1 | pulse | Same M in both phases, low one tick, high W−3 ticks |
+| 2 | halt | release |
+
+Start for one credit. Let f be the accepted
+START edge, with fetch at f+1. The
+[first raw test](../../Pinwheel/Collective/FlowDatePoll.lean)
+is at f+2. If the first opening is at t, the
+sampler supplies that bit two ticks later. The
+stream goes to fetch at t+4. The
+[pulse](../../Pinwheel/Collective/FlowDatePulse.lean)
+begins at t+5 and occupies exactly W ticks.
+This counts both fetch boundaries. The device
+is still busy on its last pulse tick. The
+[next state](../../Pinwheel/Collective/FlowDateSend.lean)
+is parked with all drives released.
+
+Thus with W=P+D the next stage begins just **D+5**
+ticks later. It may begin its own search while the
+first stage is still searching. For a layered
+network with h such stages, last date at most M₀
+everywhere and uncertainty at most D, time from
+the first input origin to the end of all pulses
+is at most
+
+    h(D+5) + P M₀ + D + W.
+
+This assumes all inputs to each stage arrive from
+the immediately preceding one. Edges skipping
+levels need alignment. This is a computation
+interval. Boot, entry to the first stage, output
+decoding and release require separate accounting.
+
+## From a program to a new pulse
+
+[Signal.publish](../../Pinwheel/Collective/FlowDatePublish.lean)
+works for **any** split word with the existing
+`Duplex.Given` prefix. Replace the selected
+detector's HALT by the pulse and HALT. Keep its
+original stream, and drive only output 1 during
+the pulse. During [drain](../../Pinwheel/Collective/FlowDateDrain.lean)
+the detector line remains on output 0. Output 1
+stays released until five ticks after the last
+raw match. If E is the start of the detector
+drain, N the program length and B its detector
+bill, output 1 starts at
+
+    E + 5 + 12 (N − B).
+
+[Signal.bridge](../../Pinwheel/Collective/FlowDateBridge.lean)
+connects those pins to another gate. Select any
+group of these detectors. Write N−B = m+j on
+each, with m common and j the desired date.
+Give the receiving gate a local origin E+5+12m.
+The shift m is important. For n final grant
+slots after one uncharged load slot, set m=1.
+Starting one date too early would find a spurious
+gap at zero.
+
+Connect the selected pins to input 0. An active
+pulse on **any** one pulls the input low. The
+[composition rule](../../Pinwheel/Collective/FlowDateLine.lean)
+permits independent delays up to D, with 2D < 12.
+Start the guard so that f+2 is the new origin plus
+D. It emits a pulse with exactly the mex label and
+the same contract for the next gate. No intermediate
+reads. The proof uses input contacts during the
+original word, drain levels, the passive connection
+with the stated fixed delays, fetch after START,
+the installed rows and no unexpected restart.
+It does not derive those premises from a serialized
+host program or routed chip. Local
+`flow-proof-303..309`, standard axioms.
