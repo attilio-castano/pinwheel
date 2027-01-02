@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 import subprocess
 
-from collective import echo, parallel, showcase
+from collective import echo, parallel, quiet, quiet_pins, quiet_trials, showcase
 from collective.seven_pins import ACCEPT
 from collective.toolchain import fresh, inputs, save, tool
 from streaming_8x4_jane_street_behavior import DEPTH, EDGE, bridge_source, compile_model
@@ -112,6 +112,49 @@ def repair(out, rows):
             columns(w["result"], [(raw, 1), (raw, 0), (rx.column(14, True), 0)])
 
 
+def autonomous(out, rows):
+    """Compare the small browser interpreter with complete public histories."""
+    groups = {}
+    cases = {k: lag for k, _, _, lag in quiet_trials.cases()}
+    for r in rows:
+        groups.setdefault(r["directory"], []).append(r)
+    for j, group in enumerate(groups.values()):
+        with reader(out / f"quiet-{j}/replay") as read:
+            for r in group:
+                a, b, q = r["masks"]
+                book = showcase.Directory(3, tuple(r["table"]))
+                lag = cases.get(r["name"], 2 if r["certified"] else quiet.late_blocker)
+                net = quiet.install(a, b, q, book, lag=lag)
+                signals = read(parallel.Run(net))
+                same("trace", parallel.identity(signals, net.periods), r["trace"])
+                args = dict(left=a, right=b, accept=q, book="".join(map(str, book.eligible)),
+                            late=lag is quiet.late_blocker)
+                if lag != 2 and lag is not quiet.late_blocker:
+                    args["wires"] = r["wires"]   # Extra timing controls, outside the interactive page.
+                m, = display(("quiet", args))
+                same("links", m["links"], r["wires"])
+                same("granted", m["granted"], r["grants"])
+                same("first strobe", m["matches"][0], r["vacancy"])
+                same("race", m["contacts"], r["contacts"])
+                same("heard", [m["job"], m["crew"]], r["observed"])
+                same("intended", [m["goal"]["job"], m["goal"]["crew"]], r["choices"])
+                same("sample", [m["sample"], m["answer"]], [r["sample"], r["answer"]])
+                for i, (card, chip, tr) in enumerate(zip(m["cards"], m["chips"], signals, strict=True)):
+                    same("words", card["words"], [f"{w:016x}" for w in net.images[i].words])
+                    same("credits", card["count"], quiet_pins.start(net.plans[i]))
+                    for key, k in (("raw", 19), ("oe", 16), ("busy", 14)):
+                        same(f"{i} {key}", chip[key], list(tr.column(k, k != 19)[:581]))
+                channels = {
+                    "grants": [(7,16,1),(8,19,0),(8,16,0),(2,16,0)],
+                    "job": [(13,19,0),(13,19,1),(13,16,0),(17,19,0)],
+                    "crew": [(17,19,0),(17,19,1),(18,19,1),(19,19,1),(21,19,0)],
+                    "result": [(21,19,0),(20,16,0),(21,19,1),(21,14,0)],
+                    "cleanup": [(12,16,1),(19,19,0),(19,19,1),(21,19,0),(19,14,0)],
+                }
+                for name, terms in channels.items():
+                    columns(m["windows"][name], [(signals[i].column(k, k != 19), p) for i, k, p in terms])
+
+
 def survive(out, rows):
     groups = {}
     for r in rows:
@@ -185,6 +228,9 @@ def main():
         if "sensor" in r:
             sensor(list(r["sensor"].values()))
             tested.append("sensor widths")
+        if "quiet" in r:
+            autonomous(out, r["quiet"])
+            tested.append("22-chip programs and all pins")
         if "repair" in r:
             repair(out, r["repair"])
             tested.append("repair")

@@ -697,3 +697,26 @@ check it with `lake env lean PATH/Check.lean`.
 Changing layouts changes installation and wiring.
 Inside the quiet layout, changing requests alone
 affects only START counts and frame checksums.
+
+### An offline instrument
+
+[quiet.js](../programmability/quiet.js) generates
+64-bit words, decodes them and clocks a small
+interpreter of the Ready subset. It snapshots
+all outputs before any step. The program
+counter and internal states are model values.
+The reference greedy choices are calculated
+separately. `show-display-05` compared 18
+connected runs in `show-quiet-01..03` to
+these [display checks](../../scripts/check-program-display.py).
+All words, operands, taps, raw inputs, output
+enables and BUSY values at all 581 snapshots per
+chip and all displayed timing excerpts agreed.
+This includes repeated runs, the four timing
+failures and five extra custom commands across
+the three layouts. `quiet-browser-01` checked all
+request pairs twice in groups of 1,024, with and
+without the slipped blocker. The JS model
+reproduced the 512 grant changes and all programs
+reached successful completion. The healthy choices
+and decisions matched the independent greedy model.

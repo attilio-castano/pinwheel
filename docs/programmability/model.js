@@ -192,7 +192,14 @@ const Pinwheel = (() => {
     return {steps, first, second, lines, result, done, split, covered, start: 0, cursor: simple ? first : second}
   }
 
-  return {sensor, record, repair, ballot, bit, bits}
+  function quiet(s) {
+    const compiler = typeof module !== "undefined" ? require("./quiet.js") : Quiet
+    const result = compiler.run(s)
+    const goal = repair({...s,direct:false})
+    return {...result, goal, test:goal.test, table:goal.table}
+  }
+
+  return {sensor, record, repair, quiet, ballot, bit, bits}
 })()
 
 if (typeof module !== "undefined") module.exports = Pinwheel
