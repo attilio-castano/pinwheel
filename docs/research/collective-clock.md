@@ -412,3 +412,60 @@ any clock in Ready. The one-tick clock-to-data
 response is a specific digital peer assumption.
 These proofs stop at the installed Ready image.
 Local builds `show-clock-proof-13..20`.
+
+### The two-chip theorem
+
+[Trial.solve](../../Pinwheel/Collective/SensorPair.lean)
+gives joint observations on a pair of Ready
+executions. Choose either queue depth, both
+free initial states, the data and gain, any
+of five installed listener programs, the
+ready time, common lag and extra gap. It
+supplies the unique peer data satisfying
+the connection. On that data the sender
+and listener both retain the specified
+word and complete. **Every** listener drive
+is disabled from the first state after
+START. The sender's edge count identifies
+the next mode. Sampling the actual listener
+input at the predicted times gives the same
+list as its queued RX chunk.
+
+* [Tap](../../Pinwheel/Collective/SensorTap.lean)
+  inserts the delay during the low interval
+  after pulse 24. This is an external timing
+  experiment. No participant knows d. With
+  extra = 0 this is just transport delay.
+* [Reader](../../Pinwheel/Collective/SensorReader.lean)
+  compiles each program. [Acquire](../../Pinwheel/Collective/SensorAcquire.lean)
+  checks that after 236 clocks spent on a
+  disabled pulse, the second WAIT first
+  examines tick **238** relative to rise one.
+  Ticks 236 through 239 are low. This WAIT
+  sees the next rise and the original triple
+  remains aligned. [Words](../../Pinwheel/Collective/SensorWords.lean)
+  ties the sample positions to the reply.
+* [Decode](../../Pinwheel/Collective/SensorDecode.lean)
+  proves the exact range of uniform delays
+  over which every nominal code is preserved.
+  Zero extra for three, early and full. Zero
+  or one for four. Every finite extra for
+  wait. In particular it checks the three
+  failure types in the digital experiment.
+* `Trial.deadlines` bounds the time of a
+  retained completion by 1,021 and 1,125
+  after acceptance for d ≤ 750, lag ≤ 32
+  and extra ≤ 64. The host starts its read
+  at 1,150. The counts show an upper bound
+  on when a result is available. They do
+  not model the transport frames. The
+  general alignment theorem has no host
+  service deadline. A late reply may fall
+  outside this particular script.
+
+Run `lake --no-cache build Pinwheel.Collective.SensorDecode`.
+Local `show-clock-proof-21..26` include the
+dependencies in `26/joint.log`. No proof
+of the physical link, synchronizer aperture,
+converter timing, emitted RTL or gate
+equivalence follows from these Lean results.

@@ -890,6 +890,12 @@ import Pinwheel.Collective.SensorPeer
 import Pinwheel.Collective.SensorLive
 import Pinwheel.Collective.SensorLoop
 import Pinwheel.Collective.SensorEdges
+import Pinwheel.Collective.SensorTap
+import Pinwheel.Collective.SensorReader
+import Pinwheel.Collective.SensorWords
+import Pinwheel.Collective.SensorAcquire
+import Pinwheel.Collective.SensorPair
+import Pinwheel.Collective.SensorDecode
 import Pinwheel.Collective.SevenEcho
 import Pinwheel.Collective.SevenEchoTest
 import Pinwheel.Collective.SevenEchoTail
