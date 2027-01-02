@@ -414,3 +414,55 @@ was already the unit test log. The runner
 refused it before simulation. Keep that log.
 The single digital attempt uses the fresh
 `language-dates-pins-01` at `547afe33`.
+
+## A compositional interface
+
+[Offers](../../Pinwheel/Collective/FlowReturnChain.lean)
+has three arguments. Give it the extra physical
+drive, the number of possible addresses and the
+predicate whose first witness we want. It says
+that some address in range is the first witness
+and **every** underlying pair of votes will be
+seen as though an extra B vote had been made at
+just that address. Keep both markers there. The
+programs supplying the original votes can be
+unknown.
+
+* `fromJobs` packages the conclusion of `bridge`.
+  A source of n jobs offers n+1 addresses.
+* `Offers.thenAsk` takes such a signal, a fixed
+  table of the indicated length and the
+  receiving installation. There must be some
+  eligible entry in every row, e.g. a fallback.
+  The result is **another Offers**. Its size is
+  the number of crews. Its predicate at j says
+  that crew j was available in the selected row.
+  The same rule applies again. The time of the
+  new offer is measured against its own strobe.
+  Each data-wire allowance of eight ticks and
+  each one-tick total clock and reply allowance
+  applies locally. The number of devices and
+  wall time still grow with the chain.
+
+[Joined](../../Pinwheel/Collective/FlowReturnFeed.lean)
+connects the incoming signal to the actual relay
+bus. Only real sites need prepared starts or
+contacts. The [credit argument](../../Pinwheel/Collective/FlowReturnWires.lean)
+follows both families through the blank and then
+through detector emission. [Installed.read](../../Pinwheel/Collective/FlowReturnBook.lean)
+uses an installation in which **all** pages are
+passive. Replacing the logical voter by the
+actual wire preserves each crew's pulse. This
+discharges the premise on dates in `Return.call`.
+The proof still assumes the programmed TX
+contacts, the preparation of the guards and
+the drain and timing contracts. Host transport
+and physical delay are separate.
+
+Local `flow-proof-328..331`, standard axioms.
+Finish the six-job verification by connecting
+the final question to the RX sample. Use just
+the proof thread in the existing replay budget.
+Test an arbitrary membership mask. Keep the
+real drain and measurement contacts visible,
+including the last possible meter hit.
