@@ -821,6 +821,11 @@ import Pinwheel.Collective.SevenNetwork
 import Pinwheel.Collective.SevenClosed
 import Pinwheel.Collective.SevenClamp
 import Pinwheel.Collective.SevenRX
+import Pinwheel.Collective.SevenTranscript
+import Pinwheel.Collective.SevenCapture
+import Pinwheel.Collective.SevenPrivate
+import Pinwheel.Collective.SevenOwners
+import Pinwheel.Collective.SevenSwitch
 import Pinwheel.Collective.SevenEcho
 import Pinwheel.Collective.SevenEchoTest
 import Pinwheel.Collective.SevenEchoTail

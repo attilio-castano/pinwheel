@@ -803,3 +803,12 @@ oracle as well as the program. Keep the raw
   `show-export-06/run.log` for the per-program
   `bench-*` directories. Keep the failed
   comparisons with the passing ones.
+
+## A normal return value
+
+After the [three-probe comparison](collective-dial.md)
+return to the question of the timeout. Test
+whether changing the wiring could give all
+seven honest devices an ordinary receive word.
+The [scope and comparisons](collective-record.md)
+keep this separate from the working solution.

@@ -1,0 +1,186 @@
+# Can the decision be a normal data word?
+
+The [working ballot](collective-echo.md)
+intentionally times out for no. A reader
+must know the program, trust the status
+flags and check that its own commands
+succeeded. Can we guarantee ordinary
+completion instead and store the decision
+in RX? Try a lower bound that can guide a
+designer **before** they write code.
+
+## What to compare
+
+Keep the [challenge assumptions](collective-showcase.md#the-demonstration-to-build).
+Give the honest voters arbitrary computation
+between observations. Retain the physical
+limit of a wired OR of low enables and the
+sampling discipline of a successful single
+stream. A voter can choose a program, lane
+and length from its identity and input. Its
+decision can use any function of those
+parameters and its fixed-length record. Do
+not give it a timestamp or a host decision.
+Check the following possibilities.
+
+1. A selected wire has one other writer.
+   Can that writer fake **any** history of
+   captures even if the times adapt to
+   earlier data? Check precisely when it can.
+2. A voter drives its own receive wire as
+   well as another device. Can those drivers
+   exchange the role of fault while preserving
+   the transcript?
+3. More wires. For a fixed choice of receive
+   lane per device, count which transmitters
+   can force each voter. Compare with a
+   choice that can change with the proposal.
+   Account separately for local feedback and
+   the second input. Keep the earlier result
+   about [two banks](../../Pinwheel/Collective/SevenRX.lean)
+   with its more general choice of sampling
+   times.
+4. If ordinary recording is impossible or
+   expensive, can a small change to the
+   observation alone make it possible? Seek
+   a constructive counterexample to the
+   strongest plausible lower bound.
+
+Keep the [comparison limits](collective-language.md#comparison-contract)
+per proof or finite check with fresh `record-*`
+attempts. Use Lean Init or Std and a single
+proof thread. No changes to the chip or entry.
+Price a digital demonstration here before
+starting one. Preserve failed hypotheses and
+the original reliable and split votes.
+
+## Every voter must switch
+
+Here is a necessary condition for a successful
+seven-device construction under this model.
+
+* Every voter must use **both external lanes**
+  and change its recording lane with its vote.
+  Not even one can stick with the same choice.
+* No voter can drive either input it listens
+  to. Each selected wire needs at least two
+  other potential writers.
+* A wire used to record a no voter's result
+  can **never** be used to record a yes
+  voter's result, even at another voter.
+
+Thus two voting wires are impossible for this
+kind of record even without specifying who
+drives them. These are statements about
+fixed-length records at a common deadline.
+The first [two-bank obstruction](../../Pinwheel/Collective/SevenRX.lean)
+uses a different argument. It does not require
+causal sample selection. The actual
+[terminal-status programs](collective-echo.md)
+use another kind of memory and still work.
+
+### What counts as a record
+
+There are seven participants, one possible
+fault and any set of fixed wires. A tick
+combines the low contributions by OR.
+On each wire a fault may sink or release
+independently. It can always imitate an
+honest device. For proof it suffices to
+consider histories with one designated fault.
+In particular it can do exactly what its
+program would have done.
+
+Two inputs per voter, any number of outputs.
+Each participant picks its record lane and
+number of captures from its vote and identity.
+The latest raw sample can influence whether
+it is itself kept. For each tick keep at most
+one copy of that wire's current bit. Allow
+arbitrary computation using the whole past
+and **even the whole present row** at capture.
+Require the count at deadline to be the same
+for all legal runs with this local input.
+The final function gets the captures, identity
+and own proposal. It cannot also inspect a
+status bit, sample times, or the other wire.
+
+This is an abstract information bound.
+For the entry's intended single stream an
+ordinary successful completion uses a fixed
+RX lane and count for a given local launch.
+At most one bit is taken from a sample.
+The second sampler shifts the capture
+timeline by two. For a pilot, first check
+whether the sampling decisions meet this
+causality convention. No general refinement
+of the hardware to this adversarial model
+is asserted.
+
+### Proof in four moves
+
+1. [Two possible faults](../../Pinwheel/Collective/SevenTranscript.lean).
+   Let i be the only dissenter. In a fault-free
+   execution i **must** lose. One possible world
+   designates i as faulty and the rest agree.
+   Another designates j as faulty and i is
+   honest. A third voter sees exactly the same
+   thing. This argument still works with extra
+   lows both i and j are able to drive. Now
+   clamp i's chosen lane with j. If the record
+   is constant, unanimity on i's proposal would
+   force i to decide its own bit. It still does
+   so here. Therefore i cannot be a co-driver.
+2. [Wait for a taker](../../Pinwheel/Collective/SevenCapture.lean).
+   What if j is the sole writer? In a unanimous
+   run it can reproduce the dissenter's entire
+   record. Offer the first desired bit until
+   taken, then the next, and so on. Any skipped
+   cycle preserves the next bit to offer.
+   Even if taking depends on the current bit,
+   the fixed count by the deadline forces the
+   record to fill. All actions can be chosen
+   recursively on the past. No access to a
+   private capture notification is required.
+   This is why the single-writer obstruction
+   also covers adapting the sample times.
+   If the lane is private, [reconstruct](../../Pinwheel/Collective/SevenPrivate.lean)
+   every local action from the other input,
+   using local determinism. Even **recording
+   its complete history** falls under the same
+   argument. Two private inputs cannot work.
+3. [Count the writers](../../Pinwheel/Collective/SevenOwners.lean).
+   Say j can force i for b if j can clamp a
+   wire leaving a constant record when i
+   proposes b. Clamping all of j's wires at
+   once proves it cannot force opposite
+   proposals at two different voters. Any j
+   usable for both colors belongs exclusively
+   to one voter. Call that voter an owner.
+   Suppose some owner has **two** such writers.
+   With r owners at least r+1 writers are
+   reserved. Hence some voter is outside the
+   owners. That voter needs two writers of
+   each pure color. Therefore r ≤ 2. Of those
+   four writers some writer is itself outside
+   the owners, so it needs two more of its
+   color apart from itself. Its color has at
+   least three. Now r ≤ 1. Both colors must
+   have at least three by the same argument.
+   Six plus the two reserved writers is eight.
+4. [Apply the count](../../Pinwheel/Collective/SevenSwitch.lean).
+   If the exposed wire is the same for two
+   proposals anywhere in the network, its
+   two writers can each force opposite colors.
+   The voters must coincide by agreement, then
+   the count rules it out. A private receiver
+   always exposes the other input, so changing
+   to a private lane cannot help.
+
+Try `LEAN_NUM_THREADS=1 lake --no-cache build Pinwheel.Collective.SevenSwitch`.
+This part has only six build jobs including
+setup and uses Lean Init. Local
+`record-proof-01..05`. See `05/joint.log`
+for the axiom checks. It remains to ask
+whether **more** wires with switched lanes
+could ever suffice.
