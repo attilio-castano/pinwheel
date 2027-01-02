@@ -376,3 +376,35 @@ Local `record-proof-13..15`, `15/joint.log`.
 These are equations on the existing Ready model
 with an idle host after START. They are not
 gate or pad measurements.
+
+### What survives a normal return
+
+[Machine.single](../../Pinwheel/Collective/SevenLane.lean)
+proves a program can **use** at most one stream
+instruction after this START. While the remaining
+count is positive, no stream can be behind the
+program counter. The only way to advance past a
+stream consumes that shared count. Later streams
+can still be fetched and skipped. A pulse or a
+standalone wait can still follow it.
+
+Now align two successful runs, even with different
+input histories and different lengths. Remove
+[retried waits](../../Pinwheel/Collective/SevenPoll.lean)
+and [clocks after completion](../../Pinwheel/Collective/SevenSuccess.lean).
+A miss without expiration leaves only the residual
+wait budget changed, apart from the live sampler
+stages. A hit forgets that budget. Expiration
+makes normal completion impossible. Each remaining
+step matches the other execution at the same
+place in its program. So both histories have the
+same number of captures. With equal capture data,
+**every field** at normal completion agrees,
+including the queue contents and the counters,
+apart from the two continually refreshing sampler
+stages. This rules out using the final program
+counter or queue offsets as a spare decision bit.
+See [Machine.ordinary](../../Pinwheel/Collective/SevenAgree.lean).
+Local `record-proof-16..20`, `20/joint.log`.
+It remains to connect this to the two-wire view
+of each participant and check the guard mask rule.
