@@ -126,20 +126,21 @@ const Pinwheel = (() => {
     return {granted, job, table, crew, test, answer, matches, sample, windows}
   }
 
-  function ballot({proposals, fault, script, low, style, lag, late, listen}) {
+  function ballot({proposals, fault, script, low, style, lag, late, listen, pulse, idle=0, warm=false}) {
     // One pre-edge snapshot. Resolve the two wires, then let each chip
     // consume its own snapshot. No global decision variable feeds a voter.
-    const simple = style === "simple", tail = style === "resident"
+    const simple = style === "simple", mixed = style === "relay"
     const first = low+1, second = 2*low+4
     const length = (simple ? first+5 : 3*low+12) + 3
     const action = t => (script.length === 1 ? script : script[t]) === "1"
     const steps = list(7+Number(listen), i => {
       const yes = Boolean(bit(proposals, i))
+      const tail = i < 7 && (mixed ? Boolean(bit(pulse,i)) : style === "resident")
       const last = BigInt(8*(low-1))
       const body = simple ? [hex((yes ? 0x404c000010c00001n : 0x404c000000800001n) + last)] :
                    [hex(0x404c900000000001n + last), ...(tail ? [hex(0x10400000n + last)] : [])]
       return {
-        id: i+1, bad: i+1 === fault, listener: i === 7, yes,
+        id: i+1, bad: i+1 === fault, listener: i === 7, yes, tail, park:Boolean(bit(idle,i)),
         words: [...(i === 7 ? [hex(0x404c000000000001n + BigInt(8*(second-2)))] : body), halt],
         count: simple || i === 7 || yes ? 1 : 2,
         begin: yes ? 2 : Infinity, end: Infinity, decision: null,
@@ -148,7 +149,8 @@ const Pinwheel = (() => {
     })
     for (let t = 0; t < length; ++t) {
       for (const chip of steps) {
-        const sink = t >= chip.begin && t < chip.end
+        const sink = t >= chip.begin && t < chip.end ||
+          chip.park && ((t < 2 && (warm || t > 0)) || t >= chip.end)
         chip.drive.push(Number(chip.bad ? action(t) : sink))
         chip.probe.push(Number(simple && !chip.bad && t >= 2 &&
           (t <= first+1 || chip.decision && t === first+4)))
@@ -172,7 +174,7 @@ const Pinwheel = (() => {
             chip.begin = t+5
           } else {
             chip.decision = true
-            chip.end = t+5+(tail && !chip.listener ? low+3 : 0)
+            chip.end = t+5+(chip.tail ? low+3 : 0)
           }
         }
       }
@@ -187,9 +189,37 @@ const Pinwheel = (() => {
     const result = steps.map(c => c.bad ? "-" : Number(c.decision)).join("")
     const split = voters.some(c => c.decision !== normal.decision)
     const covered = simple ? lag < low && !late :
-                    tail && lag+2 <= low && (!late || action(low) === action(first))
+                    (mixed ? coveredBy(pulse,idle) : style==="resident") && lag+2 <= low && (!late || action(low) === action(first))
     const done = Math.max(...voters.map(c => c.end))
-    return {steps, first, second, lines, result, done, split, covered, start: 0, cursor: simple ? first : second}
+    const stored = Math.max(...steps.filter(c=>!c.bad).map(c=>c.end))
+    return {steps, stored, first, second, lines, result, done, split, covered, start: 0, cursor: simple ? first : second}
+  }
+
+  const pop = x => bits(x,7).split("1").length-1
+  const weakBank = helpers => [7,120].find(side => pop(helpers & side)<2)
+  const coveredBy = (pulse,idle) => !idle && !weakBank(pulse)
+  const lowest = mask => mask & -mask
+
+  // Synthesize a pair of tests that differ at one input. Hold the chosen
+  // faulty wire fixed and let the timing model compute each record.
+  function relay({pulse,idle}) {
+    const weak=weakBank(pulse | idle)
+    const flip=weak ? lowest(127 ^ weak) : lowest(idle) || 1
+    const bad=weak ? (weak & (pulse | idle)) || lowest(weak) : flip & 7 ? 8 : 1
+    const base=weak ? weak ^ bad : 0
+    const fault=32-Math.clz32(bad), edit=32-Math.clz32(flip)
+    const script=weak ? "0" : "1"
+    const trials=[base,base|flip].map((proposals,j) => {
+      const args={proposals,fault,script,style:"relay",low:8,lag:0,late:0,listen:true,pulse,idle,warm:j===1}
+      return {...ballot(args),proposals}
+    })
+    let best=0
+    for (const bank of [7,120]) for (let n=0; n<2; ++n) {
+      const free=bank & ~best
+      best |= lowest((pulse & free) || (idle & free) || free)
+    }
+    return {trials, fault, edit, script, weak:weak || 0, best, changes:pop((best ^ pulse) | idle),
+      agrees:!weak, publishes:coveredBy(pulse,idle), words:14+pop(pulse), cold:pulse ? 981 : 736}
   }
 
   const compiler = typeof module !== "undefined" ? require("./quiet.js") : Quiet
@@ -210,7 +240,7 @@ const Pinwheel = (() => {
     return {rounds,replies,identified}
   }
 
-  return {sensor, record, repair, quiet, ballot, bit, bits, identify, rules}
+  return {sensor, record, repair, quiet, ballot, relay, bit, bits, identify, rules}
 })()
 
 if (typeof module !== "undefined") module.exports = Pinwheel

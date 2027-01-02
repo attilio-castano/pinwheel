@@ -8,6 +8,7 @@ const defaults = {
   speak: {id: "hx711", setting: "B32", low: 4},
   cooperate: {left: 49, right: 62, book: "3067420", accept: 2, layout:"quiet", late:false, port:13},
   identify: {layout:"quiet",advance:0,trial:1,port:8,accept:2,book:"3067420",late:false},
+  relay: {pulse:27, idle:0, trial:0, style:"relay", late:0, listen:true},
   survive: {style:"resident", proposals:7, fault:4, script:"0011", low:2, late:0, lag:0, listen:false},
 }
 const states = Object.fromEntries(Object.entries(defaults).map(([k, s]) => [k, {...s}]))
@@ -500,7 +501,73 @@ function jobTime() {
   return "The adapter has finished. A second match cannot change the selection."
 }
 
+const relaying = () => activeKey==="relay"
+
+function relayView() {
+  const r=Pinwheel.relay(s)
+  const [before,after]=r.trials
+  m={...r.trials[s.trial],r}
+  const bad=r.fault, change=r.edit, can=r.publishes
+  const label=can?"Handoff works":r.agrees?"Listener misled":"Voters split"
+  const price=r.words+2, uploads=price+8
+  html("title","Can we <em>spare a word?</em>")
+  say("lead","Seven chips vote. Can an eighth hear the answer? Assign programs, then compare two votes that differ at one input.")
+  say("mode","Timing model")
+  say("language","Edit the masks")
+  say("circuit-title",`Chip ${bad} ${r.script==="1"?"holds "+(bad<4?"A":"B")+" low":"releases "+(bad<4?"A":"B")}`)
+  code([`roles = ${fn("Roles")}(`,
+    `  pulse=${mask("pulse",7,"Pulse on chip ",1)},`,
+    `  idle= ${mask("idle",7,"Idle low on chip ",1)},`,
+    ")", "",
+    `run = ${fn("install")}(roles)`,
+    `traces = ${fn("pins")}(run)`,
+    `report = ${fn("inspect")}(run, traces)`])
+  html("help","The rightmost bit selects chip 1. A pulse costs one word. Idle low drives even after a no. Clear both bits to release.")
+  const fix=action("fix",can?"Use 18 words →":`Repair ${r.changes} chip${r.changes===1?"":"s"} →`)
+  html("actions",(can && !r.changes ? action("park","Save one word →") : fix)+
+    (r.agrees ? action("remove","Break agreement") : action("idle","Try idle low")))
+  const row=r.trials.map((vote,i)=>{
+    const read=Number(vote.steps[7].decision), wrong=vote.split || read!==i
+    return `<button type="button" data-trial="${i}" aria-pressed="${on(i===s.trial)}">
+      <span class="tag">${i?"After":"Before"}</span><strong class="${wrong?"red":"teal"}">${vote.split?"Split":i+" → "+read}</strong>
+      <small>${vote.split?vote.result.slice(0,7):"Voters → listener"}</small></button>`
+  }).join("")
+  html("readout", `<div><span class="tag">Voter words</span><strong>${r.words}</strong><small>+ 2 to listen</small></div>`+row+
+    `<div class="verdict"><span>Chip ${change} changes its vote</span><b class="${can?"teal":"red"}">${label}</b></div>`)
+  const shown=role=>m.steps.slice(0,7).filter(p=>role(p)).map(p=>p.id).join(", ") || "none"
+  const reason=can ?
+    `Both tests give the same answer. Two pulses per bank suffice even if one chip stops helping. ${r.words===18?"This allocation uses the fewest words in this family.":"You can do this with 18 voter words."}` :
+    r.agrees ? `Before the edit, every honest voter says no and returns no. Chip ${change} then pulls low in idle. With ${bad} holding the other bank low, the listener sees exactly the same two lows as after a yes.` :
+    `Bank ${r.weak===7?"A":"B"} needs another helper. After the edit, its honest voters all say yes and finish early. The bank goes high before the other voters finish. Watch tick 20.`
+  const verdict=(vote,i)=>vote.steps[i].bad?"−":`${+vote.steps[i].decision} @ ${vote.steps[i].end}`
+  const result=can?"A vote that can be reused.":r.agrees?"Agreement survives. The message is lost.":"Too few helpers to agree."
+  notes(result,
+    [`The test chooses a fault and changes chip ${change} from no to yes. Its START count drops from 2 to 1. Both votes use the same images, wires, timing and fault. The host waits for the result.`,
+     "A yes sinks one bank. At tick 9 both banks must be low. If they are, each no voter begins sinking and checks again at tick 20. A yes voter needs no second test. It can finish early or stay to help. Chip 8 listens only at tick 20.",
+     reason],
+    "Programs and local decisions",
+    paragraph(`Pulse on ${shown(p=>p.tail)}. Idle low on ${shown(p=>p.park)}. Release on ${shown(p=>!p.park&&!p.tail)}. Chip 8 never drives.`,
+      `Inputs before ${bits(before.proposals,7)}, after ${bits(after.proposals,7)}. Voter 1 is on the right. In the table 1 is COMPLETED and 0 is a deliberate timeout (FAULT). Each time is measured from START.`)+
+    `<table><thead><tr><th>Chip</th><th>Count</th><th>Before</th><th>After</th></tr></thead><tbody>${
+      m.steps.map((p,i)=>`<tr><td>${p.id}</td><td>${before.steps[i].count} → ${after.steps[i].count}</td><td>${verdict(before,i)}</td><td>${verdict(after,i)}</td></tr>`).join("")}</tbody></table>`+
+    paragraph(`Voters load the same stream and HALT. ${r.words>14?"Pulse inserts the middle word.":"There are no pulses here."} Idle low changes COMMIT only.`)+
+    hexWords(m.steps.find(p=>p.tail)?.words||m.steps[0].words)+paragraph("Listener")+hexWords(m.steps[7].words),
+    [`Two pulled-up buses. Devices 1–3 can drive A and 4–7 can drive B. Each of the eight samples both. Idle low reserves a bus even between votes.`,
+     `${price} words across eight chips. ${uploads} setup commands, ${r.cold} clocks for parallel boot. Two votes add 64 commands, 986 clocks per vote. Total service ${fmt(245*uploads+2*986*8)} port clocks with simultaneous launches.`,
+     "Each port sends START, waits through the decision, checks status twice and sends RELEASE. No TX or RX data. The retained timeout is a meaningful no only for this program."],
+    [`For <strong>all</strong> proposals and one faulty driver, agreement ${r.agrees?"holds":"can fail"}. ${can?"The listener always gets the answer.":r.agrees?"No decoder of the second pair can always recover the answer.":"The second vote shows a split."} Assume a common clock, simultaneous launch and ideal wires.`,
+     `The <a href="../../Pinwheel/Collective/SevenHandoff.lean">machine proof</a> covers a fresh installed transfer. It also proves the 18-word minimum for these roles. The two votes on this page run on a timing model. Check loading, reuse and status on RTL below.`,
+     `<a href="../research/collective-aperture.md#the-price-of-a-second-use">Why two helpers per bank?</a>`],
+    `--relay ${bits(s.pulse,7)} ${bits(s.idle,7)}`,
+    "The command checks both votes on RTL and writes <code>Check.lean</code>. Build <code>Pinwheel.Collective.SevenCheck</code> with Lake and run <code>lake env lean PATH/Check.lean</code> to check your allocation and both predictions.")
+}
+
 function survive(preserve) {
+  const mixed=relaying(), two=s.style==="simple"
+  html("presets",preset("resident","Shared image",s.style==="resident")+preset("simple","Two words",two && !s.late)+
+    preset("shortened","Remove pulse",s.style==="shortened")+preset("slip","Late tap",two && s.late)+
+    preset("relay","Pass it on",mixed))
+  if (mixed) return relayView()
   m=Pinwheel.ballot(s)
   const simple=s.style==="simple", tail=s.style==="resident", single=s.script.length===1
   const voters=m.steps.filter(v=>!v.bad && !v.listener)
@@ -509,8 +576,6 @@ function survive(preserve) {
   const rows=14+(tail?7:0)+2*Number(s.listen)
   const boot=tail ? 981 : 736
   const pulse=s.script==="0000000001"
-  html("presets",preset("resident","Shared image",tail)+preset("simple","Two words",simple && !s.late)+
-       preset("shortened","Remove pulse",!simple && !tail)+preset("slip","Late tap",simple && s.late))
   say("mode","Timing model")
   say("language","Edit the gold values")
   say("circuit-title","Seven voters"+(s.listen?" + listener":""))
@@ -560,6 +625,7 @@ function survive(preserve) {
     [`${planned?"The default RTL replay includes this edit.":"Use the command below for this edit."} The model substitutes the fault’s drive and ignores its record. Real electrical skew and faults on the clock are outside the model.`,
      simple ? `Honest delays up to ${s.low-1} are allowed with a common faulty contribution. The chip keeps the bit until release.` :
      "The shared three-word image needs LOW ≥ 2 and a common fault value at the first sample. Allow LOW−1 ticks for honest drives there and LOW−2 at the second. The later faulty tap can differ across receivers.",
+     "With one START and silent hosts, these seven devices cannot guarantee both normal completion and a stable decision for every vote and fault. See <a href=\"../research/collective-record.md#the-obstruction-on-readystep\">the exact assumptions and proof</a>.",
      `See <a href="../../Pinwheel/Collective/${proof}.lean">the Ready proof</a>, <a href="../research/collective-showcase.md">fault model</a> and <a href="../research/collective-echo.md">timing counterexamples</a>.`],
     `--vote ${bits(s.proposals,7)} --style ${s.style} --low ${s.low}`+
     (s.fault?` --fault ${s.fault} --wave ${s.script}`:"")+(s.lag?` --lag ${s.lag}`:"")+(s.late?` --late ${s.late}`:"")+(s.listen?" --listen":""),
@@ -584,16 +650,26 @@ function banks() {
     if (!peer.listener) drawing+=path(`M${x} 97V${y}`,peer.drive[t]?"sink":"tap")+
       `<circle cx="${x}" cy="${y}" r="4" class="${peer.drive[t]?"contact":"loose"}"/>`
     const record = peer.bad ? "×" : t<peer.end ? "·" : peer.decision ? "1" : "0"
-    const proposal=peer.bad?"Fault":peer.listener?"RX":"In "+Number(peer.yes)
-    drawing+=text(x,18,peer.id===8?"Listen":small?String(peer.id):"Chip "+peer.id,"label-t")+
+    const proposal=peer.bad?"Fault":peer.listener?"Tap":"In "+Number(peer.yes)
+    const role=peer.tail?"pulse":peer.park?"idle":"free"
+    const name=relaying()?(small?peer.id+role.at(0):peer.id+" "+role):small?String(peer.id):"Chip "+peer.id
+    drawing+=text(x,18,peer.id===8?"Listen":name,"label-t")+
       rect(x-radius,29,radius*2,68,style,5)+text(x,50,proposal,c)+text(x,82,record,style==="part"?"device":"face")
   }
   return svg(drawing,`Drives at clock ${t}. Every chip reads both wires.`,184,w)
 }
 function voteTime() {
+  if (relaying()) {
+    if (t===9) return "Every honest voter tests both wires now. The listener waits."
+    if (t===20) return "Chip 8 tests both wires. "+(m.steps[7].decision ? "Both are low. It returns yes." : "At least one is high. It returns no.")
+    if (t>=m.stored) return "Voters "+m.result.slice(0,7)+" and listener "+m.result[7]+" are done. The host is still idle."
+    if (t>=m.done) return "All honest voters have finished. The listener is still running."
+    if (t<2) return "Idle-low chips can drive before the offer begins. Proposal pins take effect at tick 2."
+  }
   if (t===m.first) return "First contact. Every honest voter tests both inputs from this edge."
   if (s.style!=="simple" && t===m.second) return "Second contact. Voters with a second cell test again after a first success."
-  if (t>=m.done) return "All honest voters have a retained answer. The host is still idle."
+  if (t>=m.done) return t<m.stored ? "All honest voters have a retained answer. Chip 8 is still listening." :
+    "All honest voters have a retained answer. The host is still idle."
   if (t<m.first) return "START was accepted at t 0. Honest yes voters begin driving at t 2."
   return "Solid taps are sinking. A dot means the local decision is still pending."
 }
@@ -692,13 +768,14 @@ function trace(k) {
     } else if (["job","crew"].includes(windowName)) jumps += jump(scene.cursor+6,"Reply")
   } else {
     scene = m
-    html("windows","")
+    html("windows",relaying()?["Before","After"].map((v,i)=>
+      `<button type="button" data-trial="${i}" aria-pressed="${on(i===s.trial)}">${v} · ${bits(m.r.trials[i].proposals,7)}</button>`).join(""):"")
     if (speech) {
       const p = personalities[s.id]
       jumps = p ? jump(p.marker,p.edge[0].toUpperCase()+p.edge.slice(1)) :
         jump(4,"First bit")+jump(m.rises[24],"Selection")+jump(m.rises.at(-1),"Last rise")
     } else {
-      jumps = jump(m.first,"First")+(s.style==="simple" ? "" : jump(m.second,"Second"))+jump(m.done,"Stored")
+      jumps = jump(m.first,"First")+(s.style==="simple" ? "" : jump(m.second,"Second"))+jump(m.stored,"Stored")
     }
   }
   html("jumps",jumps)
@@ -758,6 +835,15 @@ function python() {
       'print(row["trace"])',
     ]
   }
+  if (relaying()) return [
+    "from collective.bench import pins",
+    "from collective.echo import decisions",
+    "from collective.relay import Roles, install, inspect", "",
+    ...lines, "",
+    'for row in report["rounds"]:',
+    '    print(decisions(row))',
+    'print(report["trace"])',
+  ]
   if (act === "survive") return [
     "from collective.bench import pins",
     "from collective.echo import decisions",
@@ -841,7 +927,7 @@ function navigate() {
   const hash = location.hash.slice(1)
   if (!Object.hasOwn(states,hash) && act) return
   activeKey = Object.hasOwn(states,hash) ? hash : "speak"
-  act = activeKey==="identify" ? "cooperate" : activeKey
+  act = activeKey==="identify" ? "cooperate" : relaying() ? "survive" : activeKey
   windowName = hash==="identify" ? "grants" : "job"
   for (const d of document.querySelectorAll("details")) d.open = false
   render()
@@ -861,6 +947,19 @@ function select(key) {
     }
   }
   if (act === "survive") {
+    if (key==="relay") {
+      if (!relaying()) location.hash="relay"
+      else render()
+      return
+    }
+    if (relaying()) {
+      Object.assign(states.survive,defaults.survive)
+      if (key==="simple" || key==="slip") Object.assign(states.survive,
+        {style:"simple",low:8,script:"0000000001",late:key==="slip"?7:0})
+      if (key==="shortened") states.survive.style="shortened"
+      location.hash="survive"
+      return
+    }
     if (key === "shortened") {
       s.style = "shortened"
       render()
@@ -873,6 +972,21 @@ function select(key) {
   render()
 }
 function control(key) {
+  if (key==="fix") Object.assign(s,{pulse:m.r.best,idle:0,trial:0})
+  if (key==="park") {
+    const change=s.pulse & -s.pulse
+    s.pulse^=change
+    s.idle=change
+    s.trial=0
+  }
+  if (key==="remove") {
+    const keep=(s.pulse|s.idle) & 120
+    const allowed=7 | (keep & -keep)
+    s.pulse&=allowed
+    s.idle&=allowed
+    s.trial=1
+  }
+  if (key==="idle") Object.assign(s,{pulse:26,idle:1,trial:0})
   if (key==="setting") s.setting = s.setting === "B32" ? "A64" : "B32"
   if (key==="personality") s.id=names[(names.indexOf(s.id)+1)%names.length]
   if (key==="edit") {s.left ^= 4; windowName="job"}
@@ -895,9 +1009,25 @@ document.addEventListener("click",e=>{
     windowName=key==="identify"?"grants":"job"
     render()
   }
-  if (d.trial !== undefined) {s.trial=Number(d.trial); render()}
+  if (d.trial !== undefined) {
+    const old=t, fromTrace=el("windows").contains(b)
+    s.trial=Number(d.trial)
+    render()
+    if (relaying()) {
+      inspect(old)
+      el(fromTrace?"windows":"readout").querySelector("[aria-pressed=true]").focus({preventScroll:true})
+    }
+  }
   if (d.do) control(d.do)
-  if (d.mask) {s[d.mask]^=1<<Number(d.bit); render()}
+  if (d.mask) {
+    const edit=1<<Number(d.bit)
+    s[d.mask]^=edit
+    if (relaying()) {
+      s[d.mask==="idle"?"pulse":"idle"]&=~edit
+      s.trial=Pinwheel.relay(s).agrees?0:1
+    }
+    render()
+  }
   if (d.step) inspect(t+Number(d.step))
   if (d.jump) inspect(Number(d.jump))
   if (d.window) {windowName=d.window; trace(); document.querySelector(`[data-window="${windowName}"]`).focus({preventScroll:true})}

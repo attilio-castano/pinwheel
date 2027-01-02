@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 import subprocess
 
-from collective import dial_trials, echo, parallel, quiet, quiet_images, quiet_pins, quiet_trials, showcase
+from collective import dial_trials, echo, parallel, quiet, quiet_images, quiet_pins, quiet_trials, relay, showcase
 from collective.seven_pins import ACCEPT
 from collective.toolchain import fresh, inputs, save, tool
 from streaming_8x4_jane_street_behavior import DEPTH, EDGE, bridge_source, compile_model
@@ -217,6 +217,40 @@ def survive(out, rows):
                          list(trace.column(16, True)[ACCEPT:stop]))
 
 
+def relay_check(out, r):
+    roles = relay.Roles(r["pulse"], r["idle"])
+    run = relay.install(roles)
+    model, = display(("relay", dict(pulse=roles.pulse, idle=roles.idle)))
+    with reader(out / "relay/replay") as read:
+        traces = read(run)
+        same("handoff evidence", relay.inspect(run, traces), r)
+    same("nearest", model["best"], relay.repair(roles).pulse)
+    same("word count", model["words"], sum(map(len, r["words"][:7])))
+    for key in ("fault", "agrees", "publishes", "cold"):
+        same(key, model[key], r[key])
+    for j, (m, row) in enumerate(zip(model["trials"], r["rounds"], strict=True)):
+        same("proposals", m["proposals"], row["proposals"])
+        same("fault script", model["script"], row["wave"])
+        same("status", m["result"], echo.decisions(row))
+        same("words", [s["words"] for s in m["steps"]], r["words"])
+        same("counts", [s["count"] for s in m["steps"]], row["counts"])
+        same("covered", m["covered"], r["publishes"])
+        start = ACCEPT+j*run.job.stride
+        for i, (chip, trace) in enumerate(zip(m["steps"], traces, strict=True)):
+            span = slice(start, start+len(chip["raw"]))
+            same("wire contacts", chip["raw"], list(trace.column(19)[span]))
+            if chip["bad"]:
+                same("fault", chip["drive"], list(run.action[span]))
+                continue
+            same("retention", chip["end"], row["retained"][i])
+            same("drive", chip["drive"], list(trace.column(16, True)[span]))
+        for signal in m["lines"]:
+            if signal["name"].startswith("Bank"):
+                index = int(signal["name"] == "Bank B")
+                actual = "".join(str((raw >> index) & 1) for raw in traces[7].column(19)[span])
+                same("trace line", signal["values"], actual)
+
+
 def grid(out):
     compiler, vvp = tool("iverilog"), tool("vvp")
     files = inputs(None, None)["rtl"]
@@ -270,6 +304,9 @@ def main():
         if "repair" in r:
             repair(out, r["repair"])
             tested.append("repair")
+        if "relay" in r:
+            relay_check(out, r["relay"])
+            tested.append("handoff")
         if "vote" in r:
             survive(out, r["vote"])
             tested.append("vote")

@@ -919,3 +919,54 @@ receipts and uninterrupted reuse on RTL.
   Compare every public record. Allow at most
   120,000 chip edges per model and ten minutes
   in the existing runner. Keep all failures.
+
+* `handoff-pins-01` at `cdf27040` took 314.82 s.
+  Same 116,160 chip edges in each model. The
+  result matched the pilot exactly. Both full
+  pin files have SHA-256
+  `f2ce93119da6b9bd83c93aca1636b8ae6dd83ccfeaffad4dd9f373e0d150a157`.
+  This includes idle drive between votes,
+  the mistaken listener and both splits.
+
+### Try the edit offline
+
+Open [Pass it on](../programmability/index.html#relay).
+Select **After**, then **Save one word**.
+At tick 20 both banks are low even before
+voter 1 changes its vote. Switch between
+the two trials at the same cursor. **Repair**
+puts the pulse back. **Break agreement** drops
+the second helper on bank B. Follow the voters
+to **Stored**. The final honest records now
+disagree. The masks are editable throughout.
+
+* `show-display-09` compared the five edits
+  against `show-relay-03..07` with the
+  [display checker](../../scripts/check-program-display.py).
+  This checks the loaded words, fault action,
+  raw samples at every chip, each honest drive,
+  both drawn buses and all honest retention
+  times through the displayed interval of both
+  votes. Also passed the earlier quiet, three
+  probe and scheduled paths.
+* Offline Chromium `show-browser-13..14` checked
+  the interactions and 41 excerpts at seven
+  widths. The 34 distinct Python files were
+  unchanged between those attempts. Export
+  check `show-export-07` stopped before replay
+  on a count of six new files. The extra one
+  was the two-word vote on returning to the
+  other editor. `08` ran all six and matched
+  the five relay digests and the corresponding
+  vote in `show-quiet-01`.
+* [The browser test](../../scripts/test-programs.cjs)
+  in attempt 14 also runs the two votes for
+  every layout. 747 show a split. 1,396 agree
+  but show identical second pairs for opposite
+  decisions. 44 preserve the decision. In every
+  case the suggested change uses the fewest
+  role edits to reach an 18-word solution.
+  This finite check concerns the model on the
+  page. The arbitrary-waveform proof and the
+  selected RTL and gate replays above give
+  different kinds of evidence.

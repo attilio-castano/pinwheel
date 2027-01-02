@@ -8,6 +8,41 @@ const {pathToFileURL} = require("node:url")
 const {chromium} = require("playwright")
 const pageURL = pathToFileURL(path.resolve(__dirname, "../docs/programmability/index.html")).href
 
+// Compare the actual histories of both trials with the claims in the UI.
+async function roles(page) {
+  const results=await page.evaluate(()=>{
+    const cases=[]
+    for (let pulse=0;pulse<128;++pulse) for (let idle=0;idle<128;++idle) {
+      if (pulse & idle) continue
+      const {trials:[a,b],agrees,publishes,words,changes,best}=Pinwheel.relay({pulse,idle})
+      const heard=a.steps[7].raw[20]!==b.steps[7].raw[20]
+      const voters=trial=>trial.result.slice(0,7).replace("-","")
+      cases.push({pulse,idle,agrees,publishes,words,changes,best,heard,
+        start:voters(a),end:voters(b),flip:a.proposals^b.proposals})
+    }
+    return cases
+  })
+  const count=mask=>mask.toString(2).replaceAll("0","").length
+  const solutions=results.filter(q=>q.publishes && q.words===18)
+  assert.equal(solutions.length,18)
+  const totals=[0,0,0]
+  for (const r of results) {
+    assert.equal(count(r.flip),1)
+    assert.equal(r.start,"000000")
+    assert.ok(r.end.includes("1"))
+    assert.equal(r.agrees,r.end==="111111")
+    assert.equal(r.publishes,r.agrees && r.heard)
+    assert.equal(r.words,14+count(r.pulse))
+    const cost=p=>count((p^r.pulse) | r.idle)
+    assert.ok(solutions.some(v=>v.pulse===r.best))
+    assert.equal(r.changes,cost(r.best))
+    assert.equal(r.changes,Math.min(...solutions.map(v=>cost(v.pulse))))
+    totals[r.publishes ? 2 : r.agrees ? 1 : 0]++
+  }
+  assert.deepEqual(totals,[747,1396,44])
+  console.log("PASS  2,187 layouts, paired votes and nearest 18-word repairs")
+}
+
 async function exercise(browser, out) {
   const context = await browser.newContext({offline:true,viewport:{width:1360,height:940}})
   const page = await context.newPage()
@@ -63,6 +98,7 @@ async function exercise(browser, out) {
     assert.deepEqual(issues,[],page.url()+" "+JSON.stringify(issues))
   }
   await page.goto(pageURL)
+  await roles(page)
   assert.deepEqual(errors,[])
   await command("--sensor B32 --low 4")
   await shot("speak")
@@ -180,6 +216,43 @@ async function exercise(browser, out) {
   await command("--vote 0000111 --style simple --low 8 --fault 7 --wave 1 --lag 5 --late 2")
   await select("fault",0)
   await command("--vote 0000111 --style simple --low 8 --lag 5")
+  await preset("relay")
+  await page.locator("[data-mask='pulse']").first().waitFor()
+  await command("--relay 0011011 0000000")
+  assert.match(await label("readout"),/Handoff works/)
+  assert.equal(await label("time"),"t 20")
+  assert.match(await label("position"),/returns no/)
+  await shot("relay")
+  await click("#readout [data-trial='1']")
+  assert.match(await label("position"),/returns yes/)
+  await click("[data-jump='9']")
+  await click("#windows [data-trial='0']")
+  assert.equal(await label("time"),"t 9")
+  await button("park")
+  await command("--relay 0011010 0000001")
+  assert.match(await label("readout"),/Listener misled/)
+  assert.match(await label("position"),/returns yes/)
+  await shot("misled")
+  await button("fix")
+  await command("--relay 0011011 0000000")
+  await button("remove")
+  await command("--relay 0001011 0000000")
+  assert.match(await label("readout"),/100-111/)
+  await shot("break")
+  await button("fix")
+  await click("[data-mask='idle'][data-bit='0']")
+  await command("--relay 0011010 0000001")
+  await click("[data-mask='pulse'][data-bit='0']")
+  await click("[data-mask='pulse'][data-bit='1']")
+  await command("--relay 0011001 0000000")
+  assert.match(await label("readout"),/-111000/)
+  await click("[data-reset]")
+  for (let i=0;i<7;++i) await click("[data-mask='idle'][data-bit='"+i+"']")
+  await command("--relay 0000000 1111111")
+  assert.match(await label("readout"),/Listener misled/)
+  await preset("simple")
+  await page.locator("#wave").waitFor()
+  await command("--vote 0000111 --style simple --low 8 --fault 4 --wave 0000000001")
   await go("cooperate")
   await preset("identify")
   await page.locator("[data-trial='1']").waitFor()
@@ -247,6 +320,17 @@ async function exercise(browser, out) {
         await preset("slip")
         await click("#binary-title")
         await click("#export summary")
+        await geometry()
+        await preset("relay")
+        await page.locator("[data-mask='pulse']").first().waitFor()
+        await click("[data-reset]")
+        await geometry()
+        if (width===390) await shot("relay-phone")
+        await click("#binary-title")
+        await click("#export summary")
+        await button("park")
+        await geometry()
+        await button("remove")
         await geometry()
       }
     }
