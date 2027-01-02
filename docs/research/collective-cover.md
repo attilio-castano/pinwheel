@@ -360,3 +360,63 @@ to preserve A until B, count once for the selected
 relation and discharge at a specified time. No
 area or timing estimate for that change. Local
 `flow-proof-288..290`, standard axioms.
+
+### Zero sums and a stronger recovery theorem
+
+The proposed table is now exact in the stated model.
+An empty word needs no observations. For positive n,
+[the lower bound](../../Pinwheel/Collective/FlowMetersNone.lean)
+starts by issuing B at each job before the last.
+Someone must come off the ready list every time,
+or deleting that grant is invisible. This also
+leaves nobody at 4. On the last job compare A
+with neither. At least one ready site has to
+listen for A. Compare A with both. At least
+one **other** ready site has to be able to hear
+B even when A arrives. Two ready sites for the
+last job imply n+1 in total.
+
+[The matching program](../../Pinwheel/Collective/FlowMetersMemory.lean)
+gives each job a new listener for B. All the older
+sites, including a spare at the beginning, listen
+for A. After each valid prefix, exactly one of
+the older sites is still free. Whichever it is,
+this program always has an ear for each side.
+The listener just introduced becomes the new
+spare after A. After B the old spare stays.
+
+Keep the markers. The
+[detector bill](../../Pinwheel/Collective/FlowMetersPaid.lean)
+is the number of jobs from first contact to
+the end, inclusive. Zero means no contact.
+A bill equal to the entire remaining length
+therefore tells us whether an available listener
+heard this grant. This recovers both of its bits
+and reduces the problem to the rest of the word.
+`Counters.reconstruct` proves that **every valid
+grant word is uniquely identifiable among all
+words** from the bills alone. Local
+`flow-proof-291..293`, standard axioms.
+
+These private dates are visible in
+[raw replay](../../scripts/collective/duplex_raw.py)
+through the prepaid credits left to discharge.
+Each additional detector contact moves that
+detector's completion twelve slow ticks earlier.
+This does not deliver the vector to the host or
+feed it to the next vote. The distinction matters
+if we care about composition.
+
+### What can another interaction really read?
+
+Under the same limits try removing the bills.
+Keep only the four classes and zero sums. Test
+for collisions on the program above and seek the
+minimum number of sites under this stricter rule.
+For a different experiment give an observer only
+the **union** of dates, without site names or
+multiplicity. Try proving validity exactly when
+every date is occupied. Determine which pulses
+would actually have to be available for this to
+work on a shared wire. Compare this with the
+already implementable one-sum solution.
