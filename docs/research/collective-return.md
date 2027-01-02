@@ -96,3 +96,95 @@ delays. Decide connected comparisons separately
 after pricing and the source pilot. Use fresh
 local receipts and preserve failing runs.
 Keep the running driver and candidate intact.
+
+## A complete slot interface
+
+[Return.width](../../Pinwheel/Collective/FlowReturnWindow.lean)
+charges D ticks for uncertainty on the incoming
+pulses and C ticks for lag on the clock. All are
+nonnegative integers. A slot's strobe samples
+come together at u+x and u+x+2 relative to the
+date origin, with x in [0,C]. The lag may vary
+between slots. A pulse at a date lasts W ticks
+and starts between zero and D ticks late.
+
+Both samples give **exact membership** for all
+pulse sets and all permitted lags if and only if
+
+    D ≤ u,   u+C+2 < 12,   u+C+2 < W,   W+D ≤ 12+u.
+
+Consider a pulse delayed by D, an on-time pulse,
+a later on-time pulse and an earlier pulse delayed
+by D, respectively. These four tests are necessary.
+They suffice since the earliest test at any position
+must see even a late pulse there, and every other
+pulse is either over or still to come.
+
+For the first **missing** date, we can relax just
+the second inequality to u+C < 12. We need the
+first sample at the hole to be correct. The second
+matters only on preceding, occupied dates. For
+example W=17, u=11 allows D=6 with C=0, although
+the second sample could see a pulse from the next
+date. [Return.reach](../../Pinwheel/Collective/FlowReturnWindow.lean)
+proves that either problem admits some u and W
+**exactly when D+C ≤ 9**. At the limit choose
+u=D and W=12. This is a statement about the stated
+strobe test, with arbitrary dates, including
+neighbors of the missing one. A lone known pulse
+admits other tests.
+
+### How the result gets back in
+
+[Pick](../../Pinwheel/Collective/FlowReturnPick.lean)
+numbers the selected slot from any chosen offset n
+in the date alphabet. This lets one skip earlier
+pulses, including a setup round. Use the exact
+membership contract for either polarity, or the
+weaker one for absence. The first match occurs at
+the **first** strobe tick of that slot, provided
+an answer exists in range. Start from a known
+first armed tick with no earlier match.
+
+[The adapter](../../Pinwheel/Collective/FlowReturnAdapter.lean)
+uses three rows with idle released.
+
+1. Guard one stream credit. With the date wire
+   on raw 0 and strobe on raw 1, match binary
+   10 to find presence or 11 to find absence.
+   Neither stream phase drives a wire.
+2. On output 0 sink the public line of the
+   receiving program for one `drive_wait` with
+   empty guard. This lasts exactly **two** ticks.
+3. HALT.
+
+[Adapter.exact](../../Pinwheel/Collective/FlowReturnOverlay.lean)
+checks every tick of every twelve-tick slot,
+including the other votes. The sum of clock lag
+and return-wire delay must be at most one tick.
+For the selected slot there is a sharp test
+against arbitrary preexisting votes.
+
+| Total lag | Ticks driven | Requirement |
+| ---: | --- | --- |
+| 0 | 5, 6 | Keep both renewal markers |
+| 1 | 6, 7 | Any markers |
+| ≥2 | tick 6 missed | Fails with a quiet B |
+
+With both markers there is now exactly the wave
+that an extra B vote would produce. An existing
+B vote wins nothing extra. The remaining slots
+require no special markers. Pulses from a later
+date cannot break the answer after the adapter
+has matched once.
+
+These are proofs with accepted START, stated
+fetch rows, correct contacts, first match in
+range, timing contract and no restart. The
+existing physical program has to supply the
+strobe and the preceding pulses. The proof
+does not turn a missing deadline into a fault.
+A clock stuck low can leave the guard waiting.
+Local `flow-proof-318..321`, standard axioms.
+Check both the digital installation and
+counterexamples independently.
